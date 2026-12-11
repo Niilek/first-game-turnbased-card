@@ -1,0 +1,106 @@
+package se.william.firstgameturnbasedcard.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+//All attributes, deck, hand
+
+public class Player {
+    private final String playerName;
+    private final Deck deck;
+    private final List<CardType> hand;
+
+    private int maxHealth;
+    private int hp;
+    private int energy;
+    private int block;
+
+    public Player(String playerName) {
+        this.playerName = playerName;
+        this.deck = new Deck();
+        this.hand = new ArrayList<>();
+        this.maxHealth = 30;
+        this.hp = maxHealth;
+        this.energy = 5;
+    }
+
+    public void takeDamage(int damage) {
+        if (block >= damage) {
+            block -= damage;
+        } else {
+            int remainingDamage = damage - block;
+            block = 0;
+            hp = Math.max(0, hp - remainingDamage);
+        }
+    }
+    public boolean playCard (int handIndex, Enemy target) {
+        CardType card = hand.get(handIndex);
+        if (!canAfford(card)){
+            return false;
+        }
+        spendEnergy(card.getEnergyCost());
+        addBlock(card.getBlock());
+        target.takeDamage(card.getDamage());
+        hand.remove(handIndex);
+        return true;
+    }
+
+    public void restoreHealth(int healing) {
+        hp = Math.min(maxHealth, hp + healing);
+    }
+
+    public void drawCards(int amount) {
+        for (int i = 0; i < amount; i++) {
+            hand.add(deck.drawCard());
+        }
+    }
+
+    public void startNewTurn() {
+        hand.clear();
+        energy = 5;
+        block = 0;
+        drawCards(4);
+    }
+
+    public boolean canAfford(CardType card) {
+        return energy >= card.getEnergyCost();
+    }
+
+    public void spendEnergy(int amount) {
+        energy -= amount;
+    }
+
+    public void addBlock(int amount) {
+        block += amount;
+    }
+
+    //All getters
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    public Deck getDeck() {
+        return deck;
+    }
+
+    public List<CardType> getHand() {
+        return hand;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public int getEnergy() {
+        return energy;
+    }
+
+    public int getBlock() {
+        return block;
+    }
+
+}

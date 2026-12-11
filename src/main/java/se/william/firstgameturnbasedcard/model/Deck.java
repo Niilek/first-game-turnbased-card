@@ -22,7 +22,6 @@ public class Deck {
             playerDeck.add(QUICK_COMBO);
             playerDeck.add(MEDIUM_COMBO);
         }
-
     }
 
     public List<CardType> shuffleDeck() {
@@ -31,4 +30,21 @@ public class Deck {
         Collections.shuffle(combatDeck);
         return combatDeck;
     }
+
+    public CardType drawCard() {
+        if (combatDeck.isEmpty()) {
+            shuffleDeck();
+        }
+        return combatDeck.remove(0);
+    }
+
+    //All getters
+    public List<CardType> getPlayerDeck() {
+        return playerDeck;
+    }
+
+    public List<CardType> getCombatDeck() {
+        return combatDeck;
+    }
+
 }
