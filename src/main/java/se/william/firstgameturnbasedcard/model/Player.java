@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 //All attributes, deck, hand
-
 public class Player {
     private final String playerName;
     private final Deck deck;
     private final List<CardType> hand;
+    private final List<ItemType> inventory;
 
     private int maxHealth;
     private int hp;
@@ -19,9 +19,11 @@ public class Player {
         this.playerName = playerName;
         this.deck = new Deck();
         this.hand = new ArrayList<>();
+        this.inventory = new ArrayList<>();
         this.maxHealth = 30;
         this.hp = maxHealth;
         this.energy = 5;
+        inventory.add(ItemType.SMALL_HEALINGPOTION); //Starting item
     }
 
     public void takeDamage(int damage) {

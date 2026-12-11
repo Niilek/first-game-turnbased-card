@@ -13,6 +13,7 @@ public class GameTest {
         System.out.println("Enter player name - finish with enter");
         Player player = new Player(sc.nextLine()); //gör till metod senare - felhantering
         Deck deck = player.getDeck();
+
         Enemy soldier = new Enemy("Soldier", 5, 22);
         Enemy goat = new Enemy("Goat", 7, 16);
         //här börjar ny runda
