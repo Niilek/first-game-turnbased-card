@@ -5,6 +5,8 @@ import se.william.firstgameturnbasedcard.model.Deck;
 import se.william.firstgameturnbasedcard.model.Enemy;
 import se.william.firstgameturnbasedcard.model.Player;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class GameTest {
@@ -13,16 +15,19 @@ public class GameTest {
         System.out.println("Enter player name - finish with enter");
         Player player = new Player(sc.nextLine()); //gör till metod senare - felhantering
         Deck deck = player.getDeck();
+        List<Enemy>enemies = new ArrayList<>();
 
-        Enemy soldier = new Enemy("Soldier", 5, 22);
-        Enemy goat = new Enemy("Goat", 7, 16);
+        enemies.add(new Enemy("Soldier", 5, 22));
+        enemies.add (new Enemy("Goat", 7, 16));
+        enemies.add (new Enemy("Ogre", 10, 12));
+
         //här börjar ny runda
         deck.shuffleDeck();
-        while (player.getHp() > 0 && soldier.isAlive()) {
+        while (player.getHp() > 0 && enemies.isAlive()) {
             player.startNewTurn();
             boolean playerTurn = true;
 
-            while (playerTurn == true && soldier.isAlive()) {
+            while (playerTurn && soldier.isAlive()) {
                 System.out.println("\n--- " + player.getPlayerName() + ": " + player.getHp() + " HP | Block: " + player.getBlock() + " | Energi: " + player.getEnergy() + " ---");
                 System.out.println("--- " + soldier.getEnemyName() + ": " + soldier.getHp() + " HP (Attackerar för " + soldier.getAttackDamage() + ") ---");
 
@@ -32,11 +37,10 @@ public class GameTest {
                 }
                 System.out.println("0. Avsluta runda");
                 int choice = sc.nextInt();
+
                 if (choice == 0) {
                     playerTurn = false;
                 } else if (choice >= 1 && choice <= player.getHand().size()) {
-                    CardType chosenCard = player.getHand().get(choice - 1);
-
                     if (player.playCard(choice - 1, soldier)) {
                         System.out.println("Kortet spelades!");
                     } else {

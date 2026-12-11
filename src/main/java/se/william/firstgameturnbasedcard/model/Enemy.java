@@ -2,7 +2,6 @@ package se.william.firstgameturnbasedcard.model;
 
 public class Enemy {
     private final String enemyName;
-
     private final int attackDamage;
     private int hp;
 
@@ -10,6 +9,7 @@ public class Enemy {
         this.enemyName = enemyName;
         this.attackDamage = attackDamage;
         this.hp = hp;
+
     }
     public void takeDamage(int damage) {
         hp = Math.max(0, hp - damage);
@@ -18,6 +18,7 @@ public class Enemy {
     public boolean isAlive () {
         return hp > 0;
     }
+
     //Alla getters
     public String getEnemyName() {
         return enemyName;
