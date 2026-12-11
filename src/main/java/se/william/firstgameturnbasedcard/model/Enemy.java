@@ -1,15 +1,18 @@
 package se.william.firstgameturnbasedcard.model;
 
+import java.util.List;
+
 public class Enemy {
     private final String enemyName;
     private final int attackDamage;
     private int hp;
+    private final int cp;
 
-    public Enemy(String enemyName, int attackDamage, int hp) {
-        this.enemyName = enemyName;
-        this.attackDamage = attackDamage;
-        this.hp = hp;
-
+    public Enemy(EnemyType type) {
+        this.enemyName = type.getName();
+        this.attackDamage = type.getDamage();
+        this.hp = type.getMaxHp();
+        this.cp = type.getCp();
     }
     public void takeDamage(int damage) {
         hp = Math.max(0, hp - damage);

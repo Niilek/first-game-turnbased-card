@@ -6,7 +6,6 @@ public enum EnemyType {
     FARMER("Farmer", 7, 12, 2),
     SOLDIER("Soldier", 7, 12, 3);
 
-
     private final String name;
     private final int damage;
     private final int maxHp;
@@ -17,5 +16,21 @@ public enum EnemyType {
         this.damage = damage;
         this.maxHp = maxHp;
         this.cp = cp;
+    }
+    //All getters
+    public String getName() {
+        return name;
+    }
+
+    public int getDamage() {
+        return damage;
+    }
+
+    public int getMaxHp() {
+        return maxHp;
+    }
+
+    public int getCp() {
+        return cp;
     }
 }

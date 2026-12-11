@@ -1,9 +1,6 @@
 package se.william.firstgameturnbasedcard.engine;
 
-import se.william.firstgameturnbasedcard.model.CardType;
-import se.william.firstgameturnbasedcard.model.Deck;
-import se.william.firstgameturnbasedcard.model.Enemy;
-import se.william.firstgameturnbasedcard.model.Player;
+import se.william.firstgameturnbasedcard.model.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,15 +12,14 @@ public class GameTest {
         System.out.println("Enter player name - finish with enter");
         Player player = new Player(sc.nextLine()); //gör till metod senare - felhantering
         Deck deck = player.getDeck();
-        List<Enemy>enemies = new ArrayList<>();
 
-        enemies.add(new Enemy("Soldier", 5, 22));
-        enemies.add (new Enemy("Goat", 7, 16));
-        enemies.add (new Enemy("Ogre", 10, 12));
+        EncounterLogic encounter = new EncounterLogic();
+        encounter.generateEncounter(3);
+        List<Enemy> enemies = encounter.getLivingEnemies();
 
         //här börjar ny runda
         deck.shuffleDeck();
-        while (player.getHp() > 0 && enemies.isAlive()) {
+        while (player.getHp() > 0 && encounter.hasAliveEnemies()) {
             player.startNewTurn();
             boolean playerTurn = true;
 
