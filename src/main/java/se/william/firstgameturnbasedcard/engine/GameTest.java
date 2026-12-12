@@ -23,9 +23,12 @@ public class GameTest {
             player.startNewTurn();
             boolean playerTurn = true;
 
-            while (playerTurn && soldier.isAlive()) {
+            while (playerTurn && encounter.hasAliveEnemies()) {
                 System.out.println("\n--- " + player.getPlayerName() + ": " + player.getHp() + " HP | Block: " + player.getBlock() + " | Energi: " + player.getEnergy() + " ---");
-                System.out.println("--- " + soldier.getEnemyName() + ": " + soldier.getHp() + " HP (Attackerar för " + soldier.getAttackDamage() + ") ---");
+                for (Enemy enemy : encounter.getLivingEnemies())
+                    if (enemy.isAlive()) {
+                        System.out.println("--- " + enemy.getEnemyName() + ": " + enemy.getHp() + " HP (Attackerar för " + enemy.getAttackDamage() + ") ---");
+                    }
 
                 for (int i = 0; i < player.getHand().size(); i++) {
                     CardType c = player.getHand().get(i);
@@ -37,21 +40,46 @@ public class GameTest {
                 if (choice == 0) {
                     playerTurn = false;
                 } else if (choice >= 1 && choice <= player.getHand().size()) {
-                    if (player.playCard(choice - 1, soldier)) {
+                    CardType chosenCard = player.getHand().get(choice - 1);
+                    Enemy target = null;
+
+                    if (chosenCard.getDamage() > 0) {
+                        List<Enemy> alive = new ArrayList<>();
+                        for (Enemy e : enemies) {
+                            if (e.isAlive()) {
+                                alive.add(e);
+                            }
+                        }
+                        if (alive.size() == 1) {
+                            target = alive.get(0);
+                        } else {
+                            System.out.println("Välj mål");
+                            for (int i = 0; i < alive.size(); i++) {
+                                System.out.println((i + 1) + ". " + alive.get(i).getEnemyName() + " (" + alive.get(i).getHp() + " HP)");
+                            }
+                            int targetChoice = sc.nextInt();
+                            target = alive.get(targetChoice - 1);
+                        }
+                    }
+                    if (player.playCard(choice - 1, target)) {
                         System.out.println("Kortet spelades!");
                     } else {
                         System.out.println("Inte tillräckligt med energi!");
                     }
                 }
             }
-            if (soldier.isAlive()) {
-                System.out.println("Soldier attackerar för " + soldier.getAttackDamage() + " skada!");
-                player.takeDamage(soldier.getAttackDamage());
+            if (encounter.hasAliveEnemies()) {
+                for (Enemy enemy : encounter.getLivingEnemies()) {
+                    if (enemy.isAlive()) {
+                        System.out.println(enemy.getEnemyName() + " attackerar för " + enemy.getAttackDamage() + " skada!");
+                        player.takeDamage(enemy.getAttackDamage());
+                    }
+                }
             }
 
         }
         if (player.getHp() > 0) {
-            System.out.println("Du besegrade " + soldier.getEnemyName());
+            System.out.println("Du vann striden!");
         } else {
             System.out.println("Game over!");
         }

@@ -35,21 +35,21 @@ public class Player {
             hp = Math.max(0, hp - remainingDamage);
         }
     }
-    public boolean playCard (int handIndex, Enemy target) {
+
+    public boolean playCard(int handIndex, Enemy target) {
         CardType card = hand.get(handIndex);
-        if (!canAfford(card)){
+        if (!canAfford(card)) {
             return false;
         }
         spendEnergy(card.getEnergyCost());
         addBlock(card.getBlock());
-        target.takeDamage(card.getDamage());
+        if (target != null) {
+            target.takeDamage(card.getDamage());
+        }
         hand.remove(handIndex);
         return true;
     }
 
-    public void restoreHealth(int healing) {
-        hp = Math.min(maxHealth, hp + healing);
-    }
 
     public void drawCards(int amount) {
         for (int i = 0; i < amount; i++) {
@@ -62,6 +62,10 @@ public class Player {
         energy = 5;
         block = 0;
         drawCards(4);
+    }
+
+    public void restoreHealth(int healing) {
+        hp = Math.min(maxHealth, hp + healing);
     }
 
     public boolean canAfford(CardType card) {
@@ -87,6 +91,10 @@ public class Player {
 
     public List<CardType> getHand() {
         return hand;
+    }
+
+    public List<ItemType> getInventory() {
+        return inventory;
     }
 
     public int getMaxHealth() {

@@ -29,4 +29,12 @@ public class EncounterLogic {
     public List<Enemy> getLivingEnemies() {
         return livingEnemies;
     }
+    public boolean hasAliveEnemies(){
+        for (Enemy enemy : livingEnemies) {
+            if (enemy.isAlive()){
+                return true;
+            }
+        }
+        return false;
+    }
 }
