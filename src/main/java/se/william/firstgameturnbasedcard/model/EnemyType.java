@@ -1,10 +1,12 @@
 package se.william.firstgameturnbasedcard.model;
 
 public enum EnemyType {
-    WOLF("Wolf", 7, 12, 1),
-    GOAT("Goat", 7, 12, 1),
+    GOAT("Goat", 4, 14, 1),
+    WOLF("Wolf", 5, 12, 1),
     FARMER("Farmer", 7, 12, 2),
-    SOLDIER("Soldier", 7, 12, 3);
+    FIGHTER("Fighter", 9, 15, 3),
+    OGRE("Ogre", 12, 22, 4),
+    OGRE_CHIEF("OgreChief", 14, 28, 5);
 
     private final String name;
     private final int damage;

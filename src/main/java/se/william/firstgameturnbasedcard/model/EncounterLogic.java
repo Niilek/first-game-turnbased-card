@@ -6,9 +6,18 @@ import java.util.Random;
 
 public class EncounterLogic {
     private List<Enemy> livingEnemies;
+    private int level;
 
     public EncounterLogic() {
         this.livingEnemies = new ArrayList<>();
+        this.level = 1;
+    }
+
+    public List<Enemy> prepareNextBattle(Player player) {
+        generateEncounter(3 + (level / 3));
+        player.getHand().clear();
+        player.getDeck().shuffleDeck();
+        return livingEnemies;
     }
 
     public void generateEncounter(int maxCp) {
@@ -16,7 +25,7 @@ public class EncounterLogic {
         Random rand = new Random();
         int remainingCp = maxCp;
         EnemyType[] allTypes = EnemyType.values();
-        while (remainingCp > 0) {
+        while (remainingCp > maxCp / 5) {
             EnemyType randomType = allTypes[rand.nextInt(allTypes.length)];
             if (randomType.getCp() <= remainingCp) {
                 livingEnemies.add(new Enemy(randomType));
@@ -25,16 +34,29 @@ public class EncounterLogic {
         }
     }
 
+    public void lvlIncrease() {
+        this.level++;
+    }
+
     //All getters
     public List<Enemy> getLivingEnemies() {
         return livingEnemies;
     }
-    public boolean hasAliveEnemies(){
+
+    public boolean hasAliveEnemies() {
         for (Enemy enemy : livingEnemies) {
-            if (enemy.isAlive()){
+            if (enemy.isAlive()) {
                 return true;
             }
         }
         return false;
+    }
+
+    public List<Enemy> getEnemies() {
+        return livingEnemies;
+    }
+
+    public int getLevel() {
+        return level;
     }
 }

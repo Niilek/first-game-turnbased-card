@@ -64,6 +64,13 @@ public class Player {
         drawCards(4);
     }
 
+    public boolean isAlive() {
+        if (hp == 0) {
+            return false;
+        }
+        return true;
+    }
+
     public void restoreHealth(int healing) {
         hp = Math.min(maxHealth, hp + healing);
     }
@@ -78,6 +85,34 @@ public class Player {
 
     public void addBlock(int amount) {
         block += amount;
+    }
+
+    public void clearHand() {
+        getHand().clear();
+    }
+
+    public boolean hasPotion() {
+        for (ItemType item : inventory) {
+            if (item.getCategory() == ItemType.ItemCategory.POTION) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public List<ItemType> getPotions() {
+        List<ItemType> potions = new ArrayList<>();
+        for (ItemType item : inventory) {
+            if (item.getCategory() == ItemType.ItemCategory.POTION) {
+                potions.add(item);
+            }
+        }
+        return potions;
+    }
+
+    public void usePotion(ItemType potion) {
+        restoreHealth(potion.getHealingPower());
+        inventory.remove(potion);
     }
 
     //All getters
