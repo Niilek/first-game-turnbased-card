@@ -1,24 +1,27 @@
 package se.william.firstgameturnbasedcard.model;
 
 public enum EnemyType {
-    GOAT("Goat", 4, 14, 1),
-    WOLF("Wolf", 5, 12, 1),
-    FARMER("Farmer", 7, 12, 2),
-    FIGHTER("Fighter", 9, 15, 3),
-    OGRE("Ogre", 12, 22, 4),
-    OGRE_CHIEF("OgreChief", 14, 28, 5);
+    GOAT("Goat", 4, 14, 0,1),
+    WOLF("Wolf", 5, 12, 0,1),
+    FARMER("Farmer", 7, 12, 0,2),
+    FIGHTER("Fighter", 9, 15, 0,3),
+    OGRE("Ogre", 12, 22, 0,4),
+    OGRE_CHIEF("OgreChief", 14, 28, 0,5);
 
     private final String name;
     private final int damage;
     private final int maxHp;
     private final int cp;//combatPower
+    private int block;
 
-    EnemyType(String name, int damage, int maxHp, int cp) {
+    EnemyType(String name, int damage, int maxHp, int block, int cp) {
         this.name = name;
         this.damage = damage;
         this.maxHp = maxHp;
         this.cp = cp;
+        this.block = block;
     }
+
     //All getters
     public String getName() {
         return name;
@@ -34,5 +37,9 @@ public enum EnemyType {
 
     public int getCp() {
         return cp;
+    }
+
+    public int getBlock() {
+        return block;
     }
 }

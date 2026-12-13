@@ -2,17 +2,17 @@ package se.william.firstgameturnbasedcard.model;
 
 public enum CardType {
 
-    QUICK_ATTACK("quick attack", 1, 3, 0, CardCategory.ATTACK),
-    MEDIUM_ATTACK("medium attack", 2, 5, 0, CardCategory.ATTACK),
-    HEAVY_ATTACK("heavy attack", 3, 7, 0, CardCategory.ATTACK),
+    QUICK_ATTACK("Quick blows", 1, 3, 0, CardCategory.ATTACK),
+    MEDIUM_ATTACK("Solid blows", 2, 5, 0, CardCategory.ATTACK),
+    HEAVY_ATTACK("Heavy blows", 3, 7, 0, CardCategory.ATTACK),
 
-    QUICK_BLOCK("quick block", 1, 0, 3, CardCategory.BLOCK),
-    MEDIUM_BLOCK("medium block", 2, 0, 5, CardCategory.BLOCK),
-    HEAVY_BLOCK("heavy block", 3, 0, 7, CardCategory.BLOCK),
+    QUICK_BLOCK("Quick block", 1, 0, 3, CardCategory.BLOCK),
+    MEDIUM_BLOCK("Solid block", 2, 0, 5, CardCategory.BLOCK),
+    HEAVY_BLOCK("Heavy block", 3, 0, 7, CardCategory.BLOCK),
 
-    QUICK_COMBO("quick combo", 1, 2, 2, CardCategory.COMBO),
-    MEDIUM_COMBO("medium combo", 2, 3, 3, CardCategory.COMBO),
-    HEAVY_COMBO("heavy combo", 3, 4, 4, CardCategory.COMBO);
+    QUICK_COMBO("Quick combo", 1, 2, 2, CardCategory.COMBO),
+    MEDIUM_COMBO("Solid combo", 2, 3, 3, CardCategory.COMBO),
+    HEAVY_COMBO("Heavy combo", 3, 4, 4, CardCategory.COMBO);
 
     private final String cardName;
     private final int energyCost;

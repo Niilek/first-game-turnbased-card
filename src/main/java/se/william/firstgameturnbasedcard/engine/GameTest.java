@@ -21,15 +21,16 @@ public class GameTest {
                 boolean playerTurn = true;
                 //skriv ut status för spelare och fiender
                 while (playerTurn && encounter.hasAliveEnemies()) {
-                    System.out.println("\n--- " + player.getPlayerName() + ":\u001B[92m " + player.getHp() + "\u001B[0m HP \u001B[0m| Energy \u001B[93m" + player.getEnergy() + "\u001B[0m | Block \u001B[34m" + player.getBlock() + " \u001B[0m---");
+                    System.out.println("--- " + String.format("%-10s", player.getPlayerName()) + " | Energy\u001B[93m" + String.format("%2d", player.getEnergy()) + "\u001B[0m | HP \u001B[38;5;167m" + String.format("%2d", player.getHp()) + "\u001B[0m | Block\u001B[34m" + String.format("%2d", player.getBlock()) + "\u001B[0m");
                     for (Enemy enemy : enemies)
                         if (enemy.isAlive()) {
-                            System.out.println("--- " + enemy.getEnemyName() + ":\u001B[92m " + enemy.getHp() + "\u001B[0m HP | Attack \u001B[38;5;167m" + enemy.getAttackDamage() + "\u001B[0m)---");
+                            System.out.println("--- " + String.format("%-10s", enemy.getEnemyName()) + " | Dmg \u001B[38;5;167m" + String.format("%4d", enemy.getAttackDamage()) + "\u001B[0m | HP \u001B[92m" + String.format("%2d", enemy.getHp()) + "\u001B[0m | Block \u001B[34m0\u001B[0m");
                         }
+
                     //Spelaren väljer sitt nästa item eller drag
                     for (int i = 0; i < player.getHand().size(); i++) {
                         CardType c = player.getHand().get(i);
-                        System.out.println((i + 1) + ". " + c.getCategory().getColor() + c.getCardName() + CardType.CardCategory.RESET + " (Energy \u001B[93m" + c.getEnergyCost() + "\u001B[0m, Dmg \u001B[38;5;167m" + c.getDamage() + "\u001B[0m, Block \u001B[34m" + c.getBlock() + "\u001B[0m");
+                        System.out.println((i + 1) + ". " + c.getCategory().getColor() + c.getCardName() + CardType.CardCategory.RESET + " | Energy \u001B[93m" + c.getEnergyCost() + "\u001B[0m | Dmg \u001B[38;5;167m" + c.getDamage() + "\u001B[0m | Block \u001B[34m" + c.getBlock() + "\u001B[0m");
                     }
                     System.out.println("\u001B[92m9. Use potion\u001B[0m");
                     System.out.println("\u001B[93m0. Finish turn\u001B[0m");
