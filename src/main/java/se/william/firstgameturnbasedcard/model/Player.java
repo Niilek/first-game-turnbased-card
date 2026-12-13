@@ -26,14 +26,15 @@ public class Player {
         inventory.add(ItemType.SMALL_HEALINGPOTION); //Starting item
     }
 
-    public void takeDamage(int damage) {
+    public int takeDamage(int damage) {
+        int remainingDamage = damage - block;
         if (block >= damage) {
             block -= damage;
         } else {
-            int remainingDamage = damage - block;
             block = 0;
             hp = Math.max(0, hp - remainingDamage);
         }
+        return remainingDamage;
     }
 
     public boolean playCard(int handIndex, Enemy target) {

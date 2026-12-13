@@ -21,19 +21,38 @@ public class GameTest {
                 boolean playerTurn = true;
                 //skriv ut status för spelare och fiender
                 while (playerTurn && encounter.hasAliveEnemies()) {
-                    System.out.println("\n--- " + player.getPlayerName() + ": " + player.getHp() + " HP | Block: " + player.getBlock() + " | Energi: " + player.getEnergy() + " ---");
+                    System.out.println("\n--- " + player.getPlayerName() + ":\u001B[92m " + player.getHp() + "\u001B[0m HP \u001B[0m| Energy \u001B[93m" + player.getEnergy() + "\u001B[0m | Block \u001B[34m" + player.getBlock() + " \u001B[0m---");
                     for (Enemy enemy : enemies)
                         if (enemy.isAlive()) {
-                            System.out.println("--- " + enemy.getEnemyName() + ": " + enemy.getHp() + " HP || Attack: " + enemy.getAttackDamage() + ") ---");
+                            System.out.println("--- " + enemy.getEnemyName() + ":\u001B[92m " + enemy.getHp() + "\u001B[0m HP | Attack \u001B[38;5;167m" + enemy.getAttackDamage() + "\u001B[0m)---");
                         }
-                    //kortval
+                    //Spelaren väljer sitt nästa item eller drag
                     for (int i = 0; i < player.getHand().size(); i++) {
                         CardType c = player.getHand().get(i);
-                        System.out.println((i + 1) + ". " + c.getCardName() + " (Cost: " + c.getEnergyCost() + ", Dmg: " + c.getDamage() + ", Block: " + c.getBlock() + ")");
+                        System.out.println((i + 1) + ". " + c.getCategory().getColor() + c.getCardName() + CardType.CardCategory.RESET + " (Energy \u001B[93m" + c.getEnergyCost() + "\u001B[0m, Dmg \u001B[38;5;167m" + c.getDamage() + "\u001B[0m, Block \u001B[34m" + c.getBlock() + "\u001B[0m");
                     }
-                    System.out.println("0. Avsluta runda");
+                    System.out.println("\u001B[92m9. Use potion\u001B[0m");
+                    System.out.println("\u001B[93m0. Finish turn\u001B[0m");
                     int choice = sc.nextInt();
-                    if (choice == 0) {
+                    if (choice == 9 && !player.hasPotion()) {
+                        System.out.println("You have no potions");
+                    } else if (choice == 9 && player.hasPotion()) {
+                        System.out.println("Choose an item or action:\n");
+                        int counter = 1;
+                        int currentHp = player.getHp();
+                        for (ItemType potion : player.getPotions()) {
+                            System.out.println(counter + ". " + potion.getItemName() + " + " + potion.getHealingPower() + " HP");
+                            counter++;
+                        }
+                        System.out.println("0. Exit inventory");
+                        int inventorySlot = sc.nextInt();
+                        if (inventorySlot == 0) {
+                            System.out.println("Inventory closed");
+                        } else if (inventorySlot >= 1 && inventorySlot <= player.getPotions().size()) {
+                            player.usePotion(player.getPotions().get(inventorySlot - 1));
+                            System.out.println("You healed from | " + currentHp + " ---> " + player.getHp() + " HP |");
+                        }
+                    } else if (choice == 0) {
                         playerTurn = false;
                     } else if (choice >= 1 && choice <= player.getHand().size()) {
                         CardType chosenCard = player.getHand().get(choice - 1);
@@ -49,7 +68,7 @@ public class GameTest {
                             if (alive.size() == 1) {
                                 target = alive.get(0);
                             } else {
-                                System.out.println("Välj mål");
+                                System.out.println("Choose target");
                                 for (int i = 0; i < alive.size(); i++) {
                                     System.out.println((i + 1) + ". " + alive.get(i).getEnemyName() + " (" + alive.get(i).getHp() + " HP)");
                                 }
@@ -58,29 +77,29 @@ public class GameTest {
                             }
                         }
                         if (player.playCard(choice - 1, target)) {
-                            System.out.println("Kortet spelades!");
+                            System.out.println("Card played!");
                         } else {
-                            System.out.println("Inte tillräckligt med energi!");
+                            System.out.println("Not enough energy!");
                         }
                     }
                 }
                 if (encounter.hasAliveEnemies()) {
+                    int finalDamage = 0;
                     for (Enemy enemy : enemies) {
                         if (enemy.isAlive()) {
-                            System.out.println(enemy.getEnemyName() + " attackerar för " + enemy.getAttackDamage() + " skada!");
-                            player.takeDamage(enemy.getAttackDamage());
-                            //lägg till hur mycket skada player tog
+                            System.out.println(enemy.getEnemyName() + " attacks for " + enemy.getAttackDamage() + " damage!");
+                            finalDamage += player.takeDamage(enemy.getAttackDamage());
                         }
                     }
+                    System.out.println("You took: " + finalDamage + " damage");
                 }
             }
             if (player.getHp() > 0) {
-                System.out.println("Du vann striden!");
+                System.out.println("Victory!");
                 encounter.lvlIncrease();
             } else {
-                System.out.println("Game over! You reached level: " + encounter.getLevel());
+                System.out.println("You died!\nLevel reached: " + encounter.getLevel());
             }
         }
     }
-
 }
