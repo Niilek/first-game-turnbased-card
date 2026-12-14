@@ -48,7 +48,7 @@ public class GameTest {
                         printCardOption(i + 1, player.getHand().get(i));
                     }
                     if (player.isHasDodgeBoost() && !player.isUsedDodgeBoost())
-                    System.out.println("8. Use dodgeBoost");
+                        System.out.println("8. Use dodgeBoost");
                     System.out.println(ConsoleColor.green("9. Use potion"));
                     System.out.println(ConsoleColor.yellow("0. Finish turn"));
 
@@ -100,6 +100,10 @@ public class GameTest {
                         } else {
                             System.out.println("Not enough energy!");
                         }
+                    } else if (choice == 8 && player.isHasDodgeBoost() && !player.isUsedDodgeBoost()) {
+                        player.activateDodgeBoost();
+                        player.dodgeDoubleUsed();
+                        System.out.println("Dodge Boost activated! Dodge doubled for this turn (" + player.getEffectiveDodge() + "%)");
                     }
                 }
                 if (encounter.hasAliveEnemies()) {
