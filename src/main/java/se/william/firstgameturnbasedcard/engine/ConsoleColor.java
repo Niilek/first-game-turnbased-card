@@ -31,6 +31,7 @@ public class ConsoleColor {
     }
 
     public static String purple(Object text) {
-        return PURPLE + text + RESET;
+        return PURPLE + text + PURPLE;
     }
+
 }

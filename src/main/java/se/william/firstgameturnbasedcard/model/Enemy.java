@@ -1,8 +1,9 @@
 package se.william.firstgameturnbasedcard.model;
 
-import java.util.List;
+import java.util.Random;
 
 public class Enemy {
+    private final Random rand = new Random();
     private final String enemyName;
     private final int attackDamage;
     private final int cp;
@@ -14,7 +15,7 @@ public class Enemy {
         this.attackDamage = type.getDamage();
         this.hp = type.getMaxHp();
         this.cp = type.getCp();
-        this.block = block;
+        this.block = 0;
     }
 
     public void takeDamage(int damage) {
@@ -24,6 +25,11 @@ public class Enemy {
     public boolean isAlive() {
         return hp > 0;
     }
+
+    public int getCreditReward() {
+        return (cp * 4) + rand.nextInt(cp * 2 + 1);
+    }
+
 
     //Alla getters
     public String getEnemyName() {

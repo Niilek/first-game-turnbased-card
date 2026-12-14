@@ -32,7 +32,9 @@ public class GameTest {
                             + " | Energy " + ConsoleColor.yellow(String.format("%1d", player.getEnergy()))
                             + " | HP " + ConsoleColor.red(String.format("%2d", player.getHp()))
                             + " | Block " + ConsoleColor.blue(String.format("%1d", player.getBlock()))
-                            + " | Dodge " + String.format("%2d", player.getEffectiveDodge()) + " |");
+                            + " | Dodge " + String.format("%2d", player.getEffectiveDodge())
+                            + " | Credits " + ConsoleColor.yellow(player.getCredits()) + " |");
+
 
                     for (Enemy enemy : enemies) {
                         if (enemy.isAlive()) {
@@ -123,20 +125,27 @@ public class GameTest {
                 }
             }
             if (player.isAlive()) {
-                System.out.println("Victory! You gained " + player.gainDodge(5) + " % dodge!");
-                encounter.prepareNextBattle(player);
+                int earnedCredits = encounter.getBattleCreditReward();
+                player.gainCredits(earnedCredits);
+                System.out.println("Victory! You gained " + player.gainDodge(5) + "% dodge and "
+                        + ConsoleColor.yellow(earnedCredits + " credits") + "!");
+                player.prepareBattleFlags();
+
                 if (player.getCurrentDodge() >= 15) {
                     offerDodgeCashIn(sc, player);
                 }
                 if (encounter.getLevel() % 3 == 0) {
                     chooseCardReward(sc, player);
                 }
+                chooseNextPath(sc, player);
                 encounter.lvlIncrease();
             } else {
                 System.out.println("You died!\nLevel reached: " + encounter.getLevel());
             }
+
         }
     }
+
 
     //Helper methods
     static void chooseCardReward(Scanner sc, Player player) {
@@ -186,4 +195,81 @@ public class GameTest {
         }
 
     }
+
+    static void chooseNextPath(Scanner sc, Player player) {
+        System.out.println("\n--- CHOOSE YOUR PATH (HP: " + player.getHp() + "/" + player.getMaxHealth()
+                + " | Credits: " + ConsoleColor.yellow(player.getCredits()) + ") ---");
+        System.out.println("1. Press onward (Next battle)");
+        System.out.println("2. Rest at outpost (Heal 10 HP & optionally remove a card)");
+        System.out.println("3. Visit the Merchant (Shop)");
+
+        int choice = sc.nextInt();
+        if (choice == 2) {
+            int beforeHp = player.getHp();
+            player.restoreHealth(10);
+            System.out.println("You rested and healed: " + beforeHp + " ---> " + player.getHp() + " HP");
+            offerRemoveCard(sc, player);
+        } else if (choice == 3) {
+            openShop(sc, player);
+        } else {
+            System.out.println("You press onward into the next sector...");
+        }
+    }
+
+    static void offerRemoveCard(Scanner sc, Player player) {
+        List<CardType> deck = player.getDeck().getPlayerDeck();
+        if (deck.isEmpty()) {
+            return;
+        }
+        System.out.println("Choose a card to remove from your deck (or 0 to keep all):");
+        for (int i = 0; i < deck.size(); i++) {
+            printCardOption(i + 1, deck.get(i));
+        }
+        System.out.println("0. Keep all cards");
+
+        int choice = sc.nextInt();
+        if (choice >= 1 && choice <= deck.size()) {
+            CardType removed = deck.get(choice - 1);
+            player.getDeck().removeCard(removed);
+            System.out.println("Removed " + removed.getCardName() + " from your deck!");
+        }
+    }
+
+    static void openShop(Scanner sc, Player player) {
+        String[] hints = {
+                "\"Those who save their credits often die with full pockets, traveler...\"",
+                "\"Higher up, the threats travel in packs. Be ready for swarms.\"",
+                "\"Big, armored brutes lurk ahead. Small scratches won't dent them.\""
+        };
+        System.out.println("\nMerchant: " + ConsoleColor.purple(hints[(int) (Math.random() * hints.length)]));
+
+        boolean shopping = true;
+        while (shopping) {
+            System.out.println("\n--- SHOP | Credits: " + ConsoleColor.yellow(player.getCredits()) + " ---");
+            System.out.println("1. Buy " + ItemType.SMALL_HEALINGPOTION.getItemName() + " (25 credits)");
+            System.out.println("2. Remove a card from your deck (20 credits)");
+            System.out.println("0. Leave shop");
+
+            int choice = sc.nextInt();
+            if (choice == 1) {
+                if (player.spendCredits(25)) {
+                    player.addItem(ItemType.SMALL_HEALINGPOTION);
+                    System.out.println("Bought " + ItemType.SMALL_HEALINGPOTION.getItemName() + "!");
+                } else {
+                    System.out.println("Not enough credits!");
+                }
+            } else if (choice == 2) {
+                if (player.spendCredits(20)) {
+                    offerRemoveCard(sc, player);
+                } else {
+                    System.out.println("Not enough credits!");
+                }
+            } else if (choice == 0) {
+                shopping = false;
+                System.out.println("You leave the shop.");
+            }
+        }
+    }
+
+
 }

@@ -16,6 +16,7 @@ public class Player {
     private int hp;
     private int energy;
     private int block;
+    private int credits;
     private final static int ABSOLUT_MAX_DODGE = 75;
     private int baseDodge;
     private int maxDodge;
@@ -32,6 +33,7 @@ public class Player {
         this.maxHealth = 30;
         this.hp = maxHealth;
         this.energy = 5;
+        this.credits = 0;
         this.baseDodge = 0;
         this.maxDodge = 25;
         this.currentDodge = 0;
@@ -55,7 +57,28 @@ public class Player {
         return remainingDamage;
     }
 
-    //dodge mehtods
+    //Credit methods
+    public void gainCredits(int amount) {
+        this.credits += amount;
+    }
+
+    public boolean spendCredits(int amount) {
+        if (credits < amount) {
+            return false;
+        }
+        credits -= amount;
+        return true;
+    }
+
+    public void addItem(ItemType item) {
+        inventory.add(item);
+    }
+
+    public int getCredits() {
+        return credits;
+    }
+
+    //dodge methods
     public boolean tryDodge() {
         return (rand.nextInt(100) < getEffectiveDodge());
     }
@@ -82,9 +105,9 @@ public class Player {
         return sacrificed;
     }
 
-    public void increaseBaseDodge (int amount) {
+    public void increaseBaseDodge(int amount) {
         baseDodge = Math.min(maxDodge, baseDodge + amount);
-        currentDodge = Math.max (currentDodge, baseDodge);
+        currentDodge = Math.max(currentDodge, baseDodge);
     }
 
     public void increaseMaxDodge(int amount) {
@@ -133,7 +156,7 @@ public class Player {
         this.dodgeDoubledActive = false;
     }
 
-    public void prepareBattleFlags () {
+    public void prepareBattleFlags() {
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
     }

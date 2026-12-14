@@ -60,4 +60,13 @@ public class EncounterLogic {
     public int getLevel() {
         return level;
     }
+
+    public int getBattleCreditReward() {
+        int total = 0;
+        for (Enemy enemy : livingEnemies) {
+            total += enemy.getCreditReward();
+        }
+        return total;
+    }
+
 }
