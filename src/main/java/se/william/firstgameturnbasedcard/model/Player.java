@@ -20,7 +20,9 @@ public class Player {
     private int baseDodge;
     private int maxDodge;
     private int currentDodge;
-
+    private boolean hasDodgeBoost;
+    private boolean usedDodgeBoost;
+    private boolean dodgeDoubledActive;
 
     public Player(String playerName) {
         this.playerName = playerName;
@@ -33,11 +35,17 @@ public class Player {
         this.baseDodge = 0;
         this.maxDodge = 25;
         this.currentDodge = 0;
+        this.hasDodgeBoost = false;
+        this.usedDodgeBoost = false;
+        this.dodgeDoubledActive = false;
         inventory.add(ItemType.SMALL_HEALINGPOTION); //Starting item
     }
 
     public int takeDamage(int damage) {
-        int remainingDamage = damage - block;
+        if (tryDodge()) {
+            return -1;
+        }
+        int remainingDamage = Math.max(0, damage - block);
         if (block >= damage) {
             block -= damage;
         } else {
@@ -47,8 +55,56 @@ public class Player {
         return remainingDamage;
     }
 
-    //public void //dodge methods
+    //dodge mehtods
+    public boolean tryDodge() {
+        return (rand.nextInt(100) < getEffectiveDodge());
+    }
 
+    public int gainDodge(int amount) {
+        int startingDodge = currentDodge;
+        if (currentDodge < maxDodge) {
+            currentDodge = Math.min(currentDodge + amount, maxDodge);
+        }
+        return currentDodge - startingDodge;
+    }
+
+    public int getEffectiveDodge() {
+        if (dodgeDoubledActive) {
+            return Math.min(currentDodge * 2, ABSOLUT_MAX_DODGE);
+        } else {
+            return currentDodge;
+        }
+    }
+
+    public int cashInDodge(int amount) {
+        int sacrificed = amount;
+        currentDodge = Math.max(baseDodge, currentDodge - amount);
+        return sacrificed;
+    }
+
+    public void increaseBaseDodge (int amount) {
+        baseDodge = Math.min(maxDodge, baseDodge + amount);
+        currentDodge = Math.max (currentDodge, baseDodge);
+    }
+
+    public void increaseMaxDodge(int amount) {
+        maxDodge = Math.min(ABSOLUT_MAX_DODGE, maxDodge + amount);
+    }
+
+    public void learnDodgeBoost() {
+        this.hasDodgeBoost = true;
+    }
+
+    public void activateDodgeBoost() {
+        this.dodgeDoubledActive = true;
+    }
+
+    public void dodgeDoubleUsed() {
+        this.usedDodgeBoost = true;
+    }
+
+
+    //Cards methods
     public boolean playCard(int handIndex, Enemy target) {
         CardType card = hand.get(handIndex);
         if (!canAfford(card)) {
@@ -74,6 +130,12 @@ public class Player {
         energy = 5;
         block = 0;
         drawCards(4);
+        this.dodgeDoubledActive = false;
+    }
+
+    public void prepareBattleFlags () {
+        this.usedDodgeBoost = false;
+        this.dodgeDoubledActive = false;
     }
 
     public boolean isAlive() {
@@ -160,4 +222,27 @@ public class Player {
         return block;
     }
 
+    public int getBaseDodge() {
+        return baseDodge;
+    }
+
+    public int getMaxDodge() {
+        return maxDodge;
+    }
+
+    public int getCurrentDodge() {
+        return currentDodge;
+    }
+
+    public boolean isHasDodgeBoost() {
+        return hasDodgeBoost;
+    }
+
+    public boolean isUsedDodgeBoost() {
+        return usedDodgeBoost;
+    }
+
+    public boolean isDodgeDoubledActive() {
+        return dodgeDoubledActive;
+    }
 }

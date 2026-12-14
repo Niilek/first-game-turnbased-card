@@ -39,31 +39,24 @@ public class Deck {
         return combatDeck.remove(0);
     }
 
-    public void addCard(CardType card) {
-        playerDeck.add(card);
-    }
+    public void addCard(CardType card) {playerDeck.add(card);}
 
-    public void removeCard(CardType card) {
-        playerDeck.remove(card);
-    }
+    public void removeCard(CardType card) {playerDeck.remove(card);}
 
-    public List<CardType> offerCardReward(int amount) {
+    public List<CardType> offerCardReward(int amount, CardType.CardTier tier) {
         List<CardType> rewardOptions = new ArrayList<>();
-        List<CardType> pool = new ArrayList<>(List.of(CardType.values()));
-        Collections.shuffle(pool);
-        for (int i = 0; i < amount; i++) {
-            rewardOptions.add(pool.get(i));
+        for (CardType card : CardType.values()) {
+            if (card.getTier()==tier) {
+                rewardOptions.add(card);
+            }
         }
-        return rewardOptions;
+        Collections.shuffle(rewardOptions);
+        return rewardOptions.subList(0, Math.min(amount, rewardOptions.size()));
     }
 
     //All getters
-    public List<CardType> getPlayerDeck() {
-        return playerDeck;
-    }
+    public List<CardType> getPlayerDeck() {return playerDeck;}
 
-    public List<CardType> getCombatDeck() {
-        return combatDeck;
-    }
+    public List<CardType> getCombatDeck() {return combatDeck;}
 
 }

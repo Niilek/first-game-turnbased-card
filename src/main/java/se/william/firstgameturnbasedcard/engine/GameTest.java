@@ -31,7 +31,8 @@ public class GameTest {
                     System.out.println("--- " + String.format("%-10s", player.getPlayerName())
                             + " | Energy " + ConsoleColor.yellow(String.format("%1d", player.getEnergy()))
                             + " | HP " + ConsoleColor.red(String.format("%2d", player.getHp()))
-                            + " | Block " + ConsoleColor.blue(String.format("%1d", player.getBlock())));
+                            + " | Block " + ConsoleColor.blue(String.format("%1d", player.getBlock()))
+                            + " | Dodge " + String.format("%2d", player.getEffectiveDodge()) + " |");
 
                     for (Enemy enemy : enemies) {
                         if (enemy.isAlive()) {
@@ -46,6 +47,8 @@ public class GameTest {
                     for (int i = 0; i < player.getHand().size(); i++) {
                         printCardOption(i + 1, player.getHand().get(i));
                     }
+                    if (player.isHasDodgeBoost() && !player.isUsedDodgeBoost())
+                    System.out.println("8. Use dodgeBoost");
                     System.out.println(ConsoleColor.green("9. Use potion"));
                     System.out.println(ConsoleColor.yellow("0. Finish turn"));
 
@@ -93,7 +96,7 @@ public class GameTest {
                             }
                         }
                         if (player.playCard(choice - 1, target)) {
-                            System.out.println("Card played!");
+                            System.out.println(chosenCard.getCategory().getColor() + chosenCard.getCardName() + CardType.CardCategory.RESET + " played!");
                         } else {
                             System.out.println("Not enough energy!");
                         }
@@ -104,14 +107,23 @@ public class GameTest {
                     for (Enemy enemy : enemies) {
                         if (enemy.isAlive()) {
                             System.out.println(enemy.getEnemyName() + " attacks for " + enemy.getAttackDamage() + " damage!");
-                            finalDamage += player.takeDamage(enemy.getAttackDamage());
+                            int dmgTaken = player.takeDamage(enemy.getAttackDamage());
+                            if (dmgTaken == -1) {
+                                System.out.println("You dodged the attack!");
+                            } else {
+                                finalDamage += dmgTaken;
+                            }
                         }
                     }
                     System.out.println("You took: " + finalDamage + " damage");
                 }
             }
-            if (player.getHp() > 0) {
-                System.out.println("Victory!");
+            if (player.isAlive()) {
+                System.out.println("Victory! You gained " + player.gainDodge(5) + " % dodge!");
+                encounter.prepareNextBattle(player);
+                if (player.getCurrentDodge() >= 15) {
+                    offerDodgeCashIn(sc, player);
+                }
                 if (encounter.getLevel() % 3 == 0) {
                     chooseCardReward(sc, player);
                 }
@@ -122,8 +134,9 @@ public class GameTest {
         }
     }
 
+    //Helper methods
     static void chooseCardReward(Scanner sc, Player player) {
-        List<CardType> rewardOptions = player.getDeck().offerCardReward(3);
+        List<CardType> rewardOptions = player.getDeck().offerCardReward(3, CardType.CardTier.EARLY);
         System.out.println("Choose your reward, or pass with 0.");
         for (int i = 0; i < rewardOptions.size(); i++) {
             printCardOption(i + 1, rewardOptions.get(i));
@@ -142,5 +155,31 @@ public class GameTest {
                 + " | Energy " + ConsoleColor.yellow(c.getEnergyCost())
                 + " | Dmg " + ConsoleColor.red(c.getDamage())
                 + " | Block " + ConsoleColor.blue(c.getBlock()));
+    }
+
+    static void offerDodgeCashIn(Scanner sc, Player player) {
+        int dodge = player.getCurrentDodge();
+        int choice = 0;
+        System.out.println("Dodge: " + dodge + "%");
+        if (dodge >= 15 && player.getBaseDodge() < 15) {
+            System.out.println("1. get +5% base dodge up to 15");
+        }
+        if (dodge >= 20) {
+            System.out.println("2. get +10% max dodge, up to 75% hard cap");
+        }
+        if (dodge >= 25 && !player.isHasDodgeBoost()) {
+            System.out.println("3. unlock dodgeBoost - double boost for one round, once per battle");
+        }
+
+        System.out.println("0. Keep your dodge and move on");
+        sc.nextInt();
+        if (choice == 1 && dodge >= 15 && player.getBaseDodge() < 15) {
+            player.cashInDodge(15);
+        } else if (choice == 2 && dodge >= 20) {
+            player.cashInDodge(20);
+        } else if (choice == 3 && dodge >= 25 && !player.isHasDodgeBoost()) {
+            player.cashInDodge(25);
+        }
+
     }
 }

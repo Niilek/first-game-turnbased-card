@@ -17,6 +17,7 @@ public class EncounterLogic {
         generateEncounter(3 + (level / 3));
         player.getHand().clear();
         player.getDeck().shuffleDeck();
+        player.prepareBattleFlags();
         return livingEnemies;
     }
 
