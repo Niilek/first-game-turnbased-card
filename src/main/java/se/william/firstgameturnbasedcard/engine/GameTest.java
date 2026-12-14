@@ -208,7 +208,17 @@ public class GameTest {
             int beforeHp = player.getHp();
             player.restoreHealth(10);
             System.out.println("You rested and healed: " + beforeHp + " ---> " + player.getHp() + " HP");
-            offerRemoveCard(sc, player);
+            System.out.println("1. Burn a card (10 credits)\n0. Pass and continue journey");
+            int burnCard = sc.nextInt();
+            if (burnCard == 1) {
+                if (player.spendCredits(10)) {
+                    offerRemoveCard(sc, player);
+                } else {
+                    System.out.println("Not enough credits!");
+                }
+            }
+
+
         } else if (choice == 3) {
             openShop(sc, player);
         } else {
@@ -252,14 +262,14 @@ public class GameTest {
 
             int choice = sc.nextInt();
             if (choice == 1) {
-                if (player.spendCredits(25)) {
+                if (player.spendCredits(15)) {
                     player.addItem(ItemType.SMALL_HEALINGPOTION);
                     System.out.println("Bought " + ItemType.SMALL_HEALINGPOTION.getItemName() + "!");
                 } else {
                     System.out.println("Not enough credits!");
                 }
             } else if (choice == 2) {
-                if (player.spendCredits(20)) {
+                if (player.spendCredits(10)) {
                     offerRemoveCard(sc, player);
                 } else {
                     System.out.println("Not enough credits!");

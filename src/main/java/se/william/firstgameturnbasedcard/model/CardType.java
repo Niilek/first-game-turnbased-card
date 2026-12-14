@@ -13,7 +13,9 @@ public enum CardType {
     HEAVY_ATTACK("Heavy blows", 3, 7, 0, CardTier.EARLY, CardCategory.ATTACK),
     HEAVY_BLOCK("Heavy block", 3, 0, 7, CardTier.EARLY, CardCategory.BLOCK),
     HEAVY_COMBO("Heavy combo", 3, 4, 4, CardTier.EARLY, CardCategory.COMBO);
+    //Mid cards
 
+    //Later cards
     private final String cardName;
     private final int energyCost;
     private final int damage;
@@ -63,7 +65,9 @@ public enum CardType {
     //Card tier
     public enum CardTier {
         STARTER,
-        EARLY;
+        EARLY,
+        MID,
+        Late;
     }
 
 

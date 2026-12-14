@@ -32,7 +32,7 @@ public class Player {
         this.inventory = new ArrayList<>();
         this.maxHealth = 30;
         this.hp = maxHealth;
-        this.energy = 5;
+        this.energy = 6;
         this.credits = 0;
         this.baseDodge = 0;
         this.maxDodge = 25;
