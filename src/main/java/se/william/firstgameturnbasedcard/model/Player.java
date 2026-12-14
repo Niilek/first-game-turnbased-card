@@ -2,9 +2,11 @@ package se.william.firstgameturnbasedcard.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 //All attributes, deck, hand
 public class Player {
+    private final Random rand = new Random();
     private final String playerName;
     private final Deck deck;
     private final List<CardType> hand;
@@ -14,6 +16,11 @@ public class Player {
     private int hp;
     private int energy;
     private int block;
+    private final static int ABSOLUT_MAX_DODGE = 75;
+    private int baseDodge;
+    private int maxDodge;
+    private int currentDodge;
+
 
     public Player(String playerName) {
         this.playerName = playerName;
@@ -23,6 +30,9 @@ public class Player {
         this.maxHealth = 30;
         this.hp = maxHealth;
         this.energy = 5;
+        this.baseDodge = 0;
+        this.maxDodge = 25;
+        this.currentDodge = 0;
         inventory.add(ItemType.SMALL_HEALINGPOTION); //Starting item
     }
 
@@ -37,6 +47,8 @@ public class Player {
         return remainingDamage;
     }
 
+    //public void //dodge methods
+
     public boolean playCard(int handIndex, Enemy target) {
         CardType card = hand.get(handIndex);
         if (!canAfford(card)) {
@@ -50,7 +62,6 @@ public class Player {
         hand.remove(handIndex);
         return true;
     }
-
 
     public void drawCards(int amount) {
         for (int i = 0; i < amount; i++) {

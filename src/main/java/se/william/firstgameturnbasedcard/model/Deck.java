@@ -4,6 +4,7 @@ package se.william.firstgameturnbasedcard.model;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 import static se.william.firstgameturnbasedcard.model.CardType.*;
 
@@ -14,7 +15,7 @@ public class Deck {
     public Deck() {
         this.playerDeck = new ArrayList<>();
         this.combatDeck = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 2; i++) {
             playerDeck.add(QUICK_ATTACK);
             playerDeck.add(MEDIUM_ATTACK);
             playerDeck.add(QUICK_BLOCK);
@@ -36,6 +37,24 @@ public class Deck {
             shuffleDeck();
         }
         return combatDeck.remove(0);
+    }
+
+    public void addCard(CardType card) {
+        playerDeck.add(card);
+    }
+
+    public void removeCard(CardType card) {
+        playerDeck.remove(card);
+    }
+
+    public List<CardType> offerCardReward(int amount) {
+        List<CardType> rewardOptions = new ArrayList<>();
+        List<CardType> pool = new ArrayList<>(List.of(CardType.values()));
+        Collections.shuffle(pool);
+        for (int i = 0; i < amount; i++) {
+            rewardOptions.add(pool.get(i));
+        }
+        return rewardOptions;
     }
 
     //All getters

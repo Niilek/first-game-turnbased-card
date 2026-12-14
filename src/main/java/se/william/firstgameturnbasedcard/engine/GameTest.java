@@ -10,30 +10,45 @@ public class GameTest {
     static void main() {
         Scanner sc = new Scanner(System.in);
         System.out.println("Enter player name - finish with enter");
-        Player player = new Player(sc.nextLine()); //gör till metod senare - felhantering
+        Player player = new Player(sc.nextLine()); // Refactor to a separate method later - add error handling
+
+        // Starting draft: choose 3 cards
+        for (int i = 0; i < 3; i++) {
+            System.out.println("Starting draft, choose 3 cards to add to your deck");
+            chooseCardReward(sc, player);
+        }
+
         EncounterLogic encounter = new EncounterLogic();
-        //spelloopen börjar
+        // Main game loop starts
         while (player.isAlive()) {
             List<Enemy> enemies = encounter.prepareNextBattle(player);
-            //spelarens tur
+            // Combat loop
             while (player.getHp() > 0 && encounter.hasAliveEnemies()) {
                 player.startNewTurn();
                 boolean playerTurn = true;
-                //skriv ut status för spelare och fiender
+                // Print status for player and enemies
                 while (playerTurn && encounter.hasAliveEnemies()) {
-                    System.out.println("--- " + String.format("%-10s", player.getPlayerName()) + " | Energy\u001B[93m" + String.format("%2d", player.getEnergy()) + "\u001B[0m | HP \u001B[38;5;167m" + String.format("%2d", player.getHp()) + "\u001B[0m | Block\u001B[34m" + String.format("%2d", player.getBlock()) + "\u001B[0m");
-                    for (Enemy enemy : enemies)
-                        if (enemy.isAlive()) {
-                            System.out.println("--- " + String.format("%-10s", enemy.getEnemyName()) + " | Dmg \u001B[38;5;167m" + String.format("%4d", enemy.getAttackDamage()) + "\u001B[0m | HP \u001B[92m" + String.format("%2d", enemy.getHp()) + "\u001B[0m | Block \u001B[34m0\u001B[0m");
-                        }
+                    System.out.println("--- " + String.format("%-10s", player.getPlayerName())
+                            + " | Energy " + ConsoleColor.yellow(String.format("%1d", player.getEnergy()))
+                            + " | HP " + ConsoleColor.red(String.format("%2d", player.getHp()))
+                            + " | Block " + ConsoleColor.blue(String.format("%1d", player.getBlock())));
 
-                    //Spelaren väljer sitt nästa item eller drag
-                    for (int i = 0; i < player.getHand().size(); i++) {
-                        CardType c = player.getHand().get(i);
-                        System.out.println((i + 1) + ". " + c.getCategory().getColor() + c.getCardName() + CardType.CardCategory.RESET + " | Energy \u001B[93m" + c.getEnergyCost() + "\u001B[0m | Dmg \u001B[38;5;167m" + c.getDamage() + "\u001B[0m | Block \u001B[34m" + c.getBlock() + "\u001B[0m");
+                    for (Enemy enemy : enemies) {
+                        if (enemy.isAlive()) {
+                            System.out.println("--- " + String.format("%-10s", enemy.getEnemyName())
+                                    + " | Dmg " + ConsoleColor.red(String.format("%4d", enemy.getAttackDamage()))
+                                    + " | HP " + ConsoleColor.green(String.format("%2d", enemy.getHp()))
+                                    + " | Block " + ConsoleColor.blue(0));
+                        }
                     }
-                    System.out.println("\u001B[92m9. Use potion\u001B[0m");
-                    System.out.println("\u001B[93m0. Finish turn\u001B[0m");
+
+                    // Player chooses their next item or action
+                    for (int i = 0; i < player.getHand().size(); i++) {
+                        printCardOption(i + 1, player.getHand().get(i));
+                    }
+                    System.out.println(ConsoleColor.green("9. Use potion"));
+                    System.out.println(ConsoleColor.yellow("0. Finish turn"));
+
                     int choice = sc.nextInt();
                     if (choice == 9 && !player.hasPotion()) {
                         System.out.println("You have no potions");
@@ -58,7 +73,7 @@ public class GameTest {
                     } else if (choice >= 1 && choice <= player.getHand().size()) {
                         CardType chosenCard = player.getHand().get(choice - 1);
                         Enemy target = null;
-                        //tillfällig lista skapas med endast levande fiender
+                        // Create a temporary list containing only living enemies
                         if (chosenCard.getDamage() > 0) {
                             List<Enemy> alive = new ArrayList<>();
                             for (Enemy enemy : enemies) {
@@ -97,10 +112,35 @@ public class GameTest {
             }
             if (player.getHp() > 0) {
                 System.out.println("Victory!");
+                if (encounter.getLevel() % 3 == 0) {
+                    chooseCardReward(sc, player);
+                }
                 encounter.lvlIncrease();
             } else {
                 System.out.println("You died!\nLevel reached: " + encounter.getLevel());
             }
         }
+    }
+
+    static void chooseCardReward(Scanner sc, Player player) {
+        List<CardType> rewardOptions = player.getDeck().offerCardReward(3);
+        System.out.println("Choose your reward, or pass with 0.");
+        for (int i = 0; i < rewardOptions.size(); i++) {
+            printCardOption(i + 1, rewardOptions.get(i));
+        }
+
+        int choice = sc.nextInt();
+        if (choice >= 1 && choice <= rewardOptions.size()) {
+            player.getDeck().addCard(rewardOptions.get(choice - 1));
+        } else if (choice == 0) {
+            System.out.println("Nothing that strikes your fancy? Better luck next time");
+        }
+    }
+
+    static void printCardOption(int number, CardType c) {
+        System.out.println(number + ". " + c.getCategory().getColor() + c.getCardName() + CardType.CardCategory.RESET
+                + " | Energy " + ConsoleColor.yellow(c.getEnergyCost())
+                + " | Dmg " + ConsoleColor.red(c.getDamage())
+                + " | Block " + ConsoleColor.blue(c.getBlock()));
     }
 }
