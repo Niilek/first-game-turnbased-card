@@ -13,6 +13,8 @@ public class Player {
     private final Deck deck;
     private final List<CardType> hand;
     private final List<ItemType> inventory;
+    private final List<ItemType> uniqueItems = new ArrayList<>();
+    private final List<ActiveBuff> activeBuffs = new ArrayList<>();
 
     private int maxHealth;
     private int hp;
@@ -183,7 +185,6 @@ public class Player {
         return true;
     }
 
-
     public void drawCards(int amount) {
         for (int i = 0; i < amount; i++) {
             hand.add(deck.drawCard());
@@ -193,15 +194,37 @@ public class Player {
     public void startNewTurn() {
         hand.clear();
         energy = baseEnergy;
-        armor = baseArmor;
         block = 0;
+        armor = baseArmor;
         drawCards(4);
         this.dodgeDoubledActive = false;
+
+        for (ActiveBuff buff : activeBuffs) {
+            buff.tickDown();
+            if (!buff.isExpired()) {
+                if (buff.getType() == ItemType.ItemCategory.ARMOR) {
+                    increaseArmor(buff.getPower());
+                } else if (buff.getType() == ItemType.ItemCategory.ENERGY) {
+                    increaseCurrentEnergy(buff.getPower());
+                }
+            } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
+                cashInDodge(buff.getPower()); // Tar bort den tillfälliga Dodgen utan att gå under baseDodge!
+            }
+        }
+        activeBuffs.removeIf(ActiveBuff::isExpired);
     }
 
     public void prepareBattleFlags() {
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
+        for (ActiveBuff buff : activeBuffs) {
+            if (buff.getType() == ItemType.ItemCategory.DODGE) {
+                //cash in dodge does not give a reward here, reused to reduce current dodge
+                cashInDodge(buff.getPower());
+            }
+        }
+        activeBuffs.clear();
+
     }
 
     public boolean isAlive() {
@@ -253,23 +276,8 @@ public class Player {
     }
 
     //Items, potions etc.
-    public boolean hasPotion() {
-        for (ItemType item : inventory) {
-            if (item.getCategory() == ItemType.ItemCategory.POTION) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public List<ItemType> getPotions() {
-        List<ItemType> potions = new ArrayList<>();
-        for (ItemType item : inventory) {
-            if (item.getCategory() == ItemType.ItemCategory.POTION) {
-                potions.add(item);
-            }
-        }
-        return potions;
+    public boolean hasItems() {
+        return !inventory.isEmpty();
     }
 
     public void useItem(ItemType item) {
@@ -279,8 +287,31 @@ public class Player {
             increaseCurrentEnergy(item.getEffectPower());
         } else if (item.getCategory() == ItemType.ItemCategory.DODGE) {
             gainDodge(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.ARMOR) {
+            increaseArmor(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.BASE_ARMOR) {
+            increaseBaseArmor(item.getEffectPower());
+        }
+
+        if (item.getDuration() > 1) {
+            activeBuffs.add(new ActiveBuff(item.getCategory(), item.getEffectPower(), item.getDuration()));
         }
         inventory.remove(item);
+    }
+
+
+    public boolean hasUniqueItem(ItemType item) {
+        return uniqueItems.contains(item);
+    }
+
+    public void addUniqueItem(ItemType item) {
+        if (!hasUniqueItem(item)) {
+            uniqueItems.add(item);
+            switch (item.getCategory()) {
+                case BASE_ARMOR -> increaseBaseArmor(item.getEffectPower());
+                // Här kan du enkelt lägga till framtida unika kategorier!
+            }
+        }
     }
 
     //All getters
@@ -359,4 +390,9 @@ public class Player {
     public int getMaxArmor() {
         return maxArmor;
     }
+
+    public List<ItemType> getUniqueItems() {
+        return uniqueItems;
+    }
+
 }

@@ -33,6 +33,7 @@ public class GameTest {
                             + " | Energy " + ConsoleColor.yellow(String.format("%1d", player.getEnergy()))
                             + " | HP " + ConsoleColor.red(String.format("%2d", player.getHp()))
                             + " | Block " + ConsoleColor.blue(String.format("%1d", player.getBlock()))
+                            + " | Armor " + ConsoleColor.blue(player.getArmor())
                             + " | Dodge " + String.format("%2d", player.getEffectiveDodge())
                             + " | Credits " + ConsoleColor.yellow(player.getCredits()) + " |");
 
@@ -58,21 +59,25 @@ public class GameTest {
 
                     int choice = sc.nextInt();
                     if (choice == 9) {
-                        System.out.println("Choose an item or action:\n");
-                        int counter = 1;
-                        int currentHp = player.getHp();
-                        for (ItemType potion : player.getPotions()) {
-                            System.out.println(counter + ". " + potion.getItemName() + " + " + potion.getEffectPower() + " HP");
-                            counter++;
+                        if (player.getInventory().isEmpty()) {
+                            System.out.println("Your inventory is empty!");
+                        } else {
+                            System.out.println("Choose an item or action:");
+                            for (int i = 0; i < player.getInventory().size(); i++) {
+                                printItemOption(i + 1, player.getInventory().get(i), false);
+                            }
+                            System.out.println("0. Exit inventory");
+
+                            int inventorySlot = sc.nextInt();
+                            if (inventorySlot == 0) {
+                                System.out.println("Inventory closed");
+                            } else if (inventorySlot >= 1 && inventorySlot <= player.getInventory().size()) {
+                                ItemType chosenItem = player.getInventory().get(inventorySlot - 1);
+                                player.useItem(chosenItem);
+                                System.out.println("Used " + chosenItem.getItemName() + "!");
+                            }
                         }
-                        System.out.println("0. Exit inventory");
-                        int inventorySlot = sc.nextInt();
-                        if (inventorySlot == 0) {
-                            System.out.println("Inventory closed");
-                        } else if (inventorySlot >= 1 && inventorySlot <= player.getPotions().size()) {
-                            player.useItem(player.getPotions().get(inventorySlot - 1));
-                            System.out.println("You healed from | " + currentHp + " ---> " + player.getHp() + " HP |");
-                        }
+
                     } else if (choice == 0) {
                         playerTurn = false;
                     } else if (choice >= 1 && choice <= player.getHand().size()) {
@@ -275,21 +280,26 @@ public class GameTest {
         };
         System.out.println("\nMerchant: " + ConsoleColor.purple(hints[(int) (Math.random() * hints.length)]));
 
-        ItemType[] stock = ItemType.values();
+        List<ItemType> stock = new ArrayList<>();
+        for (ItemType item : ItemType.values()) {
+            if (player.hasUniqueItem(item)) {
+                continue;
+            }
+            stock.add(item);
+        }
         boolean shopping = true;
-
         while (shopping) {
             System.out.println("\n--- SHOP | Credits: " + ConsoleColor.yellow(player.getCredits()) + " ---");
-            for (int i = 0; i < stock.length; i++) {
-                printItemOption(i + 1, stock[i], true);
+            for (int i = 0; i < stock.size(); i++) {
+                printItemOption(i + 1, stock.get(i), true);
             }
-            int burnOption = stock.length + 1;
+            int burnOption = stock.size() + 1;
             System.out.println(burnOption + ". Burn a card from your deck (" + ConsoleColor.yellow("15 credits") + ")");
             System.out.println("0. Leave shop");
 
             int choice = sc.nextInt();
-            if (choice >= 1 && choice <= stock.length) {
-                ItemType chosenItem = stock[choice - 1];
+            if (choice >= 1 && choice <= stock.size()) {
+                ItemType chosenItem = stock.get(choice - 1);
                 if (player.spendCredits(chosenItem.getItemCost())) {
                     player.addItem(chosenItem);
                     System.out.println("Bought " + chosenItem.getItemName() + "!");
@@ -314,6 +324,8 @@ public class GameTest {
             case POTION -> ConsoleColor.green("+" + item.getEffectPower() + " HP");
             case ENERGY -> ConsoleColor.yellow("+" + item.getEffectPower() + " Energy");
             case DODGE -> ConsoleColor.cyan("+" + item.getEffectPower() + "% Dodge");
+            case ARMOR -> ConsoleColor.blue("+" + item.getEffectPower() + " Armor");
+            case BASE_ARMOR -> ConsoleColor.cyan("+" + item.getEffectPower() + " Base armor");
         };
         String priceText = showPrice ? " | Cost: " + ConsoleColor.yellow(item.getItemCost()) : "";
         System.out.println(number + ". " + item.getItemName() + " (" + effectText + ")" + priceText);
