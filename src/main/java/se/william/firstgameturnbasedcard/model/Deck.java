@@ -15,13 +15,16 @@ public class Deck {
     public Deck() {
         this.playerDeck = new ArrayList<>();
         this.combatDeck = new ArrayList<>();
-        for (int i = 0; i < 2; i++) {
-            playerDeck.add(QUICK_ATTACK);
-            playerDeck.add(MEDIUM_ATTACK);
-            playerDeck.add(QUICK_BLOCK);
-            playerDeck.add(MEDIUM_BLOCK);
-            playerDeck.add(QUICK_COMBO);
-            playerDeck.add(MEDIUM_COMBO);
+
+        for (CardType card : CardType.values()) {
+            if (card.getTier() == CardType.CardTier.STARTER) {
+                if (card.getCategory() == CardType.CardCategory.UTILITY) {
+                    playerDeck.add(card);
+                } else {
+                    playerDeck.add(card);
+                    playerDeck.add(card);
+                }
+            }
         }
     }
 
@@ -46,7 +49,7 @@ public class Deck {
     public List<CardType> offerCardReward(int amount, CardType.CardTier tier) {
         List<CardType> rewardOptions = new ArrayList<>();
         for (CardType card : CardType.values()) {
-            if (card.getTier()==tier) {
+            if (card.getTier() == tier) {
                 rewardOptions.add(card);
             }
         }

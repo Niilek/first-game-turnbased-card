@@ -1,10 +1,12 @@
 package se.william.firstgameturnbasedcard.model;
 
+import javax.smartcardio.Card;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 //All attributes, deck, hand
+
 public class Player {
     private final Random rand = new Random();
     private final String playerName;
@@ -15,6 +17,8 @@ public class Player {
     private int maxHealth;
     private int hp;
     private int energy;
+    private int baseEnergy;
+    private int maxEnergy;
     private int block;
     private int credits;
     private final static int ABSOLUT_MAX_DODGE = 75;
@@ -24,6 +28,9 @@ public class Player {
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
     private boolean dodgeDoubledActive;
+    private int baseArmor;
+    private int armor;
+    private int maxArmor;
 
     public Player(String playerName) {
         this.playerName = playerName;
@@ -32,7 +39,9 @@ public class Player {
         this.inventory = new ArrayList<>();
         this.maxHealth = 30;
         this.hp = maxHealth;
-        this.energy = 6;
+        this.baseEnergy = 6;
+        this.energy = baseEnergy;
+        this.maxEnergy = 10;
         this.credits = 0;
         this.baseDodge = 0;
         this.maxDodge = 25;
@@ -40,6 +49,9 @@ public class Player {
         this.hasDodgeBoost = false;
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
+        this.baseArmor = 0;
+        this.armor = baseArmor;
+        this.maxArmor = 50;
         inventory.add(ItemType.SMALL_HEALINGPOTION); //Starting item
     }
 
@@ -57,26 +69,6 @@ public class Player {
         return remainingDamage;
     }
 
-    //Credit methods
-    public void gainCredits(int amount) {
-        this.credits += amount;
-    }
-
-    public boolean spendCredits(int amount) {
-        if (credits < amount) {
-            return false;
-        }
-        credits -= amount;
-        return true;
-    }
-
-    public void addItem(ItemType item) {
-        inventory.add(item);
-    }
-
-    public int getCredits() {
-        return credits;
-    }
 
     //dodge methods
     public boolean tryDodge() {
@@ -126,6 +118,24 @@ public class Player {
         this.usedDodgeBoost = true;
     }
 
+    //Armor methods
+    public void increaseArmor(int amount) {
+        armor += Math.min(maxArmor, armor += amount);
+    }
+
+    public void increaseBaseArmor(int amount) {
+        baseArmor += Math.min(maxArmor, baseArmor + amount);
+    }
+
+    //Energy methods
+    public void increaseCurrentEnergy(int amount) {
+        energy = Math.min(maxEnergy, energy + amount);
+    }
+
+
+    public void increaseBaseEnergy(int amount) {
+        baseEnergy = Math.min(maxEnergy, baseEnergy + amount);
+    }
 
     //Cards methods
     public boolean playCard(int handIndex, Enemy target) {
@@ -135,12 +145,44 @@ public class Player {
         }
         spendEnergy(card.getEnergyCost());
         addBlock(card.getBlock());
-        if (target != null) {
-            target.takeDamage(card.getDamage());
+
+        if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
+            switch (card) {
+                case UTILITY_DRAW_1 -> drawCards(2);
+                case UTILITY_DRAW_2 -> drawCards(3);
+                case UTILITY_ENERGY_1 -> increaseCurrentEnergy(1);
+                case UTILITY_ENERGY_2 -> increaseCurrentEnergy(2);
+                case UTILITY_SHIELD_BASH_1 -> {
+                    int dmg = this.block + this.armor;
+                    this.block = 0;
+                    if (target != null) {
+                        target.takeDamage(dmg);
+                    }
+                }
+                case UTILITY_SHIELD_BASH_2 -> {
+                    int dmg = 3 + this.block + this.armor;
+                    this.block = 0;
+                    if (target != null) {
+                        target.takeDamage(dmg);
+                    }
+                }
+            }
+        } else if (target != null) {
+            if (card.getCategory() == CardType.CardCategory.POISON) {
+                int maxCap = card.getTier().getTierLevel() * 9;
+                int newPoison = Math.min(maxCap, target.getPoison() + card.getDamage());
+                if (newPoison > target.getPoison()) {
+                    target.setPoison(newPoison);
+                }
+            } else {
+                target.takeDamage(card.getDamage());
+            }
         }
+
         hand.remove(handIndex);
         return true;
     }
+
 
     public void drawCards(int amount) {
         for (int i = 0; i < amount; i++) {
@@ -150,7 +192,8 @@ public class Player {
 
     public void startNewTurn() {
         hand.clear();
-        energy = 5;
+        energy = baseEnergy;
+        armor = baseArmor;
         block = 0;
         drawCards(4);
         this.dodgeDoubledActive = false;
@@ -188,6 +231,28 @@ public class Player {
         getHand().clear();
     }
 
+    //Credit methods
+    public void gainCredits(int amount) {
+        this.credits += amount;
+    }
+
+    public boolean spendCredits(int amount) {
+        if (credits < amount) {
+            return false;
+        }
+        credits -= amount;
+        return true;
+    }
+
+    public void addItem(ItemType item) {
+        inventory.add(item);
+    }
+
+    public int getCredits() {
+        return credits;
+    }
+
+    //Items, potions etc.
     public boolean hasPotion() {
         for (ItemType item : inventory) {
             if (item.getCategory() == ItemType.ItemCategory.POTION) {
@@ -207,9 +272,15 @@ public class Player {
         return potions;
     }
 
-    public void usePotion(ItemType potion) {
-        restoreHealth(potion.getHealingPower());
-        inventory.remove(potion);
+    public void useItem(ItemType item) {
+        if (item.getCategory() == ItemType.ItemCategory.POTION) {
+            restoreHealth(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.ENERGY) {
+            increaseCurrentEnergy(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.DODGE) {
+            gainDodge(item.getEffectPower());
+        }
+        inventory.remove(item);
     }
 
     //All getters
@@ -267,5 +338,25 @@ public class Player {
 
     public boolean isDodgeDoubledActive() {
         return dodgeDoubledActive;
+    }
+
+    public int getBaseEnergy() {
+        return baseEnergy;
+    }
+
+    public int getMaxEnergy() {
+        return maxEnergy;
+    }
+
+    public int getBaseArmor() {
+        return baseArmor;
+    }
+
+    public int getArmor() {
+        return armor;
+    }
+
+    public int getMaxArmor() {
+        return maxArmor;
     }
 }

@@ -9,6 +9,7 @@ public class Enemy {
     private final int cp;
     private int hp;
     private int block;
+    private int poison;
 
     public Enemy(EnemyType type) {
         this.enemyName = type.getName();
@@ -16,6 +17,7 @@ public class Enemy {
         this.hp = type.getMaxHp();
         this.cp = type.getCp();
         this.block = 0;
+        this.poison = 0;
     }
 
     public void takeDamage(int damage) {
@@ -30,21 +32,30 @@ public class Enemy {
         return (cp * 4) + rand.nextInt(cp * 2 + 1);
     }
 
+    public void addPoison(int amount) {
+        this.poison += amount;
+    }
+
+    public int triggerPoison() {
+        if (poison <= 0) {
+            return 0;
+        }
+        int dmg = poison;
+        takeDamage(dmg);
+        poison--;
+        return dmg;
+    }
 
     //Alla getters
-    public String getEnemyName() {
-        return enemyName;
-    }
+    public String getEnemyName() {return enemyName;}
 
-    public int getAttackDamage() {
-        return attackDamage;
-    }
+    public int getAttackDamage() {return attackDamage;}
 
-    public int getHp() {
-        return hp;
-    }
+    public int getHp() {return hp;}
 
-    public int getBlock() {
-        return block;
-    }
+    public int getBlock() {return block;}
+
+    public int getPoison() {return poison;}
+
+    public void setPoison(int newPoison) {this.poison = newPoison;}
 }
