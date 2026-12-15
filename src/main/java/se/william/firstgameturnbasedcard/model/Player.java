@@ -122,11 +122,11 @@ public class Player {
 
     //Armor methods
     public void increaseArmor(int amount) {
-        armor += Math.min(maxArmor, armor += amount);
+        armor = Math.min(maxArmor, armor += amount);
     }
 
     public void increaseBaseArmor(int amount) {
-        baseArmor += Math.min(maxArmor, baseArmor + amount);
+        baseArmor = Math.min(maxArmor, baseArmor + amount);
     }
 
     //Energy methods
