@@ -14,7 +14,7 @@ public class EncounterLogic {
     }
 
     public List<Enemy> prepareNextBattle(Player player) {
-        generateEncounter(3 + (level / 3));
+        generateEncounter(3 + (level / 2));
         player.getHand().clear();
         player.getDeck().shuffleDeck();
         player.prepareBattleFlags();
@@ -23,17 +23,37 @@ public class EncounterLogic {
 
     public void generateEncounter(int maxCp) {
         livingEnemies.clear();
+        int currentAct = Math.min(3, ((level - 1) / 4) + 1); // Max 3 tills Akt 4 läggs till
+
+        if (level % 4 == 0) {
+            for (EnemyType type : EnemyType.values()) {
+                if (type.getAct() == currentAct && type.isBoss()) {
+                    livingEnemies.add(new Enemy(type));
+                    return;
+                }
+            }
+        }
+
+        List<EnemyType> actPool = new ArrayList<>();
+        for (EnemyType type : EnemyType.values()) {
+            if (type.getAct() == currentAct && !type.isBoss()) {
+                actPool.add(type);
+            }
+        }
+
         Random rand = new Random();
         int remainingCp = maxCp;
-        EnemyType[] allTypes = EnemyType.values();
-        while (remainingCp > maxCp / 5) {
-            EnemyType randomType = allTypes[rand.nextInt(allTypes.length)];
+        while (remainingCp > maxCp / 5 && !actPool.isEmpty()) {
+            EnemyType randomType = actPool.get(rand.nextInt(actPool.size()));
             if (randomType.getCp() <= remainingCp) {
                 livingEnemies.add(new Enemy(randomType));
                 remainingCp -= randomType.getCp();
+            } else {
+                actPool.remove(randomType); // Ta bort för dyra fiender så loopen aldrig fastnar!
             }
         }
     }
+
 
     public void lvlIncrease() {
         this.level++;

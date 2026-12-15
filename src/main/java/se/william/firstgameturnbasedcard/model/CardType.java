@@ -4,7 +4,6 @@ public enum CardType {
 
     //Starter cards
     UTILITY_DRAW_1("Tactical draw", 1, 0, 0, CardTier.STARTER, CardCategory.UTILITY,"Draw 2 cards"),
-    UTILITY_ENERGY_1("Energy burst", 0, 0, 0, CardTier.STARTER, CardCategory.UTILITY,"Energy +1"),
     ATTACK_1("Quick blows", 1, 3, 0, CardTier.STARTER, CardCategory.ATTACK),
     ATTACK_2("Solid blows", 2, 5, 0, CardTier.STARTER, CardCategory.ATTACK),
     BLOCK_1("Quick block", 1, 0, 3, CardTier.STARTER, CardCategory.BLOCK),
@@ -13,9 +12,9 @@ public enum CardType {
     COMBO_2("Solid combo", 2, 3, 3, CardTier.STARTER, CardCategory.COMBO),
     //Early cards
     UTILITY_DRAW_2("Masterful draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY,"Draw 3 cards"),
-    UTILITY_ENERGY_2("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY,"Energy +2"),
+    UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY,"Energy +2"),
     UTILITY_SHIELD_BASH_1("Shield bash", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET,"Damage = Armor + block (Consumes block)"),
-    POISON_2("Venom Blade", 2, 3, 0, CardTier.TIER_1, CardCategory.POISON),
+    POISON_2("Venom Blade", 2, 4, 0, CardTier.TIER_1, CardCategory.POISON),
     ATTACK_3("Heavy blows", 3, 7, 0, CardTier.TIER_1, CardCategory.ATTACK),
     BLOCK_3("Heavy block", 3, 0, 7, CardTier.TIER_1, CardCategory.BLOCK),
     COMBO_3("Heavy combo", 3, 4, 4, CardTier.TIER_1, CardCategory.COMBO),
@@ -68,8 +67,8 @@ public enum CardType {
         BLOCK("\u001B[34m"),        //Blue
         COMBO("\u001B[35m"),        //Purple
         POISON("\u001B[96m"),       //Cyan
-        UTILITY("\u001B[92m"),      //Green
-        UTILITY_TARGET("\u001B[92m");      //Green
+        UTILITY("\u001B[93m"),      //Green
+        UTILITY_TARGET("\u001B[93m");      //Green
         public static final String RESET = "\u001B[0m";
         private final String color;
 

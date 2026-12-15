@@ -29,7 +29,7 @@ public class Enemy {
     }
 
     public int getCreditReward() {
-        return (cp * 4) + rand.nextInt(cp * 2 + 1);
+        return (cp * 3) + rand.nextInt(cp * 2 + 1);
     }
 
     public void addPoison(int amount) {

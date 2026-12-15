@@ -21,6 +21,8 @@ public class Player {
     private int energy;
     private int baseEnergy;
     private int maxEnergy;
+    private int dodgeEnergyUpgrades = 0;
+    private static final int MAX_DODGE_ENERGY_UPGRADES = 2;
     private int block;
     private int credits;
     private final static int ABSOLUT_MAX_DODGE = 75;
@@ -61,9 +63,10 @@ public class Player {
         if (tryDodge()) {
             return -1;
         }
-        int remainingDamage = Math.max(0, damage - block);
-        if (block >= damage) {
-            block -= damage;
+        int damageAfterArmor = Math.max(0, damage - armor);
+        int remainingDamage = Math.max(0, damageAfterArmor - block);
+        if (block >= damageAfterArmor) {
+            block -= damageAfterArmor;
         } else {
             block = 0;
             hp = Math.max(0, hp - remainingDamage);
@@ -122,7 +125,7 @@ public class Player {
 
     //Armor methods
     public void increaseArmor(int amount) {
-        armor = Math.min(maxArmor, armor += amount);
+        armor = Math.min(maxArmor, armor + amount);
     }
 
     public void increaseBaseArmor(int amount) {
@@ -134,9 +137,16 @@ public class Player {
         energy = Math.min(maxEnergy, energy + amount);
     }
 
-
     public void increaseBaseEnergy(int amount) {
         baseEnergy = Math.min(maxEnergy, baseEnergy + amount);
+    }
+
+    public boolean canUpgradeEnergyWithDodge() {
+        return dodgeEnergyUpgrades < MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;
+    }
+
+    public void incrementDodgeEnergyUpgrades() {
+        dodgeEnergyUpgrades++;
     }
 
     //Cards methods
@@ -152,8 +162,7 @@ public class Player {
             switch (card) {
                 case UTILITY_DRAW_1 -> drawCards(2);
                 case UTILITY_DRAW_2 -> drawCards(3);
-                case UTILITY_ENERGY_1 -> increaseCurrentEnergy(1);
-                case UTILITY_ENERGY_2 -> increaseCurrentEnergy(2);
+                case UTILITY_ENERGY_1 -> increaseCurrentEnergy(2);
                 case UTILITY_SHIELD_BASH_1 -> {
                     int dmg = this.block + this.armor;
                     this.block = 0;
@@ -196,7 +205,7 @@ public class Player {
         energy = baseEnergy;
         block = 0;
         armor = baseArmor;
-        drawCards(4);
+        drawCards(5);
         this.dodgeDoubledActive = false;
 
         for (ActiveBuff buff : activeBuffs) {
@@ -393,6 +402,10 @@ public class Player {
 
     public List<ItemType> getUniqueItems() {
         return uniqueItems;
+    }
+
+    public List<ActiveBuff> getActiveBuffs() {
+        return activeBuffs;
     }
 
 }
