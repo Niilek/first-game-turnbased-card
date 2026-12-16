@@ -7,6 +7,8 @@ import java.util.Random;
 public class EncounterLogic {
     private List<Enemy> livingEnemies;
     private int level;
+    private boolean eliteBattle = false;
+
 
     public EncounterLogic() {
         this.livingEnemies = new ArrayList<>();
@@ -14,7 +16,9 @@ public class EncounterLogic {
     }
 
     public List<Enemy> prepareNextBattle(Player player) {
-        generateEncounter(3 + (level / 2));
+        boolean isBossNext = (level % 4 == 0);
+        int cpBudget = 3 + (level / 2) + (eliteBattle && !isBossNext ? 2 : 0);
+        generateEncounter(cpBudget);
         player.getHand().clear();
         player.getDeck().shuffleDeck();
         player.prepareBattleFlags();
@@ -57,6 +61,15 @@ public class EncounterLogic {
 
     public void lvlIncrease() {
         this.level++;
+
+    }
+
+    public void setEliteBattle(boolean eliteBattle) {
+        this.eliteBattle = eliteBattle;
+    }
+
+    public void resetEncounterFlags() {
+        this.eliteBattle = false;
     }
 
     //All getters
@@ -75,6 +88,10 @@ public class EncounterLogic {
 
     public List<Enemy> getEnemies() {
         return livingEnemies;
+    }
+
+    public boolean isEliteBattle() {
+        return eliteBattle;
     }
 
     public int getLevel() {

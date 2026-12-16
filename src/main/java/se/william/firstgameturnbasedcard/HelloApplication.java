@@ -2,15 +2,44 @@ package se.william.firstgameturnbasedcard;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
+import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 
 public class HelloApplication extends Application {
     @Override
     public void start(Stage stage) {
-        GameUI root = new GameUI();
-        Scene scene = new Scene(root, 1050, 720);
-        stage.setTitle("Turn-Based Card Roguelike");
+        double baseWidth = 1280;
+        double baseHeight = 800;
+
+        GameUI gameRoot = new GameUI();
+        gameRoot.setPrefSize(baseWidth, baseHeight);
+        gameRoot.setMinSize(baseWidth, baseHeight);
+        gameRoot.setMaxSize(baseWidth, baseHeight);
+
+        StackPane letterboxContainer = new StackPane(gameRoot);
+        letterboxContainer.setStyle("-fx-background-color: #16161e;");
+
+        Scene scene = new Scene(letterboxContainer, baseWidth, baseHeight);
+
+        Scale scale = new Scale(1, 1, baseWidth / 2.0, baseHeight / 2.0);
+        gameRoot.getTransforms().add(scale);
+
+        Runnable updateScale = () -> {
+            double scaleX = scene.getWidth() / baseWidth;
+            double scaleY = scene.getHeight() / baseHeight;
+            double uniformScale = Math.min(scaleX, scaleY);
+            scale.setX(uniformScale);
+            scale.setY(uniformScale);
+        };
+
+        scene.widthProperty().addListener((obs, oldVal, newVal) -> updateScale.run());
+        scene.heightProperty().addListener((obs, oldVal, newVal) -> updateScale.run());
+
+        stage.setTitle("Evolution: Card Roguelike");
         stage.setScene(scene);
+        stage.setMinWidth(800);
+        stage.setMinHeight(500);
         stage.show();
     }
 }

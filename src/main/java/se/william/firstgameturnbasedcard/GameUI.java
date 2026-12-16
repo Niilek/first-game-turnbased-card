@@ -92,7 +92,6 @@ public class GameUI extends BorderPane {
         HBox cardsBox = new HBox(24);
         cardsBox.setAlignment(Pos.CENTER);
 
-        // Offer TIER_1 in early game, and mix in TIER_2 after Act 1 boss
         CardType.CardTier rewardTier = (!isStartingDraft && encounter.getLevel() >= 8)
                 ? CardType.CardTier.TIER_2
                 : CardType.CardTier.TIER_1;
@@ -281,28 +280,29 @@ public class GameUI extends BorderPane {
 
         // --- BOTTOM: ENERGY + DRAW PILE + FAN HAND + CONTROLS ---
         BorderPane bottomBar = new BorderPane();
-        bottomBar.setPadding(new Insets(10, 25, 16, 25));
+        bottomBar.setPadding(new Insets(10, 20, 16, 20));
         bottomBar.setStyle("-fx-background-color: #16161e; -fx-border-color: #292e42; -fx-border-width: 2 0 0 0;");
 
-        HBox leftBottomBox = new HBox(18);
+        HBox leftBottomBox = new HBox(14);
         leftBottomBox.setAlignment(Pos.CENTER_LEFT);
         leftBottomBox.getChildren().addAll(createEnergyOrbNode(), createDrawPileNode());
         bottomBar.setLeft(leftBottomBox);
 
         Pane fanHand = createFanHandNode();
         fanHand.setDisable(isEnemyTurnRunning);
+        BorderPane.setAlignment(fanHand, Pos.CENTER);
         bottomBar.setCenter(fanHand);
 
         VBox rightControls = new VBox(10);
         rightControls.setAlignment(Pos.CENTER_RIGHT);
 
         Button endTurnBtn = createStyledButton("End Turn ->", "#f7768e");
-        endTurnBtn.setPrefWidth(165);
+        endTurnBtn.setPrefWidth(155);
         endTurnBtn.setDisable(isEnemyTurnRunning);
         endTurnBtn.setOnAction(e -> handleEndTurn());
 
         Button invBtn = createStyledButton("Items (" + player.getInventory().size() + ")", "#7dcfff");
-        invBtn.setPrefWidth(165);
+        invBtn.setPrefWidth(155);
         invBtn.setDisable(isEnemyTurnRunning);
         invBtn.setOnAction(e -> openInventoryDialog());
 
@@ -310,7 +310,7 @@ public class GameUI extends BorderPane {
 
         if (player.isHasDodgeBoost() && !player.isUsedDodgeBoost()) {
             Button dodgeBoostBtn = createStyledButton("2x Dodge Boost!", "#bb9af7");
-            dodgeBoostBtn.setPrefWidth(165);
+            dodgeBoostBtn.setPrefWidth(155);
             dodgeBoostBtn.setDisable(isEnemyTurnRunning);
             dodgeBoostBtn.setOnAction(e -> {
                 player.activateDodgeBoost();
@@ -331,14 +331,14 @@ public class GameUI extends BorderPane {
         wrapper.setAlignment(Pos.CENTER);
 
         StackPane orbStack = new StackPane();
-        Circle outerGlow = new Circle(42, Color.web("#e0af68", 0.22));
-        Circle mainOrb = new Circle(35, Color.web("#e0af68"));
+        Circle outerGlow = new Circle(40, Color.web("#e0af68", 0.22));
+        Circle mainOrb = new Circle(33, Color.web("#e0af68"));
         mainOrb.setStroke(Color.web("#fff3b0"));
         mainOrb.setStrokeWidth(2.5);
         mainOrb.setEffect(new DropShadow(10, Color.web("#e0af68", 0.7)));
 
         Label energyText = new Label(player.getEnergy() + "/" + player.getBaseEnergy());
-        energyText.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #16161e;");
+        energyText.setStyle("-fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: #16161e;");
 
         orbStack.getChildren().addAll(outerGlow, mainOrb, energyText);
 
@@ -365,7 +365,6 @@ public class GameUI extends BorderPane {
         Node sprite = loadHeroSprite(getCurrentAct());
         StackPane hpBar = createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", 230);
 
-        // Ordered outer-to-inner toward enemies: Dodge (left) -> Armor (middle) -> Block (right, closest to enemies)
         HBox defenseRow = new HBox(8);
         defenseRow.setAlignment(Pos.CENTER);
         defenseRow.getChildren().addAll(
@@ -454,58 +453,74 @@ public class GameUI extends BorderPane {
     private Pane createFanHandNode() {
         Pane handPane = new Pane();
         handPane.setPrefHeight(225);
-        handPane.setMinWidth(600);
 
         List<CardType> hand = player.getHand();
         int count = hand.size();
         if (count == 0) return handPane;
 
-        double cardWidth = 152;
-        double spacing = count <= 4 ? 135 : Math.max(85, 500.0 / count);
+        // Wider spread and tighter angle so 6-10 cards remain easy to hover and select
+        double cardWidth = 148;
+        double maxSpan = 720.0;
+        double spacing = count == 1 ? 0 : Math.min(132.0, (maxSpan - cardWidth) / (count - 1));
         double totalWidth = (count - 1) * spacing + cardWidth;
         double mid = (count - 1) / 2.0;
 
+        handPane.setPrefWidth(totalWidth);
+        handPane.setMinWidth(totalWidth);
+        handPane.setMaxWidth(totalWidth);
+
+        List<VBox> cardNodes = new ArrayList<>();
+        double[] baseAngles = new double[count];
+        double[] baseYs = new double[count];
+
         for (int i = 0; i < count; i++) {
-            final int index = i;
             CardType card = hand.get(i);
             VBox cardNode = createCardVisual(card, true);
 
             double offsetFromCenter = i - mid;
-            double angle = offsetFromCenter * 4.5;
-            double arcY = 18 + Math.abs(offsetFromCenter) * 6.5;
-            double baseX = i * spacing;
+            double angle = offsetFromCenter * Math.min(4.0, 22.0 / Math.max(1, count));
+            double arcY = 18 + Math.abs(offsetFromCenter) * Math.min(5.5, 24.0 / Math.max(1, count));
 
-            cardNode.setLayoutX(baseX);
+            baseAngles[i] = angle;
+            baseYs[i] = arcY;
+
+            cardNode.setLayoutX(i * spacing);
             cardNode.setLayoutY(arcY);
             cardNode.setRotate(angle);
-            cardNode.setViewOrder(count - i);
+            cardNodes.add(cardNode);
+        }
+
+        // Add cards in display order; bring hovered card to front cleanly via child order
+        handPane.getChildren().addAll(cardNodes);
+
+        for (int i = 0; i < count; i++) {
+            final int index = i;
+            final VBox cardNode = cardNodes.get(i);
 
             cardNode.setOnMouseEntered(e -> {
                 if (!isEnemyTurnRunning) {
-                    cardNode.setViewOrder(-10);
+                    cardNode.toFront();
                     cardNode.setRotate(0);
                     cardNode.setLayoutY(0);
-                    cardNode.setScaleX(1.10);
-                    cardNode.setScaleY(1.10);
+                    cardNode.setScaleX(1.12);
+                    cardNode.setScaleY(1.12);
                 }
             });
             cardNode.setOnMouseExited(e -> {
-                cardNode.setViewOrder(count - index);
-                cardNode.setRotate(angle);
-                cardNode.setLayoutY(arcY);
+                // Restore original stacking order so left-to-right overlap stays consistent
+                handPane.getChildren().setAll(cardNodes);
+                cardNode.setRotate(baseAngles[index]);
+                cardNode.setLayoutY(baseYs[index]);
                 cardNode.setScaleX(1.0);
                 cardNode.setScaleY(1.0);
             });
-
             cardNode.setOnMouseClicked(e -> {
                 if (!isEnemyTurnRunning) {
                     handlePlayCard(index);
                 }
             });
-            handPane.getChildren().add(cardNode);
         }
 
-        handPane.setMaxWidth(totalWidth);
         return handPane;
     }
 
@@ -514,7 +529,7 @@ public class GameUI extends BorderPane {
         wrapper.setAlignment(Pos.CENTER);
 
         StackPane cardBack = new StackPane();
-        cardBack.setPrefSize(85, 115);
+        cardBack.setPrefSize(80, 110);
         cardBack.setStyle("-fx-background-color: linear-gradient(to bottom right, #24283b, #1a1b26); -fx-border-color: #7aa2f7; -fx-border-width: 2; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;");
         cardBack.setEffect(new DropShadow(8, Color.BLACK));
 
@@ -540,7 +555,7 @@ public class GameUI extends BorderPane {
         VBox box = new VBox(6);
         box.setAlignment(Pos.TOP_CENTER);
         box.setPadding(new Insets(10));
-        box.setPrefSize(152, 205);
+        box.setPrefSize(148, 200);
 
         String catColor = switch (card.getCategory()) {
             case ATTACK -> "#f7768e";                   // Coral-red
@@ -576,7 +591,7 @@ public class GameUI extends BorderPane {
         nameLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: white; -fx-text-alignment: center;");
 
         StackPane artFrame = new StackPane();
-        artFrame.setPrefSize(128, 66);
+        artFrame.setPrefSize(124, 62);
         artFrame.setStyle("-fx-background-color: #16161e; -fx-border-color: " + catColor + "55; -fx-border-radius: 6; -fx-background-radius: 6;");
         Node cardArt = loadCardArt(card);
         artFrame.getChildren().add(cardArt);
