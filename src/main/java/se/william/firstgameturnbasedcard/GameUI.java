@@ -1211,21 +1211,42 @@ public class GameUI extends BorderPane {
     }
 
     private Node loadHeroSprite(int act) {
-        int clampedAct = Math.min(4, Math.max(1, act));
-        ImageView img = loadImageView("/images/hero/hero_act" + clampedAct + ".png", 110, 110);
-        if (img == null) {
-            img = loadImageView("/images/hero/hero.png", 110, 110);
-        }
-        if (img != null) return img;
+        String path = switch (act) {
+            case 1 -> "/images/hero_act1.png";
+            case 2 -> "/images/hero_act2.png";
+            default -> "/images/hero_act3.png";
+        };
 
-        StackPane placeholder = new StackPane();
-        placeholder.setPrefSize(100, 100);
-        placeholder.setStyle("-fx-background-color: #24283b; -fx-border-color: #7aa2f7; -fx-border-radius: 50; -fx-background-radius: 50;");
-        Label icon = new Label("HERO");
-        icon.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
-        placeholder.getChildren().add(icon);
-        return placeholder;
+        try (InputStream is = getClass().getResourceAsStream(path)) {
+            if (is != null) {
+                Image img = new Image(is, 185, 185, true, true);
+                ImageView iv = new ImageView(img);
+                iv.setFitWidth(185);
+                iv.setFitHeight(185);
+                iv.setPreserveRatio(true);
+                iv.setSmooth(true);
+                return iv;
+            }
+        } catch (Exception ignored) {
+        }
+
+        // Fallback om bilden saknas i resources
+        StackPane fallback = new StackPane();
+        fallback.setPrefSize(185, 185);
+        fallback.setMaxSize(185, 185);
+        fallback.setStyle(
+                "-fx-background-color: #24283b;" +
+                        "-fx-border-color: #7aa2f7;" +
+                        "-fx-border-width: 2;" +
+                        "-fx-border-radius: 10;" +
+                        "-fx-background-radius: 10;"
+        );
+        Label placeholder = new Label("HJÄLTE");
+        placeholder.setStyle("-fx-text-fill: #a9b1d6; -fx-font-weight: bold;");
+        fallback.getChildren().add(placeholder);
+        return fallback;
     }
+
 
     private Node loadEnemySprite(String enemyName, double size) {
         String cleanName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
