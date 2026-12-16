@@ -60,59 +60,8 @@ public class GameUI extends BorderPane {
 
     // ==================== 2. CARD DRAFT / BOSS CARD REWARD ====================
     private void showCardDraftScreen(boolean isStartingDraft) {
-        VBox layout = new VBox(24);
-        layout.setAlignment(Pos.CENTER);
-        layout.setPadding(new Insets(30));
-        layout.setStyle(UIUtils.getActBackgroundStyle(getCurrentAct()));
-
-        String headerText = isStartingDraft
-                ? "Evolution Draft: Choose a card (" + draftPicksLeft + " picks left)"
-                : "Boss Defeated! Choose an Evolution Card:";
-
-        Label header = new Label(headerText);
-        header.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
-        header.setEffect(new DropShadow(10, Color.BLACK));
-
-        HBox cardsBox = new HBox(24);
-        cardsBox.setAlignment(Pos.CENTER);
-
-        CardType.CardTier rewardTier = (!isStartingDraft && encounter.getLevel() >= 8)
-                ? CardType.CardTier.TIER_2
-                : CardType.CardTier.TIER_1;
-
-        List<CardType> options = player.getDeck().offerCardReward(3, rewardTier);
-        if (options.isEmpty()) {
-            options = player.getDeck().offerCardReward(3, CardType.CardTier.TIER_1);
-        }
-
-        for (CardType card : options) {
-            VBox cardVisual = createCardVisual(card, false);
-            cardVisual.setOnMouseEntered(e -> {
-                cardVisual.setScaleX(1.06);
-                cardVisual.setScaleY(1.06);
-            });
-            cardVisual.setOnMouseExited(e -> {
-                cardVisual.setScaleX(1.0);
-                cardVisual.setScaleY(1.0);
-            });
-            cardVisual.setOnMouseClicked(e -> {
-                player.getDeck().addCard(card);
-                if (isStartingDraft) {
-                    draftPicksLeft--;
-                    if (draftPicksLeft > 0) {
-                        showCardDraftScreen(true);
-                    } else {
-                        startNextBattle();
-                    }
-                } else {
-                    showBossRelicRewardScreen();
-                }
-            });
-            cardsBox.getChildren().add(cardVisual);
-        }
-
-        Button skipBtn = UIUtils.createStyledButton("Skip Card", "#565f89");
-        skipBtn.setOnAction(e -> {
+        setTop(createTopStatusBar());
+        setCenter(new CardDraftScreen(player, getCurrentAct(), encounter.getLevel(), isStartingDraft, draftPicksLeft, () -> {
             if (isStartingDraft) {
                 draftPicksLeft--;
                 if (draftPicksLeft > 0) {
@@ -123,62 +72,17 @@ public class GameUI extends BorderPane {
             } else {
                 showBossRelicRewardScreen();
             }
-        });
-
-        layout.getChildren().addAll(header, cardsBox, skipBtn);
-        setTop(createTopStatusBar());
-        setCenter(layout);
+        }));
         setBottom(null);
     }
 
     // ==================== 2B. BOSS EVOLUTION REWARD ====================
     private void showBossRelicRewardScreen() {
-        VBox box = new VBox(18);
-        box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(30));
-        box.setStyle(UIUtils.getActBackgroundStyle(getCurrentAct()));
-
-        Label title = new Label("★ Act " + getCurrentAct() + " Boss Evolution Reward ★");
-        title.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
-
-        Label sub = new Label("Choose one permanent evolution bonus before entering the next Act:");
-        sub.setStyle("-fx-font-size: 16px; -fx-text-fill: #c0caf5;");
-
-        box.getChildren().addAll(title, sub);
-
-        if (player.getBaseEnergy() < player.getMaxEnergy()) {
-            Button energyBtn = UIUtils.createStyledButton("⚡ +1 Permanent Base Energy (Now: " + player.getBaseEnergy() + "/" + player.getMaxEnergy() + ")", "#e0af68");
-            energyBtn.setPrefWidth(430);
-            energyBtn.setOnAction(e -> {
-                player.increaseBaseEnergy(1);
-                showPathChoiceScreen();
-            });
-            box.getChildren().add(energyBtn);
-        }
-
-        if (player.getBaseArmor() < player.getMaxArmor()) {
-            Button armorBtn = UIUtils.createStyledButton("🛡️ +1 Permanent Base Armor (Now: " + player.getBaseArmor() + ")", "#7dcfff");
-            armorBtn.setPrefWidth(430);
-            armorBtn.setOnAction(e -> {
-                player.increaseBaseArmor(1);
-                showPathChoiceScreen();
-            });
-            box.getChildren().add(armorBtn);
-        }
-
-        Button healBtn = UIUtils.createStyledButton("❤️ Full Heal (" + player.getHp() + " -> " + player.getMaxHealth() + " HP) & +15 Credits", "#9ece6a");
-        healBtn.setPrefWidth(430);
-        healBtn.setOnAction(e -> {
-            player.restoreHealth(player.getMaxHealth());
-            player.gainCredits(15);
-            showPathChoiceScreen();
-        });
-        box.getChildren().add(healBtn);
-
         setTop(createTopStatusBar());
-        setCenter(box);
+        setCenter(new BossRelicRewardScreen(player, getCurrentAct(), this::showPathChoiceScreen));
         setBottom(null);
     }
+
 
     // ==================== 3. COMBAT SCREEN ====================
     private void startNextBattle() {
@@ -722,74 +626,15 @@ public class GameUI extends BorderPane {
     }
 
     private void showDodgeCashInScreen(int earnedCredits, int gainedDodge) {
-        VBox box = new VBox(15);
-        box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(30));
-        box.setStyle(UIUtils.getActBackgroundStyle(getCurrentAct()));
-
-        Label title = new Label("Victory! +" + earnedCredits + " Credits | +" + gainedDodge + "% Dodge");
-        title.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
-        Label sub = new Label("Current Dodge: " + player.getCurrentDodge() + "% — Trade Dodge for permanent evolution?");
-        sub.setStyle("-fx-font-size: 16px; -fx-text-fill: #c0caf5;");
-
-        box.getChildren().addAll(title, sub);
-
         Runnable nextStep = () -> {
             if (encounter.getLevel() % 4 == 0) showCardDraftScreen(false);
             else showPathChoiceScreen();
         };
-
-        int dodge = player.getCurrentDodge();
-        if (dodge >= 15 && player.getBaseDodge() < 15) {
-            Button b1 = UIUtils.createStyledButton("Spend 15% Dodge -> +5% Base Dodge (Now: " + player.getBaseDodge() + "%)", "#7aa2f7");
-            b1.setPrefWidth(480);
-            b1.setOnAction(e -> {
-                player.cashInDodge(15);
-                player.increaseBaseDodge(5);
-                nextStep.run();
-            });
-            box.getChildren().add(b1);
-        }
-        if (dodge >= 20) {
-            Button b2 = UIUtils.createStyledButton("Spend 20% Dodge -> +5% Max Dodge Cap (Now: " + player.getMaxDodge() + "%)", "#7aa2f7");
-            b2.setPrefWidth(480);
-            b2.setOnAction(e -> {
-                player.cashInDodge(20);
-                player.increaseMaxDodge(5);
-                nextStep.run();
-            });
-            box.getChildren().add(b2);
-        }
-        if (dodge >= 25 && !player.isHasDodgeBoost()) {
-            Button b3 = UIUtils.createStyledButton("Spend 25% Dodge -> Unlock 2x Dodge Boost (1/battle)", "#bb9af7");
-            b3.setPrefWidth(480);
-            b3.setOnAction(e -> {
-                player.cashInDodge(25);
-                player.learnDodgeBoost();
-                nextStep.run();
-            });
-            box.getChildren().add(b3);
-        }
-        if (dodge >= 25 && player.canUpgradeEnergyWithDodge()) {
-            Button b4 = UIUtils.createStyledButton("Spend 25% Dodge -> +1 Base Energy (Now: " + player.getBaseEnergy() + "/" + player.getMaxEnergy() + ")", "#e0af68");
-            b4.setPrefWidth(480);
-            b4.setOnAction(e -> {
-                player.cashInDodge(25);
-                player.increaseBaseEnergy(1);
-                player.incrementDodgeEnergyUpgrades();
-                nextStep.run();
-            });
-            box.getChildren().add(b4);
-        }
-
-        Button keepBtn = UIUtils.createStyledButton("Keep Dodge & Move On", "#565f89");
-        keepBtn.setOnAction(e -> nextStep.run());
-        box.getChildren().add(keepBtn);
-
         setTop(createTopStatusBar());
-        setCenter(box);
+        setCenter(new DodgeCashInScreen(player, getCurrentAct(), earnedCredits, gainedDodge, nextStep));
         setBottom(null);
     }
+
 
     private void showPathChoiceScreen() {
         setTop(createTopStatusBar());
