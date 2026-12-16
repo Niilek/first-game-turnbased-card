@@ -1,16 +1,14 @@
 package se.william.firstgameturnbasedcard;
 
-import javafx.animation.FadeTransition;
-import javafx.animation.ParallelTransition;
 import javafx.animation.PauseTransition;
 import javafx.animation.SequentialTransition;
-import javafx.animation.TranslateTransition;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.image.Image;
+
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -19,12 +17,12 @@ import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.util.Duration;
-import javafx.scene.shape.Rectangle;
+
 import se.william.firstgameturnbasedcard.model.*;
 import se.william.firstgameturnbasedcard.ui.StartScreen;
 import se.william.firstgameturnbasedcard.ui.*;
 
-import java.io.InputStream;
+
 import java.util.*;
 
 public class GameUI extends BorderPane {
@@ -58,7 +56,6 @@ public class GameUI extends BorderPane {
         setTop(null);
         setBottom(null);
     }
-
 
 
     // ==================== 2. CARD DRAFT / BOSS CARD REWARD ====================
@@ -311,7 +308,7 @@ public class GameUI extends BorderPane {
                 player.activateDodgeBoost();
                 player.dodgeDoubleUsed();
                 refreshCombatScreen("Dodge Boost Active! (" + player.getEffectiveDodge() + "%)");
-                spawnFloatingText(heroVisualNode, "2x DODGE!", "#bb9af7");
+                CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "2x DODGE!", "#bb9af7");
             });
             rightControls.getChildren().add(dodgeBoostBtn);
         }
@@ -319,8 +316,6 @@ public class GameUI extends BorderPane {
         bottomBar.setRight(rightControls);
         setBottom(bottomBar);
     }
-
-
 
 
     // ==================== VISUAL ARENA COMPONENTS ====================
@@ -576,8 +571,6 @@ public class GameUI extends BorderPane {
     }
 
 
-
-
     // ==================== COMBAT ACTIONS & SEQUENTIAL ENEMY TURN ====================
     private void handlePlayCard(int handIndex) {
         CardType card = player.getHand().get(handIndex);
@@ -611,18 +604,18 @@ public class GameUI extends BorderPane {
                 int dmgDealt = hpBefore - targetBefore.getHp();
                 int poisonAdded = targetBefore.getPoison() - poisonBefore;
                 if (dmgDealt > 0) {
-                    playShakeAnimation(targetNode);
-                    spawnFloatingText(targetNode, "-" + dmgDealt + " HP", "#f7768e");
+                    CombatAnimator.playShakeAnimation(targetNode);
+                    CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "-" + dmgDealt + " HP", "#f7768e");
                 }
                 if (poisonAdded > 0) {
-                    spawnFloatingText(targetNode, "+" + poisonAdded + " Poison", "#9ece6a");
+                    CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "+" + poisonAdded + " Poison", "#9ece6a");
                 } else if (card.getCategory() == CardType.CardCategory.POISON) {
-                    spawnFloatingText(targetNode, "RESISTED!", "#bb9af7");
+                    CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "RESISTED!", "#bb9af7");
                 }
 
             }
             if (card.getBlock() > 0 && heroVisualNode != null) {
-                spawnFloatingText(heroVisualNode, "+" + card.getBlock() + " Block", "#7aa2f7");
+                CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + card.getBlock() + " Block", "#7aa2f7");
             }
         }
     }
@@ -656,35 +649,36 @@ public class GameUI extends BorderPane {
                         bannerLabel.setText(enemy.getEnemyName() + " suffers " + pDmg + " poison damage!");
                     }
                     if (enemyNode != null) {
-                        playShakeAnimation(enemyNode);
-                        spawnFloatingText(enemyNode, "-" + pDmg + " Poison", "#9ece6a");
+                        CombatAnimator.playShakeAnimation(enemyNode);
+                        CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "-" + pDmg + " Poison", "#9ece6a");
                     }
                 }
 
                 if (enemy.isAlive()) {
                     if (enemy.tryRestoreBlock() && enemyNode != null) {
-                        spawnFloatingText(enemyNode, "+Block!", "#7aa2f7");
+                        CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+Block!", "#7aa2f7");
                     }
                     if (enemyNode != null) {
-                        playLungeAnimation(enemyNode);
+                        CombatAnimator.playLungeAnimation((enemyNode));
                     }
                     int dmgTaken = player.takeDamage(enemy.getAttackDamage());
 
                     if (dmgTaken == -1) {
                         SoundManager.play(SoundManager.SoundEffect.DODGE);
                         if (bannerLabel != null) bannerLabel.setText(enemy.getEnemyName() + " attacks — YOU DODGED!");
-                        spawnFloatingText(heroVisualNode, "DODGE!", "#9ece6a");
+                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "DODGE!", "#9ece6a");
                     } else if (dmgTaken == 0) {
                         SoundManager.play(SoundManager.SoundEffect.BLOCK);
-                        if (bannerLabel != null) bannerLabel.setText(enemy.getEnemyName() + " attacks — BLOCKED / ARMORED!");
-                        spawnFloatingText(heroVisualNode, "BLOCKED!", "#7aa2f7");
+                        if (bannerLabel != null)
+                            bannerLabel.setText(enemy.getEnemyName() + " attacks — BLOCKED / ARMORED!");
+                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "BLOCKED!", "#7aa2f7");
                     } else {
                         SoundManager.play(SoundManager.SoundEffect.HIT_TAKEN);
                         if (bannerLabel != null) {
                             bannerLabel.setText(enemy.getEnemyName() + " hits you for " + dmgTaken + " HP!");
                         }
-                        playShakeAnimation(heroVisualNode);
-                        spawnFloatingText(heroVisualNode, "-" + dmgTaken + " HP", "#f7768e");
+                        CombatAnimator.playShakeAnimation(heroVisualNode);
+                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + dmgTaken + " HP", "#f7768e");
                     }
                 }
             });
@@ -708,53 +702,6 @@ public class GameUI extends BorderPane {
         });
 
         turnSequence.play();
-    }
-
-
-    private void playLungeAnimation(Node node) {
-        TranslateTransition lunge = new TranslateTransition(Duration.millis(130), node);
-        lunge.setFromX(0);
-        lunge.setByX(-24);
-        lunge.setCycleCount(2);
-        lunge.setAutoReverse(true);
-        lunge.play();
-    }
-
-    private void playShakeAnimation(Node node) {
-        if (node == null) return;
-        TranslateTransition shake = new TranslateTransition(Duration.millis(60), node);
-        shake.setFromX(0);
-        shake.setByX(10);
-        shake.setCycleCount(4);
-        shake.setAutoReverse(true);
-        shake.play();
-    }
-
-    private void spawnFloatingText(Node targetNode, String text, String colorHex) {
-        if (floatingTextLayer == null || targetNode == null) return;
-        Label popup = new Label(text);
-        popup.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
-        popup.setEffect(new DropShadow(8, Color.BLACK));
-
-        var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
-        var localPos = floatingTextLayer.sceneToLocal(bounds.getMinX() + bounds.getWidth() / 2 - 38, bounds.getMinY());
-        popup.setLayoutX(Math.max(10, localPos.getX()));
-        popup.setLayoutY(Math.max(10, localPos.getY()));
-
-        floatingTextLayer.getChildren().add(popup);
-
-        TranslateTransition floatUp = new TranslateTransition(Duration.millis(1750), popup);
-        floatUp.setByY(-55);
-
-        PauseTransition holdVisible = new PauseTransition(Duration.millis(950));
-        FadeTransition fade = new FadeTransition(Duration.millis(800), popup);
-        fade.setFromValue(1.0);
-        fade.setToValue(0.0);
-        SequentialTransition fadeSequence = new SequentialTransition(holdVisible, fade);
-
-        ParallelTransition anim = new ParallelTransition(floatUp, fadeSequence);
-        anim.setOnFinished(e -> floatingTextLayer.getChildren().remove(popup));
-        anim.play();
     }
 
     // ==================== BETWEEN BATTLES ====================
@@ -845,311 +792,72 @@ public class GameUI extends BorderPane {
     }
 
     private void showPathChoiceScreen() {
-        encounter.resetEncounterFlags();
-
-        VBox box = new VBox(22);
-        box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(25));
-        box.setStyle(UIUtils.getActBackgroundStyle(getCurrentAct()));
-
-        boolean justBeatBoss = (encounter.getLevel() % 4 == 0);
-        String headerText = justBeatBoss
-                ? "Act " + getCurrentAct() + " Boss Defeated! Evolve to Next Sector"
-                : "Sector Cleared! Choose Your Path";
-        boolean isBossNext = ((encounter.getLevel() + 1) % 4 == 0);
-        Label title = new Label(headerText);
-        title.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
-        title.setEffect(new DropShadow(10, Color.BLACK));
-
-        HBox timelineBox = createActTimelineNode();
-
-        HBox pathCardsRow = new HBox(20);
-        pathCardsRow.setAlignment(Pos.CENTER);
-
-        VBox standardCard = createPathCard(
-                isBossNext ? "Boss Battle" : "Standard Battle",
-                "/images/paths/path_battle.png",
-                "Normal threat level.\nEarn credits & +5% Dodge.",
-                "#f7768e",
-                () -> {
-                    encounter.setEliteBattle(false);
-                    encounter.lvlIncrease();
-                    startNextBattle();
-                }
-        );
-
-        VBox eliteCard = createPathCard(
-                "Elite Battle",
-                "/images/paths/path_elite.png",
-                "High danger (+2 CP).\nHigher credit payout!",
-                "#e0af68",
-                () -> {
-                    encounter.setEliteBattle(true);
-                    encounter.lvlIncrease();
-                    startNextBattle();
-                }
-        );
-
-        VBox restCard = createPathCard(
-                "Rest at Outpost",
-                "/images/paths/path_rest.png",
-                "Heal +10 HP.\nOptional card burn (10c).",
-                "#9ece6a",
-                () -> {
-                    player.restoreHealth(10);
-                    showRestScreen();
-                }
-        );
-
-        VBox shopCard = createPathCard(
-                "Merchant Shop",
-                "/images/paths/path_shop.png",
-                "Buy potions & unique gear.\nBurn cards (15c).",
-                "#7dcfff",
-                this::showShopScreen
-        );
-
-        if (isBossNext) {
-            pathCardsRow.getChildren().addAll(standardCard, restCard, shopCard);
-        } else {
-            pathCardsRow.getChildren().addAll(standardCard, eliteCard, restCard, shopCard);
-        }
-
-        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
-        coinRow.setAlignment(Pos.CENTER);
-        box.getChildren().addAll(coinRow, title, timelineBox, pathCardsRow);
-
         setTop(createTopStatusBar());
-        setCenter(box);
+        setCenter(new PathChoiceScreen(
+                player,
+                encounter,
+                getCurrentAct(),
+                this::startNextBattle,
+                this::showRestScreen,
+                this::showShopScreen
+        ));
         setBottom(null);
     }
 
-    private HBox createActTimelineNode() {
-        HBox timeline = new HBox(12);
-        timeline.setAlignment(Pos.CENTER);
-        timeline.setPadding(new Insets(10, 22, 10, 22));
-        timeline.setMaxWidth(760);
-        timeline.setStyle("-fx-background-color: rgba(22, 22, 30, 0.85); -fx-border-color: #414868; -fx-border-width: 2; -fx-border-radius: 12; -fx-background-radius: 12;");
-
-        int nextLevel = encounter.getLevel() + 1;
-        int nextAct = ((nextLevel - 1) / 4) + 1;
-        int stepInAct = ((nextLevel - 1) % 4) + 1;
-
-        for (int step = 1; step <= 4; step++) {
-            boolean isBossStep = (step == 4);
-            boolean isCompleted = (step < stepInAct);
-            boolean isNext = (step == stepInAct);
-
-            String stepText = isBossStep ? "★ ACT " + nextAct + " BOSS ★" : "Battle " + step;
-            String bgColor = isNext ? (isBossStep ? "#f7768e" : "#7aa2f7") : (isCompleted ? "#24283b" : "#1a1b26");
-            String textColor = isNext ? "#16161e" : (isCompleted ? "#9ece6a" : "#565f89");
-            String borderColor = isNext ? "#e0af68" : (isCompleted ? "#9ece6a" : "#292e42");
-
-            Label stepLbl = new Label(isCompleted ? "✓ " + stepText : stepText);
-            stepLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + textColor + ";"
-                    + "-fx-background-color: " + bgColor + "; -fx-border-color: " + borderColor + ";"
-                    + "-fx-border-width: 2; -fx-padding: 6 14; -fx-background-radius: 8; -fx-border-radius: 8;");
-
-            timeline.getChildren().add(stepLbl);
-
-            if (step < 4) {
-                Label arrow = new Label("→");
-                arrow.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #565f89;");
-                timeline.getChildren().add(arrow);
-            }
-        }
-        return timeline;
-    }
-
-    private VBox createPathCard(String titleText, String imagePath, String descText, String
-            accentColor, Runnable
-                                        onSelect) {
-        VBox card = new VBox(12);
-        card.setAlignment(Pos.CENTER);
-        card.setPadding(new Insets(16));
-        card.setPrefSize(215, 275);
-        card.setStyle("-fx-background-color: rgba(31, 35, 53, 0.94); -fx-border-color: " + accentColor + ";"
-                + "-fx-border-width: 2.5; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;");
-        card.setEffect(new DropShadow(12, Color.BLACK));
-
-        Label title = new Label(titleText);
-        title.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + ";");
-
-        Node iconNode = UIUtils.loadImageView(imagePath, 115, 115);
-        if (iconNode == null) {
-            StackPane fallback = new StackPane();
-            fallback.setPrefSize(115, 115);
-            fallback.setStyle("-fx-background-color: #16161e; -fx-border-color: " + accentColor + "; -fx-border-radius: 10; -fx-background-radius: 10;");
-            Label fallbackLbl = new Label(titleText.substring(0, 1));
-            fallbackLbl.setStyle("-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + ";");
-            fallback.getChildren().add(fallbackLbl);
-            iconNode = fallback;
-        }
-
-        Label desc = new Label(descText);
-        desc.setWrapText(true);
-        desc.setStyle("-fx-font-size: 12px; -fx-text-fill: #c0caf5; -fx-text-alignment: center;");
-
-        card.getChildren().addAll(title, iconNode, desc);
-
-        card.setOnMouseEntered(e -> {
-            card.setScaleX(1.05);
-            card.setScaleY(1.05);
-        });
-        card.setOnMouseExited(e -> {
-            card.setScaleX(1.0);
-            card.setScaleY(1.0);
-        });
-        card.setOnMouseClicked(e -> onSelect.run());
-
-        return card;
-    }
-
-
     private void showRestScreen() {
-        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
-        coinRow.setAlignment(Pos.CENTER);
-        VBox box = new VBox(20);
-        box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(30));
-        box.setStyle(UIUtils.getActBackgroundStyle(getCurrentAct()));
-
-        Label title = new Label("Rested! Recovered up to 10 HP.");
-        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
-
-        Button burnBtn = UIUtils.createStyledButton("Burn a Card from Deck (10 Credits)", "#e0af68");
-        burnBtn.setDisable(player.getCredits() < 10);
-        burnBtn.setOnAction(e -> openRemoveCardDialog(10, () -> {
-            encounter.lvlIncrease();
-            startNextBattle();
-        }));
-
-        Button continueBtn = UIUtils.createStyledButton("Continue Journey", "#7aa2f7");
-        continueBtn.setOnAction(e -> {
-            encounter.lvlIncrease();
-            startNextBattle();
-        });
-
-        box.getChildren().addAll(title, coinRow, burnBtn, continueBtn);
         setTop(createTopStatusBar());
-        setCenter(box);
+        setCenter(new RestScreen(
+                player,
+                getCurrentAct(),
+                this::openRemoveCardDialog,
+                () -> {
+                    encounter.lvlIncrease();
+                    startNextBattle();
+                }
+        ));
     }
 
     private void showShopScreen() {
-        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
-        coinRow.setAlignment(Pos.CENTER);
-        VBox box = new VBox(16);
-        box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(25));
-        box.setStyle(UIUtils.getActBackgroundStyle(getCurrentAct()));
-
-        Label title = new Label("Merchant's Shop");
-        title.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
-
-        FlowPane itemsPane = new FlowPane(14, 14);
-        itemsPane.setAlignment(Pos.CENTER);
-        itemsPane.setMaxWidth(800);
-
-        for (ItemType item : ItemType.values()) {
-            if (player.hasUniqueItem(item)) continue;
-            String durText = item.getDuration() > 1 ? " (" + item.getDuration() + " turns)" : "";
-            Button itemBtn = UIUtils.createStyledButton(
-                    item.getItemName() + " — " + item.getItemCost() + "c\n+" + item.getEffectPower() + " " + item.getCategory() + durText,
-                    "#1f2335"
-            );
-            itemBtn.setStyle(itemBtn.getStyle() + "-fx-border-color: #e0af68; -fx-border-width: 2; -fx-text-fill: white;");
-            itemBtn.setDisable(player.getCredits() < item.getItemCost());
-            itemBtn.setOnAction(e -> {
-                if (player.spendCredits(item.getItemCost())) {
-                    if (item.isUnique()) player.addUniqueItem(item);
-                    else player.addItem(item);
-                    showShopScreen();
-                }
-            });
-            itemsPane.getChildren().add(itemBtn);
-        }
-
-        Button burnBtn = UIUtils.createStyledButton("Burn a Card from Deck (15 Credits)", "#f7768e");
-        burnBtn.setDisable(player.getCredits() < 15);
-        burnBtn.setOnAction(e -> openRemoveCardDialog(15, this::showShopScreen));
-
-        Button leaveBtn = UIUtils.createStyledButton("Leave Shop -> Next Battle", "#9ece6a");
-        leaveBtn.setOnAction(e -> {
-            encounter.lvlIncrease();
-            startNextBattle();
-        });
-
-        box.getChildren().addAll(title, coinRow, itemsPane, burnBtn, leaveBtn);
         setTop(createTopStatusBar());
-        setCenter(box);
+        setCenter(new ShopScreen(
+                player,
+                getCurrentAct(),
+                this::openRemoveCardDialog,
+                this::showShopScreen,
+                () -> {
+                    encounter.lvlIncrease();
+                    startNextBattle();
+                }
+        ));
     }
 
+
     private void showGameOverScreen() {
-        VBox box = new VBox(20);
-        box.setAlignment(Pos.CENTER);
-        box.setStyle("-fx-background-color: #16161e;");
-
-        Label title = new Label("EXTINCTION — YOU DIED!");
-        title.setStyle("-fx-font-size: 36px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
-
-        Label stats = new Label("Hero: " + player.getPlayerName() + " | Level Reached: " + encounter.getLevel());
-        stats.setStyle("-fx-font-size: 18px; -fx-text-fill: #c0caf5;");
-
-        Button restartBtn = UIUtils.createStyledButton("Evolve Again", "#9ece6a");
-        restartBtn.setOnAction(e -> showStartScreen());
-
-        box.getChildren().addAll(title, stats, restartBtn);
-        setCenter(box);
+        setCenter(new GameOverScreen(player.getPlayerName(), encounter.getLevel(), this::showStartScreen));
         setBottom(null);
     }
 
-    // ==================== DIALOGS & ASSET LOADING ====================
     private void openInventoryDialog() {
-        if (player.getInventory().isEmpty()) {
-            refreshCombatScreen("Inventory is empty!");
-            return;
-        }
-        ChoiceDialog<ItemType> dialog = new ChoiceDialog<>(player.getInventory().get(0), player.getInventory());
-        dialog.setTitle("Consumables");
-        dialog.setHeaderText("Choose an item to use:");
-        dialog.showAndWait().ifPresent(item -> {
-            player.useItem(item);
-            refreshCombatScreen("Used " + item.getItemName() + "!");
-            if (heroVisualNode != null) {
-                spawnFloatingText(heroVisualNode, "+" + item.getEffectPower() + " " + item.getCategory(), "#9ece6a");
-            }
-        });
+        GameDialogs.openInventoryDialog(
+                player,
+                () -> refreshCombatScreen("Inventory is empty!"),
+                item -> {
+                    refreshCombatScreen("Used " + item.getItemName() + "!");
+                    if (heroVisualNode != null) {
+                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + item.getEffectPower() + " " + item.getCategory(), "#9ece6a");
+                    }
+                }
+        );
     }
 
     private void openRemoveCardDialog(int cost, Runnable onComplete) {
-        List<CardType> deck = new ArrayList<>(player.getDeck().getPlayerDeck());
-        if (deck.isEmpty()) return;
-
-        ChoiceDialog<CardType> dialog = new ChoiceDialog<>(deck.get(0), deck);
-        dialog.setTitle("Burn Card");
-        dialog.setHeaderText("Select a card to permanently remove (" + cost + " credits):");
-        dialog.showAndWait().ifPresent(card -> {
-            if (player.spendCredits(cost)) {
-                player.getDeck().removeCard(card);
-                onComplete.run();
-            }
-        });
+        GameDialogs.openRemoveCardDialog(player, cost, onComplete);
     }
 
     private void showDeckViewerDialog() {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Your Deck");
-        alert.setHeaderText("Permanent Deck (" + player.getDeck().getPlayerDeck().size() + " cards) | Remaining in Draw Pile: " + player.getDeck().getCombatDeck().size());
-
-        StringBuilder sb = new StringBuilder();
-        for (CardType c : player.getDeck().getPlayerDeck()) {
-            sb.append("• ").append(c.getCardName())
-                    .append(" [Cost ").append(c.getEnergyCost()).append("] — ")
-                    .append(CardView.buildCardEffectText(c).replace("\n", ", ")).append("\n");
-        }
-        alert.setContentText(sb.toString());
-        alert.showAndWait();
+        GameDialogs.showDeckViewerDialog(player);
     }
+
 
     // ==================== HELPERS & SPRITE LOADERS ====================
     private HBox createTopStatusBar() {
@@ -1183,7 +891,6 @@ public class GameUI extends BorderPane {
         }
         return null;
     }
-
 
 
 }
