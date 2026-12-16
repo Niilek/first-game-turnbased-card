@@ -103,7 +103,11 @@ public class EncounterLogic {
         for (Enemy enemy : livingEnemies) {
             total += enemy.getCreditReward();
         }
+        if (eliteBattle) {
+            total = (int) Math.round(total * 1.6);
+        }
         return total;
     }
+
 
 }

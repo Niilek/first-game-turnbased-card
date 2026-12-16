@@ -10,6 +10,7 @@ public class Enemy {
     private int hp;
     private int block;
     private int poison;
+    private final boolean isBoss;
 
     public Enemy(EnemyType type) {
         this.enemyName = type.getName();
@@ -18,6 +19,7 @@ public class Enemy {
         this.cp = type.getCp();
         this.block = 0;
         this.poison = 0;
+        this.isBoss = type.isBoss();
     }
 
     public void takeDamage(int damage) {
@@ -29,7 +31,8 @@ public class Enemy {
     }
 
     public int getCreditReward() {
-        return (cp * 3) + rand.nextInt(cp * 2 + 1);
+        int base = (cp * 2) + rand.nextInt(cp + 1);
+        return isBoss ? base + 5 : base;
     }
 
     public void addPoison(int amount) {
@@ -58,4 +61,7 @@ public class Enemy {
     public int getPoison() {return poison;}
 
     public void setPoison(int newPoison) {this.poison = newPoison;}
+
+    public boolean isBoss() {return isBoss;}
+
 }

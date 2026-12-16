@@ -210,9 +210,12 @@ public class GameUI extends BorderPane {
         boolean isBossLevel = (encounter.getLevel() % 4 == 0);
         String introText = isBossLevel
                 ? "BOSS BATTLE (Level " + encounter.getLevel() + ") — Prepare Yourself!"
-                : "Level " + encounter.getLevel() + " — Your Turn!";
+                : (encounter.isEliteBattle()
+                ? "ELITE BATTLE (Level " + encounter.getLevel() + ") — High Danger!"
+                : "Level " + encounter.getLevel() + " — Your Turn!");
         refreshCombatScreen(introText);
     }
+
 
     private void refreshCombatScreen(String statusBannerText) {
         if (!player.isAlive()) {
@@ -702,10 +705,12 @@ public class GameUI extends BorderPane {
                         if (bannerLabel != null) bannerLabel.setText(enemy.getEnemyName() + " attacks — YOU DODGED!");
                         spawnFloatingText(heroVisualNode, "DODGE!", "#9ece6a");
                     } else if (dmgTaken == 0) {
-                        if (bannerLabel != null) bannerLabel.setText(enemy.getEnemyName() + " attacks — BLOCKED / ARMORED!");
+                        if (bannerLabel != null)
+                            bannerLabel.setText(enemy.getEnemyName() + " attacks — BLOCKED / ARMORED!");
                         spawnFloatingText(heroVisualNode, "BLOCKED!", "#7aa2f7");
                     } else {
-                        if (bannerLabel != null) bannerLabel.setText(enemy.getEnemyName() + " hits you for " + dmgTaken + " HP!");
+                        if (bannerLabel != null)
+                            bannerLabel.setText(enemy.getEnemyName() + " hits you for " + dmgTaken + " HP!");
                         playShakeAnimation(heroVisualNode);
                         spawnFloatingText(heroVisualNode, "-" + dmgTaken + " HP", "#f7768e");
                     }
@@ -817,19 +822,31 @@ public class GameUI extends BorderPane {
         if (dodge >= 15 && player.getBaseDodge() < 15) {
             Button b1 = createStyledButton("Spend 15% Dodge -> +5% Base Dodge (Now: " + player.getBaseDodge() + "%)", "#7aa2f7");
             b1.setPrefWidth(480);
-            b1.setOnAction(e -> { player.cashInDodge(15); player.increaseBaseDodge(5); nextStep.run(); });
+            b1.setOnAction(e -> {
+                player.cashInDodge(15);
+                player.increaseBaseDodge(5);
+                nextStep.run();
+            });
             box.getChildren().add(b1);
         }
         if (dodge >= 20) {
             Button b2 = createStyledButton("Spend 20% Dodge -> +5% Max Dodge Cap (Now: " + player.getMaxDodge() + "%)", "#7aa2f7");
             b2.setPrefWidth(480);
-            b2.setOnAction(e -> { player.cashInDodge(20); player.increaseMaxDodge(5); nextStep.run(); });
+            b2.setOnAction(e -> {
+                player.cashInDodge(20);
+                player.increaseMaxDodge(5);
+                nextStep.run();
+            });
             box.getChildren().add(b2);
         }
         if (dodge >= 25 && !player.isHasDodgeBoost()) {
             Button b3 = createStyledButton("Spend 25% Dodge -> Unlock 2x Dodge Boost (1/battle)", "#bb9af7");
             b3.setPrefWidth(480);
-            b3.setOnAction(e -> { player.cashInDodge(25); player.learnDodgeBoost(); nextStep.run(); });
+            b3.setOnAction(e -> {
+                player.cashInDodge(25);
+                player.learnDodgeBoost();
+                nextStep.run();
+            });
             box.getChildren().add(b3);
         }
         if (dodge >= 25 && player.canUpgradeEnergyWithDodge()) {
@@ -854,9 +871,11 @@ public class GameUI extends BorderPane {
     }
 
     private void showPathChoiceScreen() {
-        VBox box = new VBox(20);
+        encounter.resetEncounterFlags();
+
+        VBox box = new VBox(22);
         box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(30));
+        box.setPadding(new Insets(25));
         box.setStyle(getActBackgroundStyle(getCurrentAct()));
 
         boolean justBeatBoss = (encounter.getLevel() % 4 == 0);
@@ -866,21 +885,143 @@ public class GameUI extends BorderPane {
 
         Label title = new Label(headerText);
         title.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
+        title.setEffect(new DropShadow(10, Color.BLACK));
 
-        Button onwardBtn = createStyledButton("1. Press Onward (Next Battle)", "#f7768e");
-        onwardBtn.setOnAction(e -> { encounter.lvlIncrease(); startNextBattle(); });
+        HBox timelineBox = createActTimelineNode();
 
-        Button restBtn = createStyledButton("2. Rest at Outpost (+10 HP & Optional Card Burn)", "#9ece6a");
-        restBtn.setOnAction(e -> { player.restoreHealth(10); showRestScreen(); });
+        HBox pathCardsRow = new HBox(20);
+        pathCardsRow.setAlignment(Pos.CENTER);
 
-        Button shopBtn = createStyledButton("3. Visit the Merchant (Shop)", "#e0af68");
-        shopBtn.setOnAction(e -> showShopScreen());
+        VBox standardCard = createPathCard(
+                "Standard Battle",
+                "/images/paths/path_battle.png",
+                "Normal threat level.\nEarn credits & +5% Dodge.",
+                "#f7768e",
+                () -> {
+                    encounter.setEliteBattle(false);
+                    encounter.lvlIncrease();
+                    startNextBattle();
+                }
+        );
 
-        box.getChildren().addAll(title, onwardBtn, restBtn, shopBtn);
+        VBox eliteCard = createPathCard(
+                "Elite Battle",
+                "/images/paths/path_elite.png",
+                "High danger (+2 CP).\nHigher credit payout!",
+                "#e0af68",
+                () -> {
+                    encounter.setEliteBattle(true);
+                    encounter.lvlIncrease();
+                    startNextBattle();
+                }
+        );
+
+        VBox restCard = createPathCard(
+                "Rest at Outpost",
+                "/images/paths/path_rest.png",
+                "Heal +10 HP.\nOptional card burn (10c).",
+                "#9ece6a",
+                () -> {
+                    player.restoreHealth(10);
+                    showRestScreen();
+                }
+        );
+
+        VBox shopCard = createPathCard(
+                "Merchant Shop",
+                "/images/paths/path_shop.png",
+                "Buy potions & unique gear.\nBurn cards (15c).",
+                "#7dcfff",
+                this::showShopScreen
+        );
+
+        pathCardsRow.getChildren().addAll(standardCard, eliteCard, restCard, shopCard);
+
+        box.getChildren().addAll(title, timelineBox, pathCardsRow);
         setTop(createTopStatusBar());
         setCenter(box);
         setBottom(null);
     }
+
+    private HBox createActTimelineNode() {
+        HBox timeline = new HBox(12);
+        timeline.setAlignment(Pos.CENTER);
+        timeline.setPadding(new Insets(10, 22, 10, 22));
+        timeline.setMaxWidth(760);
+        timeline.setStyle("-fx-background-color: rgba(22, 22, 30, 0.85); -fx-border-color: #414868; -fx-border-width: 2; -fx-border-radius: 12; -fx-background-radius: 12;");
+
+        int nextLevel = encounter.getLevel() + 1;
+        int nextAct = ((nextLevel - 1) / 4) + 1;
+        int stepInAct = ((nextLevel - 1) % 4) + 1;
+
+        for (int step = 1; step <= 4; step++) {
+            boolean isBossStep = (step == 4);
+            boolean isCompleted = (step < stepInAct);
+            boolean isNext = (step == stepInAct);
+
+            String stepText = isBossStep ? "★ ACT " + nextAct + " BOSS ★" : "Battle " + step;
+            String bgColor = isNext ? (isBossStep ? "#f7768e" : "#7aa2f7") : (isCompleted ? "#24283b" : "#1a1b26");
+            String textColor = isNext ? "#16161e" : (isCompleted ? "#9ece6a" : "#565f89");
+            String borderColor = isNext ? "#e0af68" : (isCompleted ? "#9ece6a" : "#292e42");
+
+            Label stepLbl = new Label(isCompleted ? "✓ " + stepText : stepText);
+            stepLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + textColor + ";"
+                    + "-fx-background-color: " + bgColor + "; -fx-border-color: " + borderColor + ";"
+                    + "-fx-border-width: 2; -fx-padding: 6 14; -fx-background-radius: 8; -fx-border-radius: 8;");
+
+            timeline.getChildren().add(stepLbl);
+
+            if (step < 4) {
+                Label arrow = new Label("→");
+                arrow.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #565f89;");
+                timeline.getChildren().add(arrow);
+            }
+        }
+        return timeline;
+    }
+
+    private VBox createPathCard(String titleText, String imagePath, String descText, String accentColor, Runnable onSelect) {
+        VBox card = new VBox(12);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(16));
+        card.setPrefSize(215, 275);
+        card.setStyle("-fx-background-color: rgba(31, 35, 53, 0.94); -fx-border-color: " + accentColor + ";"
+                + "-fx-border-width: 2.5; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;");
+        card.setEffect(new DropShadow(12, Color.BLACK));
+
+        Label title = new Label(titleText);
+        title.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + ";");
+
+        Node iconNode = loadImageView(imagePath, 115, 115);
+        if (iconNode == null) {
+            StackPane fallback = new StackPane();
+            fallback.setPrefSize(115, 115);
+            fallback.setStyle("-fx-background-color: #16161e; -fx-border-color: " + accentColor + "; -fx-border-radius: 10; -fx-background-radius: 10;");
+            Label fallbackLbl = new Label(titleText.substring(0, 1));
+            fallbackLbl.setStyle("-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + ";");
+            fallback.getChildren().add(fallbackLbl);
+            iconNode = fallback;
+        }
+
+        Label desc = new Label(descText);
+        desc.setWrapText(true);
+        desc.setStyle("-fx-font-size: 12px; -fx-text-fill: #c0caf5; -fx-text-alignment: center;");
+
+        card.getChildren().addAll(title, iconNode, desc);
+
+        card.setOnMouseEntered(e -> {
+            card.setScaleX(1.05);
+            card.setScaleY(1.05);
+        });
+        card.setOnMouseExited(e -> {
+            card.setScaleX(1.0);
+            card.setScaleY(1.0);
+        });
+        card.setOnMouseClicked(e -> onSelect.run());
+
+        return card;
+    }
+
 
     private void showRestScreen() {
         VBox box = new VBox(20);
@@ -893,10 +1034,16 @@ public class GameUI extends BorderPane {
 
         Button burnBtn = createStyledButton("Burn a Card from Deck (10 Credits)", "#e0af68");
         burnBtn.setDisable(player.getCredits() < 10);
-        burnBtn.setOnAction(e -> openRemoveCardDialog(10, () -> { encounter.lvlIncrease(); startNextBattle(); }));
+        burnBtn.setOnAction(e -> openRemoveCardDialog(10, () -> {
+            encounter.lvlIncrease();
+            startNextBattle();
+        }));
 
         Button continueBtn = createStyledButton("Continue Journey", "#7aa2f7");
-        continueBtn.setOnAction(e -> { encounter.lvlIncrease(); startNextBattle(); });
+        continueBtn.setOnAction(e -> {
+            encounter.lvlIncrease();
+            startNextBattle();
+        });
 
         box.getChildren().addAll(title, burnBtn, continueBtn);
         setTop(createTopStatusBar());
@@ -940,7 +1087,10 @@ public class GameUI extends BorderPane {
         burnBtn.setOnAction(e -> openRemoveCardDialog(15, this::showShopScreen));
 
         Button leaveBtn = createStyledButton("Leave Shop -> Next Battle", "#9ece6a");
-        leaveBtn.setOnAction(e -> { encounter.lvlIncrease(); startNextBattle(); });
+        leaveBtn.setOnAction(e -> {
+            encounter.lvlIncrease();
+            startNextBattle();
+        });
 
         box.getChildren().addAll(title, itemsPane, burnBtn, leaveBtn);
         setTop(createTopStatusBar());
@@ -1007,8 +1157,8 @@ public class GameUI extends BorderPane {
         StringBuilder sb = new StringBuilder();
         for (CardType c : player.getDeck().getPlayerDeck()) {
             sb.append("• ").append(c.getCardName())
-              .append(" [Cost ").append(c.getEnergyCost()).append("] — ")
-              .append(buildCardEffectText(c).replace("\n", ", ")).append("\n");
+                    .append(" [Cost ").append(c.getEnergyCost()).append("] — ")
+                    .append(buildCardEffectText(c).replace("\n", ", ")).append("\n");
         }
         alert.setContentText(sb.toString());
         alert.showAndWait();
