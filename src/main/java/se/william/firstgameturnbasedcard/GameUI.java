@@ -428,7 +428,6 @@ public class GameUI extends BorderPane {
         ));
     }
 
-
     private void showGameOverScreen() {
         setCenter(new GameOverScreen(player.getPlayerName(), encounter.getLevel(), this::showStartScreen));
         setBottom(null);
@@ -488,6 +487,4 @@ public class GameUI extends BorderPane {
         }
         return null;
     }
-
-
 }
