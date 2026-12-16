@@ -4,67 +4,77 @@ import java.util.Random;
 
 public enum EnemyType {
     //Act1
-    RAZOR_CRAB("Razor crab", 2, 14, 2, 1, 1),
+    RAZOR_CRAB("Razor crab", 2, 10, 1, 1, 1, 1),
     MORAY("Moray", 3, 12, 0, 1, 1),
-    LIONFISH("Lionfish", 5, 12, 0, 2, 1),
-    GIANT_OCTOPUS("Giant octopus", 7, 24, 0, 4, 1, true),
+    LIONFISH("Lionfish", 5, 12, 0, 2, 1, 1, 0.25),
+    GIANT_OCTOPUS("Giant octopus", 7, 24, 1, 0, 4, 1, true, 0.15),
     //Act2
-    BOAR("Wild boar", 4, 18, 2, 2, 2),
+    BOAR("Wild boar", 3, 18, 2, 0, 2, 2),
     WOLF("Wolf", 5, 15, 0, 2, 2),
     SABRE_TOOTH("Sabre tooth", 7, 18, 0, 3, 2),
-    ALPHA_BEAR("Enraged bear", 9, 34, 2, 5, 2, true),
+    ALPHA_BEAR("Enraged bear", 9, 34, 2, 0, 5, 2, true, 0.0),
     //Act3
-    OGRE("Ogre", 8, 22, 0, 3, 3),
-    OGRE_CHIEF("Ogre chief", 10, 26, 2, 4, 3),
-    MOUNTAIN_YETI("Mountain yeti", 12, 30, 0, 5, 3),
-    WARRIOR_MONK("Warrior monk", 13, 38, 4, 6, 3, true);
+    OGRE("Ogre", 8, 22, 2, 0, 3, 3),
+    OGRE_CHIEF("Ogre chief", 10, 26, 3, 5, 4, 3),
+    MOUNTAIN_YETI("Mountain yeti", 13, 30, 0, 5, 3),
+    WARRIOR_MONK("Warrior monk", 14, 38, 3, 6, 6, 3, true, 0.2);
     //Act4
 
     private final String name;
     private final int damage;
     private final int maxHp;
     private final int cp;//combatPower
-    private int block;
-    private int act;
+    private final int armor;
+    private final int block;
+    private final int act;
     private boolean isBoss;
+    private final double poisonResistance;
 
+    //Without special resistances and boss type
     EnemyType(String name, int damage, int maxHp, int block, int cp, int act) {
-        this(name, damage, maxHp, block, cp, act, false);
+        this(name, damage, maxHp, 0, block, cp, act, false, 0.0);
     }
 
-    EnemyType(String name, int damage, int maxHp, int block, int cp, int act, boolean isBoss) {
+    //without poison Res
+    EnemyType(String name, int damage, int maxHp, int armor, int block, int cp, int act) {
+        this(name, damage, maxHp, armor, block, cp, act, false, 0.0);
+    }
+
+    //without poison Res
+    EnemyType(String name, int damage, int maxHp, int armor, int block, int cp, int act, double poisonResistance) {
+        this(name, damage, maxHp, armor, block, cp, act, false, poisonResistance);
+    }
+
+    //Boss check
+    EnemyType(String name, int damage, int maxHp, int armor, int block, int cp, int act, boolean isBoss, double poisonResistance) {
         this.name = name;
         this.damage = damage;
         this.maxHp = maxHp;
         this.cp = cp;
+        this.armor = armor;
         this.block = block;
         this.act = act;
         this.isBoss = isBoss;
+        this.poisonResistance = poisonResistance;
     }
 
     //All getters
-    public String getName() {
-        return name;
-    }
+    public String getName() {return name;}
 
-    public int getDamage() {
-        return damage;
-    }
+    public int getDamage() {return damage;}
 
-    public int getMaxHp() {
-        return maxHp;
-    }
+    public int getMaxHp() {return maxHp;}
 
-    public int getCp() {
-        return cp;
-    }
+    public int getCp() {return cp;}
 
-    public int getBlock() {
-        return block;
-    }
+    public int getArmor() {return armor;}
+
+    public int getBlock() {return block;}
 
     public int getAct() {return act;}
 
     public boolean isBoss() {return isBoss;}
+
+    public double getPoisonResistance() {return poisonResistance;}
 }
 
