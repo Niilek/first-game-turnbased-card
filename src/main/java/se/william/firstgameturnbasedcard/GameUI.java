@@ -223,7 +223,7 @@ public class GameUI extends BorderPane {
         StackPane arenaStack = new StackPane();
         arenaStack.setStyle(UIUtils.getActBackgroundStyle(getCurrentAct()));
 
-        ImageView bgView = loadActBackgroundImage(getCurrentAct());
+        ImageView bgView = SpriteLoader.loadActBackgroundImage(getCurrentAct());
         if (bgView != null) {
             bgView.fitWidthProperty().bind(arenaStack.widthProperty());
             bgView.fitHeightProperty().bind(arenaStack.heightProperty());
@@ -289,7 +289,7 @@ public class GameUI extends BorderPane {
 
         VBox rightControls = new VBox(10);
         rightControls.setAlignment(Pos.CENTER_RIGHT);
-        rightControls.getChildren().add(createCoinBadge());
+        rightControls.getChildren().add(UIUtils.createCoinBadge(player.getCredits()));
 
         Button endTurnBtn = UIUtils.createStyledButton("End Turn ->", "#f7768e");
         endTurnBtn.setPrefWidth(155);
@@ -357,8 +357,7 @@ public class GameUI extends BorderPane {
         StackPane portraitCard = new StackPane();
         portraitCard.setEffect(new DropShadow(14, Color.BLACK));
 
-        Node sprite = roundCorners(loadHeroSprite(getCurrentAct()), 195);
-
+        Node sprite = SpriteLoader.roundCorners(SpriteLoader.loadHeroSprite(getCurrentAct()), 195);
 
         Label nameLbl = new Label(player.getPlayerName());
         nameLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: white;");
@@ -366,15 +365,15 @@ public class GameUI extends BorderPane {
 
         portraitCard.getChildren().addAll(sprite);
 
-        StackPane hpBar = createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", 195);
+        StackPane hpBar = UIUtils.createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", 195);
 
         HBox defenseRow = new HBox(6);
 
         defenseRow.setAlignment(Pos.CENTER);
         defenseRow.getChildren().addAll(
-                createDefenseBadge("» " + player.getEffectiveDodge() + "%", "#9ece6a"),
-                createDefenseBadge("⛨ " + player.getArmor(), "#7dcfff"),
-                createDefenseBadge("◈ " + player.getBlock(), "#7aa2f7")
+                UIUtils.createDefenseBadge("» " + player.getEffectiveDodge() + "%", "#9ece6a"),
+                UIUtils.createDefenseBadge("⛨ " + player.getArmor(), "#7dcfff"),
+                UIUtils.createDefenseBadge("◈ " + player.getBlock(), "#7aa2f7")
         );
 
         wrapper.getChildren().addAll(nameLbl, portraitCard, hpBar, defenseRow);
@@ -413,7 +412,7 @@ public class GameUI extends BorderPane {
         String rimHex = isSelected ? "#f7768e" : (isBoss ? "#e0af68" : "transparent");
         portraitCard.setStyle("-fx-border-color: " + rimHex + "; -fx-border-width: 3; -fx-border-radius: 16; -fx-cursor: hand;");
         portraitCard.setEffect(new DropShadow(isSelected ? 18 : 12, isSelected ? Color.web("#f7768e", 0.85) : Color.BLACK));
-        Node art = roundCorners(loadEnemySprite(enemy.getEnemyName(), imgSize), imgSize);
+        Node art = SpriteLoader.roundCorners(SpriteLoader.loadEnemySprite(enemy.getEnemyName(), imgSize), imgSize);
         Label title = new Label(enemy.getEnemyName());
         title.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: white;");
         title.setEffect(new DropShadow(6, Color.BLACK));
@@ -421,23 +420,23 @@ public class GameUI extends BorderPane {
 
 
         int maxHp = enemyMaxHpMap.getOrDefault(enemy, Math.max(1, enemy.getHp()));
-        StackPane hpBar = createHpBar(enemy.getHp(), maxHp, "#f7768e", imgSize);
+        StackPane hpBar = UIUtils.createHpBar(enemy.getHp(), maxHp, "#f7768e", imgSize);
 
         HBox statsRow = new HBox(6);
         statsRow.setAlignment(Pos.CENTER);
-        statsRow.getChildren().add(createDefenseBadge("⚔ " + enemy.getAttackDamage(), "#f7768e"));
+        statsRow.getChildren().add(UIUtils.createDefenseBadge("⚔ " + enemy.getAttackDamage(), "#f7768e"));
         if (enemy.getArmor() > 0) {
-            statsRow.getChildren().add(createDefenseBadge("⛨ " + enemy.getArmor(), "#7dcfff"));
+            statsRow.getChildren().add(UIUtils.createDefenseBadge("⛨ " + enemy.getArmor(), "#7dcfff"));
         }
         if (enemy.getBlock() > 0) {
-            statsRow.getChildren().add(createDefenseBadge("◈ " + enemy.getBlock(), "#7aa2f7"));
+            statsRow.getChildren().add(UIUtils.createDefenseBadge("◈ " + enemy.getBlock(), "#7aa2f7"));
         }
         if (enemy.getPoison() > 0) {
-            statsRow.getChildren().add(createDefenseBadge("☠ " + enemy.getPoison(), "#9ece6a"));
+            statsRow.getChildren().add(UIUtils.createDefenseBadge("☠ " + enemy.getPoison(), "#9ece6a"));
         }
         if (enemy.getPoisonResistance() > 0) {
             int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
-            statsRow.getChildren().add(createDefenseBadge("🛡☠ " + resPct + "%", "#bb9af7"));
+            statsRow.getChildren().add(UIUtils.createDefenseBadge("🛡☠ " + resPct + "%", "#bb9af7"));
         }
 
 
@@ -916,7 +915,7 @@ public class GameUI extends BorderPane {
             pathCardsRow.getChildren().addAll(standardCard, eliteCard, restCard, shopCard);
         }
 
-        HBox coinRow = new HBox(createCoinBadge());
+        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
         coinRow.setAlignment(Pos.CENTER);
         box.getChildren().addAll(coinRow, title, timelineBox, pathCardsRow);
 
@@ -1008,7 +1007,7 @@ public class GameUI extends BorderPane {
 
 
     private void showRestScreen() {
-        HBox coinRow = new HBox(createCoinBadge());
+        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
         coinRow.setAlignment(Pos.CENTER);
         VBox box = new VBox(20);
         box.setAlignment(Pos.CENTER);
@@ -1037,7 +1036,7 @@ public class GameUI extends BorderPane {
     }
 
     private void showShopScreen() {
-        HBox coinRow = new HBox(createCoinBadge());
+        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
         coinRow.setAlignment(Pos.CENTER);
         VBox box = new VBox(16);
         box.setAlignment(Pos.CENTER);
@@ -1167,8 +1166,8 @@ public class GameUI extends BorderPane {
         };
 
         bar.getChildren().addAll(
-                createStatLabel(actName, "#7dcfff"),
-                createStatLabel("Level: " + encounter.getLevel(), "#bb9af7")
+                UIUtils.createStatLabel(actName, "#7dcfff"),
+                UIUtils.createStatLabel("Level: " + encounter.getLevel(), "#bb9af7")
         );
         return bar;
     }
@@ -1178,113 +1177,11 @@ public class GameUI extends BorderPane {
         return ((encounter.getLevel() - 1) / 4) + 1;
     }
 
-
-    private ImageView loadActBackgroundImage(int act) {
-        String filename = switch (act) {
-            case 1 -> "/images/backgrounds/bg_ocean.png";
-            case 2 -> "/images/backgrounds/bg_land.png";
-            case 3 -> "/images/backgrounds/bg_mountain.png";
-            default -> "/images/backgrounds/bg_space.png";
-        };
-        return UIUtils.loadImageView(filename, 0, 0);
-    }
-
-    private Node roundCorners(Node node, double size) {
-        Rectangle clip = new Rectangle(size, size);
-        clip.setArcWidth(28);
-        clip.setArcHeight(28);
-        node.setClip(clip);
-        return node;
-    }
-
-    private Node loadHeroSprite(int act) {
-        String path = switch (act) {
-            case 1 -> "/images/hero/hero_act1.png";
-            case 2 -> "/images/hero/hero_act2.png";
-            case 3 -> "/images/hero/hero_act3.png";
-            default -> "/images/hero/hero_act4.png";
-        };
-
-
-        ImageView iv = UIUtils.loadImageView(path, 195, 195);
-        if (iv != null) {
-            iv.setSmooth(true);
-            return iv;
-        }
-
-        StackPane fallback = new StackPane();
-        fallback.setPrefSize(195, 195);
-        fallback.setStyle("-fx-background-color: #24283b; -fx-border-color: #7aa2f7; -fx-border-width: 2; -fx-border-radius: 16; -fx-background-radius: 16;");
-        Label placeholder = new Label("HJÄLTE");
-        placeholder.setStyle("-fx-text-fill: #a9b1d6; -fx-font-weight: bold;");
-        fallback.getChildren().add(placeholder);
-        return fallback;
-    }
-
-
-    private Node loadEnemySprite(String enemyName, double size) {
-        String cleanName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
-        ImageView img = UIUtils.loadImageView("/images/enemies/" + cleanName + ".png", size, size);
-        if (img != null) return img;
-
-        StackPane placeholder = new StackPane();
-        placeholder.setPrefSize(size - 10, size - 10);
-        placeholder.setStyle("-fx-background-color: #1f2335; -fx-border-color: #f7768e; -fx-border-radius: 12; -fx-background-radius: 12;");
-        Label icon = new Label("FOE");
-        icon.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
-        placeholder.getChildren().add(icon);
-        return placeholder;
-    }
-
-    private StackPane createHpBar(int current, int max, String barColor, double width) {
-        StackPane stack = new StackPane();
-        stack.setPrefHeight(19);
-        stack.setMaxWidth(width);
-
-        ProgressBar pb = new ProgressBar(Math.max(0, Math.min(1.0, (double) current / Math.max(1, max))));
-        pb.setPrefWidth(width);
-        pb.setPrefHeight(19);
-        pb.setStyle("-fx-accent: " + barColor + "; -fx-control-inner-background: #16161e;");
-
-        Label txt = new Label(current + " / " + max + " HP");
-        txt.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: white;");
-        txt.setEffect(new DropShadow(4, Color.BLACK));
-
-        stack.getChildren().addAll(pb, txt);
-        return stack;
-    }
-
-
-    private Label createDefenseBadge(String text, String colorHex) {
-        Label l = new Label(text);
-        l.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + "; -fx-background-color: #16161e; -fx-padding: 4 9; -fx-background-radius: 6;");
-        return l;
-    }
-
     private Enemy getFirstLivingEnemy() {
         for (Enemy e : encounter.getEnemies()) {
             if (e.isAlive()) return e;
         }
         return null;
-    }
-
-    private Label createStatLabel(String text, String colorHex) {
-        Label l = new Label(text);
-        l.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
-        return l;
-    }
-    private HBox createCoinBadge() {
-        Circle coinIcon = new Circle(8, Color.web("#e0af68"));
-        coinIcon.setStroke(Color.web("#ff9e64"));
-        coinIcon.setStrokeWidth(2);
-
-        Label amountLbl = new Label(String.valueOf(player.getCredits()));
-        amountLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
-
-        HBox badge = new HBox(8, coinIcon, amountLbl);
-        badge.setAlignment(Pos.CENTER);
-        badge.setStyle("-fx-background-color: #1f2335; -fx-border-color: #e0af68; -fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 5 14;");
-        return badge;
     }
 
 
