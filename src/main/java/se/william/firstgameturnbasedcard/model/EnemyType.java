@@ -6,7 +6,7 @@ public enum EnemyType {
     //Act1
     RAZOR_CRAB("Razor crab", 2, 10, 1, 1, 1, 1),
     MORAY("Moray", 3, 12, 0, 1, 1),
-    LIONFISH("Lionfish", 5, 12, 0, 2, 1, 1, 0.25),
+    LIONFISH("Lionfish", 5, 12, 0, 2, 2, 1, 0.25),
     GIANT_OCTOPUS("Giant octopus", 7, 24, 1, 0, 4, 1, true, 0.15),
     //Act2
     BOAR("Wild boar", 3, 18, 2, 0, 2, 2),

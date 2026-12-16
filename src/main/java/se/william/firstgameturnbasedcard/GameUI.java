@@ -293,7 +293,6 @@ public class GameUI extends BorderPane {
         bottomBar.setPadding(new Insets(10, 20, 16, 20));
         bottomBar.setStyle("-fx-background-color: rgba(22, 22, 30, 0.86); -fx-border-color: #292e42; -fx-border-width: 2 0 0 0;");
         bottomBar.setMaxWidth(Double.MAX_VALUE);
-        setBottom(bottomBar);
 
         HBox leftBottomBox = new HBox(14);
         leftBottomBox.setAlignment(Pos.CENTER_LEFT);
@@ -337,6 +336,9 @@ public class GameUI extends BorderPane {
         bottomBar.setRight(rightControls);
         setBottom(bottomBar);
     }
+
+
+
 
     // ==================== VISUAL ARENA COMPONENTS ====================
     private VBox createEnergyOrbNode() {
@@ -836,6 +838,7 @@ public class GameUI extends BorderPane {
 
     // ==================== BETWEEN BATTLES ====================
     private void handleBattleVictory() {
+        SoundManager.play(SoundManager.SoundEffect.VICTORY);
         int earnedCredits = encounter.getBattleCreditReward();
         int gainedDodge = player.gainDodge(5);
         player.gainCredits(earnedCredits);
@@ -1119,7 +1122,7 @@ public class GameUI extends BorderPane {
         box.setPadding(new Insets(25));
         box.setStyle(getActBackgroundStyle(getCurrentAct()));
 
-        Label title = new Label("Merchant's Shop (Credits: " + player.getCredits() + ")");
+        Label title = new Label("Merchant's Shop");
         title.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
 
         FlowPane itemsPane = new FlowPane(14, 14);
