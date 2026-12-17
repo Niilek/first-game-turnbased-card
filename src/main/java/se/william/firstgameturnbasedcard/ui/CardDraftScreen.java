@@ -62,10 +62,10 @@ public class CardDraftScreen extends VBox {
         if (options.isEmpty()) {
             options = player.getDeck().offerCardReward(3, CardType.CardTier.TIER_1);
         }
-
         for (CardType card : options) {
-            VBox cardVisual = new CardView(card, true);
+            CardView cardVisual = new CardView(card, true);
             cardVisual.setOnMouseEntered(e -> {
+
                 cardVisual.setScaleX(1.06);
                 cardVisual.setScaleY(1.06);
             });

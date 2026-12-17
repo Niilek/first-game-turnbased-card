@@ -67,9 +67,9 @@ public class CombatArenaComponents {
         HBox defenseRow = new HBox(6);
         defenseRow.setAlignment(Pos.CENTER);
         defenseRow.getChildren().addAll(
-                UIUtils.createDefenseBadge("» " + player.getEffectiveDodge() + "%", "#9ece6a"),
-                UIUtils.createDefenseBadge("⛨ " + player.getArmor(), "#7dcfff"),
-                UIUtils.createDefenseBadge("◈ " + player.getBlock(), "#7aa2f7")
+                UIUtils.createIconBadge("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"),
+                UIUtils.createIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"),
+                UIUtils.createIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7")
         );
 
         wrapper.getChildren().addAll(nameLbl, portraitCard, hpBar, defenseRow);
@@ -121,19 +121,29 @@ public class CombatArenaComponents {
 
         HBox statsRow = new HBox(6);
         statsRow.setAlignment(Pos.CENTER);
-        statsRow.getChildren().add(UIUtils.createDefenseBadge("⚔ " + enemy.getAttackDamage(), "#f7768e"));
+        statsRow.getChildren().add(
+                UIUtils.createIconBadge("/images/icons/icon_attack.png", "⚔", String.valueOf(enemy.getAttackDamage()), "#f7768e")
+        );
         if (enemy.getArmor() > 0) {
-            statsRow.getChildren().add(UIUtils.createDefenseBadge("⛨ " + enemy.getArmor(), "#7dcfff"));
+            statsRow.getChildren().add(
+                    UIUtils.createIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
+            );
         }
         if (enemy.getBlock() > 0) {
-            statsRow.getChildren().add(UIUtils.createDefenseBadge("◈ " + enemy.getBlock(), "#7aa2f7"));
+            statsRow.getChildren().add(
+                    UIUtils.createIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
+            );
         }
         if (enemy.getPoison() > 0) {
-            statsRow.getChildren().add(UIUtils.createDefenseBadge("☠ " + enemy.getPoison(), "#9ece6a"));
+            statsRow.getChildren().add(
+                    UIUtils.createIconBadge("/images/icons/icon_poison.png", "☠", String.valueOf(enemy.getPoison()), "#9ece6a")
+            );
         }
         if (enemy.getPoisonResistance() > 0) {
             int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
-            statsRow.getChildren().add(UIUtils.createDefenseBadge("🛡☠ " + resPct + "%", "#bb9af7"));
+            statsRow.getChildren().add(
+                    UIUtils.createIconBadge("/images/icons/icon_poison_res.png", "🛡☠", resPct + "%", "#bb9af7")
+            );
         }
 
         wrapper.getChildren().addAll(title, portraitCard, hpBar, statsRow);
@@ -179,13 +189,13 @@ public class CombatArenaComponents {
         handPane.setMinWidth(totalWidth);
         handPane.setMaxWidth(totalWidth);
 
-        List<VBox> cardNodes = new ArrayList<>();
+        List<CardView> cardNodes = new ArrayList<>();
         double[] baseAngles = new double[count];
         double[] baseYs = new double[count];
 
         for (int i = 0; i < count; i++) {
             CardType card = hand.get(i);
-            VBox cardNode = new CardView(card, player.canAfford(card));
+            CardView cardNode = new CardView(card, player.canAfford(card));
 
             double offsetFromCenter = i - mid;
             double angle = offsetFromCenter * Math.min(4.0, 22.0 / Math.max(1, count));
@@ -204,7 +214,7 @@ public class CombatArenaComponents {
 
         for (int i = 0; i < count; i++) {
             final int index = i;
-            final VBox cardNode = cardNodes.get(i);
+            final CardView cardNode = cardNodes.get(i);
 
             cardNode.setOnMouseEntered(e -> {
                 if (!isEnemyTurnRunning) {
@@ -228,10 +238,8 @@ public class CombatArenaComponents {
                 }
             });
         }
-
         return handPane;
     }
-
     public static VBox createDrawPileNode(Player player, Runnable onShowDeckViewer) {
         StackPane back = new StackPane();
         back.setPrefSize(86, 120);

@@ -1,9 +1,12 @@
 package se.william.firstgameturnbasedcard.ui;
 
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 
@@ -19,6 +22,7 @@ public class UIUtils {
         b.setOnMouseExited(ev -> b.setStyle(baseCss));
         return b;
     }
+
     public static String getActBackgroundStyle(int act) {
         return switch (act) {
             case 1 -> "-fx-background-color: linear-gradient(to bottom, #0f2027, #203a43, #16161e);";
@@ -27,6 +31,7 @@ public class UIUtils {
             default -> "-fx-background-color: linear-gradient(to bottom, #0b091a, #1d1135, #16161e);";
         };
     }
+
     public static ImageView loadImageView(String resourcePath, double width, double height) {
         try {
             InputStream is = UIUtils.class.getResourceAsStream(resourcePath);
@@ -35,12 +40,14 @@ public class UIUtils {
                 if (width > 0) iv.setFitWidth(width);
                 if (height > 0) iv.setFitHeight(height);
                 iv.setPreserveRatio(true);
+                iv.setSmooth(true);
                 return iv;
             }
         } catch (Exception ignored) {
         }
         return null;
     }
+
     public static StackPane createHpBar(int current, int max, String barColor, double width) {
         StackPane stack = new StackPane();
         stack.setPrefHeight(19);
@@ -59,28 +66,48 @@ public class UIUtils {
         return stack;
     }
 
-    public static javafx.scene.control.Label createDefenseBadge(String text, String colorHex) {
-        javafx.scene.control.Label l = new javafx.scene.control.Label(text);
+    public static Label createDefenseBadge(String text, String colorHex) {
+        Label l = new Label(text);
         l.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + "; -fx-background-color: #16161e; -fx-padding: 4 9; -fx-background-radius: 6;");
         return l;
     }
 
-    public static javafx.scene.control.Label createStatLabel(String text, String colorHex) {
-        javafx.scene.control.Label l = new javafx.scene.control.Label(text);
+    public static HBox createIconBadge(String iconPath, String fallbackSymbol, String text, String colorHex) {
+        HBox badge = new HBox(5);
+        badge.setAlignment(Pos.CENTER);
+        badge.setStyle("-fx-background-color: #16161e; -fx-padding: 4 8; -fx-background-radius: 6; -fx-border-color: " + colorHex + "44; -fx-border-width: 1; -fx-border-radius: 6;");
+
+        ImageView icon = loadImageView(iconPath, 16, 16);
+        if (icon != null) {
+            badge.getChildren().add(icon);
+        } else {
+            Label fallback = new Label(fallbackSymbol);
+            fallback.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+            badge.getChildren().add(fallback);
+        }
+
+        Label valLbl = new Label(text);
+        valLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        badge.getChildren().add(valLbl);
+        return badge;
+    }
+
+    public static Label createStatLabel(String text, String colorHex) {
+        Label l = new Label(text);
         l.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
         return l;
     }
 
-    public static javafx.scene.layout.HBox createCoinBadge(int credits) {
+    public static HBox createCoinBadge(int credits) {
         javafx.scene.shape.Circle coinIcon = new javafx.scene.shape.Circle(8, Color.web("#e0af68"));
         coinIcon.setStroke(Color.web("#ff9e64"));
         coinIcon.setStrokeWidth(2);
 
-        javafx.scene.control.Label amountLbl = new javafx.scene.control.Label(String.valueOf(credits));
+        Label amountLbl = new Label(String.valueOf(credits));
         amountLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
 
-        javafx.scene.layout.HBox badge = new javafx.scene.layout.HBox(8, coinIcon, amountLbl);
-        badge.setAlignment(javafx.geometry.Pos.CENTER);
+        HBox badge = new HBox(8, coinIcon, amountLbl);
+        badge.setAlignment(Pos.CENTER);
         badge.setStyle("-fx-background-color: #1f2335; -fx-border-color: #e0af68; -fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 5 14;");
         return badge;
     }
@@ -97,7 +124,7 @@ public class UIUtils {
                 + "-fx-border-color: #fde047; -fx-border-width: 2; -fx-border-radius: 10; -fx-cursor: hand;";
 
         btn.setStyle(normalStyle);
-        btn.setEffect(new javafx.scene.effect.DropShadow(8, javafx.scene.paint.Color.color(0, 0, 0, 0.6)));
+        btn.setEffect(new DropShadow(8, Color.color(0, 0, 0, 0.6)));
         btn.setOnMouseEntered(e -> {
             btn.setStyle(hoverStyle);
             btn.setScaleX(1.03);
@@ -110,8 +137,4 @@ public class UIUtils {
         });
         return btn;
     }
-
-
-
 }
-
