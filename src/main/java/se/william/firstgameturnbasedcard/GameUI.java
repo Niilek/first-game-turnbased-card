@@ -198,21 +198,23 @@ public class GameUI extends BorderPane {
         rightControls.setAlignment(Pos.CENTER_RIGHT);
         rightControls.getChildren().add(UIUtils.createCoinBadge(player.getCredits()));
 
-        Button endTurnBtn = UIUtils.createStyledButton("End Turn ->", "#f7768e");
-        endTurnBtn.setPrefWidth(155);
+        Button endTurnBtn = UIUtils.createCosmicButton("⚔ End Turn ->", "#991b1b", "#450a0a", "#f87171");
+        endTurnBtn.setPrefWidth(165);
         endTurnBtn.setDisable(isEnemyTurnRunning);
         endTurnBtn.setOnAction(e -> handleEndTurn());
 
-        Button invBtn = UIUtils.createStyledButton("Items (" + player.getInventory().size() + ")", "#7dcfff");
-        invBtn.setPrefWidth(155);
-        invBtn.setDisable(isEnemyTurnRunning);
+        boolean itemUsed = player.hasUsedItemThisBattle();
+        String invText = itemUsed ? "🧪 Items (Used)" : "🧪 Items (" + player.getInventory().size() + ")";
+        Button invBtn = UIUtils.createCosmicButton(invText, "#0369a1", "#0c4a6e", "#38bdf8");
+        invBtn.setPrefWidth(165);
+        invBtn.setDisable(isEnemyTurnRunning || itemUsed || player.getInventory().isEmpty());
         invBtn.setOnAction(e -> openInventoryDialog());
 
         rightControls.getChildren().addAll(endTurnBtn, invBtn);
 
         if (player.isHasDodgeBoost() && !player.isUsedDodgeBoost()) {
-            Button dodgeBoostBtn = UIUtils.createStyledButton("2x Dodge Boost!", "#bb9af7");
-            dodgeBoostBtn.setPrefWidth(155);
+            Button dodgeBoostBtn = UIUtils.createCosmicButton("✨ 2x Dodge Boost!", "#6b21a8", "#3b0764", "#c084fc");
+            dodgeBoostBtn.setPrefWidth(165);
             dodgeBoostBtn.setDisable(isEnemyTurnRunning);
             dodgeBoostBtn.setOnAction(e -> {
                 player.activateDodgeBoost();
@@ -222,10 +224,10 @@ public class GameUI extends BorderPane {
             });
             rightControls.getChildren().add(dodgeBoostBtn);
         }
-
         bottomBar.setRight(rightControls);
         setBottom(bottomBar);
     }
+
 
     // ==================== COMBAT ACTIONS & SEQUENTIAL ENEMY TURN ====================
     private void handlePlayCard(int handIndex) {
@@ -244,11 +246,19 @@ public class GameUI extends BorderPane {
         int poisonBefore = (targetBefore != null) ? targetBefore.getPoison() : 0;
 
         if (player.playCard(handIndex, selectedTarget, encounter.getEnemies())) {
-            switch (card.getCategory()) {
-                case ATTACK, COMBO -> SoundManager.play(SoundManager.SoundEffect.ATTACK);
-                case BLOCK -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
-                case POISON -> SoundManager.play(SoundManager.SoundEffect.POISON);
-                default -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
+            // Spela rätt ljud baserat på både korttyp och kategori
+            if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
+                SoundManager.play(SoundManager.SoundEffect.SHIELD_BASH);
+            } else if (card == CardType.POISON_DARTS_1) {
+                SoundManager.play(SoundManager.SoundEffect.POISON);
+            } else {
+                switch (card.getCategory()) {
+                    case ATTACK, COMBO -> SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                    case BLOCK -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                    case POISON -> SoundManager.play(SoundManager.SoundEffect.POISON);
+                    case UTILITY -> SoundManager.play(SoundManager.SoundEffect.ENERGY);
+                    default -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                }
             }
 
             String msg = "Played " + card.getCardName();
@@ -268,13 +278,13 @@ public class GameUI extends BorderPane {
                 } else if (card.getCategory() == CardType.CardCategory.POISON) {
                     CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "RESISTED!", "#bb9af7");
                 }
-
             }
             if (card.getBlock() > 0 && heroVisualNode != null) {
                 CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + card.getBlock() + " Block", "#7aa2f7");
             }
         }
     }
+
 
     private void handleEndTurn() {
         if (isEnemyTurnRunning) return;
@@ -363,19 +373,29 @@ public class GameUI extends BorderPane {
     // ==================== BETWEEN BATTLES ====================
     private void handleBattleVictory() {
         SoundManager.play(SoundManager.SoundEffect.VICTORY);
-        int earnedCredits = encounter.getBattleCreditReward();
+        int earnedGold = encounter.getBattleCreditReward();
         int gainedDodge = player.gainDodge(5);
-        player.gainCredits(earnedCredits);
+        player.gainCredits(earnedGold);
         player.prepareBattleFlags();
+        setTop(createTopStatusBar());
 
-        if (player.getCurrentDodge() >= 15) {
-            showDodgeCashInScreen(earnedCredits, gainedDodge);
-        } else if (encounter.getLevel() % 4 == 0) {
-            showCardDraftScreen(false);
+        VictoryOverlay overlay = new VictoryOverlay(player, earnedGold, gainedDodge, () -> {
+            if (player.getCurrentDodge() >= 15) {
+                showDodgeCashInScreen(earnedGold, gainedDodge);
+            } else if (encounter.getLevel() % 4 == 0) {
+                showCardDraftScreen(false);
+            } else {
+                showPathChoiceScreen();
+            }
+        });
+
+        if (getCenter() instanceof javafx.scene.layout.StackPane stack) {
+            stack.getChildren().add(overlay);
         } else {
-            showPathChoiceScreen();
+            setCenter(new javafx.scene.layout.StackPane(getCenter(), overlay));
         }
     }
+
 
     private void showDodgeCashInScreen(int earnedCredits, int gainedDodge) {
         Runnable nextStep = () -> {
@@ -420,6 +440,7 @@ public class GameUI extends BorderPane {
                 player,
                 getCurrentAct(),
                 this::openRemoveCardDialog,
+                this::openUpgradeCardDialog,
                 this::showShopScreen,
                 () -> {
                     encounter.lvlIncrease();
@@ -428,12 +449,20 @@ public class GameUI extends BorderPane {
         ));
     }
 
+    private void openUpgradeCardDialog(int cost, Runnable onComplete) {
+        GameDialogs.openUpgradeCardDialog(player, cost, onComplete);
+    }
+
     private void showGameOverScreen() {
         setCenter(new GameOverScreen(player.getPlayerName(), encounter.getLevel(), this::showStartScreen));
         setBottom(null);
     }
 
     private void openInventoryDialog() {
+        if (player.hasUsedItemThisBattle()) {
+            refreshCombatScreen("You already used an item in this battle! (Max 1 per fight)");
+            return;
+        }
         GameDialogs.openInventoryDialog(
                 player,
                 () -> refreshCombatScreen("Inventory is empty!"),
@@ -442,6 +471,9 @@ public class GameUI extends BorderPane {
                     if (heroVisualNode != null) {
                         CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + item.getEffectPower() + " " + item.getCategory(), "#9ece6a");
                     }
+                    if (item.getCategory() == ItemType.ItemCategory.POTION)
+                        SoundManager.play(SoundManager.SoundEffect.HEAL);
+                    else SoundManager.play(SoundManager.SoundEffect.ENERGY);
                 }
         );
     }

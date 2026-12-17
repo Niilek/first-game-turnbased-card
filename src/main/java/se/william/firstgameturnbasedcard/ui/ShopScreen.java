@@ -7,6 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.ItemType;
 import se.william.firstgameturnbasedcard.model.Player;
 
@@ -16,12 +17,13 @@ public class ShopScreen extends VBox {
 
     public ShopScreen(Player player, int currentAct,
                       BiConsumer<Integer, Runnable> onOpenRemoveCardDialog,
+                      BiConsumer<Integer, Runnable> onOpenUpgradeCardDialog,
                       Runnable onRefreshShop,
                       Runnable onLeaveShop) {
         super(16);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(25));
-        setStyle(UIUtils.getActBackgroundStyle(currentAct));
+        setStyle("-fx-background-image: url('/images/backgrounds/shop.png'); -fx-background-size: cover; -fx-background-position: center;");
 
         HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
         coinRow.setAlignment(Pos.CENTER);
@@ -31,34 +33,73 @@ public class ShopScreen extends VBox {
 
         FlowPane itemsPane = new FlowPane(14, 14);
         itemsPane.setAlignment(Pos.CENTER);
-        itemsPane.setMaxWidth(800);
+        itemsPane.setMaxWidth(860);
 
         for (ItemType item : ItemType.values()) {
             if (player.hasUniqueItem(item)) continue;
+
+            String icon = getItemIcon(item.getCategory());
             String durText = item.getDuration() > 1 ? " (" + item.getDuration() + " turns)" : "";
-            Button itemBtn = UIUtils.createStyledButton(
-                    item.getItemName() + " — " + item.getItemCost() + "c\n+" + item.getEffectPower() + " " + item.getCategory() + durText,
-                    "#1f2335"
+            String uniqueTag = item.isUnique() ? " [UNIQUE]" : "";
+
+            Button itemBtn = new Button(
+                    icon + " " + item.getItemName() + uniqueTag + " — " + item.getItemCost() + "c\n" +
+                            "+" + item.getEffectPower() + " " + item.getCategory() + durText
             );
-            itemBtn.setStyle(itemBtn.getStyle() + "-fx-border-color: #e0af68; -fx-border-width: 2; -fx-text-fill: white;");
+            itemBtn.setPrefWidth(260);
+            itemBtn.setWrapText(true);
+
+            String baseStyle = "-fx-background-color: #1f2335; -fx-text-fill: #c0caf5; -fx-font-size: 13px; " +
+                    "-fx-font-weight: bold; -fx-padding: 10 14; -fx-background-radius: 8; " +
+                    "-fx-border-color: " + (item.isUnique() ? "#bb9af7" : "#e0af68") + "; -fx-border-width: 2; -fx-border-radius: 8; -fx-cursor: hand;";
+            String hoverStyle = "-fx-background-color: #292e42; -fx-text-fill: #ffffff; -fx-font-size: 13px; " +
+                    "-fx-font-weight: bold; -fx-padding: 10 14; -fx-background-radius: 8; " +
+                    "-fx-border-color: #7aa2f7; -fx-border-width: 2; -fx-border-radius: 8; -fx-cursor: hand;";
+
+            itemBtn.setStyle(baseStyle);
+            itemBtn.setOnMouseEntered(e -> itemBtn.setStyle(hoverStyle));
+            itemBtn.setOnMouseExited(e -> itemBtn.setStyle(baseStyle));
+
             itemBtn.setDisable(player.getCredits() < item.getItemCost());
             itemBtn.setOnAction(e -> {
                 if (player.spendCredits(item.getItemCost())) {
+                    SoundManager.play(SoundManager.SoundEffect.COIN);
                     if (item.isUnique()) player.addUniqueItem(item);
                     else player.addItem(item);
                     onRefreshShop.run();
                 }
+
             });
             itemsPane.getChildren().add(itemBtn);
         }
 
-        Button burnBtn = UIUtils.createStyledButton("Burn a Card from Deck (15 Credits)", "#f7768e");
-        burnBtn.setDisable(player.getCredits() < 15);
-        burnBtn.setOnAction(e -> onOpenRemoveCardDialog.accept(15, onRefreshShop));
+        // Korttjänster: Bränn kort eller Uppgradera Tier
+        int burnCost = 15 + (currentAct - 1) * 5; // Skalar lätt per akt (15 -> 20 -> 25 -> 30)
+        Button burnBtn = UIUtils.createStyledButton("🔥 Burn a Card (" + burnCost + " Credits)", "#f7768e");
+        burnBtn.setDisable(player.getCredits() < burnCost);
+        burnBtn.setOnAction(e -> onOpenRemoveCardDialog.accept(burnCost, onRefreshShop));
+
+        int upgradeCost = 25 + (currentAct - 1) * 5;
+        Button upgradeBtn = UIUtils.createStyledButton("⬆ Upgrade Card Tier (" + upgradeCost + " Credits)", "#7aa2f7");
+        upgradeBtn.setDisable(player.getCredits() < upgradeCost);
+        upgradeBtn.setOnAction(e -> onOpenUpgradeCardDialog.accept(upgradeCost, onRefreshShop));
+
+        HBox serviceRow = new HBox(14, burnBtn, upgradeBtn);
+        serviceRow.setAlignment(Pos.CENTER);
 
         Button leaveBtn = UIUtils.createStyledButton("Leave Shop -> Next Battle", "#9ece6a");
         leaveBtn.setOnAction(e -> onLeaveShop.run());
 
-        getChildren().addAll(title, coinRow, itemsPane, burnBtn, leaveBtn);
+        getChildren().addAll(title, coinRow, itemsPane, serviceRow, leaveBtn);
+    }
+
+    private String getItemIcon(ItemType.ItemCategory category) {
+        return switch (category) {
+            case POTION -> "🧪";
+            case ENERGY -> "⚡";
+            case DODGE -> "💨";
+            case BLOCK -> "🛡";
+            case ARMOR, BASE_ARMOR -> "🔰";
+        };
     }
 }

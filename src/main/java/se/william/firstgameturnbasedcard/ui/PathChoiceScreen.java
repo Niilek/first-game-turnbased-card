@@ -3,6 +3,7 @@ package se.william.firstgameturnbasedcard.ui;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
@@ -16,18 +17,37 @@ public class PathChoiceScreen extends VBox {
 
     public PathChoiceScreen(Player player, EncounterLogic encounter, int currentAct,
                             Runnable onStartBattle, Runnable onRest, Runnable onShop) {
-        super(22);
+        super(20);
         encounter.resetEncounterFlags();
 
         setAlignment(Pos.CENTER);
         setPadding(new Insets(25));
         setStyle(UIUtils.getActBackgroundStyle(currentAct));
 
+        int nextLevel = encounter.getLevel() + 1;
+        int stepInAct = ((nextLevel - 1) % 4) + 1; // 1 = Ny akt, 2 = Strid 2, 3 = Strid 3, 4 = Boss
         boolean justBeatBoss = (encounter.getLevel() % 4 == 0);
+        boolean isBossNext = (stepInAct == 4);
+
+        // Topprad: HP, Gold och View Deck-knapp så spelaren har full överblick
+        HBox statusBar = new HBox(16);
+        statusBar.setAlignment(Pos.CENTER);
+
+        Label hpBadge = new Label("❤ HP: " + player.getHp() + " / " + player.getMaxHealth());
+        hpBadge.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #f7768e; "
+                + "-fx-background-color: rgba(22, 22, 30, 0.9); -fx-border-color: #f7768e; "
+                + "-fx-border-width: 1.5; -fx-padding: 6 14; -fx-background-radius: 10; -fx-border-radius: 10;");
+
+        Node goldBadge = UIUtils.createCoinBadge(player.getCredits());
+
+        Button deckBtn = UIUtils.createStyledButton("🃏 View Deck (" + player.getDeck().getPlayerDeck().size() + ")", "#7aa2f7");
+        deckBtn.setOnAction(e -> GameDialogs.showDeckViewerDialog(player));
+
+        statusBar.getChildren().addAll(hpBadge, goldBadge, deckBtn);
+
         String headerText = justBeatBoss
                 ? "Act " + currentAct + " Boss Defeated! Evolve to Next Sector"
                 : "Sector Cleared! Choose Your Path";
-        boolean isBossNext = ((encounter.getLevel() + 1) % 4 == 0);
         Label title = new Label(headerText);
         title.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
         title.setEffect(new DropShadow(10, Color.BLACK));
@@ -37,11 +57,13 @@ public class PathChoiceScreen extends VBox {
         HBox pathCardsRow = new HBox(20);
         pathCardsRow.setAlignment(Pos.CENTER);
 
-        VBox standardCard = createPathCard(
+        VBox battleCard = createPathCard(
                 isBossNext ? "Boss Battle" : "Standard Battle",
-                "/images/paths/path_battle.png",
-                "Normal threat level.\nEarn credits & +5% Dodge.",
-                "#f7768e",
+                isBossNext ? "/images/paths/path_boss.png" : "/images/paths/path_battle.png",
+                isBossNext
+                        ? "Act Boss! High danger.\nDefeat to evolve & earn rewards."
+                        : "Normal threat level.\nEarn Gold & +5% Dodge.",
+                isBossNext ? "#e0af68" : "#f7768e",
                 () -> {
                     encounter.setEliteBattle(false);
                     encounter.lvlIncrease();
@@ -52,8 +74,8 @@ public class PathChoiceScreen extends VBox {
         VBox eliteCard = createPathCard(
                 "Elite Battle",
                 "/images/paths/path_elite.png",
-                "High danger (+2 CP).\nHigher credit payout!",
-                "#e0af68",
+                "High danger (+2 CP).\nHigher Gold payout!",
+                "#bb9af7",
                 () -> {
                     encounter.setEliteBattle(true);
                     encounter.lvlIncrease();
@@ -62,9 +84,9 @@ public class PathChoiceScreen extends VBox {
         );
 
         VBox restCard = createPathCard(
-                "Rest at Outpost",
+                "Rest at Campfire",
                 "/images/paths/path_rest.png",
-                "Heal +10 HP.\nOptional card burn (10c).",
+                "Heal +10 HP.\nOptional card burn (10g).",
                 "#9ece6a",
                 () -> {
                     player.restoreHealth(10);
@@ -75,20 +97,27 @@ public class PathChoiceScreen extends VBox {
         VBox shopCard = createPathCard(
                 "Merchant Shop",
                 "/images/paths/path_shop.png",
-                "Buy potions & unique gear.\nBurn cards (15c).",
+                "Buy potions & unique gear.\nUpgrade or burn cards.",
                 "#7dcfff",
                 onShop
         );
 
-        if (isBossNext) {
-            pathCardsRow.getChildren().addAll(standardCard, restCard, shopCard);
+        // Balanserade vägval beroende på var i akten spelaren befinner sig
+        if (stepInAct == 2) {
+            // Inför strid 2: Elite-striden är tillgänglig här!
+            pathCardsRow.getChildren().addAll(battleCard, eliteCard, shopCard);
+        } else if (stepInAct == 3) {
+            // Inför strid 3: Välj mellan att vila (Campfire) eller handla (Shop)
+            pathCardsRow.getChildren().addAll(battleCard, restCard, shopCard);
+        } else if (isBossNext) {
+            // Inför Bossen: Ingen gratis vila precis innan — välj Boss eller sista Shop
+            pathCardsRow.getChildren().addAll(battleCard, shopCard);
         } else {
-            pathCardsRow.getChildren().addAll(standardCard, eliteCard, restCard, shopCard);
+            // Direkt efter avklarad Boss (inför ny akt): Vila, handla eller gå rakt på
+            pathCardsRow.getChildren().addAll(battleCard, restCard, shopCard);
         }
 
-        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
-        coinRow.setAlignment(Pos.CENTER);
-        getChildren().addAll(coinRow, title, timelineBox, pathCardsRow);
+        getChildren().addAll(statusBar, title, timelineBox, pathCardsRow);
     }
 
     private HBox createActTimelineNode(EncounterLogic encounter) {

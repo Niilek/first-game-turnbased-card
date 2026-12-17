@@ -324,8 +324,9 @@ public class GameTest {
             case POTION -> ConsoleColor.green("+" + item.getEffectPower() + " HP");
             case ENERGY -> ConsoleColor.yellow("+" + item.getEffectPower() + " Energy");
             case DODGE -> ConsoleColor.cyan("+" + item.getEffectPower() + "% Dodge");
-            case ARMOR -> ConsoleColor.blue("+" + item.getEffectPower() + " Armor");
-            case BASE_ARMOR -> ConsoleColor.cyan("+" + item.getEffectPower() + " Base armor");
+            case BLOCK -> ConsoleColor.blue("+" + item.getEffectPower() + " Block");
+            case ARMOR -> ConsoleColor.purple("+" + item.getEffectPower() + " Armor");
+            case BASE_ARMOR -> ConsoleColor.purple("+" + item.getEffectPower() + " Base armor");
         };
         String priceText = showPrice ? " | Cost: " + ConsoleColor.yellow(item.getItemCost()) : "";
         System.out.println(number + ". " + item.getItemName() + " (" + effectText + ")" + priceText);

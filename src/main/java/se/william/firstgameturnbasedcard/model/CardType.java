@@ -23,8 +23,16 @@ public enum CardType {
     //Mid cards
     UTILITY_DRAW_2("Deep draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY,"Draw 5 cards"),
     UTILITY_SHIELD_BASH_2("Reckless assault", 0, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET,"Consume block to deal amount + armor + 3 dmg"),
-    POISON_DARTS_1("Poison darts", 3, 3, 0, CardTier.TIER_2, CardCategory.UTILITY,"Throw 3 poison darts at random targets (max 2 per enemy)");
+    POISON_DARTS_1("Poison darts", 3, 3, 0, CardTier.TIER_2, CardCategory.UTILITY,"Throw 3 poison darts at random targets (max 2 per enemy)"),
+    ATTACK_4("Crushing strike", 3, 11, 0, CardTier.TIER_2, CardCategory.ATTACK),
+    BLOCK_4("Fortress wall", 3, 0, 11, CardTier.TIER_2, CardCategory.BLOCK),
+    COMBO_4("Apex assault", 3, 6, 6, CardTier.TIER_2, CardCategory.COMBO),
+
     //Later cards
+    ATTACK_5("Cosmic annihilation", 4, 18, 0, CardTier.TIER_3, CardCategory.ATTACK),
+    BLOCK_5("Aegis barrier", 4, 0, 18, CardTier.TIER_3, CardCategory.BLOCK),
+    COMBO_5("Transcendent fury", 4, 10, 10, CardTier.TIER_3, CardCategory.COMBO);
+
 
     private final String cardName;
     private final int energyCost;
@@ -100,9 +108,37 @@ public enum CardType {
         }
     }
 
+
     public boolean requiresTarget() {
         return damage > 0 || this.category == CardCategory.UTILITY_TARGET;
     }
 
+    public CardType getUpgradedCard() {
+        return switch (this) {
+            case ATTACK_1 -> ATTACK_2;
+            case ATTACK_2 -> ATTACK_3;
+            case ATTACK_3 -> ATTACK_4;
+            case ATTACK_4 -> ATTACK_5;
+            case BLOCK_1 -> BLOCK_2;
+            case BLOCK_2 -> BLOCK_3;
+            case BLOCK_3 -> BLOCK_4;
+            case BLOCK_4 -> BLOCK_5;
+            case COMBO_1 -> COMBO_2;
+            case COMBO_2 -> COMBO_3;
+            case COMBO_3 -> COMBO_4;
+            case COMBO_4 -> COMBO_5;
+            case UTILITY_DRAW -> UTILITY_DRAW_1;
+            case UTILITY_DRAW_1 -> UTILITY_DRAW_2;
+            case UTILITY_ENERGY -> UTILITY_ENERGY_1;
+            case UTILITY_SHIELD_BASH_1 -> UTILITY_SHIELD_BASH_2;
+            case POISON_1 -> POISON_DARTS_1;
+            default -> null;
+        };
+    }
+
+
+    public boolean canUpgrade() {
+        return getUpgradedCard() != null;
+    }
 
 }

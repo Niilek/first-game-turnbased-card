@@ -6,6 +6,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.Player;
 
 import java.util.function.BiConsumer;
@@ -18,7 +19,10 @@ public class RestScreen extends VBox {
         super(20);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
-        setStyle(UIUtils.getActBackgroundStyle(currentAct));
+        setStyle("-fx-background-image: url('/images/backgrounds/rest.png'); -fx-background-size: cover; -fx-background-position: center;");
+
+
+        SoundManager.play(SoundManager.SoundEffect.HEAL);
 
         HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
         coinRow.setAlignment(Pos.CENTER);

@@ -41,6 +41,34 @@ public class GameDialogs {
         });
     }
 
+    public static void openUpgradeCardDialog(Player player, int cost, Runnable onComplete) {
+        List<CardType> upgradable = player.getDeck().getPlayerDeck().stream()
+                .filter(CardType::canUpgrade)
+                .distinct()
+                .toList();
+
+        if (upgradable.isEmpty()) {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("Upgrade Card");
+            alert.setHeaderText("No upgradable cards in your deck!");
+            alert.showAndWait();
+            return;
+        }
+
+        ChoiceDialog<CardType> dialog = new ChoiceDialog<>(upgradable.get(0), upgradable);
+        dialog.setTitle("Upgrade Card Tier");
+        dialog.setHeaderText("Choose a card to upgrade (" + cost + " credits):");
+        dialog.showAndWait().ifPresent(card -> {
+            CardType upgraded = card.getUpgradedCard();
+            if (upgraded != null && player.spendCredits(cost)) {
+                player.getDeck().removeCard(card);
+                player.getDeck().addCard(upgraded);
+                onComplete.run();
+            }
+        });
+    }
+
+
     public static void showDeckViewerDialog(Player player) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Your Deck");

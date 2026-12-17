@@ -222,137 +222,149 @@ public class Player {
     }
 
 
-    public void drawCards ( int amount){
-            for (int i = 0; i < amount; i++) {
-                hand.add(deck.drawCard());
-            }
+    public void drawCards(int amount) {
+        for (int i = 0; i < amount; i++) {
+            hand.add(deck.drawCard());
         }
+    }
 
-        public void startNewTurn () {
-            hand.clear();
-            energy = baseEnergy;
-            block = 0;
-            armor = baseArmor;
-            drawCards(5);
-            this.dodgeDoubledActive = false;
+    public void startNewTurn() {
+        hand.clear();
+        energy = baseEnergy;
+        block = 0;
+        armor = baseArmor;
+        drawCards(5);
+        this.dodgeDoubledActive = false;
 
-            for (ActiveBuff buff : activeBuffs) {
-                buff.tickDown();
-                if (!buff.isExpired()) {
-                    if (buff.getType() == ItemType.ItemCategory.ARMOR) {
-                        increaseArmor(buff.getPower());
-                    } else if (buff.getType() == ItemType.ItemCategory.ENERGY) {
-                        increaseCurrentEnergy(buff.getPower());
-                    }
-                } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
-                    cashInDodge(buff.getPower()); // Tar bort den tillfälliga Dodgen utan att gå under baseDodge!
+        for (ActiveBuff buff : activeBuffs) {
+            buff.tickDown();
+            if (!buff.isExpired()) {
+                if (buff.getType() == ItemType.ItemCategory.ARMOR) {
+                    increaseArmor(buff.getPower());
+                } else if (buff.getType() == ItemType.ItemCategory.ENERGY) {
+                    increaseCurrentEnergy(buff.getPower());
                 }
-            }
-            activeBuffs.removeIf(ActiveBuff::isExpired);
-        }
-
-        public void prepareBattleFlags () {
-            this.usedDodgeBoost = false;
-            this.dodgeDoubledActive = false;
-            for (ActiveBuff buff : activeBuffs) {
-                if (buff.getType() == ItemType.ItemCategory.DODGE) {
-                    //cash in dodge does not give a reward here, reused to reduce current dodge
-                    cashInDodge(buff.getPower());
-                }
-            }
-            activeBuffs.clear();
-
-        }
-
-        public boolean isAlive () {
-            if (hp == 0) {
-                return false;
-            }
-            return hp > 0;
-        }
-
-        public void restoreHealth ( int healing){
-            hp = Math.min(maxHealth, hp + healing);
-        }
-
-        public boolean canAfford (CardType card){
-            return energy >= card.getEnergyCost();
-        }
-
-        public void spendEnergy ( int amount){
-            energy -= amount;
-        }
-
-        public void addBlock ( int amount){
-            block += amount;
-        }
-
-        public void clearHand () {
-            getHand().clear();
-        }
-
-        //Credit methods
-        public void gainCredits ( int amount){
-            this.credits += amount;
-        }
-
-        public boolean spendCredits ( int amount){
-            if (credits < amount) {
-                return false;
-            }
-            credits -= amount;
-            return true;
-        }
-
-        public void addItem (ItemType item){
-            if (item.isUnique()) {
-                addUniqueItem(item);
-            } else {
-                inventory.add(item);
+            } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
+                cashInDodge(buff.getPower()); // Tar bort den tillfälliga Dodgen utan att gå under baseDodge!
             }
         }
+        activeBuffs.removeIf(ActiveBuff::isExpired);
+    }
 
-        public int getCredits () {
-            return credits;
-        }
-
-        //Items, potions etc.
-        public boolean hasItems () {
-            return !inventory.isEmpty();
-        }
-
-        public void useItem (ItemType item){
-            if (item.getCategory() == ItemType.ItemCategory.POTION) {
-                restoreHealth(item.getEffectPower());
-            } else if (item.getCategory() == ItemType.ItemCategory.ENERGY) {
-                increaseCurrentEnergy(item.getEffectPower());
-            } else if (item.getCategory() == ItemType.ItemCategory.DODGE) {
-                gainDodge(item.getEffectPower());
-            } else if (item.getCategory() == ItemType.ItemCategory.ARMOR) {
-                increaseArmor(item.getEffectPower());
-            } else if (item.getCategory() == ItemType.ItemCategory.BASE_ARMOR) {
-                increaseBaseArmor(item.getEffectPower());
-            }
-
-            if (item.getDuration() > 1) {
-                activeBuffs.add(new ActiveBuff(item.getCategory(), item.getEffectPower(), item.getDuration()));
-            }
-            inventory.remove(item);
-        }
-
-        public boolean hasUniqueItem (ItemType item){
-            return uniqueItems.contains(item);
-        }
-
-        public void addUniqueItem (ItemType item){
-            if (!hasUniqueItem(item)) {
-                uniqueItems.add(item);
-                switch (item.getCategory()) {
-                    case BASE_ARMOR -> increaseBaseArmor(item.getEffectPower());
-                    // Här kan du enkelt lägga till framtida unika kategorier!
-                }
+    public void prepareBattleFlags() {
+        this.usedDodgeBoost = false;
+        this.dodgeDoubledActive = false;
+        this.usedItemThisBattle = false;
+        for (ActiveBuff buff : activeBuffs) {
+            if (buff.getType() == ItemType.ItemCategory.DODGE) {
+                //cash in dodge does not give a reward here, reused to reduce current dodge
+                cashInDodge(buff.getPower());
             }
         }
+        activeBuffs.clear();
+
+    }
+
+    private boolean usedItemThisBattle = false;
+
+    public boolean isAlive() {
+        if (hp == 0) {
+            return false;
+        }
+        return hp > 0;
+    }
+
+    public void restoreHealth(int healing) {
+        hp = Math.min(maxHealth, hp + healing);
+    }
+
+    public boolean canAfford(CardType card) {
+        return energy >= card.getEnergyCost();
+    }
+
+    public void spendEnergy(int amount) {
+        energy -= amount;
+    }
+
+    public void addBlock(int amount) {
+        block += amount;
+    }
+
+    public void clearHand() {
+        getHand().clear();
+    }
+
+    //Credit methods
+    public void gainCredits(int amount) {
+        this.credits += amount;
+    }
+
+    public boolean spendCredits(int amount) {
+        if (credits < amount) {
+            return false;
+        }
+        credits -= amount;
+        return true;
+    }
+
+    public void addItem(ItemType item) {
+        if (item.isUnique()) {
+            addUniqueItem(item);
+        } else {
+            inventory.add(item);
+        }
+    }
+
+    public int getCredits() {
+        return credits;
+    }
+
+    //Items, potions etc.
+    public boolean hasItems() {
+        return !inventory.isEmpty();
+    }
+
+    public boolean useItem(ItemType item) {
+        if (usedItemThisBattle) {
+            return false;
+        }
+        if (item.getCategory() == ItemType.ItemCategory.POTION) {
+            restoreHealth(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.ENERGY) {
+            increaseCurrentEnergy(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.DODGE) {
+            gainDodge(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.ARMOR) {
+            increaseArmor(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.BASE_ARMOR) {
+            increaseBaseArmor(item.getEffectPower());
+        } else if (item.getCategory() == ItemType.ItemCategory.BLOCK) {
+            addBlock(item.getEffectPower());
+        }
+
+
+        if (item.getDuration() > 1) {
+            activeBuffs.add(new ActiveBuff(item.getCategory(), item.getEffectPower(), item.getDuration()));
+        }
+        inventory.remove(item);
+        this.usedItemThisBattle = true;
+        return true;
+
+    }
+
+    public boolean hasUniqueItem(ItemType item) {
+        return uniqueItems.contains(item);
+    }
+
+    public void addUniqueItem(ItemType item) {
+        if (!hasUniqueItem(item)) {
+            uniqueItems.add(item);
+            switch (item.getCategory()) {
+                case BASE_ARMOR -> increaseBaseArmor(item.getEffectPower());
+                // Här kan du enkelt lägga till framtida unika kategorier!
+            }
+        }
+    }
 
     private void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {
         if (allEnemies == null || allEnemies.isEmpty()) return;
@@ -379,90 +391,93 @@ public class Player {
     }
 
 
-
     //All getters
-        public String getPlayerName () {
-            return playerName;
-        }
-
-        public Deck getDeck () {
-            return deck;
-        }
-
-        public List<CardType> getHand () {
-            return hand;
-        }
-
-        public List<ItemType> getInventory () {
-            return inventory;
-        }
-
-        public int getMaxHealth () {
-            return maxHealth;
-        }
-
-        public int getHp () {
-            return hp;
-        }
-
-        public int getEnergy () {
-            return energy;
-        }
-
-        public int getBlock () {
-            return block;
-        }
-
-        public int getBaseDodge () {
-            return baseDodge;
-        }
-
-        public int getMaxDodge () {
-            return maxDodge;
-        }
-
-        public int getCurrentDodge () {
-            return currentDodge;
-        }
-
-        public boolean isHasDodgeBoost () {
-            return hasDodgeBoost;
-        }
-
-        public boolean isUsedDodgeBoost () {
-            return usedDodgeBoost;
-        }
-
-        public boolean isDodgeDoubledActive () {
-            return dodgeDoubledActive;
-        }
-
-        public int getBaseEnergy () {
-            return baseEnergy;
-        }
-
-        public int getMaxEnergy () {
-            return maxEnergy;
-        }
-
-        public int getBaseArmor () {
-            return baseArmor;
-        }
-
-        public int getArmor () {
-            return armor;
-        }
-
-        public int getMaxArmor () {
-            return maxArmor;
-        }
-
-        public List<ItemType> getUniqueItems () {
-            return uniqueItems;
-        }
-
-        public List<ActiveBuff> getActiveBuffs () {
-            return activeBuffs;
-        }
-
+    public String getPlayerName() {
+        return playerName;
     }
+
+    public Deck getDeck() {
+        return deck;
+    }
+
+    public List<CardType> getHand() {
+        return hand;
+    }
+
+    public List<ItemType> getInventory() {
+        return inventory;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public int getEnergy() {
+        return energy;
+    }
+
+    public int getBlock() {
+        return block;
+    }
+
+    public int getBaseDodge() {
+        return baseDodge;
+    }
+
+    public int getMaxDodge() {
+        return maxDodge;
+    }
+
+    public int getCurrentDodge() {
+        return currentDodge;
+    }
+
+    public boolean isHasDodgeBoost() {
+        return hasDodgeBoost;
+    }
+
+    public boolean isUsedDodgeBoost() {
+        return usedDodgeBoost;
+    }
+
+    public boolean isDodgeDoubledActive() {
+        return dodgeDoubledActive;
+    }
+
+    public int getBaseEnergy() {
+        return baseEnergy;
+    }
+
+    public int getMaxEnergy() {
+        return maxEnergy;
+    }
+
+    public int getBaseArmor() {
+        return baseArmor;
+    }
+
+    public int getArmor() {
+        return armor;
+    }
+
+    public int getMaxArmor() {
+        return maxArmor;
+    }
+
+    public List<ItemType> getUniqueItems() {
+        return uniqueItems;
+    }
+
+    public List<ActiveBuff> getActiveBuffs() {
+        return activeBuffs;
+    }
+
+    public boolean hasUsedItemThisBattle() {
+        return usedItemThisBattle;
+    }
+
+}

@@ -85,6 +85,33 @@ public class UIUtils {
         return badge;
     }
 
+    public static Button createCosmicButton(String text, String topColor, String bottomColor, String borderColor) {
+        Button btn = new Button(text);
+        String normalStyle = "-fx-background-color: linear-gradient(to bottom, " + topColor + ", " + bottomColor + "); "
+                + "-fx-text-fill: #f8fafc; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-padding: 9 16; -fx-background-radius: 10; "
+                + "-fx-border-color: " + borderColor + "; -fx-border-width: 1.5; -fx-border-radius: 10; -fx-cursor: hand;";
+        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, " + borderColor + ", " + topColor + "); "
+                + "-fx-text-fill: #ffffff; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-padding: 9 16; -fx-background-radius: 10; "
+                + "-fx-border-color: #fde047; -fx-border-width: 2; -fx-border-radius: 10; -fx-cursor: hand;";
+
+        btn.setStyle(normalStyle);
+        btn.setEffect(new javafx.scene.effect.DropShadow(8, javafx.scene.paint.Color.color(0, 0, 0, 0.6)));
+        btn.setOnMouseEntered(e -> {
+            btn.setStyle(hoverStyle);
+            btn.setScaleX(1.03);
+            btn.setScaleY(1.03);
+        });
+        btn.setOnMouseExited(e -> {
+            btn.setStyle(normalStyle);
+            btn.setScaleX(1.0);
+            btn.setScaleY(1.0);
+        });
+        return btn;
+    }
+
+
 
 }
 
