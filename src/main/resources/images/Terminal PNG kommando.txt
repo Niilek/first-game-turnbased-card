@@ -1,0 +1,1 @@
+Add-Type -AssemblyName System.Drawing; Get-ChildItem -Path src/main/resources/images -Recurse -Include *.jpg,*.jpeg | ForEach-Object { $img = [System.Drawing.Image]::FromFile($_.FullName); $newPath = Join-Path $_.DirectoryName ($_.BaseName + ".png"); $img.Save($newPath, [System.Drawing.Imaging.ImageFormat]::Png); $img.Dispose(); Remove-Item $_.FullName }

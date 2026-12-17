@@ -3,25 +3,27 @@ package se.william.firstgameturnbasedcard.model;
 public enum CardType {
 
     //Starter cards
-    UTILITY_DRAW_1("Tactical draw", 1, 0, 0, CardTier.STARTER, CardCategory.UTILITY,"Draw 2 cards"),
+    UTILITY_DRAW("Tactical draw", 1, 0, 0, CardTier.STARTER, CardCategory.UTILITY,"Draw 3 cards"),
+    UTILITY_ENERGY("Espresso shot", 0, 0, 0, CardTier.STARTER, CardCategory.UTILITY,"Energy +1"),
     ATTACK_1("Quick blows", 1, 3, 0, CardTier.STARTER, CardCategory.ATTACK),
     ATTACK_2("Solid blows", 2, 5, 0, CardTier.STARTER, CardCategory.ATTACK),
     BLOCK_1("Quick block", 1, 0, 3, CardTier.STARTER, CardCategory.BLOCK),
     BLOCK_2("Solid block", 2, 0, 5, CardTier.STARTER, CardCategory.BLOCK),
-    COMBO_1("Quick combo", 1, 2, 2, CardTier.STARTER, CardCategory.COMBO),
-    COMBO_2("Solid combo", 2, 3, 3, CardTier.STARTER, CardCategory.COMBO),
+    COMBO_1("Quick combo", 1, 2, 1, CardTier.STARTER, CardCategory.COMBO),
+    COMBO_2("Solid combo", 2, 3, 2, CardTier.STARTER, CardCategory.COMBO),
     //Early cards
-    UTILITY_DRAW_2("Masterful draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY,"Draw 3 cards"),
+    UTILITY_DRAW_1("Masterful draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY,"Draw 4 cards"),
     UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY,"Energy +2"),
     UTILITY_SHIELD_BASH_1("Shield bash", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET,"Damage = Armor + block (Consumes block)"),
-    POISON_2("Venom Blade", 2, 4, 0, CardTier.TIER_1, CardCategory.POISON),
+    POISON_1("Venom Blade", 2, 4, 0, CardTier.TIER_1, CardCategory.POISON),
     ATTACK_3("Heavy blows", 3, 7, 0, CardTier.TIER_1, CardCategory.ATTACK),
     BLOCK_3("Heavy block", 3, 0, 7, CardTier.TIER_1, CardCategory.BLOCK),
-    COMBO_3("Heavy combo", 3, 4, 4, CardTier.TIER_1, CardCategory.COMBO),
+    COMBO_3("Heavy combo", 3, 4, 3, CardTier.TIER_1, CardCategory.COMBO),
 
     //Mid cards
-    UTILITY_SHIELD_BASH_2("Reckless assault", 0, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET,"Damage = 3 + Armor + block (Consumes block)");
-
+    UTILITY_DRAW_2("Deep draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY,"Draw 5 cards"),
+    UTILITY_SHIELD_BASH_2("Reckless assault", 0, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET,"Consume block to deal amount + armor + 3 dmg"),
+    POISON_DARTS_1("Poison darts", 3, 3, 0, CardTier.TIER_2, CardCategory.UTILITY,"Throw 3 poison darts at random targets (max 2 per enemy)");
     //Later cards
 
     private final String cardName;

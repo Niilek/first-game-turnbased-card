@@ -9,16 +9,20 @@ public enum EnemyType {
     LIONFISH("Lionfish", 5, 12, 0, 2, 2, 1, 0.25),
     GIANT_OCTOPUS("Giant octopus", 7, 24, 1, 0, 4, 1, true, 0.15),
     //Act2
-    BOAR("Wild boar", 3, 18, 2, 0, 2, 2),
-    WOLF("Wolf", 5, 15, 0, 2, 2),
+    BOAR("Wild boar", 5, 18, 2, 0, 2, 2),
+    WOLF("Wolf", 6, 15, 0, 2, 2),
     SABRE_TOOTH("Sabre tooth", 7, 18, 0, 3, 2),
-    ALPHA_BEAR("Enraged bear", 9, 34, 2, 0, 5, 2, true, 0.0),
+    ALPHA_BEAR("Enraged bear", 11, 34, 2, 0, 5, 2, true, 0.0),
     //Act3
     OGRE("Ogre", 8, 22, 2, 0, 3, 3),
     OGRE_CHIEF("Ogre chief", 10, 26, 3, 5, 4, 3),
     MOUNTAIN_YETI("Mountain yeti", 13, 30, 0, 5, 3),
-    WARRIOR_MONK("Warrior monk", 14, 38, 3, 6, 6, 3, true, 0.2);
+    WARRIOR_MONK("Warrior monk", 14, 38, 3, 6, 6, 3, true, 0.2),
     //Act4
+    STAR_PANGOLIN("Star pangolin", 10, 26, 5, 0, 4, 4),
+    ASTRAL_OCTOPUS("Astral octopus", 13, 30, 1, 8, 5, 4, 0.30),
+    NEBULA_MANTIS("Nebula mantis", 18, 28, 1, 3, 5, 4, 0.15),
+    STARFIRE_DRAGON("Starfire dragon", 20, 55, 4, 8, 7, 4, true, 0.25);
 
     private final String name;
     private final int damage;

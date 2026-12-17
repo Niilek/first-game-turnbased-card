@@ -243,7 +243,7 @@ public class GameUI extends BorderPane {
         int hpBefore = (targetBefore != null) ? targetBefore.getHp() : 0;
         int poisonBefore = (targetBefore != null) ? targetBefore.getPoison() : 0;
 
-        if (player.playCard(handIndex, targetBefore)) {
+        if (player.playCard(handIndex, selectedTarget, encounter.getEnemies())) {
             switch (card.getCategory()) {
                 case ATTACK, COMBO -> SoundManager.play(SoundManager.SoundEffect.ATTACK);
                 case BLOCK -> SoundManager.play(SoundManager.SoundEffect.BLOCK);

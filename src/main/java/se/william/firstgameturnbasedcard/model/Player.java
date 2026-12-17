@@ -62,10 +62,11 @@ public class Player {
         if (tryDodge()) {
             return -1;
         }
-        int damageAfterArmor = Math.max(0, damage - armor);
-        int remainingDamage = Math.max(0, damageAfterArmor - block);
-        if (block >= damageAfterArmor) {
-            block -= damageAfterArmor;
+        int damageAfterBlock = Math.max(0, damage - block);
+        int remainingDamage = Math.max(0, damageAfterBlock - armor);
+
+        if (block >= damage) {
+            block -= damage;
         } else {
             block = 0;
             hp = Math.max(0, hp - remainingDamage);
@@ -149,37 +150,64 @@ public class Player {
     }
 
     //Cards methods
+    // Behåll gamla signaturen som fallback om den används i tester/engine:
+
     public boolean playCard(int handIndex, Enemy target) {
+        return playCard(handIndex, target, target != null ? List.of(target) : List.of());
+    }
+
+    public boolean playCard(int handIndex, Enemy target, List<Enemy> allEnemies) {
+        if (handIndex < 0 || handIndex >= hand.size()) {
+            return false;
+        }
         CardType card = hand.get(handIndex);
+
         if (!canAfford(card)) {
             return false;
         }
+        if (card.requiresTarget() && (target == null || !target.isAlive())) {
+            return false;
+        }
+
         spendEnergy(card.getEnergyCost());
-        addBlock(card.getBlock());
+        if (card.getBlock() > 0) {
+            addBlock(card.getBlock());
+        }
 
         if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             switch (card) {
-                case UTILITY_DRAW_1 -> drawCards(2);
-                case UTILITY_DRAW_2 -> drawCards(3);
+                case UTILITY_DRAW -> drawCards(3);
+                case UTILITY_DRAW_1 -> drawCards(4);
+                case UTILITY_DRAW_2 -> drawCards(5);
+                case UTILITY_ENERGY -> increaseCurrentEnergy(1);
                 case UTILITY_ENERGY_1 -> increaseCurrentEnergy(2);
                 case UTILITY_SHIELD_BASH_1 -> {
-                    int dmg = this.block + this.armor;
+                    int savedBlock = this.block;
+                    int dmg = savedBlock + this.armor;
                     this.block = 0;
                     if (target != null) {
                         target.takeDamage(dmg);
+                        if (!target.isAlive()) {
+                            addBlock(savedBlock / 2);
+                        }
                     }
                 }
                 case UTILITY_SHIELD_BASH_2 -> {
-                    int dmg = 3 + this.block + this.armor;
+                    int savedBlock = this.block;
+                    int dmg = 3 + savedBlock + this.armor;
                     this.block = 0;
                     if (target != null) {
                         target.takeDamage(dmg);
+                        if (!target.isAlive()) {
+                            addBlock((int) Math.ceil(savedBlock * 0.75));
+                        }
                     }
                 }
+                case POISON_DARTS_1 -> applyPoisonDarts(card, allEnemies);
             }
         } else if (target != null) {
             if (card.getCategory() == CardType.CardCategory.POISON) {
-                int maxCap = card.getTier().getTierLevel() * 9;
+                int maxCap = card.getTier().getTierLevel() * 6;
                 int newPoison = Math.min(maxCap, target.getPoison() + card.getDamage());
                 if (newPoison > target.getPoison()) {
                     target.setPoison(newPoison);
@@ -193,218 +221,248 @@ public class Player {
         return true;
     }
 
-    public void drawCards(int amount) {
-        for (int i = 0; i < amount; i++) {
-            hand.add(deck.drawCard());
+
+    public void drawCards ( int amount){
+            for (int i = 0; i < amount; i++) {
+                hand.add(deck.drawCard());
+            }
         }
-    }
 
-    public void startNewTurn() {
-        hand.clear();
-        energy = baseEnergy;
-        block = 0;
-        armor = baseArmor;
-        drawCards(5);
-        this.dodgeDoubledActive = false;
+        public void startNewTurn () {
+            hand.clear();
+            energy = baseEnergy;
+            block = 0;
+            armor = baseArmor;
+            drawCards(5);
+            this.dodgeDoubledActive = false;
 
-        for (ActiveBuff buff : activeBuffs) {
-            buff.tickDown();
-            if (!buff.isExpired()) {
-                if (buff.getType() == ItemType.ItemCategory.ARMOR) {
-                    increaseArmor(buff.getPower());
-                } else if (buff.getType() == ItemType.ItemCategory.ENERGY) {
-                    increaseCurrentEnergy(buff.getPower());
+            for (ActiveBuff buff : activeBuffs) {
+                buff.tickDown();
+                if (!buff.isExpired()) {
+                    if (buff.getType() == ItemType.ItemCategory.ARMOR) {
+                        increaseArmor(buff.getPower());
+                    } else if (buff.getType() == ItemType.ItemCategory.ENERGY) {
+                        increaseCurrentEnergy(buff.getPower());
+                    }
+                } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
+                    cashInDodge(buff.getPower()); // Tar bort den tillfälliga Dodgen utan att gå under baseDodge!
                 }
-            } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
-                cashInDodge(buff.getPower()); // Tar bort den tillfälliga Dodgen utan att gå under baseDodge!
+            }
+            activeBuffs.removeIf(ActiveBuff::isExpired);
+        }
+
+        public void prepareBattleFlags () {
+            this.usedDodgeBoost = false;
+            this.dodgeDoubledActive = false;
+            for (ActiveBuff buff : activeBuffs) {
+                if (buff.getType() == ItemType.ItemCategory.DODGE) {
+                    //cash in dodge does not give a reward here, reused to reduce current dodge
+                    cashInDodge(buff.getPower());
+                }
+            }
+            activeBuffs.clear();
+
+        }
+
+        public boolean isAlive () {
+            if (hp == 0) {
+                return false;
+            }
+            return hp > 0;
+        }
+
+        public void restoreHealth ( int healing){
+            hp = Math.min(maxHealth, hp + healing);
+        }
+
+        public boolean canAfford (CardType card){
+            return energy >= card.getEnergyCost();
+        }
+
+        public void spendEnergy ( int amount){
+            energy -= amount;
+        }
+
+        public void addBlock ( int amount){
+            block += amount;
+        }
+
+        public void clearHand () {
+            getHand().clear();
+        }
+
+        //Credit methods
+        public void gainCredits ( int amount){
+            this.credits += amount;
+        }
+
+        public boolean spendCredits ( int amount){
+            if (credits < amount) {
+                return false;
+            }
+            credits -= amount;
+            return true;
+        }
+
+        public void addItem (ItemType item){
+            if (item.isUnique()) {
+                addUniqueItem(item);
+            } else {
+                inventory.add(item);
             }
         }
-        activeBuffs.removeIf(ActiveBuff::isExpired);
-    }
 
-    public void prepareBattleFlags() {
-        this.usedDodgeBoost = false;
-        this.dodgeDoubledActive = false;
-        for (ActiveBuff buff : activeBuffs) {
-            if (buff.getType() == ItemType.ItemCategory.DODGE) {
-                //cash in dodge does not give a reward here, reused to reduce current dodge
-                cashInDodge(buff.getPower());
+        public int getCredits () {
+            return credits;
+        }
+
+        //Items, potions etc.
+        public boolean hasItems () {
+            return !inventory.isEmpty();
+        }
+
+        public void useItem (ItemType item){
+            if (item.getCategory() == ItemType.ItemCategory.POTION) {
+                restoreHealth(item.getEffectPower());
+            } else if (item.getCategory() == ItemType.ItemCategory.ENERGY) {
+                increaseCurrentEnergy(item.getEffectPower());
+            } else if (item.getCategory() == ItemType.ItemCategory.DODGE) {
+                gainDodge(item.getEffectPower());
+            } else if (item.getCategory() == ItemType.ItemCategory.ARMOR) {
+                increaseArmor(item.getEffectPower());
+            } else if (item.getCategory() == ItemType.ItemCategory.BASE_ARMOR) {
+                increaseBaseArmor(item.getEffectPower());
+            }
+
+            if (item.getDuration() > 1) {
+                activeBuffs.add(new ActiveBuff(item.getCategory(), item.getEffectPower(), item.getDuration()));
+            }
+            inventory.remove(item);
+        }
+
+        public boolean hasUniqueItem (ItemType item){
+            return uniqueItems.contains(item);
+        }
+
+        public void addUniqueItem (ItemType item){
+            if (!hasUniqueItem(item)) {
+                uniqueItems.add(item);
+                switch (item.getCategory()) {
+                    case BASE_ARMOR -> increaseBaseArmor(item.getEffectPower());
+                    // Här kan du enkelt lägga till framtida unika kategorier!
+                }
             }
         }
-        activeBuffs.clear();
 
-    }
+    private void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {
+        if (allEnemies == null || allEnemies.isEmpty()) return;
 
-    public boolean isAlive() {
-        if (hp == 0) {
-            return false;
-        }
-        return true;
-    }
+        int maxCap = card.getTier().getTierLevel() * 6;
+        java.util.Map<Enemy, Integer> hitsPerEnemy = new java.util.HashMap<>();
 
-    public void restoreHealth(int healing) {
-        hp = Math.min(maxHealth, hp + healing);
-    }
+        for (int i = 0; i < 3; i++) {
+            // Filtrera fram levande fiender som inte redan träffats max antal gånger
+            List<Enemy> validTargets = allEnemies.stream()
+                    .filter(e -> e.isAlive() && hitsPerEnemy.getOrDefault(e, 0) < 2)
+                    .toList();
 
-    public boolean canAfford(CardType card) {
-        return energy >= card.getEnergyCost();
-    }
+            if (validTargets.isEmpty()) break;
 
-    public void spendEnergy(int amount) {
-        energy -= amount;
-    }
+            Enemy randomTarget = validTargets.get(rand.nextInt(validTargets.size()));
+            hitsPerEnemy.put(randomTarget, hitsPerEnemy.getOrDefault(randomTarget, 0) + 1);
 
-    public void addBlock(int amount) {
-        block += amount;
-    }
-
-    public void clearHand() {
-        getHand().clear();
-    }
-
-    //Credit methods
-    public void gainCredits(int amount) {
-        this.credits += amount;
-    }
-
-    public boolean spendCredits(int amount) {
-        if (credits < amount) {
-            return false;
-        }
-        credits -= amount;
-        return true;
-    }
-
-    public void addItem(ItemType item) {
-        inventory.add(item);
-    }
-
-    public int getCredits() {
-        return credits;
-    }
-
-    //Items, potions etc.
-    public boolean hasItems() {
-        return !inventory.isEmpty();
-    }
-
-    public void useItem(ItemType item) {
-        if (item.getCategory() == ItemType.ItemCategory.POTION) {
-            restoreHealth(item.getEffectPower());
-        } else if (item.getCategory() == ItemType.ItemCategory.ENERGY) {
-            increaseCurrentEnergy(item.getEffectPower());
-        } else if (item.getCategory() == ItemType.ItemCategory.DODGE) {
-            gainDodge(item.getEffectPower());
-        } else if (item.getCategory() == ItemType.ItemCategory.ARMOR) {
-            increaseArmor(item.getEffectPower());
-        } else if (item.getCategory() == ItemType.ItemCategory.BASE_ARMOR) {
-            increaseBaseArmor(item.getEffectPower());
-        }
-
-        if (item.getDuration() > 1) {
-            activeBuffs.add(new ActiveBuff(item.getCategory(), item.getEffectPower(), item.getDuration()));
-        }
-        inventory.remove(item);
-    }
-
-
-    public boolean hasUniqueItem(ItemType item) {
-        return uniqueItems.contains(item);
-    }
-
-    public void addUniqueItem(ItemType item) {
-        if (!hasUniqueItem(item)) {
-            uniqueItems.add(item);
-            switch (item.getCategory()) {
-                case BASE_ARMOR -> increaseBaseArmor(item.getEffectPower());
-                // Här kan du enkelt lägga till framtida unika kategorier!
+            int newPoison = Math.min(maxCap, randomTarget.getPoison() + card.getDamage());
+            if (newPoison > randomTarget.getPoison()) {
+                randomTarget.setPoison(newPoison);
             }
         }
     }
+
+
 
     //All getters
-    public String getPlayerName() {
-        return playerName;
-    }
+        public String getPlayerName () {
+            return playerName;
+        }
 
-    public Deck getDeck() {
-        return deck;
-    }
+        public Deck getDeck () {
+            return deck;
+        }
 
-    public List<CardType> getHand() {
-        return hand;
-    }
+        public List<CardType> getHand () {
+            return hand;
+        }
 
-    public List<ItemType> getInventory() {
-        return inventory;
-    }
+        public List<ItemType> getInventory () {
+            return inventory;
+        }
 
-    public int getMaxHealth() {
-        return maxHealth;
-    }
+        public int getMaxHealth () {
+            return maxHealth;
+        }
 
-    public int getHp() {
-        return hp;
-    }
+        public int getHp () {
+            return hp;
+        }
 
-    public int getEnergy() {
-        return energy;
-    }
+        public int getEnergy () {
+            return energy;
+        }
 
-    public int getBlock() {
-        return block;
-    }
+        public int getBlock () {
+            return block;
+        }
 
-    public int getBaseDodge() {
-        return baseDodge;
-    }
+        public int getBaseDodge () {
+            return baseDodge;
+        }
 
-    public int getMaxDodge() {
-        return maxDodge;
-    }
+        public int getMaxDodge () {
+            return maxDodge;
+        }
 
-    public int getCurrentDodge() {
-        return currentDodge;
-    }
+        public int getCurrentDodge () {
+            return currentDodge;
+        }
 
-    public boolean isHasDodgeBoost() {
-        return hasDodgeBoost;
-    }
+        public boolean isHasDodgeBoost () {
+            return hasDodgeBoost;
+        }
 
-    public boolean isUsedDodgeBoost() {
-        return usedDodgeBoost;
-    }
+        public boolean isUsedDodgeBoost () {
+            return usedDodgeBoost;
+        }
 
-    public boolean isDodgeDoubledActive() {
-        return dodgeDoubledActive;
-    }
+        public boolean isDodgeDoubledActive () {
+            return dodgeDoubledActive;
+        }
 
-    public int getBaseEnergy() {
-        return baseEnergy;
-    }
+        public int getBaseEnergy () {
+            return baseEnergy;
+        }
 
-    public int getMaxEnergy() {
-        return maxEnergy;
-    }
+        public int getMaxEnergy () {
+            return maxEnergy;
+        }
 
-    public int getBaseArmor() {
-        return baseArmor;
-    }
+        public int getBaseArmor () {
+            return baseArmor;
+        }
 
-    public int getArmor() {
-        return armor;
-    }
+        public int getArmor () {
+            return armor;
+        }
 
-    public int getMaxArmor() {
-        return maxArmor;
-    }
+        public int getMaxArmor () {
+            return maxArmor;
+        }
 
-    public List<ItemType> getUniqueItems() {
-        return uniqueItems;
-    }
+        public List<ItemType> getUniqueItems () {
+            return uniqueItems;
+        }
 
-    public List<ActiveBuff> getActiveBuffs() {
-        return activeBuffs;
-    }
+        public List<ActiveBuff> getActiveBuffs () {
+            return activeBuffs;
+        }
 
-}
+    }

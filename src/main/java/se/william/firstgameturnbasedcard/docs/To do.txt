@@ -1,0 +1,1 @@
+Shield bash -> on killing blow return some block
