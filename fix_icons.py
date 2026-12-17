@@ -4,7 +4,7 @@ from PIL import Image
 
 INPUT_DIR = "raw_icons"
 OUTPUT_DIR = "src/main/resources/images/icons"
-TARGET_SIZE = (32, 32)
+TARGET_SIZE = (128, 128)
 TOLERANCE = 45  # Fångar upp JPG-brus runt svart (0-255)
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)

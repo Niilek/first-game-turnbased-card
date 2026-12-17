@@ -2,6 +2,7 @@ package se.william.firstgameturnbasedcard.ui;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
@@ -11,6 +12,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.RadialGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import se.william.firstgameturnbasedcard.model.CardType;
@@ -46,159 +50,148 @@ public class CardView extends StackPane {
             getChildren().add(fullArt);
         }
 
-        // Vinjett över bilden så text och ikoner alltid har hög kontrast
+        // Vinjett över bilden
         Region vignette = new Region();
         vignette.setPrefSize(CARD_W - 4, CARD_H - 4);
-        vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16,18,28,0.75) 0%, rgba(16,18,28,0.08) 45%, rgba(16,18,28,0.82) 100%); -fx-background-radius: 8;");
+        vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16,18,28,0.82) 0%, rgba(16,18,28,0.14) 45%, rgba(16,18,28,0.86) 100%); -fx-background-radius: 8;");
         getChildren().add(vignette);
 
-        // 2. INNEHÅLLSLAGER
-        VBox content = new VBox(5);
+        // 2. HUVUDINNEHÅLL (Fullbredds-namnbox i topp + stor mitt-ikon + effektbox i botten)
+        VBox content = new VBox(4);
         content.setAlignment(Pos.TOP_CENTER);
-        content.setPadding(new Insets(6, 7, 7, 7));
+        content.setPadding(new Insets(6, 6, 6, 6));
 
-        // Topprad: Tydligare Energy-kula + Kategoribadge
-        HBox topRow = new HBox(4);
-        topRow.setAlignment(Pos.CENTER_LEFT);
-
-        StackPane energyOrb = new StackPane();
-        Circle orb = new Circle(13.5, Color.web("#e0af68"));
-        orb.setStroke(Color.web("#fff3b0"));
-        orb.setStrokeWidth(1.5);
-        orb.setEffect(new DropShadow(6, Color.BLACK));
-        Label costLbl = new Label(String.valueOf(card.getEnergyCost()));
-        costLbl.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #16161e;");
-        energyOrb.getChildren().addAll(orb, costLbl);
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        String catText = card.getCategory() == CardType.CardCategory.UTILITY_TARGET ? "TARGET" : card.getCategory().name();
-        Label catLbl = new Label(catText);
-        catLbl.setStyle("-fx-font-size: 8.5px; -fx-font-weight: bold; -fx-text-fill: " + catColor + "; -fx-background-color: rgba(16,18,28,0.85); -fx-padding: 2 5; -fx-background-radius: 5; -fx-border-color: " + catColor + "66; -fx-border-radius: 5;");
-        topRow.getChildren().addAll(energyOrb, spacer, catLbl);
-
-        // Kortnamn på stilren banner med tydlig läsbarhet
+        // Svart namnbox som fyller hela toppen
         Label nameLbl = new Label(card.getCardName());
         nameLbl.setWrapText(true);
         nameLbl.setMaxWidth(Double.MAX_VALUE);
         nameLbl.setAlignment(Pos.CENTER);
-        nameLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #f8fafc; -fx-text-alignment: center; -fx-background-color: rgba(16,18,28,0.84); -fx-padding: 3 5; -fx-background-radius: 6; -fx-border-color: rgba(255,255,255,0.12); -fx-border-radius: 6;");
-        nameLbl.setEffect(new DropShadow(4, Color.BLACK));
+        nameLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-line-spacing: -1.5px; -fx-text-fill: #f8fafc; -fx-text-alignment: center; -fx-background-color: rgba(16,18,28,0.88); -fx-padding: 4 6; -fx-background-radius: 6; -fx-border-color: " + catColor + "66; -fx-border-radius: 6;");
 
-        Region middlePush = new Region();
-        VBox.setVgrow(middlePush, Priority.ALWAYS);
+        // Stor mitt-ikon (42x42 px)
+        StackPane centerBadge = buildCenterEmblem(card, catColor);
+        VBox.setVgrow(centerBadge, Priority.ALWAYS);
 
-        // 3. GLASRUTA I NEDERKANT MED IKON + BESKRIVNINGSTEXT
-        // 3. GLASRUTA I NEDERKANT MED IKON + KOMPAKT EFFEKTINNEHÅLL
-        VBox effectBox = new VBox(3);
+        // Effektbox i botten (med lite extra vänstermarginal så energikulan får plats snyggt i nedre vänstra hörnet)
+        VBox effectBox = new VBox(2.5);
         effectBox.setAlignment(Pos.CENTER);
-        effectBox.setPadding(new Insets(5, 5, 5, 5));
-        effectBox.setStyle("-fx-background-color: rgba(16, 18, 28, 0.88); -fx-border-color: " + catColor + "88; -fx-border-width: 1.2; -fx-border-radius: 7; -fx-background-radius: 7;");
-
-        HBox iconRow = buildCardIconRow(card, catColor);
-        effectBox.getChildren().add(iconRow);
+        effectBox.setPadding(new Insets(5, 5, 5, 16));
+        effectBox.setStyle("-fx-background-color: rgba(16, 18, 28, 0.90); -fx-border-color: " + catColor + "88; -fx-border-width: 1.2; -fx-border-radius: 7; -fx-background-radius: 7;");
         effectBox.getChildren().addAll(buildRichEffectLines(card));
 
-
-        content.getChildren().addAll(topRow, nameLbl, middlePush, effectBox);
+        content.getChildren().addAll(nameLbl, centerBadge, effectBox);
         getChildren().add(content);
+
+        // 3. 3D-ENERGIKULA I NEDRE VÄNSTRA HÖRNET
+        StackPane energyOrb = createEnergyOrb(card.getEnergyCost());
+        StackPane.setAlignment(energyOrb, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(energyOrb, new Insets(0, 0, 4, 4));
+        getChildren().add(energyOrb);
     }
 
-    private HBox buildCardIconRow(CardType card, String catColor) {
-        HBox row = new HBox(4);
-        row.setAlignment(Pos.CENTER);
+    private StackPane createEnergyOrb(int cost) {
+        StackPane energyOrb = new StackPane();
+        energyOrb.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+
+        RadialGradient orbGrad = new RadialGradient(
+                0, 0, 0.32, 0.32, 0.7, true, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#fff8d6")),
+                new Stop(0.55, Color.web("#e0af68")),
+                new Stop(1.0, Color.web("#7a5014"))
+        );
+        Circle orb = new Circle(13, orbGrad);
+        orb.setStroke(Color.web("#fff3b0"));
+        orb.setStrokeWidth(1.5);
+        orb.setEffect(new DropShadow(8, Color.BLACK));
+
+        Circle innerRing = new Circle(10.5, Color.TRANSPARENT);
+        innerRing.setStroke(Color.web("#16161e", 0.35));
+        innerRing.setStrokeWidth(1.0);
+
+        Label costLbl = new Label(String.valueOf(cost));
+        costLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #16161e;");
+        energyOrb.getChildren().addAll(orb, innerRing, costLbl);
+        return energyOrb;
+    }
+
+    private StackPane buildCenterEmblem(CardType card, String catColor) {
+        StackPane holder = new StackPane();
+        holder.setAlignment(Pos.CENTER);
+
+        String iconPath = null;
+        String fallback = "✦";
 
         if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
-            addIconOrFallback(row, "/images/icons/icon_shield_bash.png", "⛨⚔", "#7aa2f7");
+            iconPath = "/images/icons/icon_shield_bash.png";
+            fallback = "⛨⚔";
         } else if (card == CardType.UTILITY_ENERGY || card == CardType.UTILITY_ENERGY_1) {
-            addIconOrFallback(row, "/images/icons/icon_energy.png", "⚡", "#e0af68");
+            iconPath = "/images/icons/icon_energy.png";
+            fallback = "⚡";
         } else if (card == CardType.POISON_DARTS_1 || card.getCategory() == CardType.CardCategory.POISON) {
-            addIconOrFallback(row, "/images/icons/icon_poison.png", "☠", "#9ece6a");
-        } else if (card.getCategory() == CardType.CardCategory.COMBO) {
-            addIconOrFallback(row, "/images/icons/icon_attack.png", "⚔", "#f7768e");
-            addIconOrFallback(row, "/images/icons/icon_block.png", "⛨", "#7aa2f7");
+            iconPath = "/images/icons/icon_poison.png";
+            fallback = "☠";
         } else if (card.getCategory() == CardType.CardCategory.ATTACK) {
-            addIconOrFallback(row, "/images/icons/icon_attack.png", "⚔", "#f7768e");
+            iconPath = "/images/icons/icon_attack.png";
+            fallback = "⚔";
         } else if (card.getCategory() == CardType.CardCategory.BLOCK) {
-            addIconOrFallback(row, "/images/icons/icon_block.png", "⛨", "#7aa2f7");
+            iconPath = "/images/icons/icon_block.png";
+            fallback = "⛨";
+        } else if (card.getCategory() == CardType.CardCategory.COMBO) {
+            HBox comboIcons = new HBox(2);
+            comboIcons.setAlignment(Pos.CENTER);
+            Node atk = loadLargeIcon("/images/icons/icon_attack.png", "⚔", "#f7768e", 34);
+            Node blk = loadLargeIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7", 34);
+            comboIcons.getChildren().addAll(atk, blk);
+            holder.getChildren().add(comboIcons);
+            return holder;
         } else {
-            addIconOrFallback(row, "/images/icons/icon_energy.png", "✦", catColor);
+            iconPath = "/images/icons/icon_energy.png";
+            fallback = "✦";
         }
-        return row;
+
+        Node iconNode = loadLargeIcon(iconPath, fallback, catColor, 42);
+        holder.getChildren().add(iconNode);
+        return holder;
     }
 
-    private void addIconOrFallback(HBox row, String iconPath, String fallback, String hex) {
-        ImageView iv = UIUtils.loadImageView(iconPath, 16, 16);
+    private Node loadLargeIcon(String path, String fallback, String hex, double size) {
+        ImageView iv = UIUtils.loadImageView(path, size, size);
         if (iv != null) {
-            row.getChildren().add(iv);
-        } else {
-            Label lbl = new Label(fallback);
-            lbl.setStyle("-fx-font-size: 12px; -fx-text-fill: " + hex + ";");
-            row.getChildren().add(lbl);
+            iv.setEffect(new DropShadow(10, Color.BLACK));
+            return iv;
         }
+        Label lbl = new Label(fallback);
+        lbl.setStyle("-fx-font-size: " + (int) (size * 0.7) + "px; -fx-text-fill: " + hex + ";");
+        lbl.setEffect(new DropShadow(8, Color.BLACK));
+        return lbl;
     }
 
-    private ImageView tryLoadAnyExtension(String basePathWithoutExt, double targetW, double targetH) {
-        for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
-            ImageView iv = UIUtils.loadImageView(basePathWithoutExt + ext, 0, 0);
-            if (iv != null && iv.getImage() != null) {
-                double imgW = iv.getImage().getWidth();
-                double imgH = iv.getImage().getHeight();
+    private List<Node> buildRichEffectLines(CardType card) {
+        List<Node> lines = new ArrayList<>();
 
-                double scale = Math.max(targetW / imgW, targetH / imgH);
-                double drawW = imgW * scale;
-                double drawH = imgH * scale;
+        if (card.getCategory() == CardType.CardCategory.COMBO) {
+            HBox dmgRow = new HBox(4);
+            dmgRow.setAlignment(Pos.CENTER);
+            Label dmgTxt = new Label(card.getDamage() + " Damage");
+            dmgTxt.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
+            dmgRow.getChildren().addAll(
+                    makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
+                    dmgTxt
+            );
 
-                iv.setPreserveRatio(true);
-                iv.setFitWidth(drawW);
-                iv.setFitHeight(drawH);
+            HBox blkRow = new HBox(4);
+            blkRow.setAlignment(Pos.CENTER);
+            Label blkTxt = new Label(card.getBlock() + " Block");
+            blkTxt.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
+            blkRow.getChildren().addAll(
+                    makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
+                    blkTxt
+            );
 
-                double cropX = (drawW - targetW) / 2.0;
-                double cropY = (drawH - targetH) / 2.0;
-                Rectangle clip = new Rectangle(cropX, cropY, targetW, targetH);
-                clip.setArcWidth(16);
-                clip.setArcHeight(16);
-                iv.setClip(clip);
-
-                return iv;
-            }
+            lines.add(dmgRow);
+            lines.add(blkRow);
+            return lines;
         }
-        return null;
-    }
-
-    private ImageView loadFullCardArt(CardType card, double width, double height) {
-        String cleanName = card.name().toLowerCase();
-        ImageView specificImg = tryLoadAnyExtension("/images/cards/" + cleanName, width, height);
-        if (specificImg != null) return specificImg;
-
-        String catFile = (card == CardType.POISON_DARTS_1) ? "cat_poison" : switch (card.getCategory()) {
-            case ATTACK -> "cat_attack";
-            case BLOCK -> "cat_block";
-            case COMBO -> "cat_combo";
-            case POISON -> "cat_poison";
-            case UTILITY, UTILITY_TARGET -> "cat_utility";
-        };
-        return tryLoadAnyExtension("/images/cards/" + catFile, width, height);
-    }
-
-    public static String buildCardEffectText(CardType card) {
-        if (!card.getDescription().isEmpty()) {
-            return card.getDescription();
-        }
-        List<String> parts = new ArrayList<>();
-        if (card.getCategory() == CardType.CardCategory.POISON) {
-            parts.add("Apply " + card.getDamage() + " Poison");
-        } else if (card.getDamage() > 0) {
-            parts.add("Deal " + card.getDamage() + " Damage");
-        }
-        if (card.getBlock() > 0) {
-            parts.add("Gain " + card.getBlock() + " Block");
-        }
-        return String.join("\n", parts);
-    }
-    private List<javafx.scene.Node> buildRichEffectLines(CardType card) {
-        List<javafx.scene.Node> lines = new ArrayList<>();
 
         if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
             HBox formulaRow = new HBox(3);
@@ -230,7 +223,6 @@ public class CardView extends StackPane {
             lines.add(consumeRow);
             return lines;
         }
-
         Label descLbl = new Label(buildCardEffectText(card));
         descLbl.setWrapText(true);
         descLbl.setAlignment(Pos.CENTER);
@@ -238,19 +230,67 @@ public class CardView extends StackPane {
         lines.add(descLbl);
         return lines;
     }
-
     private Label makeText(String txt) {
         Label l = new Label(txt);
         l.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0;");
         return l;
     }
-
-    private javafx.scene.Node makeInlineIcon(String path, String fallback, String hex) {
+    private Node makeInlineIcon(String path, String fallback, String hex) {
         ImageView iv = UIUtils.loadImageView(path, 13, 13);
         if (iv != null) return iv;
         Label l = new Label(fallback);
         l.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: " + hex + ";");
         return l;
     }
-
+    private ImageView tryLoadAnyExtension(String basePathWithoutExt, double targetW, double targetH) {
+        for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
+            ImageView iv = UIUtils.loadImageView(basePathWithoutExt + ext, 0, 0);
+            if (iv != null && iv.getImage() != null) {
+                double imgW = iv.getImage().getWidth();
+                double imgH = iv.getImage().getHeight();
+                double scale = Math.max(targetW / imgW, targetH / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                iv.setPreserveRatio(true);
+                iv.setFitWidth(drawW);
+                iv.setFitHeight(drawH);
+                double cropX = (drawW - targetW) / 2.0;
+                double cropY = (drawH - targetH) / 2.0;
+                Rectangle clip = new Rectangle(cropX, cropY, targetW, targetH);
+                clip.setArcWidth(16);
+                clip.setArcHeight(16);
+                iv.setClip(clip);
+                return iv;
+            }
+        }
+        return null;
+    }
+    private ImageView loadFullCardArt(CardType card, double width, double height) {
+        String cleanName = card.name().toLowerCase();
+        ImageView specificImg = tryLoadAnyExtension("/images/cards/" + cleanName, width, height);
+        if (specificImg != null) return specificImg;
+        String catFile = (card == CardType.POISON_DARTS_1) ? "cat_poison" : switch (card.getCategory()) {
+            case ATTACK -> "cat_attack";
+            case BLOCK -> "cat_block";
+            case COMBO -> "cat_combo";
+            case POISON -> "cat_poison";
+            case UTILITY, UTILITY_TARGET -> "cat_utility";
+        };
+        return tryLoadAnyExtension("/images/cards/" + catFile, width, height);
+    }
+    public static String buildCardEffectText(CardType card) {
+        if (!card.getDescription().isEmpty()) {
+            return card.getDescription();
+        }
+        List parts = new ArrayList<>();
+        if (card.getCategory() == CardType.CardCategory.POISON) {
+            parts.add("Apply " + card.getDamage() + " Poison");
+        } else if (card.getDamage() > 0) {
+            parts.add("Deal " + card.getDamage() + " Damage");
+        }
+        if (card.getBlock() > 0) {
+            parts.add("Gain " + card.getBlock() + " Block");
+        }
+        return String.join("\n", parts);
+    }
 }
