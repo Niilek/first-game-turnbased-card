@@ -3,9 +3,19 @@ package se.william.firstgameturnbasedcard.model;
 import java.util.Random;
 
 public class Enemy {
+
+    public enum IntentType {
+        ATTACK,         // Ren attack (rött svärd)
+        POISON_ATTACK,  // Svagare attack + lägger Poison (grönt svärd/droppe)
+        DEFEND,         // Bygger upp sitt Block (blå sköld)
+        BUFF_ARMOR      // Ökar sin Armor (gul/grå sköld med pil upp)
+    }
+
     private final Random rand = new Random();
+    private final EnemyType type;
     private final String enemyName;
-    private final int attackDamage;
+    private final int minDamage;
+    private final int maxDamage;
     private final int cp;
     private final int baseBlock;
     private int hp;
@@ -15,9 +25,15 @@ public class Enemy {
     private final boolean isBoss;
     private final double poisonResistance;
 
+    private IntentType nextIntent;
+    private int intentValue;      // Skada eller Block som visas ovanför fienden
+    private int intentSecondary;  // T.ex. antal Poison eller Armor-ökning
+
     public Enemy(EnemyType type) {
+        this.type = type;
         this.enemyName = type.getName();
-        this.attackDamage = type.getDamage();
+        this.minDamage = type.getMinDamage();
+        this.maxDamage = type.getMaxDamage();
         this.hp = type.getMaxHp();
         this.cp = type.getCp();
         this.baseBlock = type.getBlock();
@@ -25,6 +41,60 @@ public class Enemy {
         this.armor = type.getArmor();
         this.isBoss = type.isBoss();
         this.poisonResistance = type.getPoisonResistance();
+
+        rollNextIntent(); // Förbered första rundans drag direkt!
+    }
+
+    // Slumpar fram nästa drag så att UI:t kan visa det under spelarens tur
+    public void rollNextIntent() {
+        int roll = rand.nextInt(100);
+
+        // 1. Om fienden har baseBlock och tappat det -> 35% chans att bygga upp det
+        if (baseBlock > 0 && block < baseBlock && roll < 35) {
+            nextIntent = IntentType.DEFEND;
+            intentValue = baseBlock;
+            intentSecondary = 0;
+        }
+        // 2. Bossar eller pansar-fiender kan förstärka sin Armor ibland (20% chans)
+        else if ((isBoss || armor >= 2) && roll < 20) {
+            nextIntent = IntentType.BUFF_ARMOR;
+            intentValue = 1; // +1 Armor
+            intentSecondary = 0;
+        }
+        // 3. Giftiga fiender (t.ex. Moray, Lionfish) kan göra en gift-attack (30% chans)
+        else if (poisonResistance > 0 && roll < 50) {
+            nextIntent = IntentType.POISON_ATTACK;
+            intentValue = Math.max(1, minDamage); // Lägre direkt skada
+            intentSecondary = Math.max(1, type.getAct()); // 1-4 Poison beroende på akt
+        }
+        // 4. Standard: Rulla en attack inom fiendens skadespann
+        else {
+            nextIntent = IntentType.ATTACK;
+            intentValue = rollDamage();
+            intentSecondary = 0;
+        }
+    }
+
+    // Kör fiendens tur och rullar fram nästa intent direkt efteråt
+    public void performTurn(Player player) {
+        if (!isAlive()) return;
+
+        switch (nextIntent) {
+            case ATTACK -> player.takeDamage(intentValue);
+            case POISON_ATTACK -> {
+                player.takeDamage(intentValue);
+                // Om du lägger till poison på Player senare kan du anropa player.addPoison(intentSecondary) här!
+            }
+            case DEFEND -> this.block = Math.max(this.block, intentValue);
+            case BUFF_ARMOR -> this.armor += intentValue;
+        }
+
+        rollNextIntent();
+    }
+
+    private int rollDamage() {
+        if (maxDamage <= minDamage) return minDamage;
+        return minDamage + rand.nextInt(maxDamage - minDamage + 1);
     }
 
     public void takeDamage(int damage) {
@@ -37,15 +107,6 @@ public class Enemy {
             hp = Math.max(0, hp - remainingDamage);
         }
     }
-
-    public boolean tryRestoreBlock() {
-        if (baseBlock > 0 && block < baseBlock && rand.nextInt(100) < 30) {
-            this.block = baseBlock;
-            return true;
-        }
-        return false;
-    }
-
 
     public boolean isAlive() {
         return hp > 0;
@@ -66,18 +127,17 @@ public class Enemy {
         return dmg;
     }
 
-    // All getters & setters
-    public String getEnemyName() {return enemyName;}
-
-    public int getAttackDamage() {return attackDamage;}
-
-    public int getHp() {return hp;}
-
-    public int getBlock() {return block;}
-
-    public int getArmor() {return armor;}
-
-    public int getPoison() {return poison;}
+    // Getters för UI & strid
+    public EnemyType getType() { return type; }
+    public String getEnemyName() { return enemyName; }
+    public int getAttackDamage() { return intentValue; } // Bakåtkompatibel med din gamla UI-kod!
+    public IntentType getNextIntent() { return nextIntent; }
+    public int getIntentValue() { return intentValue; }
+    public int getIntentSecondary() { return intentSecondary; }
+    public int getHp() { return hp; }
+    public int getBlock() { return block; }
+    public int getArmor() { return armor; }
+    public int getPoison() { return poison; }
 
     public void setPoison(int newPoison) {
         if (newPoison > this.poison) {
@@ -94,7 +154,7 @@ public class Enemy {
         }
     }
 
-    public double getPoisonResistance() {return poisonResistance;}
-
-    public boolean isBoss() {return isBoss;}
+    public double getPoisonResistance() { return poisonResistance; }
+    public boolean isBoss() { return isBoss; }
 }
+

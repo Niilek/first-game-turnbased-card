@@ -202,7 +202,7 @@ public class CombatArenaComponents {
             double offsetFromCenter = i - mid;
             double angle = offsetFromCenter * Math.min(4.0, 22.0 / Math.max(1, count));
             // Lyft upp korten rejält (börjar på -18 istället för +18) så hela effektboxen syns
-            double arcY = -8 + Math.abs(offsetFromCenter) * Math.min(3.5, 16.0 / Math.max(1, count));
+            double arcY = -22 + Math.abs(offsetFromCenter) * Math.min(3.5, 16.0 / Math.max(1, count));
 
 
             baseAngles[i] = angle;

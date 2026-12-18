@@ -178,26 +178,23 @@ public class CardView extends StackPane {
         List<Node> lines = new ArrayList<>();
 
         if (card.getCategory() == CardType.CardCategory.COMBO) {
-            HBox dmgRow = new HBox(4);
-            dmgRow.setAlignment(Pos.CENTER);
-            Label dmgTxt = new Label(card.getDamage() + " Damage");
-            dmgTxt.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
-            dmgRow.getChildren().addAll(
-                    makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    dmgTxt
-            );
+            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            return lines;
+        }
 
-            HBox blkRow = new HBox(4);
-            blkRow.setAlignment(Pos.CENTER);
-            Label blkTxt = new Label(card.getBlock() + " Block");
-            blkTxt.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
-            blkRow.getChildren().addAll(
-                    makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
-                    blkTxt
-            );
+        if (card.getCategory() == CardType.CardCategory.ATTACK) {
+            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
+            return lines;
+        }
 
-            lines.add(dmgRow);
-            lines.add(blkRow);
+        if (card.getCategory() == CardType.CardCategory.BLOCK) {
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            return lines;
+        }
+
+        if (card.getCategory() == CardType.CardCategory.POISON) {
+            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison", "#9ece6a"));
             return lines;
         }
 
@@ -214,30 +211,31 @@ public class CardView extends StackPane {
             if (card == CardType.UTILITY_SHIELD_BASH_2) {
                 formulaRow.getChildren().add(makeText("+ 3"));
             }
-
-            HBox consumeRow = new HBox(3);
-            consumeRow.setAlignment(Pos.CENTER);
-            Label sub = new Label("(Consumes");
-            sub.setStyle("-fx-font-size: 9.5px; -fx-text-fill: #94a3b8;");
-            Label endParen = new Label(")");
-            endParen.setStyle("-fx-font-size: 9.5px; -fx-text-fill: #94a3b8;");
-            consumeRow.getChildren().addAll(
-                    sub,
-                    makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
-                    endParen
-            );
-
             lines.add(formulaRow);
-            lines.add(consumeRow);
+
+            Label sub = new Label("(Consumes Block)");
+            sub.setStyle("-fx-font-size: 9.5px; -fx-text-fill: #94a3b8;");
+            lines.add(sub);
             return lines;
         }
+
         Label descLbl = new Label(buildCardEffectText(card));
         descLbl.setWrapText(true);
         descLbl.setAlignment(Pos.CENTER);
-        descLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-line-spacing: -1px; -fx-text-fill: #e2e8f0; -fx-text-alignment: center;");
+        descLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0; -fx-text-alignment: center;");
         lines.add(descLbl);
         return lines;
     }
+
+    private HBox makeIconValueRow(String iconPath, String fallback, String text, String hex) {
+        HBox row = new HBox(5);
+        row.setAlignment(Pos.CENTER);
+        Label txt = new Label(text);
+        txt.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + hex + ";");
+        row.getChildren().addAll(makeInlineIcon(iconPath, fallback, hex), txt);
+        return row;
+    }
+
     private Label makeText(String txt) {
         Label l = new Label(txt);
         l.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0;");

@@ -5,10 +5,11 @@ import java.util.List;
 import java.util.Random;
 
 public class EncounterLogic {
+    public static final int MAX_ACTS = 4; // Ändra bara här om du lägger till Akt 5 framöver
+
     private List<Enemy> livingEnemies;
     private int level;
     private boolean eliteBattle = false;
-
 
     public EncounterLogic() {
         this.livingEnemies = new ArrayList<>();
@@ -17,7 +18,12 @@ public class EncounterLogic {
 
     public List<Enemy> prepareNextBattle(Player player) {
         boolean isBossNext = (level % 4 == 0);
-        int cpBudget = 3 + (level / 2) + (eliteBattle && !isBossNext ? 2 : 0);
+        // Säkerställer att eliteBattle bara är aktivt på level 2, 6, 10, 14 och aldrig på en boss
+        if (!isEliteChoiceAvailable() || isBossNext) {
+            this.eliteBattle = false;
+        }
+
+        int cpBudget = 3 + (level / 2) + (eliteBattle ? 2 : 0);
         generateEncounter(cpBudget);
         player.getHand().clear();
         player.getDeck().shuffleDeck();
@@ -27,7 +33,7 @@ public class EncounterLogic {
 
     public void generateEncounter(int maxCp) {
         livingEnemies.clear();
-        int currentAct = Math.min(3, ((level - 1) / 4) + 1); // Max 3 tills Akt 4 läggs till
+        int currentAct = getCurrentAct();
 
         if (level % 4 == 0) {
             for (EnemyType type : EnemyType.values()) {
@@ -53,15 +59,34 @@ public class EncounterLogic {
                 livingEnemies.add(new Enemy(randomType));
                 remainingCp -= randomType.getCp();
             } else {
-                actPool.remove(randomType); // Ta bort för dyra fiender så loopen aldrig fastnar!
+                actPool.remove(randomType); // Ta bort för dyra fiender så loopen aldrig fastnar
             }
         }
     }
 
+    public int getCurrentAct() {
+        return Math.min(MAX_ACTS, ((level - 1) / 4) + 1);
+    }
+
+    public boolean isGameCompleted() {
+        return level > MAX_ACTS * 4;
+    }
+
+    public boolean isEliteChoiceAvailable() {
+        return level % 4 == 2; // Andra fighten i varje akt (level 2, 6, 10, 14)
+    }
+
+    public CardType getActEliteCard() {
+        return switch (getCurrentAct()) {
+            case 1 -> CardType.ELITE_LIONFISH;
+            case 2 -> CardType.ELITE_SABRE_TOOTH;
+            case 3 -> CardType.ELITE_OGRE_CHIEF;
+            default -> CardType.ELITE_NEBULA_MANTIS;
+        };
+    }
 
     public void lvlIncrease() {
         this.level++;
-
     }
 
     public void setEliteBattle(boolean eliteBattle) {
@@ -72,7 +97,7 @@ public class EncounterLogic {
         this.eliteBattle = false;
     }
 
-    //All getters
+    // All getters
     public List<Enemy> getLivingEnemies() {
         return livingEnemies;
     }
@@ -108,6 +133,4 @@ public class EncounterLogic {
         }
         return total;
     }
-
-
 }

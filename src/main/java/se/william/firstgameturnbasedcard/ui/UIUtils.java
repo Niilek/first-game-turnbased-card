@@ -73,24 +73,46 @@ public class UIUtils {
     }
 
     public static HBox createIconBadge(String iconPath, String fallbackSymbol, String text, String colorHex) {
-        HBox badge = new HBox(5);
+        HBox badge = new HBox(6);
         badge.setAlignment(Pos.CENTER);
-        badge.setStyle("-fx-background-color: #16161e; -fx-padding: 4 8; -fx-background-radius: 6; -fx-border-color: " + colorHex + "44; -fx-border-width: 1; -fx-border-radius: 6;");
+        badge.setStyle("-fx-background-color: rgba(22, 22, 30, 0.92); -fx-padding: 5 10; -fx-background-radius: 8; -fx-border-color: " + colorHex + "66; -fx-border-width: 1.5; -fx-border-radius: 8;");
 
-        ImageView icon = loadImageView(iconPath, 16, 16);
+        ImageView icon = loadImageView(iconPath, 22, 22);
         if (icon != null) {
             badge.getChildren().add(icon);
         } else {
             Label fallback = new Label(fallbackSymbol);
-            fallback.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+            fallback.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
             badge.getChildren().add(fallback);
         }
 
         Label valLbl = new Label(text);
-        valLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        valLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
         badge.getChildren().add(valLbl);
+
+        // Automatisk Tooltip baserat på vilken ikon det är
+        String tipText = getTooltipForIcon(iconPath);
+        if (!tipText.isEmpty()) {
+            javafx.scene.control.Tooltip tip = new javafx.scene.control.Tooltip(tipText);
+            tip.setShowDelay(javafx.util.Duration.millis(150));
+            tip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #f8fafc; -fx-border-color: " + colorHex + "; -fx-border-width: 1;");
+            javafx.scene.control.Tooltip.install(badge, tip);
+        }
+
         return badge;
     }
+
+    private static String getTooltipForIcon(String iconPath) {
+        if (iconPath == null) return "";
+        if (iconPath.contains("dodge")) return "Dodge: Chance to completely evade incoming attacks.";
+        if (iconPath.contains("armor")) return "Armor: Permanently reduces incoming damage each hit.";
+        if (iconPath.contains("block")) return "Block: Absorbs incoming damage. Resets at start of turn.";
+        if (iconPath.contains("poison_res")) return "Poison Resistance: Chance to resist Poison stacks.";
+        if (iconPath.contains("poison")) return "Poison: Deals damage at start of turn, ignoring Block & Armor.";
+        if (iconPath.contains("attack")) return "Attack: Incoming damage this turn.";
+        return "";
+    }
+
 
     public static Label createStatLabel(String text, String colorHex) {
         Label l = new Label(text);

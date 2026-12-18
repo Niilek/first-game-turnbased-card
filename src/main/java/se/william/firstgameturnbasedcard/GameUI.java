@@ -156,7 +156,9 @@ public class GameUI extends VBox {
         boolean isBossBanner = statusBannerText != null && statusBannerText.contains("BOSS");
         String bannerColor = isBossBanner ? "#f7768e" : "#e0af68";
         bannerLabel = new Label(statusBannerText != null ? statusBannerText : "");
-        bannerLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + bannerColor + "; -fx-background-color: rgba(22, 22, 30, 0.88); -fx-padding: 6 18; -fx-background-radius: 12;");
+        bannerLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + bannerColor + "; "
+                + "-fx-background-color: rgba(16, 18, 28, 0.94); -fx-border-color: " + bannerColor + "88; "
+                + "-fx-border-width: 1.5; -fx-border-radius: 12; -fx-padding: 7 22; -fx-background-radius: 12;");
         HBox bannerBox = new HBox(bannerLabel);
         bannerBox.setAlignment(Pos.CENTER);
 
@@ -270,6 +272,7 @@ public class GameUI extends VBox {
         bottomBar.setRight(rightControls);
         contentPane.setBottom(bottomBar);
     }    // ==================== COMBAT ACTIONS & SEQUENTIAL ENEMY TURN ====================
+
     private void handlePlayCard(int handIndex) {
         CardType card = player.getHand().get(handIndex);
         if (!player.canAfford(card)) {
@@ -316,7 +319,7 @@ public class GameUI extends VBox {
                     CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "RESISTED!", "#bb9af7");
                 }
             }
-            if (card.getBlock() > 0 && heroVisualNode != null) {
+            if (card.getMaxBlock() > 0 && heroVisualNode != null) {
                 CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + card.getBlock() + " Block", "#7aa2f7");
             }
         }
@@ -332,7 +335,7 @@ public class GameUI extends VBox {
         }
         SequentialTransition turnSequence = new SequentialTransition();
         for (Enemy enemy : livingEnemies) {
-            PauseTransition preDelay = new PauseTransition(Duration.millis(550));
+            PauseTransition preDelay = new PauseTransition(Duration.millis(350));
             preDelay.setOnFinished(e -> {
                 if (!player.isAlive() || !enemy.isAlive()) return;
                 Node enemyNode = enemyVisualMap.get(enemy);
@@ -355,33 +358,56 @@ public class GameUI extends VBox {
                     }
                 }
                 if (enemy.isAlive()) {
-                    if (enemy.tryRestoreBlock() && enemyNode != null) {
-                        CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+Block!", "#7aa2f7");
-                    }
-                    if (enemyNode != null) {
-                        CombatAnimator.playLungeAnimation((enemyNode));
-                    }
-                    int dmgTaken = player.takeDamage(enemy.getAttackDamage());
-                    if (dmgTaken == -1) {
-                        SoundManager.play(SoundManager.SoundEffect.DODGE);
-                        if (bannerLabel != null) bannerLabel.setText(enemy.getEnemyName() + " attacks — YOU DODGED!");
-                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "DODGE!", "#9ece6a");
-                    } else if (dmgTaken == 0) {
+                    Enemy.IntentType currentIntent = enemy.getNextIntent();
+
+                    if (currentIntent == Enemy.IntentType.DEFEND) {
+                        enemy.performTurn(player);
                         SoundManager.play(SoundManager.SoundEffect.BLOCK);
                         if (bannerLabel != null)
-                            bannerLabel.setText(enemy.getEnemyName() + " attacks — BLOCKED / ARMORED!");
-                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "BLOCKED!", "#7aa2f7");
+                            bannerLabel.setText(enemy.getEnemyName() + " raises its guard (+Block)!");
+                        if (enemyNode != null)
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+" + enemy.getBlock() + " Block", "#7aa2f7");
+                    } else if (currentIntent == Enemy.IntentType.BUFF_ARMOR) {
+                        enemy.performTurn(player);
+                        SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                        if (bannerLabel != null)
+                            bannerLabel.setText(enemy.getEnemyName() + " hardens its armor (+1 Armor)!");
+                        if (enemyNode != null)
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+1 Armor", "#7dcfff");
                     } else {
-                        SoundManager.play(SoundManager.SoundEffect.HIT_TAKEN);
-                        if (bannerLabel != null) {
-                            bannerLabel.setText(enemy.getEnemyName() + " hits you for " + dmgTaken + " HP!");
+                        // ATTACK eller POISON_ATTACK
+                        if (enemyNode != null) {
+                            CombatAnimator.playLungeAnimation(enemyNode);
                         }
-                        CombatAnimator.playShakeAnimation(heroVisualNode);
-                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + dmgTaken + " HP", "#f7768e");
+                        int hpBeforeHit = player.getHp();
+                        int blockBeforeHit = player.getBlock();
+                        enemy.performTurn(player);
+
+                        int hpLost = hpBeforeHit - player.getHp();
+                        boolean wasDodged = (hpLost == 0 && player.getBlock() == blockBeforeHit && enemy.getIntentValue() > 0);
+
+                        if (wasDodged) {
+                            SoundManager.play(SoundManager.SoundEffect.DODGE);
+                            if (bannerLabel != null)
+                                bannerLabel.setText(enemy.getEnemyName() + " attacks — YOU DODGED!");
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "DODGE!", "#9ece6a");
+                        } else if (hpLost == 0) {
+                            SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                            if (bannerLabel != null)
+                                bannerLabel.setText(enemy.getEnemyName() + " attacks — BLOCKED / ARMORED!");
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "BLOCKED!", "#7aa2f7");
+                        } else {
+                            SoundManager.play(SoundManager.SoundEffect.HIT_TAKEN);
+                            if (bannerLabel != null)
+                                bannerLabel.setText(enemy.getEnemyName() + " hits you for " + hpLost + " HP!");
+                            CombatAnimator.playShakeAnimation(heroVisualNode);
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + hpLost + " HP", "#f7768e");
+                        }
                     }
                 }
+
             });
-            PauseTransition postDelay = new PauseTransition(Duration.millis(750));
+            PauseTransition postDelay = new PauseTransition(Duration.millis(450));
             postDelay.setOnFinished(e -> {
                 refreshCombatScreen(bannerLabel != null ? bannerLabel.getText() : "Enemies' Turn...");
             });
@@ -408,7 +434,7 @@ public class GameUI extends VBox {
         player.gainCredits(earnedGold);
         player.prepareBattleFlags();
         updateTopBar();
-        VictoryOverlay overlay = new VictoryOverlay(player, earnedGold, gainedDodge, () -> {
+        VictoryOverlay overlay = new VictoryOverlay(player, encounter, earnedGold, gainedDodge, () -> {
             if (player.getCurrentDodge() >= 15) {
                 showDodgeCashInScreen(earnedGold, gainedDodge);
             } else if (encounter.getLevel() % 4 == 0) {
@@ -475,7 +501,9 @@ public class GameUI extends VBox {
                 }
         ));
         contentPane.setBottom(null);
-    }    private void openUpgradeCardDialog(int cost, Runnable onComplete) {
+    }
+
+    private void openUpgradeCardDialog(int cost, Runnable onComplete) {
         GameDialogs.openUpgradeCardDialog(player, cost, onComplete);
     }
 
@@ -587,7 +615,7 @@ public class GameUI extends VBox {
 
     private int getCurrentAct() {
         if (encounter == null) return 1;
-        return ((encounter.getLevel() - 1) / 4) + 1;
+        return (encounter == null) ? 1 : encounter.getCurrentAct();
     }
 
     private Enemy getFirstLivingEnemy() {

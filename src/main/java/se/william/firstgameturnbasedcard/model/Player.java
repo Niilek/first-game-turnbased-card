@@ -170,8 +170,8 @@ public class Player {
         }
 
         spendEnergy(card.getEnergyCost());
-        if (card.getBlock() > 0) {
-            addBlock(card.getBlock());
+        if (card.getMaxBlock() > 0) {
+            addBlock(card.rollBlock());
         }
 
         if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
@@ -213,7 +213,7 @@ public class Player {
                     target.setPoison(newPoison);
                 }
             } else {
-                target.takeDamage(card.getDamage());
+                target.takeDamage(card.rollDamage());
             }
         }
 
@@ -276,6 +276,11 @@ public class Player {
 
     public void restoreHealth(int healing) {
         hp = Math.min(maxHealth, hp + healing);
+    }
+
+    public void increaseMaxHealth(int amount) {
+        this.maxHealth += amount;
+        this.hp += amount; // Ger även motsvarande HP direkt
     }
 
     public boolean canAfford(CardType card) {
