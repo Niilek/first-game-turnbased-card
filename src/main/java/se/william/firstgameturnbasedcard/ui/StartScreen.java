@@ -16,8 +16,8 @@ public class StartScreen extends VBox {
 
     public StartScreen(String backgroundStyle, Consumer<String> onStartGame) {
         super(0);
-        setAlignment(Pos.BOTTOM_CENTER);
-        setPadding(new Insets(0, 40, 55, 40)); // Placerar rutan snyggt i nedre delen så galaxen & figuren syns!
+        setAlignment(Pos.CENTER);
+        setPadding(new Insets(0, 40, 120, 40)); // Placerar rutan snyggt i mitten/övre delen!
 
         URL bgUrl = getClass().getResource("/images/backgrounds/title_bg.png");
         if (bgUrl != null) {

@@ -61,33 +61,34 @@ public class CardView extends StackPane {
         content.setAlignment(Pos.TOP_CENTER);
         content.setPadding(new Insets(6, 6, 6, 6));
 
-        // Svart namnbox som fyller hela toppen
+        // Namnbox i toppen med luft till vänster för energikulan
         Label nameLbl = new Label(card.getCardName());
         nameLbl.setWrapText(true);
         nameLbl.setMaxWidth(Double.MAX_VALUE);
         nameLbl.setAlignment(Pos.CENTER);
-        nameLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-line-spacing: -1.5px; -fx-text-fill: #f8fafc; -fx-text-alignment: center; -fx-background-color: rgba(16,18,28,0.88); -fx-padding: 4 6; -fx-background-radius: 6; -fx-border-color: " + catColor + "66; -fx-border-radius: 6;");
+        nameLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-line-spacing: -1.5px; -fx-text-fill: #f8fafc; -fx-text-alignment: center; -fx-background-color: rgba(16,18,28,0.90); -fx-padding: 4 8 4 22; -fx-background-radius: 6; -fx-border-color: " + catColor + "66; -fx-border-radius: 6;");
 
         // Stor mitt-ikon (42x42 px)
         StackPane centerBadge = buildCenterEmblem(card, catColor);
         VBox.setVgrow(centerBadge, Priority.ALWAYS);
 
-        // Effektbox i botten (med lite extra vänstermarginal så energikulan får plats snyggt i nedre vänstra hörnet)
+        // Effektbox i botten (med jämn padding eftersom energikulan nu är uppe i hörnet)
         VBox effectBox = new VBox(2.5);
         effectBox.setAlignment(Pos.CENTER);
-        effectBox.setPadding(new Insets(5, 5, 5, 16));
+        effectBox.setPadding(new Insets(5, 6, 5, 6));
         effectBox.setStyle("-fx-background-color: rgba(16, 18, 28, 0.90); -fx-border-color: " + catColor + "88; -fx-border-width: 1.2; -fx-border-radius: 7; -fx-background-radius: 7;");
         effectBox.getChildren().addAll(buildRichEffectLines(card));
 
         content.getChildren().addAll(nameLbl, centerBadge, effectBox);
         getChildren().add(content);
 
-        // 3. 3D-ENERGIKULA I NEDRE VÄNSTRA HÖRNET
+        // 3. 3D-ENERGIKULA I ÖVRE VÄNSTRA HÖRNET
         StackPane energyOrb = createEnergyOrb(card.getEnergyCost());
-        StackPane.setAlignment(energyOrb, Pos.BOTTOM_LEFT);
-        StackPane.setMargin(energyOrb, new Insets(0, 0, 4, 4));
+        StackPane.setAlignment(energyOrb, Pos.TOP_LEFT);
+        StackPane.setMargin(energyOrb, new Insets(-2, 0, 0, -2));
         getChildren().add(energyOrb);
     }
+
 
     private StackPane createEnergyOrb(int cost) {
         StackPane energyOrb = new StackPane();
