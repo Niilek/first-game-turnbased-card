@@ -40,9 +40,23 @@ public class CardView extends StackPane {
             case UTILITY, UTILITY_TARGET -> "#e0af68";  // Gold
         };
 
+        boolean isEvolvedElite = (card.getTier() == CardType.CardTier.ELITE_EVOLVED);
         String opacity = affordable ? "1.0" : "0.55";
-        setStyle("-fx-background-color: #16161e; -fx-border-color: " + catColor + "; -fx-border-width: 2.5; -fx-border-radius: 10; -fx-background-radius: 10; -fx-cursor: hand; -fx-opacity: " + opacity + ";");
-        setEffect(new DropShadow(10, Color.BLACK));
+
+        if (isEvolvedElite) {
+            setStyle("-fx-background-color: #16161e; "
+                    + "-fx-border-color: linear-gradient(to bottom right, #fde047, #bb9af7, #fde047); "
+                    + "-fx-border-width: 3.5; -fx-border-radius: 11; -fx-background-radius: 11; "
+                    + "-fx-cursor: hand; -fx-opacity: " + opacity + ";");
+            DropShadow eliteGlow = new DropShadow(16, Color.web("#e0af68", 0.85));
+            eliteGlow.setSpread(0.25);
+            setEffect(eliteGlow);
+        } else {
+            setStyle("-fx-background-color: #16161e; -fx-border-color: " + catColor + "; "
+                    + "-fx-border-width: 2.5; -fx-border-radius: 10; -fx-background-radius: 10; "
+                    + "-fx-cursor: hand; -fx-opacity: " + opacity + ";");
+            setEffect(new DropShadow(10, Color.BLACK));
+        }
 
         // 1. BAKGRUNDSBILD ÖVER HELA KORTETS YTA (PROPORTIONERLIG CENTER-CROP)
         ImageView fullArt = loadFullCardArt(card, CARD_W - 4, CARD_H - 4);
@@ -87,6 +101,13 @@ public class CardView extends StackPane {
         StackPane.setAlignment(energyOrb, Pos.TOP_LEFT);
         StackPane.setMargin(energyOrb, new Insets(-2, 0, 0, -2));
         getChildren().add(energyOrb);
+        // 4. DISKRET EVOLUTION TIER-INDIKATOR I NEDRE KANTEN
+        Node tierBadge = createTierBadge(card.getTier());
+        if (tierBadge != null) {
+            StackPane.setAlignment(tierBadge, Pos.BOTTOM_CENTER);
+            StackPane.setMargin(tierBadge, new Insets(0, 0, -6, 0));
+            getChildren().add(tierBadge);
+        }
     }
 
     private StackPane createEnergyOrb(int cost) {
@@ -113,6 +134,57 @@ public class CardView extends StackPane {
         energyOrb.getChildren().addAll(orb, innerRing, costLbl);
         return energyOrb;
     }
+
+    private Node createTierBadge(CardType.CardTier tier) {
+        if (tier == null || tier == CardType.CardTier.STARTER) {
+            return null;
+        }
+        String iconPath = switch (tier) {
+            case TIER_1 -> "/images/icons/tier_1.png";
+            case TIER_2 -> "/images/icons/tier_2.png";
+            case TIER_3 -> "/images/icons/tier_3.png";
+            case ELITE -> "/images/icons/tier_elite.png";
+            case ELITE_EVOLVED -> "/images/icons/tier_elite_plus.png";
+            default -> null;
+        };
+
+        if (iconPath != null) {
+            double badgeSize = (tier == CardType.CardTier.ELITE_EVOLVED) ? 28 : 24;
+            ImageView iv = UIUtils.loadImageView(iconPath, badgeSize, badgeSize);
+            if (iv != null) {
+                iv.setEffect(new DropShadow(8, tier == CardType.CardTier.ELITE_EVOLVED ? Color.web("#fde047") : Color.BLACK));
+                return iv;
+            }
+        }
+
+        // Fallback om bilden inte hunnit läggas in än
+        String text = switch (tier) {
+            case TIER_1 -> "◆ I";
+            case TIER_2 -> "◆ II";
+            case TIER_3 -> "◆ III";
+            case ELITE -> "★ ELITE";
+            case ELITE_EVOLVED -> "✦ ELITE+";
+            default -> "";
+        };
+        String accent = switch (tier) {
+            case TIER_1 -> "#94a3b8";
+            case TIER_2 -> "#7dcfff";
+            case TIER_3 -> "#e0af68";
+            case ELITE -> "#bb9af7";
+            case ELITE_EVOLVED -> "#fde047";
+            default -> "#cbd5e1";
+        };
+
+        Label badge = new Label(text);
+        badge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        badge.setStyle("-fx-font-size: 8.5px; -fx-font-weight: bold; -fx-text-fill: " + accent + "; "
+                + "-fx-background-color: #16161e; -fx-border-color: " + accent + "; "
+                + "-fx-border-width: 1.2; -fx-border-radius: 6; -fx-background-radius: 6; "
+                + "-fx-padding: 0.5 6 0.5 6;");
+        return badge;
+    }
+
+
 
     private StackPane buildCenterEmblem(CardType card, String catColor) {
         StackPane holder = new StackPane();
@@ -245,6 +317,7 @@ public class CardView extends StackPane {
         l.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0;");
         return l;
     }
+
     private Node makeInlineIcon(String path, String fallback, String hex) {
         ImageView iv = UIUtils.loadImageView(path, 13, 13);
         if (iv != null) return iv;
@@ -252,6 +325,7 @@ public class CardView extends StackPane {
         l.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: " + hex + ";");
         return l;
     }
+
     private ImageView tryLoadAnyExtension(String basePathWithoutExt, double targetW, double targetH, double zoomFactor) {
         for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
             ImageView iv = UIUtils.loadImageView(basePathWithoutExt + ext, 0, 0);
@@ -301,14 +375,14 @@ public class CardView extends StackPane {
         if (!card.getDescription().isEmpty()) {
             return card.getDescription();
         }
-        List parts = new ArrayList<>();
+        List<String> parts = new ArrayList<>();
         if (card.getCategory() == CardType.CardCategory.POISON) {
-            parts.add("Apply " + card.getDamage() + " Poison");
+            parts.add("Apply " + card.getDamageText() + " Poison");
         } else if (card.getDamage() > 0) {
-            parts.add("Deal " + card.getDamage() + " Damage");
+            parts.add("Deal " + card.getDamageText() + " Damage");
         }
         if (card.getBlock() > 0) {
-            parts.add("Gain " + card.getBlock() + " Block");
+            parts.add("Gain " + card.getBlockText() + " Block");
         }
         return String.join("\n", parts);
     }
