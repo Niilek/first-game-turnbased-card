@@ -11,6 +11,7 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
+import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.*;
 
 import java.util.ArrayList;
@@ -173,7 +174,8 @@ public class CombatArenaComponents {
 
     public static Pane createFanHandNode(Player player, boolean isEnemyTurnRunning, IntConsumer onPlayCard) {
         Pane handPane = new Pane();
-        handPane.setPrefHeight(190);
+        handPane.setPrefHeight(165);
+        handPane.setPickOnBounds(false); // Gör så kort som sticker upp inte blockerar klick i arenan
 
         List<CardType> hand = player.getHand();
         int count = hand.size();
@@ -199,7 +201,9 @@ public class CombatArenaComponents {
 
             double offsetFromCenter = i - mid;
             double angle = offsetFromCenter * Math.min(4.0, 22.0 / Math.max(1, count));
-            double arcY = 18 + Math.abs(offsetFromCenter) * Math.min(5.5, 24.0 / Math.max(1, count));
+            // Lyft upp korten rejält (börjar på -18 istället för +18) så hela effektboxen syns
+            double arcY = -8 + Math.abs(offsetFromCenter) * Math.min(3.5, 16.0 / Math.max(1, count));
+
 
             baseAngles[i] = angle;
             baseYs[i] = arcY;
@@ -218,11 +222,12 @@ public class CombatArenaComponents {
 
             cardNode.setOnMouseEntered(e -> {
                 if (!isEnemyTurnRunning) {
+                    SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
                     cardNode.toFront();
                     cardNode.setRotate(0);
-                    cardNode.setLayoutY(0);
-                    cardNode.setScaleX(1.12);
-                    cardNode.setScaleY(1.12);
+                    cardNode.setLayoutY(-42);
+                    cardNode.setScaleX(1.14);
+                    cardNode.setScaleY(1.14);
                 }
             });
             cardNode.setOnMouseExited(e -> {
@@ -240,6 +245,8 @@ public class CombatArenaComponents {
         }
         return handPane;
     }
+
+
     public static VBox createDrawPileNode(Player player, Runnable onShowDeckViewer) {
         StackPane back = new StackPane();
         back.setPrefSize(86, 120);

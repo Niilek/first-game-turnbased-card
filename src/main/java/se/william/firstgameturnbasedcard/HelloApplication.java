@@ -9,8 +9,10 @@ import javafx.stage.Stage;
 public class HelloApplication extends Application {
     @Override
     public void start(Stage stage) {
-        double baseWidth = 1280;
-        double baseHeight = 800;
+        // 16:9-proportioner (1440x810) fyller widescreen-skärmar kant-i-kant
+        double baseWidth = 1580;
+        double baseHeight = 840;
+
 
         GameUI gameRoot = new GameUI();
         gameRoot.setPrefSize(baseWidth, baseHeight);
@@ -38,8 +40,10 @@ public class HelloApplication extends Application {
 
         stage.setTitle("Evolution: Card Roguelike");
         stage.setScene(scene);
-        stage.setMinWidth(800);
-        stage.setMinHeight(500);
+        stage.setMinWidth(960);
+        stage.setMinHeight(540);
         stage.show();
+        updateScale.run();
+
     }
 }

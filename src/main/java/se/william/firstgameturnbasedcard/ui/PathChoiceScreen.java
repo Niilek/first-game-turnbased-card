@@ -7,9 +7,11 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
 import se.william.firstgameturnbasedcard.model.Player;
 
@@ -17,25 +19,39 @@ public class PathChoiceScreen extends VBox {
 
     public PathChoiceScreen(Player player, EncounterLogic encounter, int currentAct,
                             Runnable onStartBattle, Runnable onRest, Runnable onShop) {
-        super(20);
+        super(22);
         encounter.resetEncounterFlags();
 
         setAlignment(Pos.CENTER);
         setPadding(new Insets(25));
-        setStyle(UIUtils.getActBackgroundStyle(currentAct));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/title_bg.png", 1));
 
         int nextLevel = encounter.getLevel() + 1;
         int stepInAct = ((nextLevel - 1) % 4) + 1; // 1 = Ny akt, 2 = Strid 2, 3 = Strid 3, 4 = Boss
         boolean justBeatBoss = (encounter.getLevel() % 4 == 0);
         boolean isBossNext = (stepInAct == 4);
 
-        // Topprad: HP, Gold och View Deck-knapp så spelaren har full överblick
+        // --- ENHETLIG KOSMISK TOPP-PANEL (HP/Guld/Deck + Guldrubrik + Progress-bar) ---
+        VBox topHeaderPanel = new VBox(14);
+        topHeaderPanel.setAlignment(Pos.CENTER);
+        topHeaderPanel.setPadding(new Insets(18, 32, 20, 32));
+        topHeaderPanel.setMaxWidth(760);
+        topHeaderPanel.setStyle(
+                "-fx-background-color: linear-gradient(to bottom, rgba(24, 27, 44, 0.90), rgba(14, 16, 26, 0.94)); "
+                        + "-fx-border-color: rgba(224, 175, 104, 0.65); "
+                        + "-fx-border-width: 1.8; "
+                        + "-fx-border-radius: 18; "
+                        + "-fx-background-radius: 18;"
+        );
+        topHeaderPanel.setEffect(new DropShadow(22, Color.color(0, 0, 0, 0.85)));
+
+        // Topprad: HP, Gold och View Deck-knapp
         HBox statusBar = new HBox(16);
         statusBar.setAlignment(Pos.CENTER);
 
         Label hpBadge = new Label("❤ HP: " + player.getHp() + " / " + player.getMaxHealth());
         hpBadge.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #f7768e; "
-                + "-fx-background-color: rgba(22, 22, 30, 0.9); -fx-border-color: #f7768e; "
+                + "-fx-background-color: rgba(22, 22, 30, 0.92); -fx-border-color: #f7768e88; "
                 + "-fx-border-width: 1.5; -fx-padding: 6 14; -fx-background-radius: 10; -fx-border-radius: 10;");
 
         Node goldBadge = UIUtils.createCoinBadge(player.getCredits());
@@ -49,12 +65,15 @@ public class PathChoiceScreen extends VBox {
                 ? "Act " + currentAct + " Boss Defeated! Evolve to Next Sector"
                 : "Sector Cleared! Choose Your Path";
         Label title = new Label(headerText);
-        title.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
+        title.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
         title.setEffect(new DropShadow(10, Color.BLACK));
 
         HBox timelineBox = createActTimelineNode(encounter);
 
-        HBox pathCardsRow = new HBox(20);
+        topHeaderPanel.getChildren().addAll(statusBar, title, timelineBox);
+
+        // --- VÄGVALSKORT ---
+        HBox pathCardsRow = new HBox(22);
         pathCardsRow.setAlignment(Pos.CENTER);
 
         VBox battleCard = createPathCard(
@@ -102,30 +121,26 @@ public class PathChoiceScreen extends VBox {
                 onShop
         );
 
-        // Balanserade vägval beroende på var i akten spelaren befinner sig
         if (stepInAct == 2) {
-            // Inför strid 2: Elite-striden är tillgänglig här!
             pathCardsRow.getChildren().addAll(battleCard, eliteCard, shopCard);
         } else if (stepInAct == 3) {
-            // Inför strid 3: Välj mellan att vila (Campfire) eller handla (Shop)
             pathCardsRow.getChildren().addAll(battleCard, restCard, shopCard);
         } else if (isBossNext) {
-            // Inför Bossen: Ingen gratis vila precis innan — välj Boss eller sista Shop
             pathCardsRow.getChildren().addAll(battleCard, shopCard);
         } else {
-            // Direkt efter avklarad Boss (inför ny akt): Vila, handla eller gå rakt på
             pathCardsRow.getChildren().addAll(battleCard, restCard, shopCard);
         }
 
-        getChildren().addAll(statusBar, title, timelineBox, pathCardsRow);
+        getChildren().addAll(topHeaderPanel, pathCardsRow);
     }
 
     private HBox createActTimelineNode(EncounterLogic encounter) {
-        HBox timeline = new HBox(12);
+        HBox timeline = new HBox(0);
         timeline.setAlignment(Pos.CENTER);
-        timeline.setPadding(new Insets(10, 22, 10, 22));
-        timeline.setMaxWidth(760);
-        timeline.setStyle("-fx-background-color: rgba(22, 22, 30, 0.85); -fx-border-color: #414868; -fx-border-width: 2; -fx-border-radius: 12; -fx-background-radius: 12;");
+        timeline.setPadding(new Insets(8, 16, 8, 16));
+        timeline.setStyle("-fx-background-color: rgba(16, 18, 28, 0.90); "
+                + "-fx-border-color: #292e42; -fx-border-width: 1.5; "
+                + "-fx-border-radius: 14; -fx-background-radius: 14;");
 
         int nextLevel = encounter.getLevel() + 1;
         int nextAct = ((nextLevel - 1) / 4) + 1;
@@ -137,21 +152,34 @@ public class PathChoiceScreen extends VBox {
             boolean isNext = (step == stepInAct);
 
             String stepText = isBossStep ? "★ ACT " + nextAct + " BOSS ★" : "Battle " + step;
-            String bgColor = isNext ? (isBossStep ? "#f7768e" : "#7aa2f7") : (isCompleted ? "#24283b" : "#1a1b26");
-            String textColor = isNext ? "#16161e" : (isCompleted ? "#9ece6a" : "#565f89");
-            String borderColor = isNext ? "#e0af68" : (isCompleted ? "#9ece6a" : "#292e42");
+            String bgStyle = isNext
+                    ? (isBossStep
+                    ? "linear-gradient(to bottom, #f7768e, #be185d)"
+                    : "linear-gradient(to bottom, #7aa2f7, #2563eb)")
+                    : (isCompleted ? "rgba(158, 206, 106, 0.16)" : "#16161e");
+            String textColor = isNext ? "#ffffff" : (isCompleted ? "#9ece6a" : "#565f89");
+            String borderColor = isNext ? "#e0af68" : (isCompleted ? "#9ece6a88" : "#292e42");
 
             Label stepLbl = new Label(isCompleted ? "✓ " + stepText : stepText);
-            stepLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + textColor + ";"
-                    + "-fx-background-color: " + bgColor + "; -fx-border-color: " + borderColor + ";"
-                    + "-fx-border-width: 2; -fx-padding: 6 14; -fx-background-radius: 8; -fx-border-radius: 8;");
+            stepLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + textColor + "; "
+                    + "-fx-background-color: " + bgStyle + "; -fx-border-color: " + borderColor + "; "
+                    + "-fx-border-width: 1.8; -fx-padding: 7 15; -fx-background-radius: 10; -fx-border-radius: 10;");
+
+            if (isNext) {
+                DropShadow activeGlow = new DropShadow(14, Color.web(isBossStep ? "#f7768e" : "#7aa2f7"));
+                activeGlow.setSpread(0.35);
+                stepLbl.setEffect(activeGlow);
+            }
 
             timeline.getChildren().add(stepLbl);
 
             if (step < 4) {
-                Label arrow = new Label("→");
-                arrow.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #565f89;");
-                timeline.getChildren().add(arrow);
+                Region connector = new Region();
+                connector.setPrefSize(28, 3);
+                connector.setMaxHeight(3);
+                String lineColor = isCompleted ? "#9ece6a" : "#292e42";
+                connector.setStyle("-fx-background-color: " + lineColor + "; -fx-background-radius: 2;");
+                timeline.getChildren().add(connector);
             }
         }
         return timeline;
@@ -161,10 +189,14 @@ public class PathChoiceScreen extends VBox {
         VBox card = new VBox(12);
         card.setAlignment(Pos.CENTER);
         card.setPadding(new Insets(16));
-        card.setPrefSize(215, 275);
-        card.setStyle("-fx-background-color: rgba(31, 35, 53, 0.94); -fx-border-color: " + accentColor + ";"
-                + "-fx-border-width: 2.5; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;");
-        card.setEffect(new DropShadow(12, Color.BLACK));
+        card.setPrefSize(220, 275);
+        String baseStyle = "-fx-background-color: rgba(24, 27, 44, 0.94); -fx-border-color: " + accentColor + "; "
+                + "-fx-border-width: 2.5; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
+        String hoverStyle = "-fx-background-color: rgba(36, 41, 66, 0.98); -fx-border-color: #e0af68; "
+                + "-fx-border-width: 2.5; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
+
+        card.setStyle(baseStyle);
+        card.setEffect(new DropShadow(14, Color.BLACK));
 
         Label title = new Label(titleText);
         title.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + ";");
@@ -183,19 +215,22 @@ public class PathChoiceScreen extends VBox {
         Label desc = new Label(descText);
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 12px; -fx-text-fill: #c0caf5; -fx-text-alignment: center;");
-
         card.getChildren().addAll(title, iconNode, desc);
-
         card.setOnMouseEntered(e -> {
+            SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+            card.setStyle(hoverStyle);
             card.setScaleX(1.05);
             card.setScaleY(1.05);
         });
         card.setOnMouseExited(e -> {
+            card.setStyle(baseStyle);
             card.setScaleX(1.0);
             card.setScaleY(1.0);
         });
-        card.setOnMouseClicked(e -> onSelect.run());
-
+        card.setOnMouseClicked(e -> {
+            SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+            onSelect.run();
+        });
         return card;
     }
 }

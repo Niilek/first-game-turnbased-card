@@ -122,8 +122,15 @@ public class CardView extends StackPane {
         String fallback = "✦";
 
         if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
-            iconPath = "/images/icons/icon_shield_bash.png";
-            fallback = "⛨⚔";
+            StackPane bashStack = new StackPane();
+            bashStack.setAlignment(Pos.CENTER);
+
+            Node shield = loadLargeIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7", 42);
+            Node sword = loadLargeIcon("/images/icons/icon_attack.png", "⚔", "#f7768e", 28);
+
+            bashStack.getChildren().addAll(shield, sword);
+            holder.getChildren().add(bashStack);
+            return holder;
         } else if (card == CardType.UTILITY_ENERGY || card == CardType.UTILITY_ENERGY_1) {
             iconPath = "/images/icons/icon_energy.png";
             fallback = "⚡";
@@ -153,6 +160,7 @@ public class CardView extends StackPane {
         holder.getChildren().add(iconNode);
         return holder;
     }
+
 
     private Node loadLargeIcon(String path, String fallback, String hex, double size) {
         ImageView iv = UIUtils.loadImageView(path, size, size);

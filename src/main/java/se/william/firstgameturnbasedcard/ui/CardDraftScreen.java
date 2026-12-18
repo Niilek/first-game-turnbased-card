@@ -8,6 +8,7 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.CardType;
 import se.william.firstgameturnbasedcard.model.Player;
 
@@ -65,6 +66,7 @@ public class CardDraftScreen extends VBox {
         for (CardType card : options) {
             CardView cardVisual = new CardView(card, true);
             cardVisual.setOnMouseEntered(e -> {
+                SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
 
                 cardVisual.setScaleX(1.06);
                 cardVisual.setScaleY(1.06);
@@ -74,6 +76,8 @@ public class CardDraftScreen extends VBox {
                 cardVisual.setScaleY(1.0);
             });
             cardVisual.setOnMouseClicked(e -> {
+                SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+
                 player.getDeck().addCard(card);
                 onComplete.run();
             });

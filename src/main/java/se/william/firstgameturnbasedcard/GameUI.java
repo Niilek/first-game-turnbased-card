@@ -45,12 +45,20 @@ public class GameUI extends BorderPane {
             player = new Player(playerName);
             encounter = new EncounterLogic();
             draftPicksLeft = 3;
-            showCardDraftScreen(true);
+            showTutorialScreen(playerName);
         });
         setCenter(startScreen);
         setTop(null);
         setBottom(null);
+        SoundManager.playActMusic(1, false);
     }
+
+    private void showTutorialScreen(String playerName) {
+        setTop(null);
+        setBottom(null);
+        setCenter(new TutorialScreen(playerName, () -> showCardDraftScreen(true)));
+    }
+
 
     // ==================== 2. CARD DRAFT / BOSS CARD REWARD ====================
     private void showCardDraftScreen(boolean isStartingDraft) {
@@ -89,6 +97,7 @@ public class GameUI extends BorderPane {
         selectedTarget = getFirstLivingEnemy();
 
         boolean isBossLevel = (encounter.getLevel() % 4 == 0);
+        SoundManager.playActMusic(getCurrentAct(), isBossLevel);
         String introText = isBossLevel
                 ? "BOSS BATTLE (Level " + encounter.getLevel() + ") — Prepare Yourself!"
                 : (encounter.isEliteBattle()
@@ -110,7 +119,7 @@ public class GameUI extends BorderPane {
             selectedTarget = getFirstLivingEnemy();
         }
 
-        setTop(createTopStatusBar());
+        setTop(null);
 
         // --- CENTER: 2D ARENA ---
         StackPane arenaStack = new StackPane();
@@ -126,7 +135,7 @@ public class GameUI extends BorderPane {
         }
 
         BorderPane arenaContent = new BorderPane();
-        arenaContent.setPadding(new Insets(12, 25, 8, 25));
+        arenaContent.setPadding(new Insets(10, 25, 8, 25));
 
         boolean isBossBanner = statusBannerText != null && statusBannerText.contains("BOSS");
         String bannerColor = isBossBanner ? "#f7768e" : "#e0af68";
@@ -134,7 +143,13 @@ public class GameUI extends BorderPane {
         bannerLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + bannerColor + "; -fx-background-color: rgba(22, 22, 30, 0.88); -fx-padding: 6 18; -fx-background-radius: 12;");
         HBox bannerBox = new HBox(bannerLabel);
         bannerBox.setAlignment(Pos.CENTER);
-        arenaContent.setTop(bannerBox);
+
+        BorderPane hudTopBar = createTopStatusBar();
+        hudTopBar.setStyle("-fx-background-color: rgba(22, 22, 30, 0.86); -fx-border-color: #292e42; -fx-border-width: 1.5; -fx-background-radius: 12; -fx-border-radius: 12;");
+
+        VBox topOverlay = new VBox(8, hudTopBar, bannerBox);
+        topOverlay.setAlignment(Pos.CENTER);
+        arenaContent.setTop(topOverlay);
 
         HBox battlefield = new HBox(20);
         battlefield.setAlignment(Pos.CENTER);
@@ -175,13 +190,16 @@ public class GameUI extends BorderPane {
         arenaStack.getChildren().addAll(arenaContent, floatingTextLayer);
         setCenter(arenaStack);
 
-        // --- BOTTOM: ENERGY + DRAW PILE + FAN HAND + CONTROLS ---
+        // --- BOTTOM: ENERGY + DRAW PILE + FAN HAND + ICONS ---
         BorderPane bottomBar = new BorderPane();
-        bottomBar.setPadding(new Insets(10, 20, 16, 20));
-        bottomBar.setStyle("-fx-background-color: rgba(22, 22, 30, 0.86); -fx-border-color: #292e42; -fx-border-width: 2 0 0 0;");
+        bottomBar.setPadding(new Insets(6, 22, 8, 22));
+        bottomBar.setPrefHeight(192);
+        bottomBar.setMaxHeight(192);
         bottomBar.setMaxWidth(Double.MAX_VALUE);
+        bottomBar.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(26, 29, 44, 0.94), rgba(16, 17, 26, 0.98)); "
+                + "-fx-border-color: #e0af6855; -fx-border-width: 2 0 0 0;");
 
-        HBox leftBottomBox = new HBox(14);
+        HBox leftBottomBox = new HBox(16);
         leftBottomBox.setAlignment(Pos.CENTER_LEFT);
         leftBottomBox.getChildren().addAll(
                 CombatArenaComponents.createEnergyOrbNode(player),
@@ -194,36 +212,51 @@ public class GameUI extends BorderPane {
         BorderPane.setAlignment(fanHand, Pos.CENTER);
         bottomBar.setCenter(fanHand);
 
-        VBox rightControls = new VBox(10);
+        // --- HÖGERSIDAN: BACKPACK & END TURN IKONER ---
+        HBox rightControls = new HBox(34);
         rightControls.setAlignment(Pos.CENTER_RIGHT);
-        rightControls.getChildren().add(UIUtils.createCoinBadge(player.getCredits()));
-
-        Button endTurnBtn = UIUtils.createCosmicButton("⚔ End Turn ->", "#991b1b", "#450a0a", "#f87171");
-        endTurnBtn.setPrefWidth(165);
-        endTurnBtn.setDisable(isEnemyTurnRunning);
-        endTurnBtn.setOnAction(e -> handleEndTurn());
 
         boolean itemUsed = player.hasUsedItemThisBattle();
-        String invText = itemUsed ? "🧪 Items (Used)" : "🧪 Items (" + player.getInventory().size() + ")";
-        Button invBtn = UIUtils.createCosmicButton(invText, "#0369a1", "#0c4a6e", "#38bdf8");
-        invBtn.setPrefWidth(165);
-        invBtn.setDisable(isEnemyTurnRunning || itemUsed || player.getInventory().isEmpty());
-        invBtn.setOnAction(e -> openInventoryDialog());
+        int itemCount = player.getInventory().size();
+        boolean bagDisabled = isEnemyTurnRunning || itemUsed || itemCount == 0;
 
-        rightControls.getChildren().addAll(endTurnBtn, invBtn);
+        VBox bagNode = createHudActionTile(
+                "/images/icons/icon_backpack.png",
+                "🎒",
+                itemUsed ? "USED" : "ITEMS (" + itemCount + ")",
+                "#38bdf8",
+                bagDisabled,
+                this::openInventoryDialog
+        );
+
+        VBox endTurnNode = createHudActionTile(
+                "/images/icons/icon_end_turn.png",
+                "⏳",
+                "END TURN",
+                "#f87171",
+                isEnemyTurnRunning,
+                this::handleEndTurn
+        );
+
+        rightControls.getChildren().addAll(endTurnNode, bagNode);
 
         if (player.isHasDodgeBoost() && !player.isUsedDodgeBoost()) {
-            Button dodgeBoostBtn = UIUtils.createCosmicButton("✨ 2x Dodge Boost!", "#6b21a8", "#3b0764", "#c084fc");
-            dodgeBoostBtn.setPrefWidth(165);
-            dodgeBoostBtn.setDisable(isEnemyTurnRunning);
-            dodgeBoostBtn.setOnAction(e -> {
-                player.activateDodgeBoost();
-                player.dodgeDoubleUsed();
-                refreshCombatScreen("Dodge Boost Active! (" + player.getEffectiveDodge() + "%)");
-                CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "2x DODGE!", "#bb9af7");
-            });
-            rightControls.getChildren().add(dodgeBoostBtn);
+            VBox dodgeNode = createHudActionTile(
+                    "/images/icons/icon_dodge.png",
+                    "»",
+                    "2X DODGE",
+                    "#c084fc",
+                    isEnemyTurnRunning,
+                    () -> {
+                        player.activateDodgeBoost();
+                        player.dodgeDoubleUsed();
+                        refreshCombatScreen("Dodge Boost Active! (" + player.getEffectiveDodge() + "%)");
+                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "2x DODGE!", "#bb9af7");
+                    }
+            );
+            rightControls.getChildren().add(dodgeNode);
         }
+
         bottomBar.setRight(rightControls);
         setBottom(bottomBar);
     }
@@ -256,10 +289,11 @@ public class GameUI extends BorderPane {
                     case ATTACK, COMBO -> SoundManager.play(SoundManager.SoundEffect.ATTACK);
                     case BLOCK -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
                     case POISON -> SoundManager.play(SoundManager.SoundEffect.POISON);
-                    case UTILITY -> SoundManager.play(SoundManager.SoundEffect.ENERGY);
-                    default -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                    case UTILITY, UTILITY_TARGET -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                    default -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
                 }
             }
+
 
             String msg = "Played " + card.getCardName();
             Node targetNode = (targetBefore != null) ? enemyVisualMap.get(targetBefore) : null;
@@ -269,6 +303,10 @@ public class GameUI extends BorderPane {
             if (targetBefore != null && targetNode != null) {
                 int dmgDealt = hpBefore - targetBefore.getHp();
                 int poisonAdded = targetBefore.getPoison() - poisonBefore;
+                if (card.getDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
+                    CombatAnimator.playHeroLungeAnimation(heroVisualNode);
+                }
+
                 if (dmgDealt > 0) {
                     CombatAnimator.playShakeAnimation(targetNode);
                     CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "-" + dmgDealt + " HP", "#f7768e");
@@ -305,7 +343,14 @@ public class GameUI extends BorderPane {
 
                 Node enemyNode = enemyVisualMap.get(enemy);
                 if (enemyNode != null) {
-                    enemyNode.setStyle(enemyNode.getStyle() + "-fx-border-color: #e0af68; -fx-border-width: 4;");
+                    if (enemyNode != null) {
+                        javafx.scene.effect.DropShadow attackGlow = new javafx.scene.effect.DropShadow(
+                                26, javafx.scene.paint.Color.web("#f7768e")
+                        );
+                        attackGlow.setSpread(0.45);
+                        enemyNode.setEffect(attackGlow);
+                    }
+
                 }
 
                 if (enemy.getPoison() > 0) {
@@ -373,6 +418,8 @@ public class GameUI extends BorderPane {
     // ==================== BETWEEN BATTLES ====================
     private void handleBattleVictory() {
         SoundManager.play(SoundManager.SoundEffect.VICTORY);
+        SoundManager.playActMusic(getCurrentAct(), false);
+
         int earnedGold = encounter.getBattleCreditReward();
         int gainedDodge = player.gainDodge(5);
         player.gainCredits(earnedGold);
@@ -488,11 +535,14 @@ public class GameUI extends BorderPane {
 
 
     // ==================== HELPERS & SPRITE LOADERS ====================
-    private HBox createTopStatusBar() {
-        HBox bar = new HBox(32);
-        bar.setAlignment(Pos.CENTER);
-        bar.setPadding(new Insets(10, 20, 10, 20));
-        bar.setStyle("-fx-background-color: #16161e; -fx-border-color: #292e42; -fx-border-width: 0 0 2 0;");
+    private BorderPane createTopStatusBar() {
+        BorderPane topBar = new BorderPane();
+        topBar.setPadding(new Insets(8, 20, 8, 20));
+        topBar.setMinHeight(46);
+        topBar.setPrefHeight(46);
+        topBar.setStyle("-fx-background-color: #16161e; -fx-border-color: #292e42; -fx-border-width: 0 0 2 0;");
+
+
 
         String actName = switch (getCurrentAct()) {
             case 1 -> "Act I: Deep Ocean";
@@ -501,12 +551,49 @@ public class GameUI extends BorderPane {
             default -> "Act IV: Outer Space";
         };
 
-        bar.getChildren().addAll(
+        HBox centerStats = new HBox(28);
+        centerStats.setAlignment(Pos.CENTER);
+        centerStats.getChildren().addAll(
                 UIUtils.createStatLabel(actName, "#7dcfff"),
                 UIUtils.createStatLabel("Level: " + encounter.getLevel(), "#bb9af7")
         );
-        return bar;
+        if (player != null) {
+            centerStats.getChildren().add(UIUtils.createCoinBadge(player.getCredits()));
+        }
+        topBar.setCenter(centerStats);
+
+        // Volym-slider + Mute-knapp + Hjälp-knapp
+        Slider volSlider = new Slider(0, 1, SoundManager.getMasterVolume());
+        volSlider.setPrefWidth(95);
+        volSlider.setStyle("-fx-cursor: hand;");
+        volSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            SoundManager.setMasterVolume(newVal.doubleValue());
+        });
+
+        Button muteBtn = UIUtils.createCosmicButton(
+                SoundManager.isMuted() ? "🔇" : "🔊",
+                "#292e42", "#1a1b26",
+                SoundManager.isMuted() ? "#f7768e" : "#7aa2f7"
+        );
+        muteBtn.setStyle(muteBtn.getStyle() + " -fx-padding: 4 10; -fx-font-size: 14px;");
+        muteBtn.setOnAction(e -> {
+            boolean newMuted = !SoundManager.isMuted();
+            SoundManager.setMuted(newMuted);
+            muteBtn.setText(newMuted ? "🔇" : "🔊");
+        });
+
+        Button helpBtn = UIUtils.createCosmicButton("?", "#292e42", "#1a1b26", "#e0af68");
+        helpBtn.setStyle(helpBtn.getStyle() + " -fx-padding: 4 12; -fx-font-size: 14px;");
+        helpBtn.setOnAction(e -> MechanicsOverlay.show());
+
+        HBox rightTopControls = new HBox(10, volSlider, muteBtn, helpBtn);
+        rightTopControls.setAlignment(Pos.CENTER_RIGHT);
+        topBar.setRight(rightTopControls);
+
+        return topBar;
     }
+
+
 
     private int getCurrentAct() {
         if (encounter == null) return 1;
@@ -519,4 +606,56 @@ public class GameUI extends BorderPane {
         }
         return null;
     }
+
+    private VBox createHudActionTile(String iconPath, String fallbackGlyph, String labelText,
+                                     String accentHex, boolean disabled, Runnable onClick) {
+        VBox tile = new VBox(5);
+        tile.setAlignment(Pos.CENTER);
+        tile.setPrefSize(112, 138);
+        tile.setMinSize(112, 138);
+        tile.setMaxSize(112, 138);
+
+
+        String baseStyle = "-fx-background-color: radial-gradient(center 50% 45%, radius 75%, #24293e, #141722); "
+                + "-fx-border-color: " + accentHex + "; -fx-border-width: 2; "
+                + "-fx-border-radius: 12; -fx-background-radius: 12; "
+                + "-fx-opacity: " + (disabled ? "0.42" : "1.0") + "; "
+                + "-fx-cursor: " + (disabled ? "default" : "hand") + ";";
+
+        String hoverStyle = baseStyle.replace("#24293e", "#323956")
+                .replace(accentHex, "#fde047");
+
+        tile.setStyle(baseStyle);
+        tile.setEffect(new javafx.scene.effect.DropShadow(10, javafx.scene.paint.Color.BLACK));
+
+        ImageView iconView = UIUtils.loadImageView(iconPath, 76, 76);
+        if (iconView != null) {
+            tile.getChildren().add(iconView);
+        } else {
+            Label glyph = new Label(fallbackGlyph);
+            glyph.setStyle("-fx-font-size: 32px; -fx-text-fill: " + accentHex + ";");
+            tile.getChildren().add(glyph);
+        }
+
+        Label lbl = new Label(labelText);
+        lbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        tile.getChildren().add(lbl);
+
+        if (!disabled) {
+            tile.setOnMouseEntered(e -> {
+                tile.setStyle(hoverStyle);
+                tile.setScaleX(1.05);
+                tile.setScaleY(1.05);
+            });
+            tile.setOnMouseExited(e -> {
+                tile.setStyle(baseStyle);
+                tile.setScaleX(1.0);
+                tile.setScaleY(1.0);
+            });
+            tile.setOnMouseClicked(e -> onClick.run());
+        }
+
+        return tile;
+    }
+
 }

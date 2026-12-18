@@ -137,4 +137,28 @@ public class UIUtils {
         });
         return btn;
     }
+    public static Button createCosmicButton(String text, String iconPath, String topColor, String bottomColor, String borderColor) {
+        Button btn = createCosmicButton(text, topColor, bottomColor, borderColor);
+        if (iconPath != null) {
+            ImageView icon = loadImageView(iconPath, 18, 18);
+            if (icon != null) {
+                btn.setGraphic(icon);
+                btn.setGraphicTextGap(8);
+            }
+        }
+        return btn;
+    }
+    public static String getBackgroundImageStyle(String resourcePath, int fallbackAct) {
+        try {
+            java.net.URL url = UIUtils.class.getResource(resourcePath);
+            if (url != null) {
+                return "-fx-background-image: url('" + url.toExternalForm() + "'); "
+                        + "-fx-background-size: cover; -fx-background-position: center;";
+            }
+        } catch (Exception ignored) {
+        }
+        return getActBackgroundStyle(fallbackAct);
+    }
+
+
 }
