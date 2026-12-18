@@ -23,11 +23,11 @@ public class GameUI extends VBox {
         VBox.setVgrow(contentPane, Priority.ALWAYS);
         getChildren().addAll(createTopStatusBar(), contentPane);
 
-        // showStartScreen(); // <-- Kommentera bort tillfälligt
-        this.player = new Player("Preview");
+        showStartScreen(); // <-- Kommentera bort tillfälligt
+        /**this.player = new Player("Preview");
         this.encounter = new EncounterLogic();
-        showShopScreen();
-        // <-- Visa Boss Relic-skärmen direkt vid start!
+        showRestScreen();
+         <-- Visa Boss Relic-skärmen direkt vid start!*/
     }
 
     private void updateTopBar() {

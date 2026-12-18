@@ -23,7 +23,7 @@ public class RestScreen extends VBox {
         setPadding(new Insets(30));
         setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/rest.jpg", currentAct));
 
-        SoundManager.play(SoundManager.SoundEffect.HEAL);
+        SoundManager.play(SoundManager.SoundEffect.REST_CAMPFIRE);
 
         VBox restPanel = new VBox(18);
         restPanel.setAlignment(Pos.CENTER);

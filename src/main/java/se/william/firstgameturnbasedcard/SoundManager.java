@@ -33,7 +33,8 @@ public class SoundManager {
         COIN("coin.wav", 980, 75, true),
         HIT_TAKEN("hit.wav", 130, 140, true),
         VICTORY("victory.wav", 580, 260, false),
-        SHOP_OPEN("shop.wav", 440, 180, false);
+        SHOP_OPEN("shop.wav", 440, 180, false),
+        REST_CAMPFIRE("rest.wav", 330, 220, false);
 
         private final String fileName;
         private final double fallbackFreq;
