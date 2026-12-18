@@ -28,6 +28,7 @@ public class Player {
     private int baseDodge;
     private int maxDodge;
     private int currentDodge;
+    private int tempTurnDodge = 0;
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
     private boolean dodgeDoubledActive;
@@ -42,9 +43,9 @@ public class Player {
         this.inventory = new ArrayList<>();
         this.maxHealth = 30;
         this.hp = maxHealth;
-        this.baseEnergy = 6;
+        this.baseEnergy = 4; // Sänkt från 6 -> gör energi-val och Boss-reliker mycket mer taktiska!
         this.energy = baseEnergy;
-        this.maxEnergy = 10;
+        this.maxEnergy = 8;
         this.credits = 0;
         this.baseDodge = 0;
         this.maxDodge = 25;
@@ -89,12 +90,13 @@ public class Player {
     }
 
     public int getEffectiveDodge() {
+        int total = currentDodge + tempTurnDodge;
         if (dodgeDoubledActive) {
-            return Math.min(currentDodge * 2, ABSOLUT_MAX_DODGE);
-        } else {
-            return currentDodge;
+            return Math.min(total * 2, ABSOLUT_MAX_DODGE);
         }
+        return Math.min(total, ABSOLUT_MAX_DODGE);
     }
+
 
     public int cashInDodge(int amount) {
         int sacrificed = amount;
@@ -181,6 +183,20 @@ public class Player {
                 case UTILITY_DRAW_2 -> drawCards(5);
                 case UTILITY_ENERGY -> increaseCurrentEnergy(1);
                 case UTILITY_ENERGY_1 -> increaseCurrentEnergy(2);
+                case UTILITY_DODGE_1 -> {
+                    this.tempTurnDodge += 15;
+                    drawCards(1);
+                }
+                case UTILITY_DODGE_2 -> {
+                    this.tempTurnDodge += 25;
+                    drawCards(2);
+                }
+                case POISON_CATALYST -> {
+                    if (target != null && target.getPoison() > 0) {
+                        target.setPoison(Math.min(30, target.getPoison() * 2));
+                        target.triggerPoison();
+                    }
+                }
                 case UTILITY_SHIELD_BASH_1 -> {
                     int savedBlock = this.block;
                     int dmg = savedBlock + this.armor;
@@ -207,12 +223,14 @@ public class Player {
             }
         } else if (target != null) {
             if (card.getCategory() == CardType.CardCategory.POISON) {
-                int maxCap = card.getTier().getTierLevel() * 6;
-                int newPoison = Math.min(maxCap, target.getPoison() + card.getDamage());
+                int maxCap = 25; // Gemensamt tak så att även Tier 1-giftkort skalar in i sena akter!
+                int rolledPoison = card.rollDamage(); // Rullar 4-6 på Lionfish Spine och 6-8 på Toxic Fangs!
+                int newPoison = Math.min(maxCap, target.getPoison() + rolledPoison);
                 if (newPoison > target.getPoison()) {
                     target.setPoison(newPoison);
                 }
-            } else {
+            }
+            else {
                 target.takeDamage(card.rollDamage());
             }
         }
@@ -234,6 +252,7 @@ public class Player {
         block = 0;
         armor = baseArmor;
         drawCards(5);
+        this.tempTurnDodge = 0;
         this.dodgeDoubledActive = false;
 
         for (ActiveBuff buff : activeBuffs) {

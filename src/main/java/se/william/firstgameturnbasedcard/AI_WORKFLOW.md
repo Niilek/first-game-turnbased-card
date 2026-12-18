@@ -15,15 +15,27 @@ Du agerar som min seniora spelutvecklare och arkitekt-mentor. Jag är nybörjare
 ## 3. Projektets teknik & struktur
 * **Språk & Ramverk:** Java, JavaFX, Maven.
 * **Paketstruktur:**
-    * `model`: `Player`, `CardType`, `Deck`, `Enemy`, `EnemyType`, `EncounterLogic`, `ItemType`, `ActiveBuff`
-    * `ui`: `GameUI` (huvudkontroller), `CardView`, `CombatArenaComponents`, `CombatAnimator`, `UIUtils`, `SpriteLoader`, samt vyer för `StartScreen`, `PathChoiceScreen`, `CardDraftScreen`, `VictoryOverlay`, `ShopScreen`, `RestScreen`, `DodgeCashInScreen`, `BossRelicRewardScreen`, `GameOverScreen`.
-* **Nuvarande spelregler:**
-    * Korten har min/max-spann (`rollDamage()`, `rollBlock()`, `getDamageText()`, `getBlockText()`).
-    * Fiender har min/max-spann och förutbestämda Intents (`ATTACK`, `POISON_ATTACK`, `DEFEND`, `BUFF_ARMOR`).
-    * Varje akt har 4 nivåer (`level % 4 == 0` är Boss, `level % 4 == 2` är Elite-val).
+  * `model`: `Player`, `CardType`, `Deck`, `Enemy`, `EnemyType`, `EncounterLogic`, `ItemType`, `ActiveBuff`
+  * `ui`: `GameUI` (huvudkontroller), `CardView`, `CombatArenaComponents`, `CombatAnimator`, `UIUtils`, `SpriteLoader`, samt vyer för `StartScreen`, `PathChoiceScreen`, `CardDraftScreen`, `VictoryOverlay`, `ShopScreen`, `RestScreen`, `DodgeCashInScreen`, `BossRelicRewardScreen`, `GameOverScreen`, `TutorialScreen`, `MechanicsOverlay`.
+* **Nuvarande spelregler & mekanik:**
+  * Korten har min/max-spann (`rollDamage()`, `rollBlock()`, `getDamageText()`, `getBlockText()`), och Elite-kort är kopplade direkt till sin fiendes `EnemyType` för bild och stats.
+  * Fiender har min/max-spann och förutbestämda Intents (`ATTACK`, `POISON_ATTACK`, `DEFEND`, `BUFF_ARMOR`).
+  * Varje akt har 4 nivåer (`level % 4 == 0` är Boss + 1 svag medhjälpare, `level % 4 == 2` är Elite-val).
+  * Alla strider ger ett 1-av-3 kortval (eller Skip för +5 Gold), och spelaren startar på 4 Base Energy.
+
+## 4. Långsiktig Spelvision (3 Cykler / Evolutionens Faser)
+* **Evolutionsresan:** Spelets huvudtema följer livets utveckling: **Act 1: Vatten** → **Act 2: Land** → **Act 3: Stad** (människans civilisation) → **Act 4: Rymden**.
+* **Framtida biotop-byte:** Nuvarande *High Mountains* (Act 3) ska i slutversionen ersättas med en **Stad-akt** i Cykel 1, och flyttas in i Cykel 2 (alternativa biotoper, t.ex. Djuphav, Djungel/Savann, Berg, alternativ Rymd).
+* **3 Cykler i ett svep:**
+  1. **Cykel 1:** Huvudakterna (Vatten → Land → Stad → Rymden).
+  2. **Cykel 2:** Alternativa biotoper + ökad svårighetsgrad.
+  3. **Cykel 3:** En mix av fiender från båda biotop-uppsättningarna med ytterligare svårighetsökning.
+* **Progression mellan cykler:** När spelaren klarar Act 4 i en cykel behåller man sina **Elite-kort** (och permanent uppgraderade grundstats) inför nästa cykel, medan vanliga kort nollställs/rensas.
+* **Balansmål:** En run med en genomtänkt build (Heavy Attack, Armor/Shield Bash, Poison eller Dodge) ska kännas stabil och klara sig långt, medan slumpmässiga val straffas.
+* **Slutläget ("Grand Evolution") & Visuell Utrustning:** Efter att ha klarat Svårighetsgrad 1, 2 och 3 låser spelaren upp det slutgiltiga maratonläget där hela kedjan spelas i ett svep med skalande svårighetsgrad. Här introduceras samlarbar utrustning/armor (Equipment) som både ger permanenta bonusar och ritas ut som visuella lager ovanpå hjältens porträtt i strid.
 
 ---
 
-## 4. Dagens mål (Fyll i innan du skickar)
-* **Vad jag vill göra idag:** [T.ex. Koppla in Elite-valet och belöningarna i UI:t]
-* **Filer vi ska börja med:** [T.ex. PathChoiceScreen.java och VictoryOverlay.java]
+## 5. Dagens mål (Fyll i innan du skickar)
+* **Vad jag vill göra idag:** [T.ex. Speltesta balansen i Cykel 1 och justera siffror vid behov]
+* **Filer vi ska börja med:** [T.ex. EnemyType.java / CardType.java]

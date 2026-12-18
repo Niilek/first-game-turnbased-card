@@ -32,7 +32,7 @@ public class SoundManager {
         ENERGY("energy.wav", 740, 100, true),
         COIN("coin.wav", 980, 75, true),
         HIT_TAKEN("hit.wav", 130, 140, true),
-        VICTORY("energy.wav", 580, 260, false);
+        VICTORY("victory.wav", 580, 260, false);
 
         private final String fileName;
         private final double fallbackFreq;

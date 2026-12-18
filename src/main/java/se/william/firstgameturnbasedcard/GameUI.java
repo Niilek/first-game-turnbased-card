@@ -62,10 +62,11 @@ public class GameUI extends VBox {
         contentPane.setCenter(new TutorialScreen(playerName, () -> showCardDraftScreen(true)));
     }
 
-    // ==================== 2. CARD DRAFT / BOSS CARD REWARD ====================
+    // ==================== 2. CARD DRAFT / BATTLE CARD REWARD ====================
     private void showCardDraftScreen(boolean isStartingDraft) {
         updateTopBar();
-        contentPane.setCenter(new CardDraftScreen(player, getCurrentAct(), encounter.getLevel(), isStartingDraft, draftPicksLeft, () -> {
+        int lvl = (encounter != null) ? encounter.getLevel() : 1;
+        contentPane.setCenter(new CardDraftScreen(player, encounter, getCurrentAct(), lvl, isStartingDraft, draftPicksLeft, () -> {
             if (isStartingDraft) {
                 draftPicksLeft--;
                 if (draftPicksLeft > 0) {
@@ -73,8 +74,10 @@ public class GameUI extends VBox {
                 } else {
                     startNextBattle();
                 }
+            } else if (encounter.getLevel() % 4 == 0) {
+                showBossRelicRewardScreen(); // Boss ger BÅDE kortval och Boss Relic!
             } else {
-                showBossRelicRewardScreen();
+                showPathChoiceScreen();
             }
         }));
         contentPane.setBottom(null);
@@ -104,10 +107,8 @@ public class GameUI extends VBox {
         VictoryOverlay overlay = new VictoryOverlay(player, encounter, earnedGold, gainedDodge, () -> {
             if (player.getCurrentDodge() >= 15) {
                 showDodgeCashInScreen(earnedGold, gainedDodge);
-            } else if (encounter.getLevel() % 4 == 0) {
-                showCardDraftScreen(false);
             } else {
-                showPathChoiceScreen();
+                showCardDraftScreen(false); // Alla strider ger nu ett kortval!
             }
         });
         if (contentPane.getCenter() instanceof StackPane stack) {
@@ -118,10 +119,7 @@ public class GameUI extends VBox {
     }
 
     private void showDodgeCashInScreen(int earnedCredits, int gainedDodge) {
-        Runnable nextStep = () -> {
-            if (encounter.getLevel() % 4 == 0) showCardDraftScreen(false);
-            else showPathChoiceScreen();
-        };
+        Runnable nextStep = () -> showCardDraftScreen(false); // Efter Dodge Cash-In kommer kortvalet!
         updateTopBar();
         contentPane.setCenter(new DodgeCashInScreen(player, getCurrentAct(), earnedCredits, gainedDodge, nextStep));
         contentPane.setBottom(null);

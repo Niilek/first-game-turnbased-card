@@ -107,7 +107,8 @@ public class CombatController {
             bgView.setOpacity(0.88);
             arenaStack.getChildren().add(bgView);
         }
-
+        boolean isBossFight = (encounter.getLevel() % 4 == 0);
+        arenaStack.getChildren().add(ArenaAtmosphereEffect.createForAct(currentAct, isBossFight));
         BorderPane arenaContent = new BorderPane();
         arenaContent.setPadding(new Insets(4, 25, 4, 25));
 

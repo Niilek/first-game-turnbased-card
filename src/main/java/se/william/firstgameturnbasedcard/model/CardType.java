@@ -8,39 +8,44 @@ public enum CardType {
     UTILITY_DRAW("Tactical draw", 1, 0, 0, CardTier.STARTER, CardCategory.UTILITY, "Draw 3 cards"),
     UTILITY_ENERGY("Espresso shot", 0, 0, 0, CardTier.STARTER, CardCategory.UTILITY, "Energy +1"),
     ATTACK_1("Quick blows", 1, 2, 5, 0, 0, CardTier.STARTER, CardCategory.ATTACK),
-    ATTACK_2("Solid blows", 2, 4, 8, 0, 0, CardTier.STARTER, CardCategory.ATTACK),
+    ATTACK_2("Solid blows", 2, 5, 9, 0, 0, CardTier.STARTER, CardCategory.ATTACK),
     BLOCK_1("Quick block", 1, 0, 0, 3, 4, CardTier.STARTER, CardCategory.BLOCK),
-    BLOCK_2("Solid block", 2, 0, 0, 5, 7, CardTier.STARTER, CardCategory.BLOCK),
-    COMBO_1("Quick combo", 1, 2, 2, 1, 2, CardTier.STARTER, CardCategory.COMBO),
-    COMBO_2("Solid combo", 2, 3, 4, 2, 3, CardTier.STARTER, CardCategory.COMBO),
+    BLOCK_2("Solid block", 2, 0, 0, 6, 8, CardTier.STARTER, CardCategory.BLOCK),
+    COMBO_1("Quick combo", 1, 2, 3, 1, 2, CardTier.STARTER, CardCategory.COMBO),
+    COMBO_2("Solid combo", 2, 4, 5, 3, 4, CardTier.STARTER, CardCategory.COMBO),
 
-    // Early cards
+    // Early cards (Tier 1)
     UTILITY_DRAW_1("Masterful draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Draw 4 cards"),
     UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Energy +2"),
     UTILITY_SHIELD_BASH_1("Shield bash", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Damage = Armor + block (Consumes block)"),
+    UTILITY_DODGE_1("Shadow step", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "+15% Dodge this turn & Draw 1 card"),
     POISON_1("Venom Blade", 2, 4, 0, CardTier.TIER_1, CardCategory.POISON),
-    ATTACK_3("Heavy blows", 3, 5, 11, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
-    BLOCK_3("Heavy block", 3, 0, 0, 7, 9, CardTier.TIER_1, CardCategory.BLOCK),
-    COMBO_3("Heavy combo", 3, 4, 5, 3, 4, CardTier.TIER_1, CardCategory.COMBO),
+    ATTACK_3("Heavy blows", 3, 9, 15, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
+    BLOCK_3("Heavy block", 3, 0, 0, 10, 13, CardTier.TIER_1, CardCategory.BLOCK),
+    COMBO_3("Heavy combo", 3, 6, 8, 5, 7, CardTier.TIER_1, CardCategory.COMBO),
 
-    // Mid cards
+    // Mid cards (Tier 2)
     UTILITY_DRAW_2("Deep draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Draw 5 cards"),
     UTILITY_SHIELD_BASH_2("Reckless assault", 0, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume block to deal amount + armor + 3 dmg"),
+    UTILITY_DODGE_2("Phantom veil", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "+25% Dodge this turn & Draw 2 cards"),
+    POISON_2("Toxic fangs", 2, 6, 8, 0, 0, CardTier.TIER_2, CardCategory.POISON),
     POISON_DARTS_1("Poison darts", 3, 3, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets (max 2 per enemy)"),
-    ATTACK_4("Crushing strike", 3, 8, 16, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
-    BLOCK_4("Fortress wall", 3, 0, 0, 11, 13, CardTier.TIER_2, CardCategory.BLOCK),
-    COMBO_4("Apex assault", 3, 6, 7, 6, 7, CardTier.TIER_2, CardCategory.COMBO),
+    ATTACK_4("Crushing strike", 3, 13, 20, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
+    BLOCK_4("Fortress wall", 3, 0, 0, 14, 18, CardTier.TIER_2, CardCategory.BLOCK),
+    COMBO_4("Apex assault", 3, 9, 11, 7, 9, CardTier.TIER_2, CardCategory.COMBO),
 
-    // Later cards
-    ATTACK_5("Cosmic annihilation", 4, 13, 25, 0, 0, CardTier.TIER_3, CardCategory.ATTACK),
-    BLOCK_5("Aegis barrier", 4, 0, 0, 18, 20, CardTier.TIER_3, CardCategory.BLOCK),
-    COMBO_5("Transcendent fury", 4, 10, 11, 10, 11, CardTier.TIER_3, CardCategory.COMBO),
+    // Later cards (Tier 3)
+    POISON_CATALYST("Venom burst", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Double target's Poison & trigger it immediately"),
+    ATTACK_5("Cosmic annihilation", 4, 20, 30, 0, 0, CardTier.TIER_3, CardCategory.ATTACK),
+    BLOCK_5("Aegis barrier", 4, 0, 0, 22, 26, CardTier.TIER_3, CardCategory.BLOCK),
+    COMBO_5("Transcendent fury", 4, 13, 16, 12, 15, CardTier.TIER_3, CardCategory.COMBO),
 
-    // Elite cards (speglar fiendens attack & block!)
+    // Elite cards
     ELITE_LIONFISH("Lionfish Spine", 2, 4, 6, 2, 2, CardTier.ELITE, CardCategory.POISON, EnemyType.LIONFISH),
     ELITE_SABRE_TOOTH("Sabre Fang", 2, 6, 9, 3, 3, CardTier.ELITE, CardCategory.COMBO, EnemyType.SABRE_TOOTH),
     ELITE_OGRE_CHIEF("Chieftain's Roar", 2, 8, 12, 5, 5, CardTier.ELITE, CardCategory.COMBO, EnemyType.OGRE_CHIEF),
     ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 14, 19, 3, 3, CardTier.ELITE, CardCategory.COMBO, EnemyType.NEBULA_MANTIS);
+
 
     private static final Random RAND = new Random();
     private final String cardName;
@@ -186,7 +191,11 @@ public enum CardType {
             case UTILITY_DRAW_1 -> UTILITY_DRAW_2;
             case UTILITY_ENERGY -> UTILITY_ENERGY_1;
             case UTILITY_SHIELD_BASH_1 -> UTILITY_SHIELD_BASH_2;
-            case POISON_1 -> POISON_DARTS_1;
+            case UTILITY_DODGE_1 -> UTILITY_DODGE_2;
+            case POISON_1 -> POISON_2;
+            case POISON_2 -> POISON_DARTS_1;
+
+
             default -> null;
         };
     }

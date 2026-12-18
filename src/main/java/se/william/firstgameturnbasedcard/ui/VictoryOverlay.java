@@ -47,17 +47,8 @@ public class VictoryOverlay extends VBox {
         getChildren().addAll(victoryTitle, goldLabel, dodgeLabel, hpLabel);
 
         if (isElite) {
-            Label chooseLbl = new Label("Choose Your Elite Reward:");
+            Label chooseLbl = new Label("Choose Your Elite Stat Boost:");
             chooseLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #ffffff; -fx-padding: 6 0 2 0;");
-
-            CardType eliteCard = encounter.getActEliteCard();
-            Button cardBtn = UIUtils.createStyledButton("🃏 Claim Card: " + eliteCard.getCardName() + " (" + eliteCard.getEnergyCost() + " Energy)", "#ff9e64");
-            cardBtn.setMaxWidth(Double.MAX_VALUE);
-            cardBtn.setOnAction(e -> {
-                SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
-                player.getDeck().addCard(eliteCard);
-                onContinue.run();
-            });
 
             Button hpBtn = UIUtils.createStyledButton("❤ Permanent +5 Max HP", "#9ece6a");
             hpBtn.setMaxWidth(Double.MAX_VALUE);
@@ -75,8 +66,9 @@ public class VictoryOverlay extends VBox {
                 onContinue.run();
             });
 
-            getChildren().addAll(chooseLbl, cardBtn, hpBtn, armorBtn);
+            getChildren().addAll(chooseLbl, hpBtn, armorBtn);
         } else {
+
             Button continueBtn = UIUtils.createStyledButton("Continue ->", "#9ece6a");
             continueBtn.setOnAction(e -> onContinue.run());
             getChildren().add(continueBtn);
