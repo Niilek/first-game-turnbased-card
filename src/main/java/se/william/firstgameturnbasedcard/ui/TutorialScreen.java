@@ -36,72 +36,43 @@ public class TutorialScreen extends VBox {
         // --- TRE PELARE / KORT BREVID VARANDRA ---
         List<Pillar> pillars = List.of(
                 new Pillar(
-                        "1 • COMBAT & CARDS",
-                        "Energy & Attacks",
+                        "1 • COMBAT",
+                        "Target & Play Cards",
                         "#f7768e",
                         List.of(
                                 new RuleItem(
-                                        "/images/icons/icon_energy.png", "⚡", "#e0af68",
-                                        "Energy (Refills Every Turn)",
-                                        "Each card costs Energy (gold orb). Select an enemy target, then click a card in your hand to play it."
-                                ),
-                                new RuleItem(
                                         "/images/icons/icon_attack.png", "⚔", "#f7768e",
-                                        "Attacks & Killing Blows",
-                                        "Deal direct damage to your target. Killing Blow cards grant extra rewards when landing the final hit."
-                                ),
-                                new RuleItem(
-                                        "/images/icons/icon_backpack.png", "🎒", "#38bdf8",
-                                        "Consumables (1 per Battle)",
-                                        "Use potions and boosts from your backpack in combat for emergency healing, energy, or armor."
+                                        "Click Enemy -> Click Card",
+                                        "Select a target, then play cards using your Energy. Damage & Block roll within the card's range."
                                 )
                         )
                 ),
                 new Pillar(
-                        "2 • SURVIVAL",
-                        "Block, Armor & Dodge",
+                        "2 • DEFENSE",
+                        "Block vs. Armor",
                         "#7aa2f7",
                         List.of(
                                 new RuleItem(
                                         "/images/icons/icon_block.png", "⛨", "#7aa2f7",
-                                        "Block (Temporary Shield)",
-                                        "Absorbs incoming damage before HP is touched. Resets to 0 at the start of your next turn."
-                                ),
-                                new RuleItem(
-                                        "/images/icons/icon_armor.png", "◈", "#7dcfff",
-                                        "Armor (Permanent Reduction)",
-                                        "Reduces every incoming hit by your Armor value and persists across turns for the entire fight!"
-                                ),
-                                new RuleItem(
-                                        "/images/icons/icon_dodge.png", "»", "#9ece6a",
-                                        "Dodge & Cash-In",
-                                        "Chance to completely evade attacks. Winning fights grants +5% Dodge — reach 15%+ to cash in for upgrades!"
+                                        "Temporary vs. Permanent",
+                                        "Block absorbs hits for 1 turn and resets at turn end. Armor permanently reduces every incoming hit."
                                 )
                         )
                 ),
                 new Pillar(
-                        "3 • SYNERGIES & PATHS",
-                        "Poison, Combos & Evolution",
-                        "#bb9af7",
+                        "3 • TOOLTIPS & HELP",
+                        "Learn As You Play",
+                        "#e0af68",
                         List.of(
                                 new RuleItem(
-                                        "/images/icons/icon_poison.png", "☠", "#9ece6a",
-                                        "Poison & Resistance",
-                                        "Deals damage at the start of the enemy's turn, ignoring Block & Armor. High-tier foes may resist Poison (%)."
-                                ),
-                                new RuleItem(
-                                        "/images/icons/icon_block.png", "⚔", "#bb9af7",
-                                        "Combos & Shield Bash",
-                                        "Combos deal damage and grant Block together. Shield Bash consumes your Block to deal massive damage!"
-                                ),
-                                new RuleItem(
-                                        "/images/icons/icon_energy.png", "✦", "#e0af68",
-                                        "Draft, Shop & Rest",
-                                        "Start by drafting 3 cards. Between battles, choose your route: fight Elites, upgrade/burn cards, or rest."
+                                        "/images/icons/icon_energy.png", "?", "#e0af68",
+                                        "Hover Icons & Click '?'",
+                                        "Hover over any stat icon (Poison, Dodge, Armor) in battle to see details, or click '?' top-right anytime."
                                 )
                         )
                 )
         );
+
 
         HBox columnsBox = new HBox(18);
         columnsBox.setAlignment(Pos.CENTER);
