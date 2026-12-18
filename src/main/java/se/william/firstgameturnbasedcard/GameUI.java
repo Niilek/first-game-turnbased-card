@@ -283,9 +283,38 @@ public class GameUI extends VBox {
             refreshCombatScreen("Click an enemy to target first!");
             return;
         }
+
         Enemy targetBefore = selectedTarget;
+        Node oldTargetNode = (targetBefore != null) ? enemyVisualMap.get(targetBefore) : null;
+
+        // Hämta det klickade kortets startposition i handen INNAN skärmen ritas om
+        Double cardStartX = null;
+        Double cardStartY = null;
+        if (contentPane.getBottom() instanceof BorderPane bottomBar && bottomBar.getCenter() instanceof Pane handPane) {
+            if (handIndex >= 0 && handIndex < handPane.getChildren().size()) {
+                Node clickedCardNode = handPane.getChildren().get(handIndex);
+                var cBounds = clickedCardNode.localToScene(clickedCardNode.getBoundsInLocal());
+                cardStartX = cBounds.getMinX() + cBounds.getWidth() / 2.0;
+                cardStartY = cBounds.getMinY() + cBounds.getHeight() / 2.0;
+            }
+        }
+
+        // Spara fiendens position INNAN skärmen ritas om!
+        Double targetSceneX = null;
+        Double targetSceneY = null;
+        if (oldTargetNode != null) {
+            var bounds = oldTargetNode.localToScene(oldTargetNode.getBoundsInLocal());
+            targetSceneX = bounds.getMinX() + bounds.getWidth() / 2.0;
+            targetSceneY = bounds.getMinY() + bounds.getHeight() / 2.0;
+        }
+
         int hpBefore = (targetBefore != null) ? targetBefore.getHp() : 0;
+        int enemyBlockBefore = (targetBefore != null) ? targetBefore.getBlock() : 0;
         int poisonBefore = (targetBefore != null) ? targetBefore.getPoison() : 0;
+        int playerBlockBefore = player.getBlock();
+        int playerEnergyBefore = player.getEnergy() - card.getEnergyCost();
+        int handSizeBefore = player.getHand().size() - 1;
+
         if (player.playCard(handIndex, selectedTarget, encounter.getEnemies())) {
             if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
                 SoundManager.play(SoundManager.SoundEffect.SHIELD_BASH);
@@ -296,34 +325,74 @@ public class GameUI extends VBox {
                     case ATTACK, COMBO -> SoundManager.play(SoundManager.SoundEffect.ATTACK);
                     case BLOCK -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
                     case POISON -> SoundManager.play(SoundManager.SoundEffect.POISON);
-                    case UTILITY, UTILITY_TARGET -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
                     default -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
                 }
             }
-            String msg = "Played " + card.getCardName();
-            Node targetNode = (targetBefore != null) ? enemyVisualMap.get(targetBefore) : null;
-            refreshCombatScreen(msg);
-            if (targetBefore != null && targetNode != null) {
-                int dmgDealt = hpBefore - targetBefore.getHp();
-                int poisonAdded = targetBefore.getPoison() - poisonBefore;
-                if (card.getDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
-                    CombatAnimator.playHeroLungeAnimation(heroVisualNode);
+
+            int actualBlockGained = Math.max(0, player.getBlock() - playerBlockBefore);
+            int actualEnergyGained = Math.max(0, player.getEnergy() - playerEnergyBefore);
+            int actualCardsDrawn = Math.max(0, player.getHand().size() - handSizeBefore);
+
+            refreshCombatScreen("Played " + card.getCardName());
+
+            // Vänta tills JavaFX har placerat ut den nya skärmen så att alla koordinater är exakta!
+            final Double finalCardStartX = cardStartX;
+            final Double finalCardStartY = cardStartY;
+            final Double finalTargetSceneX = targetSceneX;
+            final Double finalTargetSceneY = targetSceneY;
+
+            javafx.application.Platform.runLater(() -> {
+                Node newTargetNode = (targetBefore != null) ? enemyVisualMap.get(targetBefore) : null;
+
+                String centerResult = "";
+                String centerColor = "#7aa2f7";
+                if (actualBlockGained > 0) {
+                    centerResult = "+" + actualBlockGained + " Block";
+                    centerColor = "#7aa2f7";
+                } else if (actualEnergyGained > 0) {
+                    centerResult = "+" + actualEnergyGained + " Energy";
+                    centerColor = "#e0af68";
+                } else if (actualCardsDrawn > 0) {
+                    centerResult = "+" + actualCardsDrawn + " Cards";
+                    centerColor = "#e0af68";
                 }
-                if (dmgDealt > 0) {
-                    CombatAnimator.playShakeAnimation(targetNode);
-                    CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "-" + dmgDealt + " HP", "#f7768e");
+
+                CombatAnimator.playCardCastAnimation(
+                        floatingTextLayer, card,
+                        finalCardStartX, finalCardStartY,
+                        finalTargetSceneX, finalTargetSceneY,
+                        centerResult, centerColor
+                );
+
+                if (targetBefore != null) {
+                    int hpDmgDealt = hpBefore - targetBefore.getHp();
+                    int blockDmgDealt = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
+                    int totalDmgDealt = hpDmgDealt + blockDmgDealt;
+                    int poisonAdded = targetBefore.getPoison() - poisonBefore;
+
+                    if (card.getMaxDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
+                        CombatAnimator.playHeroLungeAnimation(heroVisualNode);
+                    }
+
+                    if (newTargetNode != null) {
+                        if (totalDmgDealt > 0) {
+                            CombatAnimator.playShakeAnimation(newTargetNode);
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "-" + totalDmgDealt + " HP", "#f7768e");
+                        }
+                        if (poisonAdded > 0) {
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "+" + poisonAdded + " Poison", "#9ece6a");
+                        } else if (card.getCategory() == CardType.CardCategory.POISON) {
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "RESISTED!", "#bb9af7");
+                        }
+                    }
                 }
-                if (poisonAdded > 0) {
-                    CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "+" + poisonAdded + " Poison", "#9ece6a");
-                } else if (card.getCategory() == CardType.CardCategory.POISON) {
-                    CombatAnimator.spawnFloatingText(floatingTextLayer, targetNode, "RESISTED!", "#bb9af7");
-                }
-            }
-            if (card.getMaxBlock() > 0 && heroVisualNode != null) {
-                CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + card.getBlock() + " Block", "#7aa2f7");
-            }
+            });
         }
     }
+
+
+
+
 
     private void handleEndTurn() {
         if (isEnemyTurnRunning) return;
@@ -542,9 +611,8 @@ public class GameUI extends VBox {
     }
 
     // ==================== HELPERS & SPRITE LOADERS ====================
-    private HBox createTopStatusBar() {
-        HBox topBar = new HBox(16);
-        topBar.setAlignment(Pos.CENTER);
+    private StackPane createTopStatusBar() {
+        StackPane topBar = new StackPane();
         topBar.setPadding(new Insets(8, 20, 8, 20));
         topBar.setMinHeight(46);
         topBar.setPrefHeight(46);
@@ -552,12 +620,9 @@ public class GameUI extends VBox {
         topBar.setMaxWidth(Double.MAX_VALUE);
         topBar.setStyle("-fx-background-color: #16161e; -fx-border-color: #292e42; -fx-border-width: 0 0 2 0;");
 
-        Region leftSpacer = new Region();
-        HBox.setHgrow(leftSpacer, Priority.ALWAYS);
-
         HBox centerStats = new HBox(18);
         centerStats.setAlignment(Pos.CENTER);
-        centerStats.setMinWidth(Region.USE_PREF_SIZE);
+        centerStats.setMaxWidth(Region.USE_PREF_SIZE);
 
         if (encounter != null) {
             String actName = switch (getCurrentAct()) {
@@ -577,17 +642,11 @@ public class GameUI extends VBox {
             centerStats.getChildren().add(UIUtils.createStatLabel("EVOLUTION ASCENDANT", "#e0af68"));
         }
 
-        Region rightSpacer = new Region();
-        HBox.setHgrow(rightSpacer, Priority.ALWAYS);
-
-        // Volym-slider + Mute-knapp + Hjälp-knapp
         Slider volSlider = new Slider(0, 1, SoundManager.getMasterVolume());
         volSlider.setPrefWidth(95);
         volSlider.setMinWidth(75);
         volSlider.setStyle("-fx-cursor: hand;");
-        volSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
-            SoundManager.setMasterVolume(newVal.doubleValue());
-        });
+        volSlider.valueProperty().addListener((obs, oldVal, newVal) -> SoundManager.setMasterVolume(newVal.doubleValue()));
 
         Button muteBtn = UIUtils.createCosmicButton(
                 SoundManager.isMuted() ? "🔇" : "🔊",
@@ -607,23 +666,15 @@ public class GameUI extends VBox {
 
         HBox rightTopControls = new HBox(10, volSlider, muteBtn, helpBtn);
         rightTopControls.setAlignment(Pos.CENTER_RIGHT);
-        rightTopControls.setMinWidth(Region.USE_PREF_SIZE);
+        rightTopControls.setMaxWidth(Region.USE_PREF_SIZE);
 
-        topBar.getChildren().addAll(leftSpacer, centerStats, rightSpacer, rightTopControls);
+        StackPane.setAlignment(centerStats, Pos.CENTER);
+        StackPane.setAlignment(rightTopControls, Pos.CENTER_RIGHT);
+
+        topBar.getChildren().addAll(centerStats, rightTopControls);
         return topBar;
     }
 
-    private int getCurrentAct() {
-        if (encounter == null) return 1;
-        return (encounter == null) ? 1 : encounter.getCurrentAct();
-    }
-
-    private Enemy getFirstLivingEnemy() {
-        for (Enemy e : encounter.getEnemies()) {
-            if (e.isAlive()) return e;
-        }
-        return null;
-    }
 
     private VBox createHudActionTile(String iconPath, String fallbackGlyph, String labelText,
                                      String accentHex, boolean disabled, Runnable onClick) {
@@ -667,4 +718,17 @@ public class GameUI extends VBox {
         }
         return tile;
     }
+    private int getCurrentAct() {
+        if (encounter == null) return 1;
+        return encounter.getCurrentAct();
+    }
+
+    private Enemy getFirstLivingEnemy() {
+        for (Enemy e : encounter.getEnemies()) {
+            if (e.isAlive()) return e;
+        }
+        return null;
+    }
+
+
 }
