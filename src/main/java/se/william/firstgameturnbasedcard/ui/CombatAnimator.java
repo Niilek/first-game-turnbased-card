@@ -170,7 +170,9 @@ public class CombatAnimator {
     public static void playCardCastAnimation(Pane floatingTextLayer, se.william.firstgameturnbasedcard.model.CardType card,
                                              Double startSceneX, Double startSceneY,
                                              Double targetSceneX, Double targetSceneY,
-                                             String resultText, String resultColorHex) {
+                                             String resultText, String resultColorHex,
+                                             Runnable onImpact) {
+
         if (floatingTextLayer == null || card == null) return;
 
         // Säkerställ att lagret täcker hela arenan från (0,0) till (width, height)
@@ -245,6 +247,9 @@ public class CombatAnimator {
             floatingTextLayer.getChildren().remove(flyingCard);
             if (!isOffensive && resultText != null && !resultText.isEmpty()) {
                 spawnDirectBadge(floatingTextLayer, exactCenterX, exactCenterY, resultText, resultColorHex);
+            }
+            if (onImpact != null) {
+                onImpact.run();
             }
         });
 

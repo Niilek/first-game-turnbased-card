@@ -335,7 +335,6 @@ public class GameUI extends VBox {
 
             refreshCombatScreen("Played " + card.getCardName());
 
-            // Vänta tills JavaFX har placerat ut den nya skärmen så att alla koordinater är exakta!
             final Double finalCardStartX = cardStartX;
             final Double finalCardStartY = cardStartY;
             final Double finalTargetSceneX = targetSceneX;
@@ -361,36 +360,35 @@ public class GameUI extends VBox {
                         floatingTextLayer, card,
                         finalCardStartX, finalCardStartY,
                         finalTargetSceneX, finalTargetSceneY,
-                        centerResult, centerColor
+                        centerResult, centerColor,
+                        () -> {
+                            if (targetBefore != null) {
+                                int hpDmgDealt = hpBefore - targetBefore.getHp();
+                                int blockDmgDealt = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
+                                int totalDmgDealt = hpDmgDealt + blockDmgDealt;
+                                int poisonAdded = targetBefore.getPoison() - poisonBefore;
+
+                                if (card.getMaxDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
+                                    CombatAnimator.playHeroLungeAnimation(heroVisualNode);
+                                }
+
+                                if (newTargetNode != null) {
+                                    if (totalDmgDealt > 0) {
+                                        CombatAnimator.playShakeAnimation(newTargetNode);
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "-" + totalDmgDealt + " HP", "#f7768e");
+                                    }
+                                    if (poisonAdded > 0) {
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "+" + poisonAdded + " Poison", "#9ece6a");
+                                    } else if (card.getCategory() == CardType.CardCategory.POISON) {
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "RESISTED!", "#bb9af7");
+                                    }
+                                }
+                            }
+                        }
                 );
-
-                if (targetBefore != null) {
-                    int hpDmgDealt = hpBefore - targetBefore.getHp();
-                    int blockDmgDealt = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
-                    int totalDmgDealt = hpDmgDealt + blockDmgDealt;
-                    int poisonAdded = targetBefore.getPoison() - poisonBefore;
-
-                    if (card.getMaxDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
-                        CombatAnimator.playHeroLungeAnimation(heroVisualNode);
-                    }
-
-                    if (newTargetNode != null) {
-                        if (totalDmgDealt > 0) {
-                            CombatAnimator.playShakeAnimation(newTargetNode);
-                            CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "-" + totalDmgDealt + " HP", "#f7768e");
-                        }
-                        if (poisonAdded > 0) {
-                            CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "+" + poisonAdded + " Poison", "#9ece6a");
-                        } else if (card.getCategory() == CardType.CardCategory.POISON) {
-                            CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "RESISTED!", "#bb9af7");
-                        }
-                    }
-                }
             });
         }
     }
-
-
 
 
 
@@ -718,6 +716,7 @@ public class GameUI extends VBox {
         }
         return tile;
     }
+
     private int getCurrentAct() {
         if (encounter == null) return 1;
         return encounter.getCurrentAct();
