@@ -36,13 +36,30 @@ public class EncounterLogic {
         int currentAct = getCurrentAct();
 
         if (level % 4 == 0) {
+            List<EnemyType> actNonBosses = new ArrayList<>();
             for (EnemyType type : EnemyType.values()) {
-                if (type.getAct() == currentAct && type.isBoss()) {
-                    livingEnemies.add(new Enemy(type));
-                    return;
+                if (type.getAct() == currentAct) {
+                    if (type.isBoss()) {
+                        livingEnemies.add(new Enemy(type));
+                    } else {
+                        actNonBosses.add(type);
+                    }
                 }
             }
+
+            // Sortera från lägst till högst CP och ta de 2 svagaste fienderna i akten
+            actNonBosses.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
+            List<EnemyType> minionPool = actNonBosses.subList(0, Math.min(2, actNonBosses.size()));
+
+            if (!minionPool.isEmpty()) {
+                Random rand = new Random();
+                EnemyType chosenMinion = minionPool.get(rand.nextInt(minionPool.size()));
+                livingEnemies.add(new Enemy(chosenMinion));
+            }
+            return;
         }
+
+
 
         List<EnemyType> actPool = new ArrayList<>();
         for (EnemyType type : EnemyType.values()) {

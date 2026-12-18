@@ -36,11 +36,11 @@ public enum CardType {
     BLOCK_5("Aegis barrier", 4, 0, 0, 18, 20, CardTier.TIER_3, CardCategory.BLOCK),
     COMBO_5("Transcendent fury", 4, 10, 11, 10, 11, CardTier.TIER_3, CardCategory.COMBO),
 
-    ELITE_LIONFISH("Lionfish Spine", 2, 4, 6, 0, 0, CardTier.ELITE, CardCategory.POISON, "Apply 4 Poison"),
-    ELITE_SABRE_TOOTH("Sabre Fang", 2, 8, 12, 0, 0, CardTier.ELITE, CardCategory.ATTACK),
-    ELITE_OGRE_CHIEF("Chieftain's Roar", 2, 6, 8, 6, 8, CardTier.ELITE, CardCategory.COMBO),
-    ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 14, 20, 0, 0, CardTier.ELITE, CardCategory.ATTACK);
-
+    // Elite cards (speglar fiendens attack & block!)
+    ELITE_LIONFISH("Lionfish Spine", 2, 4, 6, 2, 2, CardTier.ELITE, CardCategory.POISON, EnemyType.LIONFISH),
+    ELITE_SABRE_TOOTH("Sabre Fang", 2, 6, 9, 3, 3, CardTier.ELITE, CardCategory.COMBO, EnemyType.SABRE_TOOTH),
+    ELITE_OGRE_CHIEF("Chieftain's Roar", 2, 8, 12, 5, 5, CardTier.ELITE, CardCategory.COMBO, EnemyType.OGRE_CHIEF),
+    ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 14, 19, 3, 3, CardTier.ELITE, CardCategory.COMBO, EnemyType.NEBULA_MANTIS);
 
     private static final Random RAND = new Random();
     private final String cardName;
@@ -52,24 +52,30 @@ public enum CardType {
     private final String description;
     private final CardCategory category;
     private final CardTier tier;
+    private final EnemyType sourceEnemy; // NYTT FÄLT
 
     // 1. Konstruktor för fasta värden utan beskrivning (t.ex. Poison)
     CardType(String cardName, int energyCost, int damage, int block, CardTier tier, CardCategory category) {
-        this(cardName, energyCost, damage, damage, block, block, tier, category, "");
+        this(cardName, energyCost, damage, damage, block, block, tier, category, "", null);
     }
 
     // 2. Konstruktor för fasta värden med beskrivning (t.ex. Utility)
     CardType(String cardName, int energyCost, int damage, int block, CardTier tier, CardCategory category, String description) {
-        this(cardName, energyCost, damage, damage, block, block, tier, category, description);
+        this(cardName, energyCost, damage, damage, block, block, tier, category, description, null);
     }
 
     // 3. Konstruktor för min/max-spann utan beskrivning (Attack, Block, Combo)
     CardType(String cardName, int energyCost, int minDamage, int maxDamage, int minBlock, int maxBlock, CardTier tier, CardCategory category) {
-        this(cardName, energyCost, minDamage, maxDamage, minBlock, maxBlock, tier, category, "");
+        this(cardName, energyCost, minDamage, maxDamage, minBlock, maxBlock, tier, category, "", null);
     }
 
-    // 4. Huvudkonstruktor
-    CardType(String cardName, int energyCost, int minDamage, int maxDamage, int minBlock, int maxBlock, CardTier tier, CardCategory category, String description) {
+    // 4. Konstruktor för min/max-spann med kopplad fiende (Elite-kort)
+    CardType(String cardName, int energyCost, int minDamage, int maxDamage, int minBlock, int maxBlock, CardTier tier, CardCategory category, EnemyType sourceEnemy) {
+        this(cardName, energyCost, minDamage, maxDamage, minBlock, maxBlock, tier, category, "", sourceEnemy);
+    }
+
+    // 5. Huvudkonstruktor
+    CardType(String cardName, int energyCost, int minDamage, int maxDamage, int minBlock, int maxBlock, CardTier tier, CardCategory category, String description, EnemyType sourceEnemy) {
         this.cardName = cardName;
         this.energyCost = energyCost;
         this.minDamage = minDamage;
@@ -79,6 +85,7 @@ public enum CardType {
         this.tier = tier;
         this.category = category;
         this.description = description;
+        this.sourceEnemy = sourceEnemy;
     }
 
     // Slumpmetoder för strid
@@ -187,4 +194,7 @@ public enum CardType {
     public boolean canUpgrade() {
         return getUpgradedCard() != null;
     }
+
+    // Getter längst ner bland dina andra getters:
+    public EnemyType getSourceEnemy() { return sourceEnemy; }
 }

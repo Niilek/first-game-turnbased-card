@@ -89,7 +89,6 @@ public class CardView extends StackPane {
         getChildren().add(energyOrb);
     }
 
-
     private StackPane createEnergyOrb(int cost) {
         StackPane energyOrb = new StackPane();
         energyOrb.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -196,8 +195,12 @@ public class CardView extends StackPane {
 
         if (card.getCategory() == CardType.CardCategory.POISON) {
             lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison", "#9ece6a"));
+            if (card.getMaxBlock() > 0) {
+                lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            }
             return lines;
         }
+
 
         if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
             HBox formulaRow = new HBox(3);
@@ -249,13 +252,13 @@ public class CardView extends StackPane {
         l.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: " + hex + ";");
         return l;
     }
-    private ImageView tryLoadAnyExtension(String basePathWithoutExt, double targetW, double targetH) {
+    private ImageView tryLoadAnyExtension(String basePathWithoutExt, double targetW, double targetH, double zoomFactor) {
         for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
             ImageView iv = UIUtils.loadImageView(basePathWithoutExt + ext, 0, 0);
             if (iv != null && iv.getImage() != null) {
                 double imgW = iv.getImage().getWidth();
                 double imgH = iv.getImage().getHeight();
-                double scale = Math.max(targetW / imgW, targetH / imgH);
+                double scale = Math.max(targetW / imgW, targetH / imgH) * zoomFactor;
                 double drawW = imgW * scale;
                 double drawH = imgH * scale;
                 iv.setPreserveRatio(true);
@@ -272,10 +275,18 @@ public class CardView extends StackPane {
         }
         return null;
     }
+
     private ImageView loadFullCardArt(CardType card, double width, double height) {
+        if (card.getSourceEnemy() != null) {
+            String cleanEnemyName = card.getSourceEnemy().getName().toLowerCase().replaceAll("[^a-z0-9]", "");
+            ImageView enemyImg = tryLoadAnyExtension("/images/enemies/" + cleanEnemyName, width, height, 1.24);
+            if (enemyImg != null) return enemyImg;
+        }
+
         String cleanName = card.name().toLowerCase();
-        ImageView specificImg = tryLoadAnyExtension("/images/cards/" + cleanName, width, height);
+        ImageView specificImg = tryLoadAnyExtension("/images/cards/" + cleanName, width, height, 1.0);
         if (specificImg != null) return specificImg;
+
         String catFile = (card == CardType.POISON_DARTS_1) ? "cat_poison" : switch (card.getCategory()) {
             case ATTACK -> "cat_attack";
             case BLOCK -> "cat_block";
@@ -283,8 +294,9 @@ public class CardView extends StackPane {
             case POISON -> "cat_poison";
             case UTILITY, UTILITY_TARGET -> "cat_utility";
         };
-        return tryLoadAnyExtension("/images/cards/" + catFile, width, height);
+        return tryLoadAnyExtension("/images/cards/" + catFile, width, height, 1.0);
     }
+
     public static String buildCardEffectText(CardType card) {
         if (!card.getDescription().isEmpty()) {
             return card.getDescription();

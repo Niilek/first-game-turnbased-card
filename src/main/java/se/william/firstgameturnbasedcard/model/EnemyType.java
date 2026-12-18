@@ -1,29 +1,29 @@
 package se.william.firstgameturnbasedcard.model;
 
 public enum EnemyType {
-    // Act 1
-    RAZOR_CRAB("Razor crab", 2, 3, 10, 1, 1, 1, 1, false, 0.0),
-    MORAY("Moray", 2, 4, 12, 0, 0, 1, 1, false, 0.10), // Kan nu använda gift!
-    LIONFISH("Lionfish", 4, 6, 12, 0, 2, 2, 1, false, 0.25),
-    GIANT_OCTOPUS("Giant octopus", 6, 9, 24, 1, 0, 4, 1, true, 0.15),
+    // Act 1 (Minion-pool: Razor crab [Tank] eller Moray [Striker])
+    RAZOR_CRAB("Razor crab", 2, 3, 12, 1, 2, 1, 1, false, 0.0),      // Tank: 12 HP, 1 Armor, 2 Block, låg skada (2-3)
+    MORAY("Moray", 3, 5, 9, 0, 0, 1, 1, false, 0.15),               // Striker: 9 HP, inget försvar, högre skada (3-5) + gift
+    LIONFISH("Lionfish", 4, 6, 14, 0, 2, 2, 1, false, 0.25),        // Elite/Stark i Act 1
+    GIANT_OCTOPUS("Giant octopus", 5, 8, 28, 1, 0, 4, 1, true, 0.15), // Boss (sänkt från 6-9 till 5-8 dmg, +4 HP)
 
-    // Act 2
-    BOAR("Wild boar", 4, 6, 18, 2, 0, 2, 2, false, 0.0),
-    WOLF("Wolf", 5, 7, 15, 0, 2, 2, 2, false, 0.0),
-    SABRE_TOOTH("Sabre tooth", 6, 9, 18, 0, 3, 2, 2, false, 0.0),
-    ALPHA_BEAR("Enraged bear", 9, 13, 34, 2, 0, 5, 2, true, 0.0),
+    // Act 2 (Minion-pool: Wild boar [Tank] eller Wolf [Striker])
+    BOAR("Wild boar", 4, 6, 20, 2, 0, 2, 2, false, 0.0),            // Tank: 20 HP, 2 Armor, måttlig skada (4-6)
+    WOLF("Wolf", 6, 8, 14, 0, 1, 2, 2, false, 0.0),                 // Striker: 14 HP, högre skada (6-8)
+    SABRE_TOOTH("Sabre tooth", 6, 9, 20, 0, 3, 3, 2, false, 0.0),   // Höjd till CP 3 så den blir tydlig Elite i Act 2
+    ALPHA_BEAR("Enraged bear", 8, 11, 38, 2, 0, 5, 2, true, 0.0),   // Boss (sänkt från 9-13 till 8-11 dmg, +4 HP)
 
-    // Act 3
-    OGRE("Ogre", 7, 10, 22, 2, 0, 3, 3, false, 0.0),
-    OGRE_CHIEF("Ogre chief", 8, 12, 26, 3, 5, 4, 3, false, 0.0),
-    MOUNTAIN_YETI("Mountain yeti", 11, 15, 30, 0, 5, 3, 3, false, 0.0),
-    WARRIOR_MONK("Warrior monk", 12, 16, 38, 3, 6, 6, 3, true, 0.20),
+    // Act 3 (Minion-pool: Ogre [Tank] eller Mountain yeti [Striker])
+    OGRE("Ogre", 6, 8, 26, 2, 2, 3, 3, false, 0.0),                 // Tank: 26 HP, 2 Armor, 2 Block, lägre skada (6-8)
+    MOUNTAIN_YETI("Mountain yeti", 9, 12, 20, 0, 3, 3, 3, false, 0.0), // Striker: 20 HP, 0 Armor, hög skada (9-12)
+    OGRE_CHIEF("Ogre chief", 8, 12, 28, 3, 5, 4, 3, false, 0.0),    // Elite i Act 3 (CP 4)
+    WARRIOR_MONK("Warrior monk", 10, 14, 44, 3, 6, 6, 3, true, 0.20), // Boss (sänkt från 12-16 till 10-14 dmg, +6 HP)
 
-    // Act 4
-    STAR_PANGOLIN("Star pangolin", 8, 12, 26, 5, 0, 4, 4, false, 0.0),
-    ASTRAL_OCTOPUS("Astral octopus", 11, 15, 30, 1, 8, 5, 4, false, 0.30),
-    NEBULA_MANTIS("Nebula mantis", 15, 21, 28, 1, 3, 5, 4, false, 0.15),
-    STARFIRE_DRAGON("Starfire dragon", 17, 23, 55, 4, 8, 7, 4, true, 0.25);
+    // Act 4 (Minion-pool: Star pangolin [Tank] eller Astral octopus [Striker/Control])
+    STAR_PANGOLIN("Star pangolin", 7, 10, 28, 4, 0, 4, 4, false, 0.0), // Tank: 28 HP, 4 Armor, lägre skada (7-10)
+    ASTRAL_OCTOPUS("Astral octopus", 10, 13, 24, 1, 6, 4, 4, false, 0.30), // Sänkt till CP 4 så Act 4 har 2 minion-alternativ!
+    NEBULA_MANTIS("Nebula mantis", 14, 19, 32, 1, 3, 5, 4, false, 0.15), // Elite i Act 4 (CP 5)
+    STARFIRE_DRAGON("Starfire dragon", 14, 19, 62, 4, 8, 7, 4, true, 0.25); // Boss (sänkt från 17-23 till 14-19 dmg, +7 HP)
 
     private final String name;
     private final int minDamage;
