@@ -37,13 +37,18 @@ public class TutorialScreen extends VBox {
         List<Pillar> pillars = List.of(
                 new Pillar(
                         "1 • COMBAT",
-                        "Target & Play Cards",
+                        "Attacks & Cards",
                         "#f7768e",
                         List.of(
                                 new RuleItem(
                                         "/images/icons/icon_attack.png", "⚔", "#f7768e",
-                                        "Click Enemy -> Click Card",
-                                        "Select a target, then play cards using your Energy. Damage & Block roll within the card's range."
+                                        "Target & Play Cards",
+                                        "Select an enemy, then play cards using Energy. Damage & Block roll within each card's range."
+                                ),
+                                new RuleItem(
+                                        "/images/icons/icon_energy.png", "✦", "#ff9e64",
+                                        "Killing Blows & Special Cards",
+                                        "Landing a finishing blow triggers bonus effects, and special cards like Shield Bash scale with your defense."
                                 )
                         )
                 ),
@@ -54,24 +59,35 @@ public class TutorialScreen extends VBox {
                         List.of(
                                 new RuleItem(
                                         "/images/icons/icon_block.png", "⛨", "#7aa2f7",
-                                        "Temporary vs. Permanent",
-                                        "Block absorbs hits for 1 turn and resets at turn end. Armor permanently reduces every incoming hit."
+                                        "Block (Temporary)",
+                                        "Absorbs incoming damage before HP is touched, but resets to 0 at the end of the turn."
+                                ),
+                                new RuleItem(
+                                        "/images/icons/icon_armor.png", "◈", "#7dcfff",
+                                        "Armor (Permanent)",
+                                        "Reduces every incoming hit by your Armor value and persists across turns for the entire battle."
                                 )
                         )
                 ),
                 new Pillar(
-                        "3 • TOOLTIPS & HELP",
-                        "Learn As You Play",
+                        "3 • MECHANICS",
+                        "Stats & Tooltips",
                         "#e0af68",
                         List.of(
                                 new RuleItem(
-                                        "/images/icons/icon_energy.png", "?", "#e0af68",
+                                        "/images/icons/icon_dodge.png", "»", "#9ece6a",
+                                        "Dodge & Poison",
+                                        "Dodge evades attacks completely. Poison deals damage each turn, ignoring both Block and Armor."
+                                ),
+                                new RuleItem(
+                                        "/images/icons/icon_backpack.png", "?", "#e0af68",
                                         "Hover Icons & Click '?'",
-                                        "Hover over any stat icon (Poison, Dodge, Armor) in battle to see details, or click '?' top-right anytime."
+                                        "Hover over any icon in combat for quick stats, or click '?' in the top-right corner anytime."
                                 )
                         )
                 )
         );
+
 
 
         HBox columnsBox = new HBox(18);

@@ -51,17 +51,33 @@ public class EncounterLogic {
             }
         }
 
+        // I Elite Battles: prioritera starkare fiender genom att ta bort 1-CP-fiender (om det finns starkare i akten)
+        if (eliteBattle) {
+            List<EnemyType> strongPool = new ArrayList<>();
+            for (EnemyType type : actPool) {
+                if (type.getCp() >= 2) {
+                    strongPool.add(type);
+                }
+            }
+            if (!strongPool.isEmpty()) {
+                actPool = strongPool;
+            }
+        }
+
         Random rand = new Random();
         int remainingCp = maxCp;
-        while (remainingCp > maxCp / 5 && !actPool.isEmpty()) {
+        int maxEnemies = 3; // Håller arenan luftig så att CP-budgeten går till starkare fiender
+
+        while (remainingCp > maxCp / 5 && !actPool.isEmpty() && livingEnemies.size() < maxEnemies) {
             EnemyType randomType = actPool.get(rand.nextInt(actPool.size()));
             if (randomType.getCp() <= remainingCp) {
                 livingEnemies.add(new Enemy(randomType));
                 remainingCp -= randomType.getCp();
             } else {
-                actPool.remove(randomType); // Ta bort för dyra fiender så loopen aldrig fastnar
+                actPool.remove(randomType);
             }
         }
+
     }
 
     public int getCurrentAct() {

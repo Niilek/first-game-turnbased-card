@@ -97,6 +97,71 @@ public class CombatAnimator {
 
         new ParallelTransition(shake, flashTimer).play();
     }
+    public static void spawnComboText(Pane floatingTextLayer, Node targetNode, int blockGained, int dmgDealt) {
+        if (floatingTextLayer == null || targetNode == null) return;
+
+        Label blkIcon = new Label("⛨");
+        blkIcon.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
+        Label blkTxt = new Label("+" + blockGained + " Block");
+        blkTxt.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
+
+        Label sep = new Label("|");
+        sep.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #94a3b8; -fx-padding: 0 4 0 4;");
+
+        Label dmgIcon = new Label("⚔");
+        dmgIcon.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
+        Label dmgTxt = new Label("-" + dmgDealt + " HP");
+        dmgTxt.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
+
+        HBox badge = new HBox(5, blkIcon, blkTxt, sep, dmgIcon, dmgTxt);
+        badge.setAlignment(Pos.CENTER);
+        badge.setPadding(new Insets(5, 14, 5, 14));
+        badge.setStyle(
+                "-fx-background-color: rgba(16, 18, 28, 0.95); "
+                        + "-fx-border-color: #bb9af7; "
+                        + "-fx-border-width: 1.8; "
+                        + "-fx-border-radius: 14; "
+                        + "-fx-background-radius: 14;"
+        );
+        badge.setEffect(new DropShadow(12, Color.color(0, 0, 0, 0.85)));
+        badge.setUserData(targetNode);
+
+        long existingForTarget = floatingTextLayer.getChildren().stream()
+                .filter(n -> targetNode.equals(n.getUserData()))
+                .count();
+
+        badge.applyCss();
+        badge.layout();
+        double badgeWidth = Math.max(150, badge.prefWidth(-1));
+
+        var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
+        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (badgeWidth / 2.0);
+        double startY = bounds.getMinY() - 28 - (existingForTarget * 38);
+
+        var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
+        badge.setLayoutX(Math.max(12, localPos.getX()));
+        badge.setLayoutY(Math.max(12, localPos.getY()));
+
+        floatingTextLayer.getChildren().add(badge);
+
+        badge.setScaleX(0.75);
+        badge.setScaleY(0.75);
+        ScaleTransition popIn = new ScaleTransition(Duration.millis(140), badge);
+        popIn.setToX(1.0);
+        popIn.setToY(1.0);
+
+        TranslateTransition floatUp = new TranslateTransition(Duration.millis(1700), badge);
+        floatUp.setByY(-46);
+
+        PauseTransition holdVisible = new PauseTransition(Duration.millis(950));
+        FadeTransition fade = new FadeTransition(Duration.millis(750), badge);
+        fade.setFromValue(1.0);
+        fade.setToValue(0.0);
+
+        ParallelTransition anim = new ParallelTransition(popIn, floatUp, new SequentialTransition(holdVisible, fade));
+        anim.setOnFinished(e -> floatingTextLayer.getChildren().remove(badge));
+        anim.play();
+    }
 
     public static void spawnFloatingText(Pane floatingTextLayer, Node targetNode, String text, String colorHex) {
         if (floatingTextLayer == null || targetNode == null) return;

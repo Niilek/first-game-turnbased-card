@@ -29,6 +29,7 @@ public class CombatController {
 
     private Enemy selectedTarget;
     private boolean isEnemyTurnRunning = false;
+    private boolean victoryTriggered = false;
 
     private final Map<Enemy, Integer> enemyMaxHpMap = new HashMap<>();
     private final Map<Enemy, Node> enemyVisualMap = new HashMap<>();
@@ -48,6 +49,7 @@ public class CombatController {
 
     public void startNextBattle() {
         isEnemyTurnRunning = false;
+        victoryTriggered = false;
         encounter.prepareNextBattle(player);
         enemyMaxHpMap.clear();
         for (Enemy e : encounter.getEnemies()) {
@@ -74,7 +76,10 @@ public class CombatController {
             return;
         }
         if (!encounter.hasAliveEnemies()) {
-            onVictory.run();
+            if (!victoryTriggered) {
+                victoryTriggered = true;
+                onVictory.run();
+            }
             return;
         }
         if (selectedTarget == null || !selectedTarget.isAlive()) {
@@ -309,20 +314,13 @@ public class CombatController {
                                 int blockDmgDealt = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
                                 int totalDmgDealt = hpDmgDealt + blockDmgDealt;
                                 int poisonAdded = targetBefore.getPoison() - poisonBefore;
-
                                 if (card.getMaxDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
                                     CombatAnimator.playHeroLungeAnimation(heroVisualNode);
                                 }
-
                                 if (newTargetNode != null) {
                                     if (totalDmgDealt > 0 && actualBlockGained > 0) {
                                         CombatAnimator.playShakeAnimation(newTargetNode);
-                                        CombatAnimator.spawnFloatingText(
-                                                floatingTextLayer,
-                                                newTargetNode,
-                                                "+" + actualBlockGained + " Block | -" + totalDmgDealt + " HP",
-                                                "#bb9af7"
-                                        );
+                                        CombatAnimator.spawnComboText(floatingTextLayer, newTargetNode, actualBlockGained, totalDmgDealt);
                                     } else if (totalDmgDealt > 0) {
                                         CombatAnimator.playShakeAnimation(newTargetNode);
                                         CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "-" + totalDmgDealt + " HP", "#f7768e");
@@ -335,7 +333,6 @@ public class CombatController {
                                 }
                             }
                         }
-
                 );
             });
         }
