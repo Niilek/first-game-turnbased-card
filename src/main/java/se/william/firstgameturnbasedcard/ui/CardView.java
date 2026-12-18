@@ -104,8 +104,8 @@ public class CardView extends StackPane {
         // 4. DISKRET EVOLUTION TIER-INDIKATOR I NEDRE KANTEN
         Node tierBadge = createTierBadge(card.getTier());
         if (tierBadge != null) {
-            StackPane.setAlignment(tierBadge, Pos.BOTTOM_CENTER);
-            StackPane.setMargin(tierBadge, new Insets(0, 0, -6, 0));
+            StackPane.setAlignment(tierBadge, Pos.BOTTOM_RIGHT);
+            StackPane.setMargin(tierBadge, new Insets(0, -6, -6, 0));
             getChildren().add(tierBadge);
         }
     }
@@ -183,7 +183,6 @@ public class CardView extends StackPane {
                 + "-fx-padding: 0.5 6 0.5 6;");
         return badge;
     }
-
 
 
     private StackPane buildCenterEmblem(CardType card, String catColor) {

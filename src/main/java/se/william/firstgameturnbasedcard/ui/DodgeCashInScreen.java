@@ -17,7 +17,13 @@ public class DodgeCashInScreen extends VBox {
         super(0);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
-        setStyle(UIUtils.getActBackgroundStyle(currentAct));
+        java.net.URL bgUrl = getClass().getResource("/images/backgrounds/act_" + currentAct + ".png");
+        if (bgUrl != null) {
+            setStyle("-fx-background-image: url('" + bgUrl.toExternalForm() + "'); "
+                    + "-fx-background-size: cover; -fx-background-position: center;");
+        } else {
+            setStyle(UIUtils.getActBackgroundStyle(currentAct));
+        }
 
         VBox panel = new VBox(18);
         panel.setAlignment(Pos.CENTER);

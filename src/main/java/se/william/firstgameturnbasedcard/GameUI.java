@@ -22,7 +22,12 @@ public class GameUI extends VBox {
         setStyle("-fx-background-color: #16161e; -fx-font-family: 'Segoe UI', sans-serif;");
         VBox.setVgrow(contentPane, Priority.ALWAYS);
         getChildren().addAll(createTopStatusBar(), contentPane);
-        showStartScreen();
+
+        // showStartScreen(); // <-- Kommentera bort tillfälligt
+        this.player = new Player("Preview");
+        this.encounter = new EncounterLogic();
+        showShopScreen();
+        // <-- Visa Boss Relic-skärmen direkt vid start!
     }
 
     private void updateTopBar() {
@@ -86,7 +91,8 @@ public class GameUI extends VBox {
     // ==================== 2B. BOSS EVOLUTION REWARD ====================
     private void showBossRelicRewardScreen() {
         updateTopBar();
-        contentPane.setCenter(new BossRelicRewardScreen(player, getCurrentAct(), this::showPathChoiceScreen));
+        int currentAct = getCurrentAct();
+        contentPane.setCenter(new BossRelicRewardScreen(player, currentAct, currentAct + 1, this::showPathChoiceScreen));
         contentPane.setBottom(null);
     }
 
@@ -153,6 +159,7 @@ public class GameUI extends VBox {
     }
 
     private void showShopScreen() {
+        SoundManager.play(SoundManager.SoundEffect.SHOP_OPEN);
         updateTopBar();
         contentPane.setCenter(new ShopScreen(
                 player,
