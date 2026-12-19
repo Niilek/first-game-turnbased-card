@@ -229,24 +229,67 @@ public class GameDialogs {
     }
 
     public static void showDeckViewerDialog(Player player) {
-        FlowPane grid = new FlowPane(12, 12);
+        FlowPane grid = new FlowPane(18, 18);
         grid.setAlignment(Pos.CENTER);
-        grid.setPadding(new Insets(8));
+        grid.setPadding(new Insets(12));
 
-        for (CardType card : player.getDeck().getPlayerDeck()) {
-            grid.getChildren().add(new CardView(card, true));
+        List<CardType> fullDeck = player.getDeck().getPlayerDeck();
+        List<CardType> drawPile = player.getDeck().getCombatDeck();
+
+        // Räkna antal per unikt kort i leken och hur många som är kvar i draghögen
+        java.util.Map<CardType, Integer> totalCounts = new java.util.LinkedHashMap<>();
+        for (CardType c : fullDeck) {
+            totalCounts.put(c, totalCounts.getOrDefault(c, 0) + 1);
         }
 
-        String subtitle = "Permanent Deck: " + player.getDeck().getPlayerDeck().size()
-                + " cards   |   Remaining in Draw Pile: " + player.getDeck().getCombatDeck().size();
+        java.util.Map<CardType, Integer> drawCounts = new java.util.HashMap<>();
+        for (CardType c : drawPile) {
+            drawCounts.put(c, drawCounts.getOrDefault(c, 0) + 1);
+        }
+
+        for (java.util.Map.Entry<CardType, Integer> entry : totalCounts.entrySet()) {
+            CardType card = entry.getKey();
+            int total = entry.getValue();
+            int remainingInDraw = drawCounts.getOrDefault(card, 0);
+
+            // Om kortet är helt slut i draghögen just nu, tona ner det lätt i visaren
+            CardView cardView = new CardView(card, remainingInDraw > 0);
+
+            StackPane cardHolder = new StackPane(cardView);
+            cardHolder.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+
+            // Tydlig "x3"-bricka uppe i högra hörnet av kortet
+            Label countBadge = new Label("x" + total);
+            countBadge.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #16161e; "
+                    + "-fx-background-color: #fde047; -fx-border-color: #16161e; -fx-border-width: 1.5; "
+                    + "-fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 2 8;");
+            countBadge.setEffect(new DropShadow(6, Color.BLACK));
+            StackPane.setAlignment(countBadge, Pos.TOP_RIGHT);
+            StackPane.setMargin(countBadge, new Insets(-6, -6, 0, 0));
+            cardHolder.getChildren().add(countBadge);
+
+            // Undertext som visar hur många som är kvar i draghögen just nu
+            Label subCount = new Label("Draw pile: " + remainingInDraw + " / " + total);
+            subCount.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: "
+                    + (remainingInDraw > 0 ? "#7dcfff;" : "#64748b;"));
+
+            VBox itemBox = new VBox(6, cardHolder, subCount);
+            itemBox.setAlignment(Pos.CENTER);
+            grid.getChildren().add(itemBox);
+        }
+
+        String subtitle = "Total Deck: " + fullDeck.size() + " cards (" + totalCounts.size() + " unique)"
+                + "   |   Draw Pile: " + drawPile.size()
+                + "   |   Discard: " + player.getDeck().getDiscardPile().size();
 
         createDarkModalStage(
                 "Your Deck",
                 subtitle,
                 wrapInDarkScrollPane(grid),
-                760, 520
+                780, 540
         ).showAndWait();
     }
+
     private static String buildItemEffectText(ItemType item) {
         return switch (item.getCategory()) {
             case POTION -> "Restore " + item.getEffectPower() + " HP";

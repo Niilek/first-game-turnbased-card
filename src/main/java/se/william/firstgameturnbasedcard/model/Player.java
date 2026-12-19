@@ -235,18 +235,23 @@ public class Player {
             }
         }
 
-        hand.remove(handIndex);
+        CardType played = hand.remove(handIndex);
+        deck.discard(played);
         return true;
     }
 
 
     public void drawCards(int amount) {
         for (int i = 0; i < amount; i++) {
-            hand.add(deck.drawCard());
+            CardType drawn = deck.drawCard();
+            if (drawn != null) {
+                hand.add(drawn);
+            }
         }
     }
 
     public void startNewTurn() {
+        deck.discardAll(hand);
         hand.clear();
         energy = baseEnergy;
         block = 0;

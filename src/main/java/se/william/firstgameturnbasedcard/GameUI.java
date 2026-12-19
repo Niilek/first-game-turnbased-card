@@ -3,7 +3,9 @@ package se.william.firstgameturnbasedcard;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.*;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
 import se.william.firstgameturnbasedcard.model.Player;
@@ -159,7 +161,7 @@ public class GameUI extends VBox {
     }
 
     private void showShopScreen() {
-        SoundManager.play(SoundManager.SoundEffect.SHOP_OPEN);
+        SoundManager.playBgm("shop.wav"); // Byter sömlöst bakgrundsmusik till shoppen!
         updateTopBar();
         contentPane.setCenter(new ShopScreen(
                 player,
@@ -169,7 +171,7 @@ public class GameUI extends VBox {
                 this::showShopScreen,
                 () -> {
                     encounter.lvlIncrease();
-                    startNextBattle();
+                    startNextBattle(); // Kommer automatiskt byta tillbaka till aktmusiken via playActMusic!
                 }
         ));
         contentPane.setBottom(null);
@@ -221,11 +223,27 @@ public class GameUI extends VBox {
             centerStats.getChildren().add(UIUtils.createStatLabel("EVOLUTION ASCENDANT", "#e0af68"));
         }
 
-        Slider volSlider = new Slider(0, 1, SoundManager.getMasterVolume());
-        volSlider.setPrefWidth(95);
-        volSlider.setMinWidth(75);
-        volSlider.setStyle("-fx-cursor: hand;");
-        volSlider.valueProperty().addListener((obs, oldVal, newVal) -> SoundManager.setMasterVolume(newVal.doubleValue()));
+        // 1. Musik-reglage
+        Label musicLbl = new Label("🎵");
+        musicLbl.setStyle("-fx-text-fill: #7dcfff; -fx-font-size: 13px;");
+        Slider musicSlider = new Slider(0, 1, SoundManager.getMusicVolume());
+        musicSlider.setPrefWidth(75);
+        musicSlider.setMinWidth(60);
+        musicSlider.setStyle("-fx-cursor: hand;");
+        musicSlider.setTooltip(new Tooltip("Music Volume"));
+        musicSlider.valueProperty().addListener((obs, oldVal, newVal) -> SoundManager.setMusicVolume(newVal.doubleValue()));
+
+// 2. Ljudeffekt-reglage (SFX)
+        Label sfxLbl = new Label("⚔");
+        sfxLbl.setStyle("-fx-text-fill: #e0af68; -fx-font-size: 13px;");
+        Slider sfxSlider = new Slider(0, 1, SoundManager.getSfxVolume());
+        sfxSlider.setPrefWidth(75);
+        sfxSlider.setMinWidth(60);
+        sfxSlider.setStyle("-fx-cursor: hand;");
+        sfxSlider.setTooltip(new Tooltip("Sound Effects Volume"));
+        sfxSlider.valueProperty().addListener((obs, oldVal, newVal) -> SoundManager.setSfxVolume(newVal.doubleValue()));
+        sfxSlider.setOnMouseReleased(e -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK));
+
 
         Button muteBtn = UIUtils.createCosmicButton(
                 SoundManager.isMuted() ? "🔇" : "🔊",
@@ -243,7 +261,7 @@ public class GameUI extends VBox {
         helpBtn.setStyle(helpBtn.getStyle() + " -fx-padding: 4 12; -fx-font-size: 14px;");
         helpBtn.setOnAction(e -> MechanicsOverlay.show());
 
-        HBox rightTopControls = new HBox(10, volSlider, muteBtn, helpBtn);
+        HBox rightTopControls = new HBox(8, musicLbl, musicSlider, sfxLbl, sfxSlider, muteBtn, helpBtn);
         rightTopControls.setAlignment(Pos.CENTER_RIGHT);
         rightTopControls.setMaxWidth(Region.USE_PREF_SIZE);
 

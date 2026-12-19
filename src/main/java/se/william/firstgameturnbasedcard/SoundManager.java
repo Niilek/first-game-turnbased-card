@@ -17,7 +17,13 @@ public class SoundManager {
     private static final Map<SoundEffect, AudioClip> CLIP_CACHE = new EnumMap<>(SoundEffect.class);
     private static final Random RAND = new Random();
     private static boolean muted = false;
-    private static double masterVolume = 0.35; // Behaglig startvolym (35 %)
+
+    // Separata volymer för musik och ljudeffekter
+    private static double musicVolume = 0.35;
+    private static double sfxVolume = 0.50;
+
+    private static MediaPlayer bgmPlayer;
+    private static String currentBgmFile = "";
 
     public enum SoundEffect {
         CARD_HOVER("card_hover.wav", 1150, 20, true),
@@ -50,7 +56,7 @@ public class SoundManager {
     }
 
     public static void play(SoundEffect effect) {
-        if (muted || masterVolume <= 0.0) return;
+        if (muted || sfxVolume <= 0.0) return;
 
         try {
             AudioClip clip = CLIP_CACHE.computeIfAbsent(effect, SoundManager::loadClip);
@@ -59,21 +65,20 @@ public class SoundManager {
                 double baseVol = 1.0;
 
                 if (effect == SoundEffect.CARD_HOVER) {
-                    rate = 1.08 + RAND.nextDouble() * 0.14; // Mjukt, lätt pappersglid
+                    rate = 1.08 + RAND.nextDouble() * 0.14;
                     baseVol = 0.14;
                 } else if (effect == SoundEffect.SHIELD_BASH) {
-                    rate = 0.72; // Tyngre smäll
+                    rate = 0.72;
                 }
 
                 clip.setRate(rate);
-                clip.setVolume(baseVol * masterVolume);
+                clip.setVolume(baseVol * sfxVolume);
                 clip.play();
                 return;
             }
         } catch (Exception ignored) {
         }
 
-        // Fallback: spelar en kort syntetisk ton (också med lätt pitch-variation!)
         double pitchMult = effect.varyPitch ? (0.93 + RAND.nextDouble() * 0.14) : 1.0;
         playSynthTone(effect.fallbackFreq * pitchMult, effect.fallbackMs);
     }
@@ -94,15 +99,29 @@ public class SoundManager {
         return muted;
     }
 
-    public static void setMasterVolume(double volume) {
-        masterVolume = Math.max(0.0, Math.min(1.0, volume));
+    public static void setMusicVolume(double volume) {
+        musicVolume = Math.max(0.0, Math.min(1.0, volume));
         if (bgmPlayer != null) {
-            bgmPlayer.setVolume(0.22 * masterVolume);
+            bgmPlayer.setVolume(0.22 * musicVolume);
         }
     }
 
-    public static double getMasterVolume() {
-        return masterVolume;
+    public static double getMusicVolume() {
+        return musicVolume;
+    }
+
+    public static void setSfxVolume(double volume) {
+        sfxVolume = Math.max(0.0, Math.min(1.0, volume));
+    }
+
+    public static double getSfxVolume() {
+        return sfxVolume;
+    }
+
+    // Behålls för bakåtkompatibilitet om någon gammal kod fortfarande anropar denna
+    public static void setMasterVolume(double volume) {
+        setMusicVolume(volume);
+        setSfxVolume(volume);
     }
 
     private static void playSynthTone(double hz, int durationMs) {
@@ -110,7 +129,7 @@ public class SoundManager {
             try {
                 float sampleRate = 22050f;
                 byte[] buf = new byte[(int) (sampleRate * durationMs / 1000)];
-                int amp = (int) (55 * masterVolume);
+                int amp = (int) (55 * sfxVolume);
                 for (int i = 0; i < buf.length; i++) {
                     double angle = 2.0 * Math.PI * i * hz / sampleRate;
                     double fade = 1.0 - ((double) i / buf.length);
@@ -127,8 +146,6 @@ public class SoundManager {
             }
         }).start();
     }
-    private static MediaPlayer bgmPlayer;
-    private static String currentBgmFile = "";
 
     public static void playActMusic(int act) {
         String fileName = switch (act) {
@@ -161,7 +178,7 @@ public class SoundManager {
             Media media = new Media(resource.toExternalForm());
             bgmPlayer = new MediaPlayer(media);
             bgmPlayer.setCycleCount(MediaPlayer.INDEFINITE);
-            bgmPlayer.setVolume(0.22 * masterVolume);
+            bgmPlayer.setVolume(0.22 * musicVolume);
             bgmPlayer.setMute(muted);
             bgmPlayer.setOnError(() -> System.err.println("MediaPlayer-fel: " + bgmPlayer.getError()));
             bgmPlayer.play();
@@ -186,7 +203,4 @@ public class SoundManager {
         }
         System.err.println("Hittar ingen musikfil för: " + baseName);
     }
-
-
-
 }

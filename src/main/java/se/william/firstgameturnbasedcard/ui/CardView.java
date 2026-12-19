@@ -293,6 +293,35 @@ public class CardView extends StackPane {
             lines.add(sub);
             return lines;
         }
+        // Utility-kort med ikoner istället för lång text
+        if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
+            String desc = card.getDescription().toLowerCase();
+
+            // 1. Dodge (använder din befintliga icon_dodge.png)
+            if (desc.contains("dodge")) {
+                // Plockar ut siffran, t.ex. +15% dodge
+                String dodgeVal = desc.replaceAll(".*?(\\+?\\d+%?).*", "$1");
+                lines.add(makeIconValueRow("/images/icons/icon_dodge.png", "🍃", dodgeVal + " dodge", "#9ece6a"));
+            }
+
+            // 2. Energy (använder din befintliga icon_energy.png)
+            if (desc.contains("energy")) {
+                String energyVal = desc.replaceAll(".*?(\\+?\\d+).*", "$1");
+                lines.add(makeIconValueRow("/images/icons/icon_energy.png", "⚡", energyVal + " energy", "#e0af68"));
+            }
+
+            // 3. Draw cards (använder nya icon_draw.png)
+            if (desc.contains("draw")) {
+                String drawCount = desc.replaceAll(".*?draw\\s+(\\d+).*", "$1");
+                String label = drawCount.equals("1") ? "Draw 1 card" : "Draw " + drawCount + " cards";
+                lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", label, "#7dcfff"));
+            }
+
+            // Om vi hittade minst en ikonrad, returnera dem direkt!
+            if (!lines.isEmpty()) {
+                return lines;
+            }
+        }
 
         Label descLbl = new Label(buildCardEffectText(card));
         descLbl.setWrapText(true);
