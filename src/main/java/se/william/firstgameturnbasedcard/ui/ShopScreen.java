@@ -27,7 +27,7 @@ public class ShopScreen extends Pane {
                       Runnable onRefreshShop,
                       Runnable onLeaveShop) {
         setPrefSize(1580, 840);
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/shop.jpg", currentAct));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_shop.jpg", currentAct));
 
         // 1. TOPP-INFO PÅ DISKEN (Visar guld + vad du håller muspekaren över)
         VBox counterInfoBox = new VBox(4);

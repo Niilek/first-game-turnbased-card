@@ -25,11 +25,32 @@ public class GameUI extends VBox {
         VBox.setVgrow(contentPane, Priority.ALWAYS);
         getChildren().addAll(createTopStatusBar(), contentPane);
 
-        showStartScreen(); // <-- Kommentera bort tillfälligt
-        /**this.player = new Player("Preview");
-        this.encounter = new EncounterLogic();
-        showRestScreen();
-         <-- Visa Boss Relic-skärmen direkt vid start!*/
+        if (DevLauncherConfig.isDevJumpActive()) {
+            beginRun("Traveler");
+        } else {
+            showStartScreen();
+        }
+    }
+
+    private void beginRun(String playerName) {
+        player = new Player(playerName);
+        encounter = new EncounterLogic();
+        combatController = new CombatController(
+                contentPane,
+                player,
+                encounter,
+                this::updateTopBar,
+                this::handleBattleVictory,
+                this::showGameOverScreen
+        );
+        draftPicksLeft = 3;
+
+        if (DevLauncherConfig.isDevJumpActive()) {
+            DevLauncherConfig.applyJump(player, encounter);
+            startNextBattle();
+        } else {
+            showTutorialScreen(playerName);
+        }
     }
 
     private void updateTopBar() {
@@ -44,24 +65,12 @@ public class GameUI extends VBox {
         encounter = null;
         combatController = null;
         updateTopBar();
-        StartScreen startScreen = new StartScreen(UIUtils.getActBackgroundStyle(1), playerName -> {
-            player = new Player(playerName);
-            encounter = new EncounterLogic();
-            combatController = new CombatController(
-                    contentPane,
-                    player,
-                    encounter,
-                    this::updateTopBar,
-                    this::handleBattleVictory,
-                    this::showGameOverScreen
-            );
-            draftPicksLeft = 3;
-            showTutorialScreen(playerName);
-        });
+        StartScreen startScreen = new StartScreen(UIUtils.getActBackgroundStyle(1), this::beginRun);
         contentPane.setCenter(startScreen);
         contentPane.setBottom(null);
         SoundManager.playActMusic(1, false);
     }
+
 
     private void showTutorialScreen(String playerName) {
         updateTopBar();
@@ -209,9 +218,10 @@ public class GameUI extends VBox {
             String actName = switch (getCurrentAct()) {
                 case 1 -> "Act I: Deep Ocean";
                 case 2 -> "Act II: The Wildlands";
-                case 3 -> "Act III: High Mountains";
+                case 3 -> "Act III: Ancient Ruins";
                 default -> "Act IV: Outer Space";
             };
+
             centerStats.getChildren().addAll(
                     UIUtils.createStatLabel(actName, "#7dcfff"),
                     UIUtils.createStatLabel("Level: " + encounter.getLevel(), "#bb9af7")

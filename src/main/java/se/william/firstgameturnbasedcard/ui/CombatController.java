@@ -132,7 +132,8 @@ public class CombatController {
         HBox.setHgrow(arenaGap, Priority.ALWAYS);
 
         HBox enemiesRow = new HBox(12);
-        enemiesRow.setAlignment(Pos.CENTER);
+        enemiesRow.setAlignment(Pos.TOP_CENTER);
+        enemiesRow.setMaxHeight(Region.USE_PREF_SIZE);
 
         enemyVisualMap.clear();
         boolean isBoss = (encounter.getLevel() % 4 == 0);

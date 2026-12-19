@@ -19,7 +19,7 @@ public class StartScreen extends VBox {
         setAlignment(Pos.CENTER);
         setPadding(new Insets(0, 40, 120, 40)); // Placerar rutan snyggt i mitten/övre delen!
 
-        URL bgUrl = getClass().getResource("/images/backgrounds/title_bg.png");
+        URL bgUrl = getClass().getResource("/images/backgrounds/bg_title.png");
         if (bgUrl != null) {
             setStyle("-fx-background-image: url('" + bgUrl.toExternalForm() + "'); "
                     + "-fx-background-size: cover; -fx-background-position: center;");

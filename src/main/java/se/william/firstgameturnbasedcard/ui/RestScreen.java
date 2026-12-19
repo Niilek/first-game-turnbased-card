@@ -21,7 +21,7 @@ public class RestScreen extends VBox {
         super(0);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/rest.jpg", currentAct));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_rest.jpg", currentAct));
 
         SoundManager.play(SoundManager.SoundEffect.REST_CAMPFIRE);
 

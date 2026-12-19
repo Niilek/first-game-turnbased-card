@@ -26,7 +26,7 @@ public class PathChoiceScreen extends VBox {
 
         setAlignment(Pos.CENTER);
         setPadding(new Insets(25));
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/title_bg.png", 1));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1));
 
         int nextLevel = encounter.getLevel() + 1;
         int stepInAct = ((nextLevel - 1) % 4) + 1; // 1 = Ny akt, 2 = Strid 2, 3 = Strid 3, 4 = Boss

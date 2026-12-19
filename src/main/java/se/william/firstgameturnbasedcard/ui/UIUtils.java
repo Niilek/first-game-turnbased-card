@@ -102,6 +102,36 @@ public class UIUtils {
         return badge;
     }
 
+    public static HBox createCompactIconBadge(String iconPath, String fallbackSymbol, String text, String colorHex) {
+        HBox badge = new HBox(4);
+        badge.setAlignment(Pos.CENTER);
+        badge.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        badge.setStyle("-fx-background-color: rgba(16, 18, 28, 0.90); -fx-padding: 2 6; -fx-background-radius: 6; -fx-border-color: " + colorHex + "66; -fx-border-width: 1; -fx-border-radius: 6;");
+
+        ImageView icon = loadImageView(iconPath, 15, 15);
+        if (icon != null) {
+            badge.getChildren().add(icon);
+        } else {
+            Label fallback = new Label(fallbackSymbol);
+            fallback.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+            badge.getChildren().add(fallback);
+        }
+
+        Label valLbl = new Label(text);
+        valLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        badge.getChildren().add(valLbl);
+
+        String tipText = getTooltipForIcon(iconPath);
+        if (!tipText.isEmpty()) {
+            javafx.scene.control.Tooltip tip = new javafx.scene.control.Tooltip(tipText);
+            tip.setShowDelay(javafx.util.Duration.millis(150));
+            tip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #f8fafc; -fx-border-color: " + colorHex + "; -fx-border-width: 1;");
+            javafx.scene.control.Tooltip.install(badge, tip);
+        }
+
+        return badge;
+    }
+
     private static String getTooltipForIcon(String iconPath) {
         if (iconPath == null) return "";
         if (iconPath.contains("dodge")) return "Dodge: Chance to completely evade incoming attacks.";
@@ -159,6 +189,7 @@ public class UIUtils {
         });
         return btn;
     }
+
     public static Button createCosmicButton(String text, String iconPath, String topColor, String bottomColor, String borderColor) {
         Button btn = createCosmicButton(text, topColor, bottomColor, borderColor);
         if (iconPath != null) {
@@ -170,6 +201,7 @@ public class UIUtils {
         }
         return btn;
     }
+
     public static String getBackgroundImageStyle(String resourcePath, int fallbackAct) {
         try {
             java.net.URL url = UIUtils.class.getResource(resourcePath);

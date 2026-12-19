@@ -12,7 +12,7 @@ public class SpriteLoader {
         String filename = switch (act) {
             case 1 -> "/images/backgrounds/bg_ocean.png";
             case 2 -> "/images/backgrounds/bg_land.png";
-            case 3 -> "/images/backgrounds/bg_mountain.png";
+            case 3 -> "/images/backgrounds/bg_temple.png";
             default -> "/images/backgrounds/bg_space.png";
         };
         return UIUtils.loadImageView(filename, 0, 0);

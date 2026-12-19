@@ -43,13 +43,13 @@ public enum CardType {
     // Elite cards
     ELITE_LIONFISH("Lionfish Spine", 2, 4, 6, 2, 2, CardTier.ELITE, CardCategory.POISON, EnemyType.LIONFISH),
     ELITE_SABRE_TOOTH("Sabre Fang", 2, 6, 9, 3, 3, CardTier.ELITE, CardCategory.COMBO, EnemyType.SABRE_TOOTH),
-    ELITE_OGRE_CHIEF("Chieftain's Roar", 2, 8, 12, 5, 5, CardTier.ELITE, CardCategory.COMBO, EnemyType.OGRE_CHIEF),
+    ELITE_RELIC_SENTINEL("Relic sentinel", 2, 8, 12, 5, 5, CardTier.ELITE, CardCategory.COMBO, EnemyType.RELIC_SENTINEL),
     ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 14, 19, 3, 3, CardTier.ELITE, CardCategory.COMBO, EnemyType.NEBULA_MANTIS),
 
     // Evolved Elite cards
     ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 7, 10, 4, 4, CardTier.ELITE_EVOLVED, CardCategory.POISON, EnemyType.LIONFISH),
     ELITE_SABRE_TOOTH_PLUS("Sabre Fang+", 2, 10, 14, 5, 5, CardTier.ELITE_EVOLVED, CardCategory.COMBO, EnemyType.SABRE_TOOTH),
-    ELITE_OGRE_CHIEF_PLUS("Chieftain's Roar+", 2, 11, 15, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, EnemyType.OGRE_CHIEF),
+    ELITE_RELIC_SENTINEL_PLUS("Relic sentinel+", 2, 13, 18, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, EnemyType.RELIC_SENTINEL),
     ELITE_NEBULA_MANTIS_PLUS("Mantis Scythe+", 3, 19, 25, 6, 6, CardTier.ELITE_EVOLVED, CardCategory.COMBO, EnemyType.NEBULA_MANTIS);
 
 
@@ -202,7 +202,7 @@ public enum CardType {
             case POISON_2 -> POISON_DARTS_1;
             case ELITE_LIONFISH -> ELITE_LIONFISH_PLUS;
             case ELITE_SABRE_TOOTH -> ELITE_SABRE_TOOTH_PLUS;
-            case ELITE_OGRE_CHIEF -> ELITE_OGRE_CHIEF_PLUS;
+            case ELITE_RELIC_SENTINEL -> ELITE_RELIC_SENTINEL_PLUS;
             case ELITE_NEBULA_MANTIS -> ELITE_NEBULA_MANTIS_PLUS;
 
             default -> null;

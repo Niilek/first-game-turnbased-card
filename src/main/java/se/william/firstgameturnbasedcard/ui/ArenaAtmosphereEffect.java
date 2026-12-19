@@ -5,7 +5,9 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.Line;
 import javafx.util.Duration;
+import se.william.firstgameturnbasedcard.SoundManager;
 
 import java.util.Random;
 
@@ -20,7 +22,7 @@ public class ArenaAtmosphereEffect {
         switch (act) {
             case 1 -> spawnOceanBubbles(layer, isBoss);
             case 2 -> spawnWildlandFireflies(layer, isBoss);
-            case 3 -> spawnMountainSnow(layer, isBoss);
+            case 3 -> spawnRuinsSunshowers(layer, isBoss);
             default -> spawnCosmicStars(layer, isBoss);
         }
 
@@ -49,7 +51,6 @@ public class ArenaAtmosphereEffect {
             rise.setToY(-620 - RAND.nextDouble() * 120);
             rise.setInterpolator(Interpolator.LINEAR);
 
-            // Lätt sidogungning som en riktig bubbla
             TranslateTransition sway = new TranslateTransition(Duration.seconds(1.8 + RAND.nextDouble()), bubble);
             sway.setFromX(-12);
             sway.setToX(12);
@@ -100,25 +101,56 @@ public class ArenaAtmosphereEffect {
         }
     }
 
-    // ACT 3: Snöflingor / vindstråk som driver snett neråt
-    private static void spawnMountainSnow(Pane layer, boolean isBoss) {
-        int count = isBoss ? 34 : 22;
-        for (int i = 0; i < count; i++) {
-            Circle flake = new Circle(2.0 + RAND.nextDouble() * 2.5, Color.web("#f8fafc", 0.55));
-            flake.setLayoutX(RAND.nextDouble() * 1650);
-            flake.setLayoutY(-20 - RAND.nextDouble() * 120);
-            layer.getChildren().add(flake);
+    // ACT 3: Långsamt, tungt urtidsregn med avlägsna blixtar och åska
+    private static void spawnRuinsSunshowers(Pane layer, boolean isBoss) {
+        // 1. Glesare, större och långsammare regnstråk
+        int rainCount = isBoss ? 26 : 16;
+        double windOffsetX = isBoss ? -160 : -95;
 
-            double fallTime = (isBoss ? 3.5 : 5.5) + RAND.nextDouble() * 3.5;
-            TranslateTransition fall = new TranslateTransition(Duration.seconds(fallTime), flake);
-            fall.setByX(isBoss ? -220 : -110);
-            fall.setByY(720);
+        for (int i = 0; i < rainCount; i++) {
+            double dropLen = (isBoss ? 28 : 22) + RAND.nextDouble() * 14;
+            Line drop = new Line(0, 0, windOffsetX * 0.05, dropLen);
+            drop.setStroke(Color.web("#bae6fd", isBoss ? 0.36 : 0.26));
+            drop.setStrokeWidth(2.2); // Tjockare, tydligare droppar
+            drop.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+
+            drop.setLayoutX(RAND.nextDouble() * 1750);
+            drop.setLayoutY(-50 - RAND.nextDouble() * 180);
+            layer.getChildren().add(drop);
+
+            double fallTime = (isBoss ? 1.8 : 2.5) + RAND.nextDouble() * 1.1; // Betydligt långsammare
+            TranslateTransition fall = new TranslateTransition(Duration.seconds(fallTime), drop);
+            fall.setByX(windOffsetX);
+            fall.setByY(780);
             fall.setInterpolator(Interpolator.LINEAR);
-            fall.setDelay(Duration.seconds(RAND.nextDouble() * 4.0));
+            fall.setDelay(Duration.seconds(RAND.nextDouble() * 2.5));
             fall.setCycleCount(Animation.INDEFINITE);
             fall.play();
         }
+
+        // 2. Avlägsen blixt som triggar ett mjukt åskmuller
+        javafx.scene.shape.Rectangle flashOverlay = new javafx.scene.shape.Rectangle(1800, 800);
+        flashOverlay.setFill(Color.web("#e0f2fe"));
+        flashOverlay.setOpacity(0.0);
+        flashOverlay.setMouseTransparent(true);
+        layer.getChildren().add(flashOverlay);
+
+        Timeline lightningLoop = new Timeline(
+                new KeyFrame(Duration.seconds(12), new KeyValue(flashOverlay.opacityProperty(), 0.0)),
+                new KeyFrame(Duration.seconds(12.08), e -> {
+                    // Spelar åskljudet (stoppar automatiskt om spelaren lämnat Act 3)
+                    if (layer.getScene() != null) {
+                        SoundManager.play(SoundManager.SoundEffect.THUNDER);
+                    }
+                }, new KeyValue(flashOverlay.opacityProperty(), isBoss ? 0.16 : 0.10)),
+                new KeyFrame(Duration.seconds(12.18), new KeyValue(flashOverlay.opacityProperty(), 0.02)),
+                new KeyFrame(Duration.seconds(12.26), new KeyValue(flashOverlay.opacityProperty(), isBoss ? 0.12 : 0.07)),
+                new KeyFrame(Duration.seconds(12.65), new KeyValue(flashOverlay.opacityProperty(), 0.0))
+        );
+        lightningLoop.setCycleCount(Animation.INDEFINITE);
+        lightningLoop.play();
     }
+
 
     // ACT 4: Blinkande stjärnor och kosmiskt stoft
     private static void spawnCosmicStars(Pane layer, boolean isBoss) {

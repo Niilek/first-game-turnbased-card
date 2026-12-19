@@ -18,11 +18,12 @@ public class SoundManager {
     private static final Random RAND = new Random();
     private static boolean muted = false;
 
-    // Separata volymer för musik och ljudeffekter
-    private static double musicVolume = 0.35;
+    // Separata volymer för musik och ljudeffekter (musiken något höjd)
+    private static double musicVolume = 0.45;
     private static double sfxVolume = 0.50;
 
     private static MediaPlayer bgmPlayer;
+    private static MediaPlayer ambientPlayer;
     private static String currentBgmFile = "";
 
     public enum SoundEffect {
@@ -40,7 +41,9 @@ public class SoundManager {
         HIT_TAKEN("hit.wav", 130, 140, true),
         VICTORY("victory.wav", 580, 260, false),
         SHOP_OPEN("shop.wav", 440, 180, false),
-        REST_CAMPFIRE("rest.wav", 330, 220, false);
+        REST_CAMPFIRE("rest.wav", 330, 220, false),
+        // Environment
+        THUNDER("thunder.wav", 95, 450, true);
 
         private final String fileName;
         private final double fallbackFreq;
@@ -57,6 +60,12 @@ public class SoundManager {
 
     public static void play(SoundEffect effect) {
         if (muted || sfxVolume <= 0.0) return;
+
+        // Långa miljöljud (som thunder.wav på 32s) spelas via MediaPlayer istället för AudioClip
+        if (effect == SoundEffect.THUNDER) {
+            playLongAmbientEffect(effect.fileName, 0.55);
+            return;
+        }
 
         try {
             AudioClip clip = CLIP_CACHE.computeIfAbsent(effect, SoundManager::loadClip);
@@ -83,6 +92,29 @@ public class SoundManager {
         playSynthTone(effect.fallbackFreq * pitchMult, effect.fallbackMs);
     }
 
+    private static void playLongAmbientEffect(String fileName, double volumeScale) {
+        try {
+            URL resource = SoundManager.class.getResource("/sounds/" + fileName);
+            if (resource == null) return;
+
+            if (ambientPlayer != null) {
+                ambientPlayer.stop();
+                ambientPlayer.dispose();
+            }
+
+            Media media = new Media(resource.toExternalForm());
+            ambientPlayer = new MediaPlayer(media);
+            ambientPlayer.setVolume(volumeScale * sfxVolume);
+            ambientPlayer.setMute(muted);
+            ambientPlayer.setOnEndOfMedia(() -> {
+                ambientPlayer.dispose();
+                ambientPlayer = null;
+            });
+            ambientPlayer.play();
+        } catch (Exception ignored) {
+        }
+    }
+
     private static AudioClip loadClip(SoundEffect effect) {
         URL resource = SoundManager.class.getResource("/sounds/" + effect.fileName);
         return resource != null ? new AudioClip(resource.toExternalForm()) : null;
@@ -93,6 +125,9 @@ public class SoundManager {
         if (bgmPlayer != null) {
             bgmPlayer.setMute(isMuted);
         }
+        if (ambientPlayer != null) {
+            ambientPlayer.setMute(isMuted);
+        }
     }
 
     public static boolean isMuted() {
@@ -102,7 +137,7 @@ public class SoundManager {
     public static void setMusicVolume(double volume) {
         musicVolume = Math.max(0.0, Math.min(1.0, volume));
         if (bgmPlayer != null) {
-            bgmPlayer.setVolume(0.22 * musicVolume);
+            bgmPlayer.setVolume(0.35 * musicVolume);
         }
     }
 
@@ -112,13 +147,15 @@ public class SoundManager {
 
     public static void setSfxVolume(double volume) {
         sfxVolume = Math.max(0.0, Math.min(1.0, volume));
+        if (ambientPlayer != null) {
+            ambientPlayer.setVolume(0.55 * sfxVolume);
+        }
     }
 
     public static double getSfxVolume() {
         return sfxVolume;
     }
 
-    // Behålls för bakåtkompatibilitet om någon gammal kod fortfarande anropar denna
     public static void setMasterVolume(double volume) {
         setMusicVolume(volume);
         setSfxVolume(volume);
@@ -178,7 +215,7 @@ public class SoundManager {
             Media media = new Media(resource.toExternalForm());
             bgmPlayer = new MediaPlayer(media);
             bgmPlayer.setCycleCount(MediaPlayer.INDEFINITE);
-            bgmPlayer.setVolume(0.22 * musicVolume);
+            bgmPlayer.setVolume(0.35 * musicVolume);
             bgmPlayer.setMute(muted);
             bgmPlayer.setOnError(() -> System.err.println("MediaPlayer-fel: " + bgmPlayer.getError()));
             bgmPlayer.play();

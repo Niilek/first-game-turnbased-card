@@ -113,7 +113,7 @@ public class EncounterLogic {
         return switch (getCurrentAct()) {
             case 1 -> CardType.ELITE_LIONFISH;
             case 2 -> CardType.ELITE_SABRE_TOOTH;
-            case 3 -> CardType.ELITE_OGRE_CHIEF;
+            case 3 -> CardType.ELITE_RELIC_SENTINEL;
             default -> CardType.ELITE_NEBULA_MANTIS;
         };
     }
