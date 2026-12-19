@@ -33,8 +33,10 @@ public class EncounterLogic {
 
     public void generateEncounter(int maxCp) {
         livingEnemies.clear();
+        Random rand = new Random();
         int currentAct = getCurrentAct();
 
+        // 1. BOSSFIGHT (Level 4, 8, 12, 16)
         if (level % 4 == 0) {
             List<EnemyType> actNonBosses = new ArrayList<>();
             for (EnemyType type : EnemyType.values()) {
@@ -47,19 +49,19 @@ public class EncounterLogic {
                 }
             }
 
-            // Sortera från lägst till högst CP och ta de 2 svagaste fienderna i akten
             actNonBosses.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
             List<EnemyType> minionPool = actNonBosses.subList(0, Math.min(2, actNonBosses.size()));
 
             if (!minionPool.isEmpty()) {
-                Random rand = new Random();
                 EnemyType chosenMinion = minionPool.get(rand.nextInt(minionPool.size()));
                 livingEnemies.add(new Enemy(chosenMinion));
             }
             return;
         }
 
-
+        // 2. VANLIGA STRIDER & ELITE-STRIDER
+        int remainingCp = maxCp;
+        int maxEnemies = 3;
 
         List<EnemyType> actPool = new ArrayList<>();
         for (EnemyType type : EnemyType.values()) {
@@ -68,8 +70,12 @@ public class EncounterLogic {
             }
         }
 
-        // I Elite Battles: prioritera starkare fiender genom att ta bort 1-CP-fiender (om det finns starkare i akten)
+        // I Elite Battles: lägg alltid till aktens riktiga Elite-fiende först och prioritera starkare minions
         if (eliteBattle) {
+            EnemyType eliteType = getActEliteEnemy();
+            livingEnemies.add(new Enemy(eliteType));
+            remainingCp = Math.max(0, remainingCp - eliteType.getCp());
+
             List<EnemyType> strongPool = new ArrayList<>();
             for (EnemyType type : actPool) {
                 if (type.getCp() >= 2) {
@@ -81,10 +87,6 @@ public class EncounterLogic {
             }
         }
 
-        Random rand = new Random();
-        int remainingCp = maxCp;
-        int maxEnemies = 3; // Håller arenan luftig så att CP-budgeten går till starkare fiender
-
         while (remainingCp > maxCp / 5 && !actPool.isEmpty() && livingEnemies.size() < maxEnemies) {
             EnemyType randomType = actPool.get(rand.nextInt(actPool.size()));
             if (randomType.getCp() <= remainingCp) {
@@ -95,6 +97,8 @@ public class EncounterLogic {
             }
         }
 
+        // Blanda ordningen så att Elite-fienden inte alltid står längst fram!
+        java.util.Collections.shuffle(livingEnemies);
     }
 
     public int getCurrentAct() {
@@ -166,4 +170,13 @@ public class EncounterLogic {
         }
         return total;
     }
+    public EnemyType getActEliteEnemy() {
+        return switch (getCurrentAct()) {
+            case 1 -> EnemyType.LIONFISH;
+            case 2 -> EnemyType.SABRE_TOOTH;
+            case 3 -> EnemyType.RELIC_SENTINEL;
+            default -> EnemyType.NEBULA_MANTIS;
+        };
+    }
+
 }

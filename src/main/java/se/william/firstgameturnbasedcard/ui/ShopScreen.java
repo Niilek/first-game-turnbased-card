@@ -169,7 +169,7 @@ public class ShopScreen extends Pane {
 
         String durText = item.getDuration() > 1 ? " (" + item.getDuration() + " turns)" : "";
         String uniqueText = item.isUnique() ? " [UNIQUE PASSIVE]" : " (Combat Item)";
-        String effectDesc = "+" + item.getEffectPower() + " " + item.getCategory() + durText + uniqueText;
+        String effectDesc = item.getDescription() + uniqueText;
 
         Tooltip tip = new Tooltip(item.getItemName() + " — " + item.getItemCost() + " Gold\n" + effectDesc);
         tip.setShowDelay(Duration.millis(150));

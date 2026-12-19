@@ -95,12 +95,15 @@ public class PathChoiceScreen extends VBox {
                 }
         );
 
+        String eliteEnemyName = encounter.getActEliteEnemy().getName();
+        String eliteCardName = encounter.getActEliteCard().getCardName();
+
         VBox eliteCard = createPathCard(
                 "ELITE BATTLE",
                 "HIGH RISK",
                 "/images/paths/path_elite.png",
-                "Formidable foes (+2 CP).\nClaim a unique Elite Card or Stat Boost.",
-                "★ Elite Card / Stat Boost + Gold",
+                "Face " + eliteEnemyName + " (+2 CP).\n+60% Bonus Gold & Elite Card.",
+                "★ " + eliteCardName + "  |  +60% Gold",
                 "#bb9af7",
                 () -> {
                     encounter.setEliteBattle(true);
@@ -108,6 +111,15 @@ public class PathChoiceScreen extends VBox {
                     onStartBattle.run();
                 }
         );
+
+        javafx.scene.control.Tooltip eliteTip = new javafx.scene.control.Tooltip(
+                "Elite Encounter: Guaranteed " + eliteEnemyName + " (+2 CP budget)\n"
+                        + "• +60% Bonus Gold reward\n"
+                        + "• Guaranteed '" + eliteCardName + "' in post-battle card draft"
+        );
+        eliteTip.setShowDelay(javafx.util.Duration.millis(120));
+        javafx.scene.control.Tooltip.install(eliteCard, eliteTip);
+
 
         VBox restCard = createPathCard(
                 "CAMPFIRE REST",

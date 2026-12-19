@@ -379,6 +379,7 @@ public class Player {
         }
         if (item.getCategory() == ItemType.ItemCategory.POTION) {
             restoreHealth(item.getEffectPower());
+            Math.max(0, this.poison - 3);
         } else if (item.getCategory() == ItemType.ItemCategory.ENERGY) {
             increaseCurrentEnergy(item.getEffectPower());
         } else if (item.getCategory() == ItemType.ItemCategory.DODGE) {

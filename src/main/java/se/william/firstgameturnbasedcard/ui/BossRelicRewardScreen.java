@@ -7,8 +7,11 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.text.TextAlignment;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.Player;
+
+import java.net.URL;
 
 public class BossRelicRewardScreen extends VBox {
 
@@ -16,7 +19,14 @@ public class BossRelicRewardScreen extends VBox {
         super(0);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
-        java.net.URL bgUrl = getClass().getResource("/images/backgrounds/act_" + currentAct + ".png");
+
+        String bossBgFile = switch (currentAct) {
+            case 1 -> "bg_oceanboss.png";
+            case 2 -> "bg_forestboss.png";
+            case 3 -> "bg_templeboss.png";
+            default -> "bg_spaceboss.png";
+        };
+        URL bgUrl = getClass().getResource("/images/backgrounds/" + bossBgFile);
         if (bgUrl != null) {
             setStyle("-fx-background-image: url('" + bgUrl.toExternalForm() + "'); "
                     + "-fx-background-size: cover; -fx-background-position: center;");
@@ -24,32 +34,38 @@ public class BossRelicRewardScreen extends VBox {
             setStyle(UIUtils.getActBackgroundStyle(currentAct));
         }
 
-
-        VBox panel = new VBox(18);
+        VBox panel = new VBox(20);
         panel.setAlignment(Pos.CENTER);
         panel.setPadding(new Insets(28, 38, 32, 38));
-        panel.setMaxWidth(640);
-        panel.setStyle("-fx-background-color: rgba(13, 16, 28, 0.85); "
-                + "-fx-border-color: rgba(224, 175, 104, 0.75); -fx-border-width: 2.0; "
-                + "-fx-border-radius: 18; -fx-background-radius: 18;");
-        panel.setEffect(new DropShadow(24, Color.color(0, 0, 0, 0.85)));
+        panel.setMaxWidth(840);
+        panel.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16, 19, 32, 0.88), rgba(11, 13, 22, 0.94)); "
+                + "-fx-border-color: rgba(224, 175, 104, 0.80); -fx-border-width: 2.0; "
+                + "-fx-border-radius: 20; -fx-background-radius: 20;");
+        panel.setEffect(new DropShadow(26, Color.color(0, 0, 0, 0.9)));
 
-        Label header = new Label("Act " + currentAct + " Boss Defeated! Choose a Boss Relic:");
-        header.setStyle("-fx-font-size: 23px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
+        // Topp-titel & Evolution Bonus-badge på egen rad (inget kapas!)
+        Label header = new Label("★ Act " + currentAct + " Boss Defeated! ★");
+        header.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
+        header.setEffect(new DropShadow(10, Color.BLACK));
 
-        Label sub = new Label("Prepare for Act " + nextAct + " with a permanent evolutionary blessing:");
-        sub.setStyle("-fx-font-size: 14px; -fx-text-fill: #c0caf5;");
+        Label evoBonusBadge = new Label("❤ Evolution Bonus: +5 Max HP Permanently Gained!");
+        evoBonusBadge.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #9ece6a; "
+                + "-fx-background-color: rgba(158, 206, 106, 0.14); -fx-border-color: #9ece6a88; "
+                + "-fx-border-width: 1.5; -fx-padding: 5 16; -fx-background-radius: 12; -fx-border-radius: 12;");
 
-        VBox optionsBox = new VBox(12);
-        optionsBox.setAlignment(Pos.CENTER);
-        optionsBox.setMaxWidth(540);
+        Label sub = new Label("Choose one permanent evolutionary blessing before entering Act " + nextAct + ":");
+        sub.setStyle("-fx-font-size: 14px; -fx-text-fill: #cbd5e1;");
 
-        if (player.getBaseEnergy() < 10) {
-            optionsBox.getChildren().add(createRelicTile(
+        // Tre relik-kort bredvid varandra i samma stil som PathChoiceScreen
+        HBox optionsRow = new HBox(20);
+        optionsRow.setAlignment(Pos.CENTER);
+
+        if (player.getBaseEnergy() < player.getMaxEnergy()) {
+            optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/icon_energy.png", "⚡", "#e0af68",
-                    "Boss Relic",
-                    "+1 Permanent Base Energy",
-                    "Start every turn with +1 extra Energy (Now: " + player.getBaseEnergy() + "/10).",
+                    "ESSENCE OF TEMPO",
+                    "+1 Base Energy",
+                    "Start every turn with +1 extra Energy\n(Current: " + player.getBaseEnergy() + " → " + (player.getBaseEnergy() + 1) + ")",
                     () -> {
                         SoundManager.play(SoundManager.SoundEffect.ENERGY);
                         player.increaseBaseEnergy(1);
@@ -58,12 +74,12 @@ public class BossRelicRewardScreen extends VBox {
             ));
         }
 
-        if (player.getBaseArmor() < 50) {
-            optionsBox.getChildren().add(createRelicTile(
+        if (player.getBaseArmor() < player.getMaxArmor()) {
+            optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/icon_armor.png", "⛨", "#7dcfff",
-                    "Boss Relic",
-                    "+1 Permanent Base Armor",
-                    "Reduce all incoming unblocked damage by +1 permanently (Now: " + player.getBaseArmor() + ").",
+                    "CARAPACE MUTATION",
+                    "+1 Base Armor",
+                    "Reduce all unblocked damage by +1 permanently\n(Current: " + player.getBaseArmor() + " → " + (player.getBaseArmor() + 1) + ")",
                     () -> {
                         SoundManager.play(SoundManager.SoundEffect.BLOCK);
                         player.increaseBaseArmor(1);
@@ -72,11 +88,11 @@ public class BossRelicRewardScreen extends VBox {
             ));
         }
 
-        optionsBox.getChildren().add(createRelicTile(
+        optionsRow.getChildren().add(createRelicCard(
                 "/images/icons/icon_heart.png", "❤", "#9ece6a",
-                "Boss Relic",
+                "VITAL REGENERATION",
                 "Full Heal & +15 Gold",
-                "Restore your HP to maximum (" + player.getMaxHealth() + " HP) and gain +15 Gold.",
+                "Restore HP to maximum (" + player.getMaxHealth() + " HP)\nand claim +15 Gold for the shop",
                 () -> {
                     SoundManager.play(SoundManager.SoundEffect.HEAL);
                     player.restoreHealth(player.getMaxHealth());
@@ -85,74 +101,87 @@ public class BossRelicRewardScreen extends VBox {
                 }
         ));
 
-        panel.getChildren().addAll(header, sub, optionsBox);
+        panel.getChildren().addAll(header, evoBonusBadge, sub, optionsRow);
         getChildren().add(panel);
     }
 
-    private HBox createRelicTile(String iconPath, String fallback, String accentHex,
+    private VBox createRelicCard(String iconPath, String fallback, String accentHex,
                                  String tag, String heading, String description, Runnable onSelect) {
-        HBox tile = new HBox(16);
-        tile.setAlignment(Pos.CENTER_LEFT);
-        tile.setPadding(new Insets(12, 16, 12, 16));
+        VBox card = new VBox(12);
+        card.setAlignment(Pos.TOP_CENTER);
+        card.setPadding(new Insets(18, 16, 18, 16));
+        card.setPrefSize(236, 250);
+        card.setMinSize(236, 250);
+        card.setMaxSize(236, 250);
 
-        String baseStyle = "-fx-background-color: #16161e; -fx-border-color: " + accentHex + "88; "
-                + "-fx-border-width: 1.8; -fx-border-radius: 12; -fx-background-radius: 12; -fx-cursor: hand;";
-        String hoverStyle = "-fx-background-color: #24283b; -fx-border-color: #fde047; "
-                + "-fx-border-width: 2.2; -fx-border-radius: 12; -fx-background-radius: 12; -fx-cursor: hand;";
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(28, 32, 52, 0.94), rgba(15, 17, 28, 0.98)); "
+                + "-fx-border-color: " + accentHex + "99; "
+                + "-fx-border-width: 2.0; -fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
+        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(38, 44, 72, 0.98), rgba(20, 23, 38, 0.99)); "
+                + "-fx-border-color: #fde047; "
+                + "-fx-border-width: 2.5; -fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
 
-        tile.setStyle(baseStyle);
-        tile.setEffect(new DropShadow(10, Color.color(0, 0, 0, 0.6)));
+        DropShadow baseShadow = new DropShadow(14, Color.color(0, 0, 0, 0.75));
+        DropShadow hoverShadow = new DropShadow(22, Color.web(accentHex, 0.65));
+        hoverShadow.setSpread(0.2);
 
-        StackPane iconHolder = new StackPane();
-        iconHolder.setPrefSize(52, 52);
-        iconHolder.setMinSize(52, 52);
-        iconHolder.setStyle("-fx-background-color: #1f2335; -fx-border-color: " + accentHex + "; "
-                + "-fx-border-width: 1.5; -fx-border-radius: 11; -fx-background-radius: 11;");
-
-        ImageView iv = UIUtils.loadImageView(iconPath, 34, 34);
-        if (iv != null) {
-            iconHolder.getChildren().add(iv);
-        } else {
-            Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-            iconHolder.getChildren().add(fb);
-        }
-
-        VBox textCol = new VBox(3);
-        HBox topLine = new HBox(10);
-        topLine.setAlignment(Pos.CENTER_LEFT);
-
-        Label hLbl = new Label(heading);
-        hLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        card.setStyle(baseStyle);
+        card.setEffect(baseShadow);
 
         Label tagLbl = new Label(tag);
-        tagLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + "; "
-                + "-fx-background-color: #1f2335; -fx-padding: 2 8; -fx-background-radius: 8;");
+        tagLbl.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + "; "
+                + "-fx-background-color: rgba(13, 15, 24, 0.85); -fx-padding: 3 10; "
+                + "-fx-background-radius: 8; -fx-border-color: " + accentHex + "55; -fx-border-radius: 8;");
 
-        topLine.getChildren().addAll(hLbl, tagLbl);
+        StackPane iconMedallion = new StackPane();
+        iconMedallion.setPrefSize(66, 66);
+        iconMedallion.setMinSize(66, 66);
+        iconMedallion.setMaxSize(66, 66);
+        iconMedallion.setStyle("-fx-background-color: #131624; -fx-border-color: " + accentHex + "; "
+                + "-fx-border-width: 2.0; -fx-border-radius: 33; -fx-background-radius: 33;");
+        iconMedallion.setEffect(new DropShadow(12, Color.web(accentHex, 0.45)));
+
+        ImageView iv = UIUtils.loadImageView(iconPath, 38, 38);
+        if (iv != null) {
+            iconMedallion.getChildren().add(iv);
+        } else {
+            Label fb = new Label(fallback);
+            fb.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            iconMedallion.getChildren().add(fb);
+        }
+
+        Label hLbl = new Label(heading);
+        hLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        hLbl.setEffect(new DropShadow(6, Color.BLACK));
 
         Label dLbl = new Label(description);
         dLbl.setWrapText(true);
-        dLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #a9b1d6;");
+        dLbl.setTextAlignment(TextAlignment.CENTER);
+        dLbl.setAlignment(Pos.CENTER);
+        dLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #cbd5e1;");
 
-        textCol.getChildren().addAll(topLine, dLbl);
-        HBox.setHgrow(textCol, Priority.ALWAYS);
+        card.getChildren().addAll(tagLbl, iconMedallion, hLbl, dLbl);
 
-        tile.getChildren().addAll(iconHolder, textCol);
-
-        tile.setOnMouseEntered(e -> {
+        card.setOnMouseEntered(e -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
-            tile.setStyle(hoverStyle);
-            tile.setScaleX(1.02);
-            tile.setScaleY(1.02);
+            card.setStyle(hoverStyle);
+            card.setEffect(hoverShadow);
+            card.setScaleX(1.04);
+            card.setScaleY(1.04);
+            card.setTranslateY(-4);
         });
-        tile.setOnMouseExited(e -> {
-            tile.setStyle(baseStyle);
-            tile.setScaleX(1.0);
-            tile.setScaleY(1.0);
+        card.setOnMouseExited(e -> {
+            card.setStyle(baseStyle);
+            card.setEffect(baseShadow);
+            card.setScaleX(1.0);
+            card.setScaleY(1.0);
+            card.setTranslateY(0);
         });
-        tile.setOnMouseClicked(e -> onSelect.run());
+        card.setOnMouseClicked(e -> {
+            SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+            onSelect.run();
+        });
 
-        return tile;
+        return card;
     }
 }

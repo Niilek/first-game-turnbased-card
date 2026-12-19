@@ -118,6 +118,9 @@ public class GameUI extends VBox {
     private void handleBattleVictory() {
         SoundManager.play(SoundManager.SoundEffect.VICTORY);
         SoundManager.playActMusic(getCurrentAct(), false);
+        if (encounter.getLevel() % 4 == 0) {
+            player.increaseMaxHealth(5); // Evolution Bonus: +5 Max HP efter varje besegrad Akt-boss!
+        }
         int earnedGold = encounter.getBattleCreditReward();
         int gainedDodge = player.gainDodge(5);
         player.gainCredits(earnedGold);

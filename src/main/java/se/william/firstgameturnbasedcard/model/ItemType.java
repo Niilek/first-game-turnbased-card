@@ -51,6 +51,16 @@ public enum ItemType {
         this.duration = duration;
         this.unique = unique;
     }
+    public String getDescription() {
+        return switch (category) {
+            case POTION -> "Restore " + effectPower + " HP & cure up to 3 Poison";
+            case ENERGY -> "+" + effectPower + " Energy" + (duration > 1 ? " (" + duration + " turns)" : "");
+            case DODGE -> "+" + effectPower + "% Dodge" + (duration > 1 ? " (" + duration + " turns)" : "");
+            case ARMOR -> "+" + effectPower + " Armor" + (duration > 1 ? " (" + duration + " turns)" : "");
+            case BASE_ARMOR -> "+" + effectPower + " Permanent Base Armor";
+            case BLOCK -> "+" + effectPower + " Block";
+        };
+    }
 
     public boolean isUnique() { return unique; }
     public String getItemName() { return itemName; }
