@@ -6,6 +6,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -13,6 +14,7 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
@@ -51,115 +53,114 @@ public class CombatArenaComponents {
         return box;
     }
 
-    public static VBox createHeroArenaNode(Player player, int currentAct) {
-        double cardW = 174;
-        double cardH = 216;
+    /**
+     * Skapar en mörk, blurrad oval markskugga under karaktärens fötter för 3D-djup.
+     */
+    private static Ellipse createGroundShadow(double radiusX, double radiusY) {
+        Ellipse shadow = new Ellipse(radiusX, radiusY);
+        shadow.setFill(Color.rgb(0, 0, 0, 0.58));
+        shadow.setEffect(new GaussianBlur(11));
+        shadow.setMouseTransparent(true);
+        return shadow;
+    }
 
-        VBox wrapper = new VBox(6);
-        wrapper.setAlignment(Pos.CENTER);
+    /**
+     * Avgör om en varelse bör ha en mjuk svävande/simmande rörelse i höjdled.
+     */
+    private static boolean shouldFloat(String name, int act) {
+        if (act == 1) return true; // Undervattensmiljö (Act 1)
+        String lower = name.toLowerCase();
+        return lower.contains("jelly") || lower.contains("ray") || lower.contains("eel")
+                || lower.contains("shark") || lower.contains("leviathan") || lower.contains("kraken")
+                || lower.contains("spirit") || lower.contains("wraith") || lower.contains("ghost")
+                || lower.contains("bat") || lower.contains("wasp") || lower.contains("dragon")
+                || lower.contains("void") || lower.contains("astral") || lower.contains("star")
+                || lower.contains("nebula") || lower.contains("cosmic");
+    }
+
+    public static VBox createHeroArenaNode(Player player, int currentAct) {
+        double spriteHeight = 275;
+        double barWidth = 186;
+
+        VBox wrapper = new VBox(4);
+        wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
 
-        // 1. HJÄLTEKORTET (Samma kortstil som fiendekorten)
-        StackPane heroCard = new StackPane();
-        heroCard.setPrefSize(cardW, cardH);
-        heroCard.setMinSize(cardW, cardH);
-        heroCard.setMaxSize(cardW, cardH);
+        // 1. FRISTÅENDE HJÄLTE + MARKSKUGGA
+        StackPane figureStage = new StackPane();
+        figureStage.setAlignment(Pos.BOTTOM_CENTER);
+        figureStage.setPickOnBounds(false);
 
-        String borderHex = "#7dcfff";
-        heroCard.setStyle("-fx-background-color: #16161e; "
-                + "-fx-border-color: " + borderHex + "; "
-                + "-fx-border-width: 2.5; "
-                + "-fx-border-radius: 12; -fx-background-radius: 12;");
-        heroCard.setEffect(new DropShadow(16, Color.web(borderHex, 0.45)));
+        Ellipse groundShadow = createGroundShadow(72, 16);
+        StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
 
-        // Hjältebilden fyller hela kortet kant-i-kant (inga mörka sidokanter!)
-        Node sprite = SpriteLoader.roundCorners(
-                SpriteLoader.loadHeroSprite(currentAct),
-                cardH
-        );
-        if (sprite instanceof ImageView iv) {
-            iv.setPreserveRatio(false);
-            iv.setFitWidth(cardW);
-            iv.setFitHeight(cardH);
-        }
+        Node heroSprite = SpriteLoader.loadHeroSprite(currentAct, spriteHeight);
+        heroSprite.setEffect(new DropShadow(14, Color.rgb(0, 0, 0, 0.65)));
 
-        Rectangle cardClip = new Rectangle(cardW, cardH);
-        cardClip.setArcWidth(24);
-        cardClip.setArcHeight(24);
-        heroCard.setClip(cardClip);
+        // Starta evig andningsanimation (och simmande svävning i Act 1)
+        CombatAnimator.startIdleAnimation(heroSprite, currentAct == 1);
 
-        // Mörk vinjett uppe och nere så namnet syns knivskarpt
-        Region vignette = new Region();
-        vignette.setPrefSize(cardW - 4, cardH - 4);
-        vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16,18,28,0.88) 0%, rgba(16,18,28,0.02) 32%, rgba(16,18,28,0.05) 72%, rgba(16,18,28,0.75) 100%); -fx-background-radius: 10;");
+        figureStage.getChildren().addAll(groundShadow, heroSprite);
+        // Spara sprite-referensen i wrapperns userData så utfall/skakningar animerar själva figuren
+        wrapper.setUserData(heroSprite);
 
-        VBox cardOverlay = new VBox();
-        cardOverlay.setPadding(new Insets(6));
-        cardOverlay.setAlignment(Pos.TOP_CENTER);
+        // 2. KOMPAKT HUD-BAR RAKT UNDER MARKSKUGGAN
+        VBox infoBar = new VBox(5);
+        infoBar.setAlignment(Pos.CENTER);
+        infoBar.setPadding(new Insets(6, 10, 6, 10));
+        infoBar.setMaxWidth(barWidth + 16);
+        infoBar.setStyle("-fx-background-color: rgba(16, 18, 28, 0.86); "
+                + "-fx-border-color: #7dcfff55; -fx-border-width: 1.2; "
+                + "-fx-border-radius: 10; -fx-background-radius: 10;");
 
-        // Topp-plåt med Namn + Akt-bricka inuti kortet
-        HBox headerPlate = new HBox(6);
-        headerPlate.setAlignment(Pos.CENTER);
-        headerPlate.setPadding(new Insets(3, 8, 3, 8));
-        headerPlate.setStyle("-fx-background-color: rgba(16, 18, 28, 0.88); "
-                + "-fx-border-color: " + borderHex + "88; -fx-border-width: 1; "
-                + "-fx-border-radius: 7; -fx-background-radius: 7;");
-
+        HBox nameRow = new HBox(6);
+        nameRow.setAlignment(Pos.CENTER);
         Label nameLbl = new Label(player.getPlayerName());
-        nameLbl.setMinWidth(Region.USE_PREF_SIZE);
         nameLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
 
         Label actLbl = new Label("ACT " + currentAct);
-        actLbl.setMinWidth(Region.USE_PREF_SIZE);
         actLbl.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #7dcfff; "
                 + "-fx-background-color: #1a1b26; -fx-padding: 1 5; -fx-background-radius: 5;");
+        nameRow.getChildren().addAll(nameLbl, actLbl);
 
-        headerPlate.getChildren().addAll(nameLbl, actLbl);
-        cardOverlay.getChildren().add(headerPlate);
+        StackPane hpBar = UIUtils.createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", barWidth);
 
-        heroCard.getChildren().addAll(sprite, vignette, cardOverlay);
-
-        // 2. HP-BAR & AKTIVA FÖRSVARS-/STATUSBRICKOR UNDER KORTET
-        StackPane hpBar = UIUtils.createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", cardW);
-
-        HBox defenseRow = new HBox(6);
+        HBox defenseRow = new HBox(5);
         defenseRow.setAlignment(Pos.CENTER);
         defenseRow.getChildren().addAll(
-                UIUtils.createIconBadge("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"),
-                UIUtils.createIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"),
-                UIUtils.createIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7")
+                UIUtils.createCompactIconBadge("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"),
+                UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"),
+                UIUtils.createCompactIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7")
         );
-        if (player.getPoison() > 0) {
+        if (player.getPoisonResistancePercent() > 0) {
             defenseRow.getChildren().add(
-                    UIUtils.createIconBadge("/images/icons/icon_poison.png", "☠", String.valueOf(player.getPoison()), "#9ece6a")
+                    UIUtils.createCompactIconBadge("/images/icons/icon_poison_res.png", "🛡☠", player.getPoisonResistancePercent() + "%", "#bb9af7")
             );
         }
 
-        wrapper.getChildren().addAll(heroCard, hpBar, defenseRow);
+        infoBar.getChildren().addAll(nameRow, hpBar, defenseRow);
 
-        // 3. AKTIVA BUFFS & UNIKA FÖREMÅL
+        // Aktiva buffs & unika föremål i samma kompakta panel
         List<ActiveBuff> buffs = player.getActiveBuffs();
         if (!buffs.isEmpty() || !player.getUniqueItems().isEmpty()) {
-            VBox buffList = new VBox(4);
+            VBox buffList = new VBox(2);
             buffList.setAlignment(Pos.CENTER);
-            buffList.setPadding(new Insets(4, 0, 0, 0));
-
             for (ItemType unique : player.getUniqueItems()) {
-                Label uLbl = new Label("* " + unique.getItemName() + " (+" + unique.getEffectPower() + " " + unique.getCategory() + ")");
-                uLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #e0af68; -fx-font-weight: bold;");
+                Label uLbl = new Label("★ " + unique.getItemName() + " (+" + unique.getEffectPower() + ")");
+                uLbl.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #e0af68; -fx-font-weight: bold;");
                 buffList.getChildren().add(uLbl);
             }
             for (ActiveBuff buff : buffs) {
-                Label bLbl = new Label("Buff: +" + buff.getPower() + " " + buff.getType() + " (" + buff.getTurnsRemaining() + " turns)");
-                bLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #7dcfff;");
+                Label bLbl = new Label("+" + buff.getPower() + " " + buff.getType() + " (" + buff.getTurnsRemaining() + "t)");
+                bLbl.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #7dcfff;");
                 buffList.getChildren().add(bLbl);
             }
-            wrapper.getChildren().add(buffList);
+            infoBar.getChildren().add(buffList);
         }
 
+        wrapper.getChildren().addAll(figureStage, infoBar);
         return wrapper;
     }
-
 
     public static VBox createEnemyArenaNode(Enemy enemy, boolean isBoss, Enemy selectedTarget,
                                             Map<Enemy, Integer> enemyMaxHpMap, boolean isEnemyTurnRunning,
@@ -167,162 +168,124 @@ public class CombatArenaComponents {
         isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
 
-        double cardW = isBoss ? 196 : 164;
-        double cardH = isBoss ? 244 : 204;
+        // Bossar är tydligt större (~30 % högre) och eliter ~12 % högre än vanliga fiender
+        double spriteHeight = isBoss ? 286 : (isElite ? 246 : 220);
+        double barWidth = isBoss ? 196 : 166;
+        double shadowRadiusX = isBoss ? 78 : (isElite ? 64 : 56);
+        double shadowRadiusY = isBoss ? 18 : 14;
 
-        VBox wrapper = new VBox(6);
-        wrapper.setAlignment(Pos.CENTER);
+        VBox wrapper = new VBox(4);
+        wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
+        wrapper.setStyle("-fx-cursor: hand;");
 
-        // 1. OVANFÖR KORTET: ENEMY INTENT
+        // 1. SVÄVANDE INTENT OVANFÖR FIENDENS HUVUD
         HBox intentBadge = createEnemyIntentBadge(enemy);
+        VBox.setMargin(intentBadge, new Insets(0, 0, 2, 0));
 
-        // 2. SJÄLVA FIENDEKORTET (Identitet, Tier-ikon, Attackspann & Passiva egenskaper)
-        StackPane enemyCard = new StackPane();
-        enemyCard.setPrefSize(cardW, cardH);
-        enemyCard.setMinSize(cardW, cardH);
-        enemyCard.setMaxSize(cardW, cardH);
+        // 2. FRISTÅENDE FIENDE-SPRITE + MARKSKUGGA
+        StackPane figureStage = new StackPane();
+        figureStage.setAlignment(Pos.BOTTOM_CENTER);
+        figureStage.setPickOnBounds(false);
+
+        Ellipse groundShadow = createGroundShadow(shadowRadiusX, shadowRadiusY);
+        StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
+
+        Node enemySprite = SpriteLoader.loadEnemySprite(enemy.getEnemyName(), spriteHeight);
 
         boolean isSelected = (enemy == selectedTarget);
-        String borderHex = isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#64748b"));
-        String baseCardStyle = "-fx-background-color: #16161e; "
-                + "-fx-border-color: " + borderHex + "; "
-                + "-fx-border-width: " + (isSelected || isBoss ? "3" : "2") + "; "
-                + "-fx-border-radius: 12; -fx-background-radius: 12; -fx-cursor: hand;";
-        enemyCard.setStyle(baseCardStyle);
-        enemyCard.setEffect(new DropShadow(isSelected ? 20 : 12, isSelected ? Color.web("#f7768e", 0.9) : Color.BLACK));
+        String accentHex = isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#64748b"));
 
-        // Behåll originalproportioner och klipp bort bildens yttre kant
-        double artScaleOffset = 22;
-        Node art = SpriteLoader.roundCorners(
-                SpriteLoader.loadEnemySprite(enemy.getEnemyName(), cardH),
-                cardH
-        );
-        if (art instanceof ImageView iv) {
-            iv.setPreserveRatio(false);
-            iv.setFitWidth(cardW);
-            iv.setFitHeight(cardH);
+        DropShadow baseShadow = isSelected
+                ? new DropShadow(22, Color.web("#f7768e", 0.92))
+                : new DropShadow(14, Color.rgb(0, 0, 0, 0.70));
+        if (isSelected) {
+            baseShadow.setSpread(0.28);
         }
+        enemySprite.setEffect(baseShadow);
 
-        Rectangle cardClip = new Rectangle(cardW, cardH);
-        cardClip.setArcWidth(24);
-        cardClip.setArcHeight(24);
-        enemyCard.setClip(cardClip);
+        // Starta evig andningsanimation (+ mjuk svävning för flygande/simmande fiender)
+        boolean floating = shouldFloat(enemy.getEnemyName(), enemy.getType().getAct());
+        CombatAnimator.startIdleAnimation(enemySprite, floating);
 
-        // Mörk vinjett uppe och nere så text och ikoner syns knivskarpt
-        Region vignette = new Region();
-        vignette.setPrefSize(cardW - 4, cardH - 4);
-        vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16,18,28,0.88) 0%, rgba(16,18,28,0.02) 32%, rgba(16,18,28,0.05) 68%, rgba(16,18,28,0.90) 100%); -fx-background-radius: 10;");
+        figureStage.getChildren().addAll(groundShadow, enemySprite);
+        wrapper.setUserData(enemySprite);
 
-        VBox cardOverlay = new VBox();
-        cardOverlay.setPadding(new Insets(6));
-        cardOverlay.setAlignment(Pos.TOP_CENTER);
-
-        // Ren topp-plåt med enbart fiendens namn
-        HBox headerPlate = new HBox();
-        headerPlate.setAlignment(Pos.CENTER);
-        headerPlate.setPadding(new Insets(3, 8, 3, 8));
-        headerPlate.setStyle("-fx-background-color: rgba(16, 18, 28, 0.88); "
-                + "-fx-border-color: " + borderHex + "88; -fx-border-width: 1; "
-                + "-fx-border-radius: 7; -fx-background-radius: 7;");
-
+        // 3. KOMPAKT NAMN-, HP- & STATUS-BAR RAKT UNDER MARKSKUGGAN
+        VBox infoBar = new VBox(5);
+        infoBar.setAlignment(Pos.CENTER);infoBar.setPadding(new Insets(6, 8, 6, 8));
+        infoBar.setMaxWidth(barWidth + 16);
+        String baseBarStyle = "-fx-background-color: rgba(16, 18, 28, 0.88); "
+                + "-fx-border-color: " + accentHex + (isSelected ? "" : "88") + "; "
+                + "-fx-border-width: " + (isSelected ? "1.8" : "1.2") + "; "
+                + "-fx-border-radius: 10; -fx-background-radius: 10;";
+        infoBar.setStyle(baseBarStyle);
+// Topprad i baren: Namn + Tier-ikon
+        HBox nameRow = new HBox(5);
+        nameRow.setAlignment(Pos.CENTER);
         Label nameLbl = new Label(enemy.getEnemyName());
-        nameLbl.setMinWidth(Region.USE_PREF_SIZE);
-        nameLbl.setStyle("-fx-font-size: " + (isBoss ? "13.5px" : "12px") + "; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-        headerPlate.getChildren().add(nameLbl);
-
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-
-        // Bottenrad: Stats till vänster/mitten + stor Tier-ikon nere till höger!
-        HBox bottomRow = new HBox(4);
-        bottomRow.setAlignment(Pos.BOTTOM_CENTER);
-
-        HBox cardStatsRow = new HBox(4);
-        cardStatsRow.setAlignment(Pos.CENTER_LEFT);
-
-        String dmgRange = (enemy.getType().getMinDamage() == enemy.getType().getMaxDamage())
-                ? String.valueOf(enemy.getType().getMinDamage())
-                : enemy.getType().getMinDamage() + "-" + enemy.getType().getMaxDamage();
-        cardStatsRow.getChildren().add(
-                UIUtils.createCompactIconBadge("/images/icons/icon_attack.png", "⚔", dmgRange, "#f7768e")
-        );
-
-        if (enemy.getPoisonResistance() > 0) {
-            int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
-            cardStatsRow.getChildren().add(
-                    UIUtils.createCompactIconBadge("/images/icons/icon_poison_res.png", "🛡☠", resPct + "%", "#bb9af7")
-            );
-        }
-
-        Region bottomSpacer = new Region();
-        HBox.setHgrow(bottomSpacer, Priority.ALWAYS);
-
-        // Välj rätt Tier-bildfil från /images/icons/
+        nameLbl.setStyle("-fx-font-size: " + (isBoss ? "13px" : "12px") + "; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        nameRow.getChildren().add(nameLbl);
         String tierFile = isBoss ? "tier_elite_plus.png"
                 : (isElite ? "tier_elite.png"
                 : (enemy.getType().getCp() > enemy.getType().getAct() ? "tier_2.png" : "tier_1.png"));
-
-        ImageView tierIcon = UIUtils.loadImageView("/images/icons/" + tierFile, 24, 24);
+        ImageView tierIcon = UIUtils.loadImageView("/images/icons/" + tierFile, 18, 18);
         if (tierIcon != null) {
-            tierIcon.setEffect(new DropShadow(6, Color.BLACK));
-            bottomRow.getChildren().addAll(cardStatsRow, bottomSpacer, tierIcon);
-        } else {
-            bottomRow.getChildren().add(cardStatsRow);
+            nameRow.getChildren().add(tierIcon);
         }
-
-        cardOverlay.getChildren().addAll(headerPlate, spacer, bottomRow);
-        enemyCard.getChildren().addAll(art, vignette, cardOverlay);
-
-
-        // 3. UNDER KORTET: HP-BAR & AKTIVA STRIDSSTATUSAR (Armor, Block, Poison)
+// HP-mätare
         int maxHp = enemyMaxHpMap.getOrDefault(enemy, Math.max(1, enemy.getHp()));
-        StackPane hpBar = UIUtils.createHpBar(enemy.getHp(), maxHp, "#f7768e", cardW);
-
-        HBox activeStatusRow = new HBox(6);
-        activeStatusRow.setMinHeight(36);
-        activeStatusRow.setPrefHeight(36);
-
-        activeStatusRow.setAlignment(Pos.CENTER);
+        StackPane hpBar = UIUtils.createHpBar(enemy.getHp(), maxHp, "#f7768e", barWidth);
+// Kompakt rad för attackspann, block, armor, poison & resistans
+        FlowPane statusRow = new FlowPane(4, 4);
+        statusRow.setAlignment(Pos.CENTER);
+        statusRow.setPrefWrapLength(barWidth);
+        String dmgRange = (enemy.getType().getMinDamage() == enemy.getType().getMaxDamage())
+                ? String.valueOf(enemy.getType().getMinDamage())
+                : enemy.getType().getMinDamage() + "-" + enemy.getType().getMaxDamage();
+        statusRow.getChildren().add(
+                UIUtils.createCompactIconBadge("/images/icons/icon_attack.png", "⚔", dmgRange, "#f7768e")
+        );
         if (enemy.getArmor() > 0) {
-            activeStatusRow.getChildren().add(
-                    UIUtils.createIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
             );
         }
         if (enemy.getBlock() > 0) {
-            activeStatusRow.getChildren().add(
-                    UIUtils.createIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
             );
         }
         if (enemy.getPoison() > 0) {
-            activeStatusRow.getChildren().add(
-                    UIUtils.createIconBadge("/images/icons/icon_poison.png", "☠", String.valueOf(enemy.getPoison()), "#9ece6a")
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_poison.png", "☠", String.valueOf(enemy.getPoison()), "#9ece6a")
             );
         }
-
-        wrapper.getChildren().addAll(intentBadge, enemyCard, hpBar);
-        if (!activeStatusRow.getChildren().isEmpty()) {
-            wrapper.getChildren().add(activeStatusRow);
+        if (enemy.getPoisonResistance() > 0) {
+            int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_poison_res.png", "🛡☠", resPct + "%", "#bb9af7")
+            );
         }
-
-        // Tooltip & Hover
+        infoBar.getChildren().addAll(nameRow, hpBar, statusRow);
+        wrapper.getChildren().addAll(intentBadge, figureStage, infoBar);
+// Tooltip & Hover
         Tooltip infoTip = new Tooltip(buildEnemyTooltipText(enemy));
         infoTip.setShowDelay(Duration.millis(250));
         infoTip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #e2e8f0; -fx-border-color: #e0af68; -fx-border-width: 1.2;");
         Tooltip.install(wrapper, infoTip);
-
+        DropShadow hoverGlow = new DropShadow(22, Color.web("#e0af68", 0.85));
+        hoverGlow.setSpread(0.25);
         wrapper.setOnMouseEntered(e -> {
             if (!isEnemyTurnRunning && !isSelected) {
-                enemyCard.setStyle(baseCardStyle.replace(borderHex, "#e0af68"));
-                enemyCard.setScaleX(1.04);
-                enemyCard.setScaleY(1.04);
+                enemySprite.setEffect(hoverGlow);
+                infoBar.setStyle(baseBarStyle.replace(accentHex + "88", "#e0af68"));
             }
         });
         wrapper.setOnMouseExited(e -> {
             if (!isSelected) {
-                enemyCard.setStyle(baseCardStyle);
-                enemyCard.setScaleX(1.0);
-                enemyCard.setScaleY(1.0);
+                enemySprite.setEffect(baseShadow);
+                infoBar.setStyle(baseBarStyle);
             }
         });
         wrapper.setOnMouseClicked(e -> {
@@ -330,22 +293,17 @@ public class CombatArenaComponents {
                 onSelectTarget.accept(enemy);
             }
         });
-
         return wrapper;
     }
-
-
     private static HBox createEnemyIntentBadge(Enemy enemy) {
         Enemy.IntentType intent = enemy.getNextIntent();
         String iconPath;
         String fallback;
         String text;
         String accentHex;
-
         if (intent == null) {
             intent = Enemy.IntentType.ATTACK;
         }
-
         switch (intent) {
             case POISON_ATTACK -> {
                 iconPath = "/images/icons/icon_poison.png";
@@ -372,7 +330,6 @@ public class CombatArenaComponents {
                 accentHex = "#f7768e";
             }
         }
-
         HBox badge = UIUtils.createIconBadge(iconPath, fallback, text, accentHex);
         badge.setStyle("-fx-background-color: rgba(16, 18, 28, 0.92); "
                 + "-fx-border-color: " + accentHex + "; -fx-border-width: 1.5; "
@@ -380,14 +337,12 @@ public class CombatArenaComponents {
         badge.setEffect(new DropShadow(8, Color.BLACK));
         return badge;
     }
-
     private static String buildEnemyTooltipText(Enemy enemy) {
         StringBuilder sb = new StringBuilder();
         sb.append(enemy.getEnemyName());
         if (enemy.isBoss()) sb.append(" (BOSS)");
         sb.append("\nDamage range: ").append(enemy.getType().getMinDamage())
                 .append("–").append(enemy.getType().getMaxDamage());
-
         sb.append("\n\nNext Intent: ");
         switch (enemy.getNextIntent()) {
             case ATTACK -> sb.append("Will attack for ").append(enemy.getIntentValue()).append(" damage.");
@@ -396,16 +351,12 @@ public class CombatArenaComponents {
             case DEFEND -> sb.append("Will raise guard to ").append(enemy.getIntentValue()).append(" Block.");
             case BUFF_ARMOR -> sb.append("Will reinforce Armor by +").append(enemy.getIntentValue()).append(".");
         }
-
         if (enemy.getPoisonResistance() > 0) {
             int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
             sb.append("\nAbility: ").append(resPct).append("% Poison Resistance.");
         }
         return sb.toString();
-    }
-
-
-    public static Pane createFanHandNode(Player player, boolean isEnemyTurnRunning, IntConsumer onPlayCard) {
+    }    public static Pane createFanHandNode(Player player, boolean isEnemyTurnRunning, IntConsumer onPlayCard) {
         Pane handPane = new Pane();
         handPane.setPrefHeight(165);
         handPane.setPickOnBounds(false);
@@ -415,8 +366,8 @@ public class CombatArenaComponents {
         if (count == 0) return handPane;
 
         double cardWidth = 128;
-        double baseScale = 0.90; // Gör korten något mindre i viloläge så de ryms fint i nederkanten
-        double maxSpan = 560.0;  // Tajtare solfjäder!
+        double baseScale = 0.90;
+        double maxSpan = 560.0;
         double spacing = count == 1 ? 0 : Math.min(104.0, (maxSpan - cardWidth) / (count - 1));
         double totalWidth = (count - 1) * spacing + cardWidth;
         double mid = (count - 1) / 2.0;
@@ -480,7 +431,6 @@ public class CombatArenaComponents {
         return handPane;
     }
 
-
     public static VBox createDrawPileNode(Player player, Runnable onShowDeckViewer) {
         int remaining = player.getDeck().getCombatDeck().size();
         int total = player.getDeck().getPlayerDeck().size();
@@ -514,7 +464,6 @@ public class CombatArenaComponents {
             return fallback;
         };
 
-        // Stapla 1, 2 eller 3 kort beroende på antal kvar i leken
         if (remaining >= 5) {
             Node bottomCard = createCardLayer.get();
             bottomCard.setTranslateX(-5);
@@ -536,7 +485,6 @@ public class CombatArenaComponents {
         }
         pileStack.getChildren().add(topCard);
 
-        // Hover-effekt på hela korthögen
         pileStack.setOnMouseEntered(e -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
             pileStack.setScaleX(1.07);
@@ -548,7 +496,6 @@ public class CombatArenaComponents {
         });
         pileStack.setOnMouseClicked(e -> onShowDeckViewer.run());
 
-        // Ren och tydlig textrad under korten (ingen box ovanpå bilden!)
         Label deckLbl = new Label("DECK " + remaining + "/" + total);
         deckLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #e0af68; -fx-letter-spacing: 0.5px;");
 
@@ -556,6 +503,5 @@ public class CombatArenaComponents {
         wrap.setAlignment(Pos.CENTER);
         return wrap;
     }
-
 
 }

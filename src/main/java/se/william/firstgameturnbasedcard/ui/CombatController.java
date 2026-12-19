@@ -109,10 +109,9 @@ public class CombatController {
             arenaStack.getChildren().add(bgView);
         }
 
-
         arenaStack.getChildren().add(ArenaAtmosphereEffect.createForAct(currentAct, isBossFight));
         BorderPane arenaContent = new BorderPane();
-        arenaContent.setPadding(new Insets(4, 25, 4, 25));
+        arenaContent.setPadding(new Insets(4, 25, 10, 25));
 
         boolean isBossBanner = statusBannerText != null && statusBannerText.contains("BOSS");
         String bannerColor = isBossBanner ? "#f7768e" : "#e0af68";
@@ -126,15 +125,15 @@ public class CombatController {
         arenaContent.setTop(bannerBox);
 
         HBox battlefield = new HBox(20);
-        battlefield.setAlignment(Pos.CENTER);
-        battlefield.setPadding(new Insets(0, 20, 0, 20));
+        battlefield.setAlignment(Pos.BOTTOM_CENTER);
+        battlefield.setPadding(new Insets(0, 28, 8, 28));
 
         heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct);
         Region arenaGap = new Region();
         HBox.setHgrow(arenaGap, Priority.ALWAYS);
 
-        HBox enemiesRow = new HBox(12);
-        enemiesRow.setAlignment(Pos.TOP_CENTER);
+        HBox enemiesRow = new HBox(18);
+        enemiesRow.setAlignment(Pos.BOTTOM_CENTER);
         enemiesRow.setMaxHeight(Region.USE_PREF_SIZE);
 
         enemyVisualMap.clear();
@@ -164,7 +163,6 @@ public class CombatController {
 
         arenaStack.getChildren().addAll(arenaContent, floatingTextLayer);
         contentPane.setCenter(arenaStack);
-
         // --- BOTTOM: ENERGY + DRAW PILE + FAN HAND + ICONS ---
         BorderPane bottomBar = new BorderPane();
         bottomBar.setPrefHeight(168);
@@ -235,20 +233,24 @@ public class CombatController {
         contentPane.setBottom(bottomBar);
     }
 
+    private Node getSpriteOrNode(Node container) {
+        if (container != null && container.getUserData() instanceof Node sprite) {
+            return sprite;
+        }
+        return container;
+    }
+
     private void handlePlayCard(int handIndex) {
         CardType card = player.getHand().get(handIndex);
-        if (!player.canAfford(card)) {
-            refreshCombatScreen("Not enough energy for " + card.getCardName() + "!");
+        if (!player.canAfford(card)) {refreshCombatScreen("Not enough energy for " + card.getCardName() + "!");
             return;
         }
         if (card.requiresTarget() && (selectedTarget == null || !selectedTarget.isAlive())) {
             refreshCombatScreen("Click an enemy to target first!");
             return;
         }
-
         Enemy targetBefore = selectedTarget;
         Node oldTargetNode = (targetBefore != null) ? enemyVisualMap.get(targetBefore) : null;
-
         Double cardStartX = null;
         Double cardStartY = null;
         if (contentPane.getBottom() instanceof BorderPane bottomBar && bottomBar.getCenter() instanceof Pane handPane) {
@@ -295,6 +297,7 @@ public class CombatController {
             final Double finalTargetSceneY = targetSceneY;
             Platform.runLater(() -> {
                 Node newTargetNode = (targetBefore != null) ? enemyVisualMap.get(targetBefore) : null;
+                Node targetSprite = getSpriteOrNode(newTargetNode);
                 String centerResult = "";
                 String centerColor = "#7aa2f7";
                 if (actualBlockGained > 0) {
@@ -323,10 +326,10 @@ public class CombatController {
                                 }
                                 if (newTargetNode != null) {
                                     if (totalDmgDealt > 0 && actualBlockGained > 0) {
-                                        CombatAnimator.playShakeAnimation(newTargetNode);
+                                        CombatAnimator.playShakeAnimation(targetSprite);
                                         CombatAnimator.spawnComboText(floatingTextLayer, newTargetNode, actualBlockGained, totalDmgDealt);
                                     } else if (totalDmgDealt > 0) {
-                                        CombatAnimator.playShakeAnimation(newTargetNode);
+                                        CombatAnimator.playShakeAnimation(targetSprite);
                                         CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "-" + totalDmgDealt + " HP", "#f7768e");
                                     }
                                     if (poisonAdded > 0) {
@@ -341,7 +344,6 @@ public class CombatController {
             });
         }
     }
-
     private void handleEndTurn() {
         if (isEnemyTurnRunning) return;
         isEnemyTurnRunning = true;
@@ -356,10 +358,13 @@ public class CombatController {
             preDelay.setOnFinished(e -> {
                 if (!player.isAlive() || !enemy.isAlive()) return;
                 Node enemyNode = enemyVisualMap.get(enemy);
-                if (enemyNode != null) {
+                Node enemySprite = getSpriteOrNode(enemyNode);
+                Node heroSprite = getSpriteOrNode(heroVisualNode);
+
+                if (enemySprite != null) {
                     DropShadow attackGlow = new DropShadow(26, Color.web("#f7768e"));
-                    attackGlow.setSpread(0.45);
-                    enemyNode.setEffect(attackGlow);
+                    attackGlow.setSpread(0.35);
+                    enemySprite.setEffect(attackGlow);
                 }
                 if (enemy.getPoison() > 0) {
                     int pDmg = enemy.triggerPoison();
@@ -368,7 +373,7 @@ public class CombatController {
                         bannerLabel.setText(enemy.getEnemyName() + " suffers " + pDmg + " poison damage!");
                     }
                     if (enemyNode != null) {
-                        CombatAnimator.playShakeAnimation(enemyNode);
+                        CombatAnimator.playShakeAnimation(enemySprite);
                         CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "-" + pDmg + " Poison", "#9ece6a");
                     }
                 }
@@ -394,9 +399,12 @@ public class CombatController {
                         }
                         int hpBeforeHit = player.getHp();
                         int blockBeforeHit = player.getBlock();
+                        int poisonBeforeHit = player.getPoison();
                         enemy.performTurn(player);
                         int hpLost = hpBeforeHit - player.getHp();
+                        int poisonGained = player.getPoison() - poisonBeforeHit;
                         boolean wasDodged = (hpLost == 0 && player.getBlock() == blockBeforeHit && enemy.getIntentValue() > 0);
+
                         if (wasDodged) {
                             SoundManager.play(SoundManager.SoundEffect.DODGE);
                             if (bannerLabel != null)
@@ -411,8 +419,16 @@ public class CombatController {
                             SoundManager.play(SoundManager.SoundEffect.HIT_TAKEN);
                             if (bannerLabel != null)
                                 bannerLabel.setText(enemy.getEnemyName() + " hits you for " + hpLost + " HP!");
-                            CombatAnimator.playShakeAnimation(heroVisualNode);
+                            CombatAnimator.playShakeAnimation(heroSprite);
                             CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + hpLost + " HP", "#f7768e");
+                        }
+
+                        if (!wasDodged && currentIntent == Enemy.IntentType.POISON_ATTACK) {
+                            if (poisonGained > 0) {
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + poisonGained + " Poison", "#9ece6a");
+                            } else {
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "POISON RESISTED!", "#7dcfff");
+                            }
                         }
                     }
                 }
@@ -426,7 +442,7 @@ public class CombatController {
         turnSequence.setOnFinished(e -> {
             isEnemyTurnRunning = false;
             if (player.isAlive() && encounter.hasAliveEnemies()) {
-                int poisonDmg = player.getPoison(); // Spara nuvarande gift innan startNewTurn minskar det
+                int poisonDmg = player.getPoison();
                 player.startNewTurn();
                 refreshCombatScreen(poisonDmg > 0
                         ? "Your Turn! (Took " + poisonDmg + " poison damage)"
@@ -485,6 +501,7 @@ public class CombatController {
         } else {
             Label glyph = new Label(fallbackGlyph);
             glyph.setStyle("-fx-font-size: 32px; -fx-text-fill: " + accentHex + ";");
+
             tile.getChildren().add(glyph);
         }
         Label lbl = new Label(labelText);

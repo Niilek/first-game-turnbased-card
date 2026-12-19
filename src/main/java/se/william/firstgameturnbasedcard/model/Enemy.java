@@ -151,10 +151,11 @@ public class Enemy {
             case ATTACK -> player.takeDamage(intentValue);
             case POISON_ATTACK -> {
                 int dmgTaken = player.takeDamage(intentValue);
-                if (dmgTaken > 0) {
+                if (dmgTaken != -1) {
                     player.addPoison(intentSecondary);
                 }
             }
+
             case DEFEND -> this.block = Math.max(this.block, intentValue);
             case BUFF_ARMOR -> this.armor += intentValue;
         }

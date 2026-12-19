@@ -75,10 +75,20 @@ public class Player {
         }
         return remainingDamage;
     }
-    public void addPoison(int amount) {
-        if (amount > 0) {
-            this.poison = Math.min(20, this.poison + amount);
+    public int getPoisonResistancePercent() {
+        return Math.min(75, this.armor * 20);
+    }
+
+    /** Returnerar hur många stacks Poison som faktiskt fastnade (0 om spelaren stod emot giftet). */
+    public int addPoison(int amount) {
+        if (amount <= 0) return 0;
+        int resistPct = getPoisonResistancePercent();
+        if (resistPct > 0 && rand.nextInt(100) < resistPct) {
+            return 0; // Pansaret stod emot giftet!
         }
+        int before = this.poison;
+        this.poison = Math.min(20, this.poison + amount);
+        return this.poison - before;
     }
 
     public int triggerPoison() {
