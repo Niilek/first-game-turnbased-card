@@ -71,11 +71,17 @@ public class CombatArenaComponents {
 
         HBox defenseRow = new HBox(6);
         defenseRow.setAlignment(Pos.CENTER);
+
         defenseRow.getChildren().addAll(
                 UIUtils.createIconBadge("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"),
                 UIUtils.createIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"),
                 UIUtils.createIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7")
         );
+        if (player.getPoison() > 0) {
+            defenseRow.getChildren().add(
+                    UIUtils.createIconBadge("/images/icons/icon_poison.png", "☠", String.valueOf(player.getPoison()), "#9ece6a")
+            );
+        }
 
         wrapper.getChildren().addAll(nameLbl, portraitCard, hpBar, defenseRow);
 
@@ -104,6 +110,9 @@ public class CombatArenaComponents {
     public static VBox createEnemyArenaNode(Enemy enemy, boolean isBoss, Enemy selectedTarget,
                                             Map<Enemy, Integer> enemyMaxHpMap, boolean isEnemyTurnRunning,
                                             Consumer<Enemy> onSelectTarget) {
+        isBoss = enemy.isBoss(); // Säkerställer att bara riktiga bossar får ★ BOSS-kortet!
+        double cardW = isBoss ? 186 : 148;
+        double cardH = isBoss ? 236 : 192;
         double imgSize = isBoss ? 185 : 138;
         VBox wrapper = new VBox(5);
         wrapper.setAlignment(Pos.CENTER);

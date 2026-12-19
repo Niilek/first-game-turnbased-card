@@ -35,6 +35,7 @@ public class Player {
     private int baseArmor;
     private int armor;
     private int maxArmor;
+    private int poison = 0;
 
     public Player(String playerName) {
         this.playerName = playerName;
@@ -73,6 +74,23 @@ public class Player {
             hp = Math.max(0, hp - remainingDamage);
         }
         return remainingDamage;
+    }
+    public void addPoison(int amount) {
+        if (amount > 0) {
+            this.poison = Math.min(20, this.poison + amount);
+        }
+    }
+
+    public int triggerPoison() {
+        if (poison <= 0) return 0;
+        int dmg = poison;
+        hp = Math.max(0, hp - dmg);
+        poison--;
+        return dmg;
+    }
+
+    public int getPoison() {
+        return poison;
     }
 
 
@@ -256,6 +274,7 @@ public class Player {
         energy = baseEnergy;
         block = 0;
         armor = baseArmor;
+        triggerPoison(); // Tar gift-skada vid start av rundan och minskar med 1
         drawCards(5);
         this.tempTurnDodge = 0;
         this.dodgeDoubledActive = false;
@@ -279,6 +298,7 @@ public class Player {
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
         this.usedItemThisBattle = false;
+        this.poison = 0;
         for (ActiveBuff buff : activeBuffs) {
             if (buff.getType() == ItemType.ItemCategory.DODGE) {
                 //cash in dodge does not give a reward here, reused to reduce current dodge

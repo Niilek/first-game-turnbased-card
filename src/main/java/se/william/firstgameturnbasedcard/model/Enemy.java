@@ -64,9 +64,10 @@ public class Enemy {
         // 3. Giftiga fiender (t.ex. Moray, Lionfish) kan göra en gift-attack (30% chans)
         else if (poisonResistance > 0 && roll < 50) {
             nextIntent = IntentType.POISON_ATTACK;
-            intentValue = Math.max(1, minDamage); // Lägre direkt skada
-            intentSecondary = Math.max(1, type.getAct()); // 1-4 Poison beroende på akt
+            intentValue = Math.max(1, minDamage / 2);          // Halverad direkt skada
+            intentSecondary = (type.getAct() >= 3) ? 3 : 2;    // 2 poison i Act 1-2, 3 i Act 3-4
         }
+
         // 4. Standard: Rulla en attack inom fiendens skadespann
         else {
             nextIntent = IntentType.ATTACK;
@@ -82,8 +83,10 @@ public class Enemy {
         switch (nextIntent) {
             case ATTACK -> player.takeDamage(intentValue);
             case POISON_ATTACK -> {
-                player.takeDamage(intentValue);
-                // Om du lägger till poison på Player senare kan du anropa player.addPoison(intentSecondary) här!
+                int dmgTaken = player.takeDamage(intentValue);
+                if (dmgTaken > 0) {
+                    player.addPoison(intentSecondary);
+                }
             }
             case DEFEND -> this.block = Math.max(this.block, intentValue);
             case BUFF_ARMOR -> this.armor += intentValue;

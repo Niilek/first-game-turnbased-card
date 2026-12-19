@@ -423,12 +423,20 @@ public class CombatController {
         turnSequence.setOnFinished(e -> {
             isEnemyTurnRunning = false;
             if (player.isAlive() && encounter.hasAliveEnemies()) {
+                int poisonDmg = player.getPoison(); // Spara nuvarande gift innan startNewTurn minskar det
                 player.startNewTurn();
-                refreshCombatScreen("Your Turn!");
+                refreshCombatScreen(poisonDmg > 0
+                        ? "Your Turn! (Took " + poisonDmg + " poison damage)"
+                        : "Your Turn!");
+                if (poisonDmg > 0 && heroVisualNode != null) {
+                    SoundManager.play(SoundManager.SoundEffect.POISON);
+                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + poisonDmg + " Poison", "#9ece6a");
+                }
             } else {
                 refreshCombatScreen("");
             }
         });
+
         turnSequence.play();
     }
 
