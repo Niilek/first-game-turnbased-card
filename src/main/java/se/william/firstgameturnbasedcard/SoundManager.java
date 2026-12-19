@@ -66,6 +66,15 @@ public class SoundManager {
             playLongAmbientEffect(effect.fileName, 0.55);
             return;
         }
+        if (effect == SoundEffect.SHOP_OPEN) {
+            playBgm("shop.wav");
+            return;
+        }
+        if (effect == SoundEffect.REST_CAMPFIRE) {
+            playBgm("rest.wav");
+            return;
+        }
+
 
         try {
             AudioClip clip = CLIP_CACHE.computeIfAbsent(effect, SoundManager::loadClip);
@@ -193,8 +202,16 @@ public class SoundManager {
         };
         playBgm(fileName);
     }
+    public static void stopAmbientEffect() {
+        if (ambientPlayer != null) {
+            ambientPlayer.stop();
+            ambientPlayer.dispose();
+            ambientPlayer = null;
+        }
+    }
 
     public static void playBgm(String fileName) {
+        stopAmbientEffect();
         if (fileName.equals(currentBgmFile) && bgmPlayer != null) {
             bgmPlayer.setMute(muted);
             return;
@@ -222,6 +239,15 @@ public class SoundManager {
         } catch (Exception e) {
             System.err.println("Musikfel (" + fileName + "): " + e.getMessage());
         }
+    }
+    public static void playTitleMusic() {
+        for (String ext : new String[]{".wav", ".mp3"}) {
+            if (SoundManager.class.getResource("/sounds/bgm_title" + ext) != null) {
+                playBgm("bgm_title" + ext);
+                return;
+            }
+        }
+        playActMusic(1, false);
     }
 
     public static void playActMusic(int act, boolean isBoss) {

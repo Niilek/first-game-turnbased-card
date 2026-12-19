@@ -13,7 +13,6 @@ import se.william.firstgameturnbasedcard.model.CardType;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
 import se.william.firstgameturnbasedcard.model.Player;
 
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,13 +24,22 @@ public class CardDraftScreen extends VBox {
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
 
-        URL titleBgUrl = isStartingDraft ? getClass().getResource("/images/backgrounds/title_bg.png") : null;
-        if (titleBgUrl != null) {
-            setStyle("-fx-background-image: url('" + titleBgUrl.toExternalForm() + "'); "
+        String bgFile = isStartingDraft
+                ? "bg_title.png"
+                : switch (currentAct) {
+            case 1 -> "bg_ocean.png";
+            case 2 -> "bg_forest.png";
+            case 3 -> "bg_temple.png";
+            default -> "bg_space.png";
+        };
+        java.net.URL bgUrl = getClass().getResource("/images/backgrounds/" + bgFile);
+        if (bgUrl != null) {
+            setStyle("-fx-background-image: url('" + bgUrl.toExternalForm() + "'); "
                     + "-fx-background-size: cover; -fx-background-position: center;");
         } else {
             setStyle(UIUtils.getActBackgroundStyle(currentAct));
         }
+
 
         VBox draftPanel = new VBox(22);
         draftPanel.setAlignment(Pos.CENTER);

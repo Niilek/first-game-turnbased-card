@@ -68,7 +68,7 @@ public class GameUI extends VBox {
         StartScreen startScreen = new StartScreen(UIUtils.getActBackgroundStyle(1), this::beginRun);
         contentPane.setCenter(startScreen);
         contentPane.setBottom(null);
-        SoundManager.playActMusic(1, false);
+        SoundManager.playTitleMusic();
     }
 
 
@@ -80,7 +80,9 @@ public class GameUI extends VBox {
 
     // ==================== 2. CARD DRAFT / BATTLE CARD REWARD ====================
     private void showCardDraftScreen(boolean isStartingDraft) {
+        SoundManager.playTitleMusic();
         updateTopBar();
+
         int lvl = (encounter != null) ? encounter.getLevel() : 1;
         contentPane.setCenter(new CardDraftScreen(player, encounter, getCurrentAct(), lvl, isStartingDraft, draftPicksLeft, () -> {
             if (isStartingDraft) {
@@ -143,6 +145,7 @@ public class GameUI extends VBox {
     }
 
     private void showPathChoiceScreen() {
+        SoundManager.playTitleMusic();
         updateTopBar();
         contentPane.setCenter(new PathChoiceScreen(
                 player,

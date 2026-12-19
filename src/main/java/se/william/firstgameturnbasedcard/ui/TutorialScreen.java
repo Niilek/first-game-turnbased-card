@@ -20,7 +20,7 @@ public class TutorialScreen extends VBox {
         super(18);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(24, 32, 24, 32));
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/title_bg.png", 1));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1));
 
         // --- TOPP-RUBRIK ---
         Label welcomeLbl = new Label("Welcome, " + playerName + " — Quick Guide");
