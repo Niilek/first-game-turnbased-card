@@ -235,7 +235,21 @@ public class CombatController {
     private void handleEndTurn() {
         if (isEnemyTurnRunning) return;
         isEnemyTurnRunning = true;
-        refreshCombatScreen("Enemies' Turn...");
+
+        int poisonDmg = player.endTurn();
+        if (poisonDmg > 0) {
+            SoundManager.play(SoundManager.SoundEffect.POISON);
+            refreshCombatScreen("Took " + poisonDmg + " poison damage at end of turn!");
+            if (heroVisualNode != null && floatingTextLayer != null) {
+                CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + poisonDmg + " Poison", "#9ece6a");
+            }
+            if (!player.isAlive()) {
+                return;
+            }
+        } else {
+            refreshCombatScreen("Enemies' Turn...");
+        }
+
         EnemyTurnExecutor.executeEnemyTurn(
                 player,
                 encounter,
@@ -247,6 +261,7 @@ public class CombatController {
                 () -> isEnemyTurnRunning = false
         );
     }
+
     private void openInventoryDialog() {
         if (player.hasUsedItemThisBattle()) {
             refreshCombatScreen("You already used an item in this battle! (Max 1 per fight)");

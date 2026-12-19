@@ -15,7 +15,7 @@ public class DevLauncherConfig {
     //  9 = Act 3: Ancient Ruins (Start)     | 12 = Act 3 Boss (Solar Archon)
     // 13 = Act 4: Cosmic Nebula (Start)     | 16 = Act 4 Boss (Starfire Dragon)
     // =========================================================================
-    public static final int START_LEVEL = 9;
+    public static final int START_LEVEL = 0;
 
     // Sätt till true för att få starka testkort & 999 guld vid teststart
     public static final boolean GOD_MODE_TEST_GEAR = true;

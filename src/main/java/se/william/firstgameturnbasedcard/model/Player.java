@@ -190,7 +190,6 @@ public class Player {
         energy = baseEnergy;
         block = 0;
         armor = baseArmor;
-        triggerPoison();
         drawCards(5);
         this.tempTurnDodge = 0;
         this.dodgeDoubledActive = false;
@@ -209,6 +208,14 @@ public class Player {
         }
         activeBuffs.removeIf(ActiveBuff::isExpired);
     }
+
+    /** Körs när spelaren avslutar sin tur (innan fienderna agerar). Returnerar tagen giftskada. */
+    public int endTurn() {
+        this.tempTurnDodge = 0;
+        this.dodgeDoubledActive = false;
+        return triggerPoison();
+    }
+
 
     public void prepareBattleFlags() {
         this.usedDodgeBoost = false;

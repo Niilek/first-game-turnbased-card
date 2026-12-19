@@ -44,7 +44,7 @@ public class Enemy {
         this.isBoss = type.isBoss();
         this.poisonResistance = type.getPoisonResistance();
 
-        rollNextIntent(); // Förbered första rundans drag direkt!
+        rollNextIntent();
     }
 
     public void rollNextIntent() {
@@ -58,8 +58,8 @@ public class Enemy {
                 case ANGLERFISH -> {
                     if (phase == 0) {
                         nextIntent = IntentType.POISON_ATTACK;
-                        intentValue = Math.max(1, minDamage / 2);
-                        intentSecondary = 2;
+                        intentValue = Math.max(2, minDamage / 2);
+                        intentSecondary = 3; // 3 Poison oblockat (1 om helt blockat) -> 6 total skada över tid!
                     } else if (phase == 1) {
                         nextIntent = IntentType.DEFEND;
                         intentValue = 5;
@@ -70,6 +70,7 @@ public class Enemy {
                         intentSecondary = 0;
                     }
                 }
+
                 case ANKYLOSAURUS -> {
                     if (phase == 0 && armor < 5) {
                         nextIntent = IntentType.BUFF_ARMOR;
@@ -81,7 +82,22 @@ public class Enemy {
                         intentSecondary = 0;
                     } else {
                         nextIntent = IntentType.ATTACK;
-                        intentValue = maxDamage; // Tungt svansslag!
+                        intentValue = maxDamage;
+                        intentSecondary = 0;
+                    }
+                }
+                case FORGE_COLOSSUS -> {
+                    if (phase == 0 && armor < 6) {
+                        nextIntent = IntentType.BUFF_ARMOR;
+                        intentValue = 1;
+                        intentSecondary = 0;
+                    } else if (phase == 1) {
+                        nextIntent = IntentType.DEFEND;
+                        intentValue = 7;
+                        intentSecondary = 0;
+                    } else {
+                        nextIntent = IntentType.ATTACK;
+                        intentValue = maxDamage + 2; // Överhettat hammarslag!
                         intentSecondary = 0;
                     }
                 }
@@ -96,7 +112,7 @@ public class Enemy {
                         intentSecondary = 0;
                     } else {
                         nextIntent = IntentType.ATTACK;
-                        intentValue = maxDamage + 2; // Överladdad stjärnattack!
+                        intentValue = maxDamage + 2;
                         intentSecondary = 0;
                     }
                 }
@@ -111,7 +127,7 @@ public class Enemy {
                         intentSecondary = 0;
                     } else {
                         nextIntent = IntentType.ATTACK;
-                        intentValue = maxDamage + 3; // Supernova!
+                        intentValue = maxDamage + 3;
                         intentSecondary = 0;
                     }
                 }
@@ -124,26 +140,18 @@ public class Enemy {
                 || type == EnemyType.SABRE_TOOTH || type == EnemyType.TEMPLE_BASILISK
                 || type == EnemyType.ASTRAL_OCTOPUS);
 
-        if (canPoison && roll < 32) {
+        if (canPoison && roll < 34) {
             nextIntent = IntentType.POISON_ATTACK;
             intentValue = Math.max(1, minDamage / 2);
-            intentSecondary = (type.getAct() >= 3) ? 3 : 2;
-        } else if (type.getArmor() > 0 && armor < type.getArmor() + 3 && roll < 52) {
-            nextIntent = IntentType.BUFF_ARMOR;
-            intentValue = 1;
-            intentSecondary = 0;
-        } else if (type.getBlock() > 0 && roll < 72) {
-            nextIntent = IntentType.DEFEND;
-            intentValue = Math.max(2, type.getBlock() + type.getAct());
-            intentSecondary = 0;
-        } else {
-            nextIntent = IntentType.ATTACK;
-            intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
-            intentSecondary = 0;
+            intentSecondary = switch (type.getAct()) {
+                case 1 -> 3; // 3 Poison (6 total dmg) -> 1 Poison om helt blockat
+                case 2 -> 4; // 4 Poison (10 total dmg) -> 2 Poison om helt blockat
+                default -> 5; // Act 3-4: 5 Poison (15 total dmg) -> 2 Poison om helt blockat
+            };
         }
+
     }
 
-    // Kör fiendens tur och rullar fram nästa intent direkt efteråt
     public void performTurn(Player player) {
         if (!isAlive()) return;
 
@@ -151,21 +159,23 @@ public class Enemy {
             case ATTACK -> player.takeDamage(intentValue);
             case POISON_ATTACK -> {
                 int dmgTaken = player.takeDamage(intentValue);
-                if (dmgTaken != -1) {
+                if (dmgTaken > 0) {
+                    // Oblockad träff: full mängd gift appliceras (prövas mot spelarens Armor Poison Resistance)
                     player.addPoison(intentSecondary);
+                } else if (dmgTaken == 0) {
+                    // Helt blockad attack: halverar mängden gift som tränger igenom skölden
+                    int reducedPoison = intentSecondary / 2;
+                    if (reducedPoison > 0) {
+                        player.addPoison(reducedPoison);
+                    }
                 }
+                // Om dmgTaken == -1 (Dodged): 0 gift appliceras
             }
-
             case DEFEND -> this.block = Math.max(this.block, intentValue);
             case BUFF_ARMOR -> this.armor += intentValue;
         }
 
         rollNextIntent();
-    }
-
-    private int rollDamage() {
-        if (maxDamage <= minDamage) return minDamage;
-        return minDamage + rand.nextInt(maxDamage - minDamage + 1);
     }
 
     public void takeDamage(int damage) {
@@ -199,25 +209,16 @@ public class Enemy {
     }
 
     // Getters för UI & strid
-    public EnemyType getType() {return type;}
-
-    public String getEnemyName() {return enemyName;}
-
-    public int getAttackDamage() {return intentValue;} // Bakåtkompatibel med din gamla UI-kod!
-
-    public IntentType getNextIntent() {return nextIntent;}
-
-    public int getIntentValue() {return intentValue;}
-
-    public int getIntentSecondary() {return intentSecondary;}
-
-    public int getHp() {return hp;}
-
-    public int getBlock() {return block;}
-
-    public int getArmor() {return armor;}
-
-    public int getPoison() {return poison;}
+    public EnemyType getType() { return type; }
+    public String getEnemyName() { return enemyName; }
+    public int getAttackDamage() { return intentValue; }
+    public IntentType getNextIntent() { return nextIntent; }
+    public int getIntentValue() { return intentValue; }
+    public int getIntentSecondary() { return intentSecondary; }
+    public int getHp() { return hp; }
+    public int getBlock() { return block; }
+    public int getArmor() { return armor; }
+    public int getPoison() { return poison; }
 
     public void setPoison(int newPoison) {
         if (newPoison > this.poison) {
@@ -234,8 +235,6 @@ public class Enemy {
         }
     }
 
-    public double getPoisonResistance() {return poisonResistance;}
-
-    public boolean isBoss() {return isBoss;}
+    public double getPoisonResistance() { return poisonResistance; }
+    public boolean isBoss() { return isBoss; }
 }
-

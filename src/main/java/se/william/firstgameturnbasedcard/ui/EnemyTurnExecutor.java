@@ -144,16 +144,8 @@ public class EnemyTurnExecutor {
         turnSequence.setOnFinished(e -> {
             onSequenceFinished.run();
             if (player.isAlive() && encounter.hasAliveEnemies()) {
-                int poisonDmg = player.getPoison();
                 player.startNewTurn();
-                onRefreshScreen.accept(poisonDmg > 0
-                        ? "Your Turn! (Took " + poisonDmg + " poison damage)"
-                        : "Your Turn!");
-                Node heroVisualNode = heroVisualSupplier.get();
-                if (poisonDmg > 0 && heroVisualNode != null) {
-                    SoundManager.play(SoundManager.SoundEffect.POISON);
-                    CombatAnimator.spawnFloatingText(floatingLayerSupplier.get(), heroVisualNode, "-" + poisonDmg + " Poison", "#9ece6a");
-                }
+                onRefreshScreen.accept("Your Turn!");
             } else {
                 onRefreshScreen.accept("");
             }
