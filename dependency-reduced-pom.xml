@@ -25,7 +25,8 @@
               <goal>shade</goal>
             </goals>
             <configuration>
-              <finalName>EvolutionCards</finalName>
+              <outputDirectory>C:/Users/Wille (admin)/Desktop/spel</outputDirectory>
+              <finalName>EvolutionAscendant</finalName>
               <transformers>
                 <transformer>
                   <mainClass>se.william.firstgameturnbasedcard.Launcher</mainClass>

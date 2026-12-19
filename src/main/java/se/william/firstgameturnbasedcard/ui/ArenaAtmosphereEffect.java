@@ -103,6 +103,7 @@ public class ArenaAtmosphereEffect {
 
     // ACT 3: Långsamt, tungt urtidsregn med avlägsna blixtar och åska
     private static void spawnRuinsSunshowers(Pane layer, boolean isBoss) {
+        SoundManager.play(SoundManager.SoundEffect.THUNDER);
         // 1. Glesare, större och långsammare regnstråk
         int rainCount = isBoss ? 26 : 16;
         double windOffsetX = isBoss ? -160 : -95;

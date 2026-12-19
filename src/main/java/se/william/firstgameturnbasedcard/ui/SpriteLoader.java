@@ -9,14 +9,29 @@ import javafx.scene.shape.Rectangle;
 public class SpriteLoader {
 
     public static ImageView loadActBackgroundImage(int act) {
-        String filename = switch (act) {
-            case 1 -> "/images/backgrounds/bg_ocean.png";
-            case 2 -> "/images/backgrounds/bg_land.png";
-            case 3 -> "/images/backgrounds/bg_temple.png";
-            default -> "/images/backgrounds/bg_space.png";
-        };
+        return loadActBackgroundImage(act, false);
+    }
+
+    public static ImageView loadActBackgroundImage(int act, boolean isBoss) {
+        String filename;
+        if (isBoss) {
+            filename = switch (act) {
+                case 1 -> "/images/backgrounds/bg_oceanboss.png";
+                case 2 -> "/images/backgrounds/bg_forestboss.png";
+                case 3 -> "/images/backgrounds/bg_templeboss.png";
+                default -> "/images/backgrounds/bg_spaceboss.png";
+            };
+        } else {
+            filename = switch (act) {
+                case 1 -> "/images/backgrounds/bg_ocean.png";
+                case 2 -> "/images/backgrounds/bg_forest.png";
+                case 3 -> "/images/backgrounds/bg_temple.png";
+                default -> "/images/backgrounds/bg_space.png";
+            };
+        }
         return UIUtils.loadImageView(filename, 0, 0);
     }
+
 
     public static Node roundCorners(Node node, double size) {
         Rectangle clip = new Rectangle(size, size);

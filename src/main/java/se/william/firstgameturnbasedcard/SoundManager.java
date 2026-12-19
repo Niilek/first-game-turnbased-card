@@ -43,7 +43,7 @@ public class SoundManager {
         SHOP_OPEN("shop.wav", 440, 180, false),
         REST_CAMPFIRE("rest.wav", 330, 220, false),
         // Environment
-        THUNDER("thunder.wav", 95, 450, true);
+        THUNDER("rainthunder.wav", 95, 450, true);
 
         private final String fileName;
         private final double fallbackFreq;
