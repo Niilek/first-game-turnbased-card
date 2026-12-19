@@ -1,13 +1,14 @@
 package se.william.firstgameturnbasedcard.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
 public class EncounterLogic {
-    public static final int MAX_ACTS = 4; // Ändra bara här om du lägger till Akt 5 framöver
+    public static final int MAX_ACTS = 4;
 
-    private List<Enemy> livingEnemies;
+    private final List<Enemy> livingEnemies;
     private int level;
     private boolean eliteBattle = false;
 
@@ -34,23 +35,23 @@ public class EncounterLogic {
     public void generateEncounter(int maxCp) {
         livingEnemies.clear();
         Random rand = new Random();
-        int currentAct = getCurrentAct();
+        Biome currentBiome = getCurrentBiome();
 
         // 1. BOSSFIGHT (Level 4, 8, 12, 16)
         if (level % 4 == 0) {
-            List<EnemyType> actNonBosses = new ArrayList<>();
+            List<EnemyType> biomeNonBosses = new ArrayList<>();
             for (EnemyType type : EnemyType.values()) {
-                if (type.getAct() == currentAct) {
+                if (type.getBiome() == currentBiome) {
                     if (type.isBoss()) {
                         livingEnemies.add(new Enemy(type));
-                    } else {
-                        actNonBosses.add(type);
+                    } else if (!type.isElite()) {
+                        biomeNonBosses.add(type);
                     }
                 }
             }
 
-            actNonBosses.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
-            List<EnemyType> minionPool = actNonBosses.subList(0, Math.min(2, actNonBosses.size()));
+            biomeNonBosses.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
+            List<EnemyType> minionPool = biomeNonBosses.subList(0, Math.min(2, biomeNonBosses.size()));
 
             if (!minionPool.isEmpty()) {
                 EnemyType chosenMinion = minionPool.get(rand.nextInt(minionPool.size()));
@@ -63,46 +64,50 @@ public class EncounterLogic {
         int remainingCp = maxCp;
         int maxEnemies = 3;
 
-        List<EnemyType> actPool = new ArrayList<>();
+        List<EnemyType> biomePool = new ArrayList<>();
         for (EnemyType type : EnemyType.values()) {
-            if (type.getAct() == currentAct && !type.isBoss()) {
-                actPool.add(type);
+            if (type.getBiome() == currentBiome && !type.isBoss()) {
+                biomePool.add(type);
             }
         }
 
-        // I Elite Battles: lägg alltid till aktens riktiga Elite-fiende först och prioritera starkare minions
+        // I Elite Battles: lägg alltid till biotopens riktiga Elite-fiende först och prioritera starkare minions
         if (eliteBattle) {
             EnemyType eliteType = getActEliteEnemy();
             livingEnemies.add(new Enemy(eliteType));
             remainingCp = Math.max(0, remainingCp - eliteType.getCp());
 
             List<EnemyType> strongPool = new ArrayList<>();
-            for (EnemyType type : actPool) {
+            for (EnemyType type : biomePool) {
                 if (type.getCp() >= 2) {
                     strongPool.add(type);
                 }
             }
             if (!strongPool.isEmpty()) {
-                actPool = strongPool;
+                biomePool = strongPool;
             }
         }
 
-        while (remainingCp > maxCp / 5 && !actPool.isEmpty() && livingEnemies.size() < maxEnemies) {
-            EnemyType randomType = actPool.get(rand.nextInt(actPool.size()));
+        while (remainingCp > maxCp / 5 && !biomePool.isEmpty() && livingEnemies.size() < maxEnemies) {
+            EnemyType randomType = biomePool.get(rand.nextInt(biomePool.size()));
             if (randomType.getCp() <= remainingCp) {
                 livingEnemies.add(new Enemy(randomType));
                 remainingCp -= randomType.getCp();
             } else {
-                actPool.remove(randomType);
+                biomePool.remove(randomType);
             }
         }
 
         // Blanda ordningen så att Elite-fienden inte alltid står längst fram!
-        java.util.Collections.shuffle(livingEnemies);
+        Collections.shuffle(livingEnemies);
     }
 
     public int getCurrentAct() {
         return Math.min(MAX_ACTS, ((level - 1) / 4) + 1);
+    }
+
+    public Biome getCurrentBiome() {
+        return Biome.getStandardBiomeForAct(getCurrentAct());
     }
 
     public boolean isGameCompleted() {
@@ -113,13 +118,24 @@ public class EncounterLogic {
         return level % 4 == 2; // Andra fighten i varje akt (level 2, 6, 10, 14)
     }
 
+    public EnemyType getActEliteEnemy() {
+        Biome currentBiome = getCurrentBiome();
+        for (EnemyType type : EnemyType.values()) {
+            if (type.getBiome() == currentBiome && type.isElite()) {
+                return type;
+            }
+        }
+        return EnemyType.LIONFISH;
+    }
+
     public CardType getActEliteCard() {
-        return switch (getCurrentAct()) {
-            case 1 -> CardType.ELITE_LIONFISH;
-            case 2 -> CardType.ELITE_SABRE_TOOTH;
-            case 3 -> CardType.ELITE_RELIC_SENTINEL;
-            default -> CardType.ELITE_NEBULA_MANTIS;
-        };
+        EnemyType eliteEnemy = getActEliteEnemy();
+        for (CardType card : CardType.values()) {
+            if (card.getTier() == CardType.CardTier.ELITE && card.getSourceEnemy() == eliteEnemy) {
+                return card;
+            }
+        }
+        return CardType.ELITE_LIONFISH;
     }
 
     public void lvlIncrease() {
@@ -134,7 +150,6 @@ public class EncounterLogic {
         this.eliteBattle = false;
     }
 
-    // All getters
     public List<Enemy> getLivingEnemies() {
         return livingEnemies;
     }
@@ -159,8 +174,8 @@ public class EncounterLogic {
     public int getLevel() {
         return level;
     }
-
-    public int getBattleCreditReward() {
+    
+    public int getBattleGoldReward() {
         int total = 0;
         for (Enemy enemy : livingEnemies) {
             total += enemy.getCreditReward();
@@ -170,13 +185,9 @@ public class EncounterLogic {
         }
         return total;
     }
-    public EnemyType getActEliteEnemy() {
-        return switch (getCurrentAct()) {
-            case 1 -> EnemyType.LIONFISH;
-            case 2 -> EnemyType.SABRE_TOOTH;
-            case 3 -> EnemyType.RELIC_SENTINEL;
-            default -> EnemyType.NEBULA_MANTIS;
-        };
+
+    public int getBattleCreditReward() {
+        return getBattleGoldReward();
     }
 
 }

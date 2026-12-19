@@ -6,8 +6,11 @@ import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.StrokeLineCap;
 import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
+import se.william.firstgameturnbasedcard.model.Biome;
 
 import java.util.Random;
 
@@ -16,20 +19,26 @@ public class ArenaAtmosphereEffect {
     private static final Random RAND = new Random();
 
     public static Pane createForAct(int act, boolean isBoss) {
+        return createForBiome(Biome.getStandardBiomeForAct(act), isBoss);
+    }
+
+    public static Pane createForBiome(Biome biome, boolean isBoss) {
         Pane layer = new Pane();
         layer.setMouseTransparent(true); // Blockerar aldrig musklick på fiender eller kort
 
-        switch (act) {
-            case 1 -> spawnOceanBubbles(layer, isBoss);
-            case 2 -> spawnWildlandFireflies(layer, isBoss);
-            case 3 -> spawnRuinsSunshowers(layer, isBoss);
-            default -> spawnCosmicStars(layer, isBoss);
+        switch (biome) {
+            case OCEAN -> spawnOceanBubbles(layer, isBoss);
+            case FOREST -> spawnWildlandFireflies(layer, isBoss);
+            case FORGE -> spawnForgeEmbers(layer, isBoss);
+            case TEMPLE -> spawnRuinsSunshowers(layer, isBoss);
+            case MOUNTAIN -> spawnMountainSnow(layer, isBoss);
+            case SPACE -> spawnCosmicStars(layer, isBoss);
         }
 
         return layer;
     }
 
-    // ACT 1: Bubblor som stiger från havsbotten och gungar lätt i sidled
+    // OCEAN: Bubblor som stiger från havsbotten och gungar lätt i sidled
     private static void spawnOceanBubbles(Pane layer, boolean isBoss) {
         int count = isBoss ? 28 : 18;
         for (int i = 0; i < count; i++) {
@@ -39,10 +48,8 @@ public class ArenaAtmosphereEffect {
             bubble.setStroke(Color.web("#bae6fd", 0.45));
             bubble.setStrokeWidth(1.0);
 
-            double startX = 80 + RAND.nextDouble() * 1420;
-            double startY = 580 + RAND.nextDouble() * 160;
-            bubble.setLayoutX(startX);
-            bubble.setLayoutY(startY);
+            bubble.setLayoutX(80 + RAND.nextDouble() * 1420);
+            bubble.setLayoutY(580 + RAND.nextDouble() * 160);
             layer.getChildren().add(bubble);
 
             double riseTime = (isBoss ? 4.5 : 6.5) + RAND.nextDouble() * 5.0;
@@ -72,7 +79,7 @@ public class ArenaAtmosphereEffect {
         }
     }
 
-    // ACT 2: Varma, pulserande eldflugor / solpartiklar
+    // FOREST: Varma, pulserande eldflugor / solpartiklar
     private static void spawnWildlandFireflies(Pane layer, boolean isBoss) {
         int count = isBoss ? 24 : 16;
         String glowHex = isBoss ? "#ff9e64" : "#fde047";
@@ -101,10 +108,48 @@ public class ArenaAtmosphereEffect {
         }
     }
 
-    // ACT 3: Långsamt, tungt urtidsregn med avlägsna blixtar och åska
+    // FORGE: Stigande glöd och smedjegnistor
+    private static void spawnForgeEmbers(Pane layer, boolean isBoss) {
+        int count = isBoss ? 34 : 20;
+        for (int i = 0; i < count; i++) {
+            String emberColor = (i % 3 == 0) ? "#f97316" : (i % 3 == 1 ? "#fbbf24" : "#ef4444");
+            Circle ember = new Circle(1.8 + RAND.nextDouble() * 2.8, Color.web(emberColor, 0.88));
+            ember.setEffect(new DropShadow(9, Color.web(emberColor)));
+
+            ember.setLayoutX(80 + RAND.nextDouble() * 1440);
+            ember.setLayoutY(600 + RAND.nextDouble() * 150);
+            layer.getChildren().add(ember);
+
+            double riseTime = (isBoss ? 3.5 : 5.0) + RAND.nextDouble() * 4.0;
+            TranslateTransition rise = new TranslateTransition(Duration.seconds(riseTime), ember);
+            rise.setFromY(0);
+            rise.setToY(-580 - RAND.nextDouble() * 140);
+            rise.setInterpolator(Interpolator.EASE_OUT);
+
+            TranslateTransition sway = new TranslateTransition(Duration.seconds(1.2 + RAND.nextDouble() * 1.4), ember);
+            sway.setFromX(-18);
+            sway.setToX(18);
+            sway.setAutoReverse(true);
+            sway.setCycleCount(Animation.INDEFINITE);
+
+            FadeTransition flicker = new FadeTransition(Duration.seconds(riseTime), ember);
+            flicker.setFromValue(0.0);
+            flicker.setToValue(0.95);
+            flicker.setAutoReverse(true);
+            flicker.setCycleCount(2);
+
+            ParallelTransition loop = new ParallelTransition(rise, flicker);
+            loop.setDelay(Duration.seconds(RAND.nextDouble() * 4.5));
+            loop.setCycleCount(Animation.INDEFINITE);
+
+            sway.play();
+            loop.play();
+        }
+    }
+
+    // TEMPLE (Steg 2): Långsamt, tungt urtidsregn med avlägsna blixtar och åska
     private static void spawnRuinsSunshowers(Pane layer, boolean isBoss) {
         SoundManager.play(SoundManager.SoundEffect.THUNDER);
-        // 1. Glesare, större och långsammare regnstråk
         int rainCount = isBoss ? 26 : 16;
         double windOffsetX = isBoss ? -160 : -95;
 
@@ -112,14 +157,14 @@ public class ArenaAtmosphereEffect {
             double dropLen = (isBoss ? 28 : 22) + RAND.nextDouble() * 14;
             Line drop = new Line(0, 0, windOffsetX * 0.05, dropLen);
             drop.setStroke(Color.web("#bae6fd", isBoss ? 0.36 : 0.26));
-            drop.setStrokeWidth(2.2); // Tjockare, tydligare droppar
-            drop.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+            drop.setStrokeWidth(2.2);
+            drop.setStrokeLineCap(StrokeLineCap.ROUND);
 
             drop.setLayoutX(RAND.nextDouble() * 1750);
             drop.setLayoutY(-50 - RAND.nextDouble() * 180);
             layer.getChildren().add(drop);
 
-            double fallTime = (isBoss ? 1.8 : 2.5) + RAND.nextDouble() * 1.1; // Betydligt långsammare
+            double fallTime = (isBoss ? 1.8 : 2.5) + RAND.nextDouble() * 1.1;
             TranslateTransition fall = new TranslateTransition(Duration.seconds(fallTime), drop);
             fall.setByX(windOffsetX);
             fall.setByY(780);
@@ -129,8 +174,7 @@ public class ArenaAtmosphereEffect {
             fall.play();
         }
 
-        // 2. Avlägsen blixt som triggar ett mjukt åskmuller
-        javafx.scene.shape.Rectangle flashOverlay = new javafx.scene.shape.Rectangle(1800, 800);
+        Rectangle flashOverlay = new Rectangle(1800, 800);
         flashOverlay.setFill(Color.web("#e0f2fe"));
         flashOverlay.setOpacity(0.0);
         flashOverlay.setMouseTransparent(true);
@@ -139,7 +183,6 @@ public class ArenaAtmosphereEffect {
         Timeline lightningLoop = new Timeline(
                 new KeyFrame(Duration.seconds(12), new KeyValue(flashOverlay.opacityProperty(), 0.0)),
                 new KeyFrame(Duration.seconds(12.08), e -> {
-                    // Spelar åskljudet (stoppar automatiskt om spelaren lämnat Act 3)
                     if (layer.getScene() != null) {
                         SoundManager.play(SoundManager.SoundEffect.THUNDER);
                     }
@@ -152,8 +195,27 @@ public class ArenaAtmosphereEffect {
         lightningLoop.play();
     }
 
+    // MOUNTAIN (Steg 2): Virvlande snöflingor
+    private static void spawnMountainSnow(Pane layer, boolean isBoss) {
+        int count = isBoss ? 36 : 22;
+        for (int i = 0; i < count; i++) {
+            Circle flake = new Circle(1.8 + RAND.nextDouble() * 2.6, Color.web("#f8fafc", 0.75));
+            flake.setLayoutX(RAND.nextDouble() * 1650);
+            flake.setLayoutY(-30 - RAND.nextDouble() * 150);
+            layer.getChildren().add(flake);
 
-    // ACT 4: Blinkande stjärnor och kosmiskt stoft
+            double fallTime = (isBoss ? 4.5 : 6.5) + RAND.nextDouble() * 3.5;
+            TranslateTransition fall = new TranslateTransition(Duration.seconds(fallTime), flake);
+            fall.setByX(-60 - RAND.nextDouble() * 80);
+            fall.setByY(760);
+            fall.setInterpolator(Interpolator.LINEAR);
+            fall.setDelay(Duration.seconds(RAND.nextDouble() * 4.0));
+            fall.setCycleCount(Animation.INDEFINITE);
+            fall.play();
+        }
+    }
+
+    // SPACE: Blinkande stjärnor och kosmiskt stoft
     private static void spawnCosmicStars(Pane layer, boolean isBoss) {
         int count = isBoss ? 32 : 22;
         for (int i = 0; i < count; i++) {
@@ -163,7 +225,6 @@ public class ArenaAtmosphereEffect {
             star.setLayoutX(60 + RAND.nextDouble() * 1460);
             star.setLayoutY(40 + RAND.nextDouble() * 520);
             layer.getChildren().add(star);
-
             FadeTransition twinkle = new FadeTransition(Duration.seconds(1.2 + RAND.nextDouble() * 2.5), star);
             twinkle.setFromValue(0.1);
             twinkle.setToValue(1.0);

@@ -5,6 +5,8 @@ import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
+import se.william.firstgameturnbasedcard.model.ActTheme;
+import se.william.firstgameturnbasedcard.model.Biome;
 
 public class SpriteLoader {
 
@@ -13,23 +15,13 @@ public class SpriteLoader {
     }
 
     public static ImageView loadActBackgroundImage(int act, boolean isBoss) {
-        String filename;
-        if (isBoss) {
-            filename = switch (act) {
-                case 1 -> "/images/backgrounds/bg_oceanboss.png";
-                case 2 -> "/images/backgrounds/bg_forestboss.png";
-                case 3 -> "/images/backgrounds/bg_forgeboss.png";
-                default -> "/images/backgrounds/bg_spaceboss.png";
-            };
-        } else {
-            filename = switch (act) {
-                case 1 -> "/images/backgrounds/bg_ocean.png";
-                case 2 -> "/images/backgrounds/bg_forest.png";
-                case 3 -> "/images/backgrounds/bg_forge.png";
-                default -> "/images/backgrounds/bg_space.png";
-            };
-        }
-        return UIUtils.loadImageView(filename, 0, 0);
+        return loadBiomeBackgroundImage(Biome.getStandardBiomeForAct(act), isBoss);
+    }
+
+    public static ImageView loadBiomeBackgroundImage(Biome biome, boolean isBoss) {
+        ActTheme theme = ActTheme.forBiome(biome);
+        String file = isBoss ? theme.getBossBgFileName() : theme.getBgFileName();
+        return UIUtils.loadImageView("/images/backgrounds/" + file, 0, 0);
     }
 
     public static Node roundCorners(Node node, double size) {
@@ -70,8 +62,21 @@ public class SpriteLoader {
     }
 
     public static Node loadEnemySprite(String enemyName, double targetHeight) {
-        String cleanName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
-        ImageView img = UIUtils.loadImageView("/images/enemies/" + cleanName + ".png", 0, targetHeight);
+        String compactName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
+        String snakeName = enemyName.toLowerCase().trim().replaceAll("[^a-z0-9]+", "_");
+
+        // Alias för fiender vars visningsnamn skiljer sig från filnamnet
+        if (compactName.equals("velociraptor")) {
+            compactName = "raptor";
+            snakeName = "raptor";
+        }
+
+        // Prova först utan understreck (t.ex. primalbear.png), sedan med understreck (t.ex. brass_sentinel.png)
+        ImageView img = UIUtils.loadImageView("/images/enemies/" + compactName + ".png", 0, targetHeight);
+        if (img == null && !snakeName.equals(compactName)) {
+            img = UIUtils.loadImageView("/images/enemies/" + snakeName + ".png", 0, targetHeight);
+        }
+
         if (img != null) {
             img.setPreserveRatio(true);
             img.setFitHeight(targetHeight);

@@ -1,0 +1,242 @@
+package se.william.firstgameturnbasedcard.ui;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.effect.GaussianBlur;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Ellipse;
+import javafx.util.Duration;
+import se.william.firstgameturnbasedcard.model.Biome;
+import se.william.firstgameturnbasedcard.model.Enemy;
+
+import java.util.Map;
+import java.util.function.Consumer;
+
+public class EnemyArenaNode {
+
+    public static VBox create(Enemy enemy, Enemy selectedTarget,
+                              Map<Enemy, Integer> enemyMaxHpMap, boolean isEnemyTurnRunning,
+                              Consumer<Enemy> onSelectTarget) {
+        boolean isBoss = enemy.isBoss();
+        boolean isElite = !isBoss && enemy.getType().isElite();
+
+        // Bossar är tydligt större (~30 % högre) och eliter ~12 % högre än vanliga fiender
+        double spriteHeight = isBoss ? 286 : (isElite ? 246 : 220);
+        double barWidth = isBoss ? 196 : 166;
+        double shadowRadiusX = isBoss ? 78 : (isElite ? 64 : 56);
+        double shadowRadiusY = isBoss ? 18 : 14;
+
+        VBox wrapper = new VBox(4);
+        wrapper.setAlignment(Pos.BOTTOM_CENTER);
+        wrapper.setMaxHeight(Region.USE_PREF_SIZE);
+        wrapper.setStyle("-fx-cursor: hand;");
+
+        // 1. SVÄVANDE INTENT OVANFÖR FIENDENS HUVUD
+        HBox intentBadge = createIntentBadge(enemy);
+        VBox.setMargin(intentBadge, new Insets(0, 0, 2, 0));
+
+        // 2. FRISTÅENDE FIENDE-SPRITE + MARKSKUGGA
+        StackPane figureStage = new StackPane();
+        figureStage.setAlignment(Pos.BOTTOM_CENTER);
+        figureStage.setPickOnBounds(false);
+
+        Ellipse groundShadow = new Ellipse(shadowRadiusX, shadowRadiusY);
+        groundShadow.setFill(Color.rgb(0, 0, 0, 0.58));
+        groundShadow.setEffect(new GaussianBlur(11));
+        groundShadow.setMouseTransparent(true);
+        StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
+
+        Node enemySprite = SpriteLoader.loadEnemySprite(enemy.getEnemyName(), spriteHeight);
+
+        boolean isSelected = (enemy == selectedTarget);
+        String accentHex = isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#64748b"));
+
+        DropShadow baseShadow = isSelected
+                ? new DropShadow(22, Color.web("#f7768e", 0.92))
+                : new DropShadow(14, Color.rgb(0, 0, 0, 0.70));
+        if (isSelected) {
+            baseShadow.setSpread(0.28);
+        }
+        enemySprite.setEffect(baseShadow);
+
+        // Starta evig andningsanimation (+ mjuk svävning för flygande/simmande fiender)
+        boolean floating = shouldFloat(enemy);
+        CombatAnimator.startIdleAnimation(enemySprite, floating);
+
+        figureStage.getChildren().addAll(groundShadow, enemySprite);
+        wrapper.setUserData(enemySprite);
+
+        // 3. KOMPAKT NAMN-, HP- & STATUS-BAR RAKT UNDER MARKSKUGGAN
+        VBox infoBar = new VBox(5);
+        infoBar.setAlignment(Pos.CENTER);
+        infoBar.setPadding(new Insets(6, 8, 6, 8));
+        infoBar.setMaxWidth(barWidth + 16);
+        String baseBarStyle = "-fx-background-color: rgba(16, 18, 28, 0.88); "
+                + "-fx-border-color: " + accentHex + (isSelected ? "" : "88") + "; "
+                + "-fx-border-width: " + (isSelected ? "1.8" : "1.2") + "; "
+                + "-fx-border-radius: 10; -fx-background-radius: 10;";
+        infoBar.setStyle(baseBarStyle);
+
+        HBox nameRow = new HBox(5);
+        nameRow.setAlignment(Pos.CENTER);
+        Label nameLbl = new Label(enemy.getEnemyName());
+        nameLbl.setStyle("-fx-font-size: " + (isBoss ? "13px" : "12px") + "; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        nameRow.getChildren().add(nameLbl);
+
+        String tierFile = isBoss ? "tier_elite_plus.png"
+                : (isElite ? "tier_elite.png"
+                : (enemy.getType().getCp() > enemy.getType().getAct() ? "tier_2.png" : "tier_1.png"));
+        ImageView tierIcon = UIUtils.loadImageView("/images/icons/" + tierFile, 18, 18);
+        if (tierIcon != null) {
+            nameRow.getChildren().add(tierIcon);
+        }
+
+        int maxHp = enemyMaxHpMap.getOrDefault(enemy, Math.max(1, enemy.getHp()));
+        StackPane hpBar = UIUtils.createHpBar(enemy.getHp(), maxHp, "#f7768e", barWidth);
+
+        FlowPane statusRow = new FlowPane(4, 4);
+        statusRow.setAlignment(Pos.CENTER);
+        statusRow.setPrefWrapLength(barWidth);
+        String dmgRange = (enemy.getType().getMinDamage() == enemy.getType().getMaxDamage())
+                ? String.valueOf(enemy.getType().getMinDamage())
+                : enemy.getType().getMinDamage() + "-" + enemy.getType().getMaxDamage();
+        statusRow.getChildren().add(
+                UIUtils.createCompactIconBadge("/images/icons/icon_attack.png", "⚔", dmgRange, "#f7768e")
+        );
+        if (enemy.getArmor() > 0) {
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
+            );
+        }
+        if (enemy.getBlock() > 0) {
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
+            );
+        }
+        if (enemy.getPoison() > 0) {
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_poison.png", "☠", String.valueOf(enemy.getPoison()), "#9ece6a")
+            );
+        }
+        if (enemy.getPoisonResistance() > 0) {
+            int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_poison_res.png", "🛡☠", resPct + "%", "#bb9af7")
+            );
+        }
+
+        infoBar.getChildren().addAll(nameRow, hpBar, statusRow);
+        wrapper.getChildren().addAll(intentBadge, figureStage, infoBar);
+
+        Tooltip infoTip = new Tooltip(buildTooltipText(enemy));
+        infoTip.setShowDelay(Duration.millis(250));
+        infoTip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #e2e8f0; -fx-border-color: #e0af68; -fx-border-width: 1.2;");
+        Tooltip.install(wrapper, infoTip);
+
+        DropShadow hoverGlow = new DropShadow(22, Color.web("#e0af68", 0.85));
+        hoverGlow.setSpread(0.25);
+        wrapper.setOnMouseEntered(e -> {
+            if (!isEnemyTurnRunning && !isSelected) {
+                enemySprite.setEffect(hoverGlow);
+                infoBar.setStyle(baseBarStyle.replace(accentHex + "88", "#e0af68"));
+            }
+        });
+        wrapper.setOnMouseExited(e -> {
+            if (!isSelected) {
+                enemySprite.setEffect(baseShadow);
+                infoBar.setStyle(baseBarStyle);
+            }
+        });
+        wrapper.setOnMouseClicked(e -> {
+            if (!isEnemyTurnRunning) {
+                onSelectTarget.accept(enemy);
+            }
+        });
+
+        return wrapper;
+    }
+
+    private static boolean shouldFloat(Enemy enemy) {
+        if (enemy.getType().getBiome() == Biome.OCEAN) return true;
+        String lower = enemy.getEnemyName().toLowerCase();
+        return lower.contains("jelly") || lower.contains("ray") || lower.contains("eel")
+                || lower.contains("shark") || lower.contains("leviathan") || lower.contains("kraken")
+                || lower.contains("spirit") || lower.contains("wraith") || lower.contains("ghost")
+                || lower.contains("bat") || lower.contains("wasp") || lower.contains("dragon")
+                || lower.contains("void") || lower.contains("astral") || lower.contains("star")
+                || lower.contains("nebula") || lower.contains("cosmic");
+    }
+
+    private static HBox createIntentBadge(Enemy enemy) {
+        Enemy.IntentType intent = enemy.getNextIntent();
+        if (intent == null) {
+            intent = Enemy.IntentType.ATTACK;
+        }
+
+        String iconPath;
+        String fallback;
+        String text;
+        String accentHex;
+
+        switch (intent) {
+            case POISON_ATTACK -> {
+                iconPath = "/images/icons/icon_poison.png";
+                fallback = "☠";
+                text = enemy.getIntentValue() + " + " + enemy.getIntentSecondary() + " poison";
+                accentHex = "#9ece6a";
+            }
+            case DEFEND -> {
+                iconPath = "/images/icons/icon_block.png";
+                fallback = "◈";
+                text = "+" + enemy.getIntentValue() + " Block";
+                accentHex = "#7aa2f7";
+            }
+            case BUFF_ARMOR -> {
+                iconPath = "/images/icons/icon_armor.png";
+                fallback = "⛨";
+                text = "+" + enemy.getIntentValue() + " Armor";
+                accentHex = "#7dcfff";
+            }
+            default -> {
+                iconPath = "/images/icons/icon_attack.png";
+                fallback = "⚔";
+                text = String.valueOf(enemy.getIntentValue());
+                accentHex = "#f7768e";
+            }
+        }
+
+        HBox badge = UIUtils.createIconBadge(iconPath, fallback, text, accentHex);
+        badge.setStyle("-fx-background-color: rgba(16, 18, 28, 0.92); "
+                + "-fx-border-color: " + accentHex + "; -fx-border-width: 1.5; "
+                + "-fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 3 10;");
+        badge.setEffect(new DropShadow(8, Color.BLACK));
+        return badge;
+    }
+
+    private static String buildTooltipText(Enemy enemy) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(enemy.getEnemyName());
+        if (enemy.isBoss()) sb.append(" (BOSS)");
+        sb.append("\nDamage range: ").append(enemy.getType().getMinDamage())
+                .append("–").append(enemy.getType().getMaxDamage());
+        sb.append("\n\nNext Intent: ");
+        switch (enemy.getNextIntent()) {
+            case ATTACK -> sb.append("Will attack for ").append(enemy.getIntentValue()).append(" damage.");
+            case POISON_ATTACK -> sb.append("Venom strike: ").append(enemy.getIntentValue())
+                    .append(" damage + ").append(enemy.getIntentSecondary()).append(" poison.");
+            case DEFEND -> sb.append("Will raise guard to ").append(enemy.getIntentValue()).append(" Block.");
+            case BUFF_ARMOR -> sb.append("Will reinforce Armor by +").append(enemy.getIntentValue()).append(".");
+        }
+        if (enemy.getPoisonResistance() > 0) {
+            int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
+            sb.append("\nAbility: ").append(resPct).append("% Poison Resistance.");
+        }
+        return sb.toString();
+    }
+}

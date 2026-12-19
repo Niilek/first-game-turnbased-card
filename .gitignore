@@ -5,6 +5,7 @@ target/
 .kotlin
 
 ### IntelliJ IDEA ###
+dependency-reduced-pom.xml
 .idea/
 *.iws
 *.iml

@@ -34,15 +34,16 @@ public class RestScreen extends VBox {
                 + "-fx-border-radius: 18; -fx-background-radius: 18;");
         restPanel.setEffect(new DropShadow(20, Color.color(0, 0, 0, 0.85)));
 
-        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getCredits()));
+        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getGold()));
         coinRow.setAlignment(Pos.CENTER);
 
         Label title = new Label("Rested! Recovered up to 10 HP.");
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
 
-        Button burnBtn = UIUtils.createStyledButton("🔥 Burn a Card from Deck (10 Credits)", "#e0af68");
-        burnBtn.setDisable(player.getCredits() < 10);
+        Button burnBtn = UIUtils.createStyledButton("🔥 Burn a Card from Deck (10 Gold)", "#e0af68");
+        burnBtn.setDisable(player.getGold() < 10);
         burnBtn.setOnAction(e -> onOpenRemoveCardDialog.accept(10, onContinue));
+
 
         Button continueBtn = UIUtils.createStyledButton("Continue Journey ->", "#7aa2f7");
         continueBtn.setOnAction(e -> onContinue.run());

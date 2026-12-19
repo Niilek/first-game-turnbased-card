@@ -7,6 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.*;
+import se.william.firstgameturnbasedcard.model.ActTheme;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
 import se.william.firstgameturnbasedcard.model.Player;
 import se.william.firstgameturnbasedcard.ui.*;
@@ -221,12 +222,7 @@ public class GameUI extends VBox {
         centerStats.setMaxWidth(Region.USE_PREF_SIZE);
 
         if (encounter != null) {
-            String actName = switch (getCurrentAct()) {
-                case 1 -> "Act I: Deep Ocean";
-                case 2 -> "Act II: The Wildlands";
-                case 3 -> "Act III: Ancient Ruins";
-                default -> "Act IV: Outer Space";
-            };
+            String actName = ActTheme.forBiome(encounter.getCurrentBiome()).getDisplayName();
 
             centerStats.getChildren().addAll(
                     UIUtils.createStatLabel(actName, "#7dcfff"),
@@ -238,6 +234,7 @@ public class GameUI extends VBox {
         } else {
             centerStats.getChildren().add(UIUtils.createStatLabel("EVOLUTION ASCENDANT", "#e0af68"));
         }
+
 
         // 1. Musik-reglage
         Label musicLbl = new Label("🎵");
