@@ -19,6 +19,7 @@ public class BossRelicRewardScreen extends VBox {
         super(0);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
+        SoundManager.playTitleMusic();
 
         String bossBgFile = switch (currentAct) {
             case 1 -> "bg_oceanboss.png";
@@ -39,10 +40,7 @@ public class BossRelicRewardScreen extends VBox {
         panel.setAlignment(Pos.CENTER);
         panel.setPadding(new Insets(28, 38, 32, 38));
         panel.setMaxWidth(840);
-        panel.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16, 19, 32, 0.88), rgba(11, 13, 22, 0.94)); "
-                + "-fx-border-color: rgba(224, 175, 104, 0.80); -fx-border-width: 2.0; "
-                + "-fx-border-radius: 20; -fx-background-radius: 20;");
-        panel.setEffect(new DropShadow(26, Color.color(0, 0, 0, 0.9)));
+        panel.setStyle(UIUtils.getTranslucentPanelCss("rgba(224, 175, 104, 0.75)", 2.0, 20));
 
         // Topp-titel & Evolution Bonus-badge på egen rad (inget kapas!)
         Label header = new Label("★ Act " + currentAct + " Boss Defeated! ★");
@@ -88,6 +86,20 @@ public class BossRelicRewardScreen extends VBox {
                     }
             ));
         }
+        if (player.getMaxDodge() < 75) {
+            optionsRow.getChildren().add(createRelicCard(
+                    "/images/icons/icon_dodge.png", "»", "#bb9af7",
+                    "ZEPHYR SWIFTNESS",
+                    "+5% Base & Max Dodge",
+                    "Increase both your Dodge floor and cap by +5%\n(Cap: " + player.getMaxDodge() + "% → " + Math.min(75, player.getMaxDodge() + 5) + "%)",
+                    () -> {
+                        SoundManager.play(SoundManager.SoundEffect.DODGE);
+                        player.increaseMaxDodge(5);
+                        player.increaseBaseDodge(5);
+                        onComplete.run();
+                    }
+            ));
+        }
 
         optionsRow.getChildren().add(createRelicCard(
                 "/images/icons/icon_heart.png", "❤", "#9ece6a",
@@ -115,9 +127,8 @@ public class BossRelicRewardScreen extends VBox {
         card.setMinSize(236, 250);
         card.setMaxSize(236, 250);
 
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(28, 32, 52, 0.94), rgba(15, 17, 28, 0.98)); "
-                + "-fx-border-color: " + accentHex + "99; "
-                + "-fx-border-width: 2.0; -fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.48), rgba(11, 13, 22, 0.68)); ";
+
         String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(38, 44, 72, 0.98), rgba(20, 23, 38, 0.99)); "
                 + "-fx-border-color: #fde047; "
                 + "-fx-border-width: 2.5; -fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";

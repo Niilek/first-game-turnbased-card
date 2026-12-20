@@ -41,9 +41,8 @@ public class CardDraftScreen extends VBox {
         draftPanel.setAlignment(Pos.CENTER);
         draftPanel.setPadding(new Insets(28, 42, 32, 42));
         draftPanel.setMaxWidth(880);
-        draftPanel.setStyle("-fx-background-color: rgba(13, 16, 28, 0.78); "
-                + "-fx-border-color: rgba(125, 207, 255, 0.55); -fx-border-width: 1.5; "
-                + "-fx-border-radius: 18; -fx-background-radius: 18;");
+        draftPanel.setStyle(UIUtils.getTranslucentPanelCss("rgba(125, 207, 255, 0.55)", 1.5, 18));
+
         draftPanel.setEffect(new DropShadow(22, Color.color(0, 0, 0, 0.85)));
 
         boolean isBoss = (!isStartingDraft && currentLevel % 4 == 0);

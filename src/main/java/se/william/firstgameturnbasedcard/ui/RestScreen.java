@@ -34,9 +34,8 @@ public class RestScreen extends VBox {
         restPanel.setAlignment(Pos.CENTER);
         restPanel.setPadding(new Insets(28, 42, 32, 42));
         restPanel.setMaxWidth(540);
-        restPanel.setStyle("-fx-background-color: rgba(13, 16, 28, 0.84); "
-                + "-fx-border-color: rgba(158, 206, 106, 0.65); -fx-border-width: 1.8; "
-                + "-fx-border-radius: 18; -fx-background-radius: 18;");
+        restPanel.setStyle(UIUtils.getTranslucentPanelCss("rgba(158, 206, 106, 0.65)", 1.8, 18));
+
         restPanel.setEffect(new DropShadow(20, Color.color(0, 0, 0, 0.85)));
 
         StackPane heartMedallion = new StackPane();

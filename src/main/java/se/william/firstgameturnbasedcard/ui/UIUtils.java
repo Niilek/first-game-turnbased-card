@@ -469,5 +469,13 @@ public class UIUtils {
         return "-fx-background-color: linear-gradient(to bottom, rgba(11, 14, 24, 0.78), rgba(8, 10, 18, 0.88)); "
                 + "-fx-border-color: " + accentHex + "; -fx-border-width: " + borderSide + ";";
     }
+    public static String getTranslucentPanelCss(String borderHex, double borderWidth, double radius) {
+        return "-fx-background-color: linear-gradient(to bottom, rgba(14, 17, 28, 0.42), rgba(9, 11, 19, 0.62)); "
+                + "-fx-border-color: " + borderHex + "; "
+                + "-fx-border-width: " + borderWidth + "; "
+                + "-fx-border-radius: " + radius + "; "
+                + "-fx-background-radius: " + radius + ";";
+    }
+
 
 }

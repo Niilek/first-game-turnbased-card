@@ -27,14 +27,14 @@ public class DevLauncherConfig {
         TEMPO_COMBO   // Energy, Draw, Combo & Elite-kort
     }
 
-    public static final int START_LEVEL = 13;
-    public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
+    public static final int START_LEVEL = 3;
+    public static final StartScreenTarget START_SCREEN = StartScreenTarget.PATH_CHOICE;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
 
     public static final boolean REALISTIC_ACT_GEAR = true;
 
     public static boolean isDevJumpActive() {
-        return START_LEVEL >= 1 && !(START_LEVEL == 1 && START_SCREEN == StartScreenTarget.COMBAT);
+        return START_LEVEL >= 1 && !(START_LEVEL == 1 && START_SCREEN == StartScreenTarget.BOSS_RELIC);
     }
 
     public static void applyJump(Player player, EncounterLogic encounter) {

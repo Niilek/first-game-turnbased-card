@@ -21,6 +21,7 @@ public class DodgeCashInScreen extends VBox {
         super(0);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
+        SoundManager.playTitleMusic();
 
         ActTheme theme = ActTheme.forBiome(Biome.getStandardBiomeForAct(currentAct));
         setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/" + theme.getBgFileName(), currentAct)
@@ -30,9 +31,10 @@ public class DodgeCashInScreen extends VBox {
         panel.setAlignment(Pos.CENTER);
         panel.setPadding(new Insets(28, 38, 30, 38));
         panel.setMaxWidth(650);
-        panel.setStyle("-fx-background-color: rgba(13, 16, 28, 0.86); "
+        panel.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(14, 17, 28, 0.42), rgba(9, 11, 19, 0.62)); "
                 + "-fx-border-color: rgba(122, 162, 247, 0.65); -fx-border-width: 1.8; "
                 + "-fx-border-radius: 18; -fx-background-radius: 18;");
+
         panel.setEffect(new DropShadow(22, Color.color(0, 0, 0, 0.85)));
 
         Label title = new Label("Victory! +" + earnedCredits + " Gold  |  +" + gainedDodge + "% Dodge");
@@ -63,15 +65,16 @@ public class DodgeCashInScreen extends VBox {
             optionsBox.getChildren().add(createUpgradeTile(
                     "/images/icons/icon_dodge.png", "»", "#7dcfff",
                     "Cost: 20% Dodge",
-                    "+5% Max Dodge Cap",
+                    "+10% Max Dodge Cap",
                     "Raises your maximum Dodge cap for higher evasion & Wind Strike burst (Now: " + player.getMaxDodge() + "%).",
                     () -> {
                         player.cashInDodge(20);
-                        player.increaseMaxDodge(5);
+                        player.increaseMaxDodge(10);
                         nextStep.run();
                     }
             ));
         }
+
         if (dodge >= 25 && !player.isHasDodgeBoost()) {
             optionsBox.getChildren().add(createUpgradeTile(
                     "/images/icons/icon_dodge.png", "⚡»", "#bb9af7",
@@ -113,8 +116,9 @@ public class DodgeCashInScreen extends VBox {
         tile.setAlignment(Pos.CENTER_LEFT);
         tile.setPadding(new Insets(12, 16, 12, 16));
 
-        String baseStyle = "-fx-background-color: #16161e; -fx-border-color: " + accentHex + "88; "
+        String baseStyle = "-fx-background-color: rgba(16, 20, 34, 0.52); -fx-border-color: " + accentHex + "88; "
                 + "-fx-border-width: 1.8; -fx-border-radius: 12; -fx-background-radius: 12; -fx-cursor: hand;";
+
         String hoverStyle = "-fx-background-color: #24283b; -fx-border-color: #fde047; "
                 + "-fx-border-width: 2.2; -fx-border-radius: 12; -fx-background-radius: 12; -fx-cursor: hand;";
 

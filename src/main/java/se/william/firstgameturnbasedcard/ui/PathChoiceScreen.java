@@ -40,7 +40,7 @@ public class PathChoiceScreen extends StackPane {
                 + " -fx-font-family: " + FONT_STACK + ";");
 
         Region darkBackdrop = new Region();
-        darkBackdrop.setStyle("-fx-background-color: radial-gradient(center 50% 45%, radius 75%, rgba(12, 14, 24, 0.42), rgba(8, 10, 18, 0.84));");
+        darkBackdrop.setStyle("-fx-background-color: radial-gradient(center 50% 45%, radius 75%, rgba(12, 14, 24, 0.22), rgba(8, 10, 18, 0.58));");
         darkBackdrop.setMouseTransparent(true);
 
         Pane atmosphereLayer = ArenaAtmosphereEffect.createForBiome(nextBiome, isBossNext);
@@ -56,13 +56,8 @@ public class PathChoiceScreen extends StackPane {
         topHeaderPanel.setAlignment(Pos.CENTER);
         topHeaderPanel.setPadding(new Insets(16, 28, 18, 28));
         topHeaderPanel.setMaxWidth(840);
-        topHeaderPanel.setStyle(
-                "-fx-background-color: linear-gradient(to bottom, rgba(20, 23, 38, 0.92), rgba(11, 13, 22, 0.96)); "
-                        + "-fx-border-color: rgba(224, 175, 104, 0.55); "
-                        + "-fx-border-width: 1.5; "
-                        + "-fx-border-radius: 18; "
-                        + "-fx-background-radius: 18;"
-        );
+        topHeaderPanel.setStyle(UIUtils.getTranslucentPanelCss("rgba(224, 175, 104, 0.55)", 1.5, 18));
+
         topHeaderPanel.setEffect(new DropShadow(24, Color.color(0, 0, 0, 0.88)));
 
         VBox sectorHeader = new VBox(4);
@@ -293,9 +288,8 @@ public class PathChoiceScreen extends StackPane {
         card.setPrefSize(272, 356);
         card.setMinSize(272, 356);
         card.setMaxSize(272, 356);
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(26, 30, 50, 0.93), rgba(14, 16, 27, 0.98)); "
-                + "-fx-border-color: " + accentColor + "aa; "
-                + "-fx-border-width: 2; -fx-border-radius: 18; -fx-background-radius: 18; -fx-cursor: hand;";
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.48), rgba(11, 13, 22, 0.68)); ";
+
         String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(36, 42, 68, 0.98), rgba(18, 21, 36, 0.99)); "
                 + "-fx-border-color: #fde047; "
                 + "-fx-border-width: 2.5; -fx-border-radius: 18; -fx-background-radius: 18; -fx-cursor: hand;";
