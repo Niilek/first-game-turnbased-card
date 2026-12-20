@@ -8,177 +8,471 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 
-import java.util.List;
+import java.util.regex.Pattern;
 
 public class TutorialScreen extends VBox {
 
-    private record RuleItem(String iconPath, String fallback, String accent, String heading, String body) {}
-    private record Pillar(String badgeText, String title, String accentHex, List<RuleItem> rules) {}
+    private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
+    private static final double CONTENT_MAX_WIDTH = 1220;
+
+    private record BulletLine(String iconPath, String fallback, String accentHex, String text) {}
+
+    private record StatDetail(
+            String id,
+            String iconPath,
+            String fallback,
+            String shortTitle,
+            String fullTitle,
+            String accentHex,
+            String shortSummary,
+            String bullet1,
+            String bullet2,
+            String bullet3
+    ) {}
+
+    private int currentStep = 0;
+    private final Runnable onFinish;
+
+    private final StackPane contentSlot = new StackPane();
+    private final Label stepIndicatorLbl = new Label();
+    private final Button backBtn = new Button("← Previous");
+    private Button primaryNextBtn;
 
     public TutorialScreen(String playerName, Runnable onFinish) {
-        super(18);
+        super(16);
+        this.onFinish = onFinish;
+
         setAlignment(Pos.CENTER);
-        setPadding(new Insets(24, 32, 24, 32));
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1));
+        setPadding(new Insets(20, 36, 22, 36));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1)
+                + " -fx-font-family: " + FONT_STACK + ";");
 
         // --- TOPP-RUBRIK ---
-        Label welcomeLbl = new Label("Welcome, " + playerName + " — Quick Guide");
-        welcomeLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
+        Label welcomeLbl = new Label("WELCOME, " + playerName.toUpperCase() + "  •  FIELD BRIEFING");
+        welcomeLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-letter-spacing: 1.2px; -fx-text-fill: #7dcfff;");
 
         Label titleLbl = new Label("How to Play Evolution Ascendant");
-        titleLbl.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
+        titleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 29px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
         titleLbl.setEffect(new DropShadow(12, Color.BLACK));
 
-        VBox headerBox = new VBox(4, welcomeLbl, titleLbl);
+        HBox tabBar = buildStepTabBar();
+
+        VBox headerBox = new VBox(5, welcomeLbl, titleLbl, tabBar);
         headerBox.setAlignment(Pos.CENTER);
 
-        // --- TRE PELARE / KORT BREVID VARANDRA ---
-        List<Pillar> pillars = List.of(
-                new Pillar(
-                        "1 • COMBAT",
-                        "Attacks & Cards",
-                        "#f7768e",
-                        List.of(
-                                new RuleItem(
-                                        "/images/icons/icon_attack.png", "⚔", "#f7768e",
-                                        "Target & Play Cards",
-                                        "Select an enemy, then play cards using Energy. Damage & Block roll within each card's range."
-                                ),
-                                new RuleItem(
-                                        "/images/icons/icon_energy.png", "✦", "#ff9e64",
-                                        "Killing Blows & Special Cards",
-                                        "Landing a finishing blow triggers bonus effects, and special cards like Shield Bash scale with your defense."
-                                )
-                        )
-                ),
-                new Pillar(
-                        "2 • DEFENSE",
-                        "Block vs. Armor",
-                        "#7aa2f7",
-                        List.of(
-                                new RuleItem(
-                                        "/images/icons/icon_block.png", "⛨", "#7aa2f7",
-                                        "Block (Temporary)",
-                                        "Absorbs incoming damage before HP is touched, but resets to 0 at the end of the turn."
-                                ),
-                                new RuleItem(
-                                        "/images/icons/icon_armor.png", "◈", "#7dcfff",
-                                        "Armor (Permanent)",
-                                        "Reduces every incoming hit by your Armor value and persists across turns for the entire battle."
-                                )
-                        )
-                ),
-                new Pillar(
-                        "3 • MECHANICS",
-                        "Stats & Tooltips",
-                        "#e0af68",
-                        List.of(
-                                new RuleItem(
-                                        "/images/icons/icon_dodge.png", "»", "#9ece6a",
-                                        "Dodge & Poison",
-                                        "Dodge evades attacks completely. Poison deals damage each turn, ignoring both Block and Armor."
-                                ),
-                                new RuleItem(
-                                        "/images/icons/icon_backpack.png", "?", "#e0af68",
-                                        "Hover Icons & Click '?'",
-                                        "Hover over any icon in combat for quick stats, or click '?' in the top-right corner anytime."
-                                )
-                        )
-                )
-        );
+        // --- INNEHÅLLSYTA ---
+        contentSlot.setMaxWidth(CONTENT_MAX_WIDTH);
+        contentSlot.setMinHeight(450);
+        VBox.setVgrow(contentSlot, Priority.ALWAYS);
 
+        // --- BOTTEN-NAVIGERING ---
+        HBox navBar = buildNavigationBar();
 
+        getChildren().addAll(headerBox, contentSlot, navBar);
+        showStep(0);
+    }
 
-        HBox columnsBox = new HBox(18);
-        columnsBox.setAlignment(Pos.CENTER);
-        columnsBox.setMaxWidth(1280);
+    private HBox buildStepTabBar() {
+        HBox bar = new HBox(12);
+        bar.setAlignment(Pos.CENTER);
+        bar.setPadding(new Insets(4, 0, 0, 0));
 
-        for (Pillar p : pillars) {
-            VBox col = buildPillarCard(p);
-            HBox.setHgrow(col, Priority.ALWAYS);
-            columnsBox.getChildren().add(col);
-        }
+        stepIndicatorLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(20, 22, 34, 0.85); "
+                + "-fx-padding: 5 16; -fx-background-radius: 12; -fx-border-color: #414868; -fx-border-radius: 12;");
 
-        // --- START-KNAPP LÄNGST NER ---
-        Button startBtn = UIUtils.createCosmicButton(
-                "Got it — Begin Evolution Draft ->",
+        bar.getChildren().add(stepIndicatorLbl);
+        return bar;
+    }
+
+    private HBox buildNavigationBar() {
+        HBox nav = new HBox(16);
+        nav.setAlignment(Pos.CENTER);
+        nav.setPadding(new Insets(4, 0, 0, 0));
+
+        backBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #a9b1d6; -fx-background-color: #1f2335; -fx-border-color: #414868; "
+                + "-fx-border-width: 1.5; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 20; -fx-cursor: hand;");
+        backBtn.setOnAction(_ -> showStep(0));
+
+        primaryNextBtn = UIUtils.createCosmicButton(
+                "Next: Combat & Mechanics ➔",
                 "/images/icons/icon_energy.png",
                 "#1e3a8a", "#172554", "#e0af68"
         );
-        startBtn.setPrefWidth(310);
-        startBtn.setOnAction(e -> onFinish.run());
+        primaryNextBtn.setPrefWidth(320);
+        primaryNextBtn.setOnAction(_ -> {
+            if (currentStep == 0) {
+                showStep(1);
+            } else {
+                onFinish.run();
+            }
+        });
 
-        getChildren().addAll(headerBox, columnsBox, startBtn);
+        Button skipBtn = createSkipButton();
+
+        nav.getChildren().addAll(backBtn, primaryNextBtn, skipBtn);
+        return nav;
     }
 
-    private VBox buildPillarCard(Pillar pillar) {
-        VBox card = new VBox(12);
-        card.setAlignment(Pos.TOP_CENTER);
-        card.setPadding(new Insets(18, 18, 20, 18));
-        card.setPrefWidth(390);
-        card.setMaxWidth(420);
-        card.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(26, 29, 46, 0.93), rgba(15, 17, 26, 0.96)); "
-                + "-fx-border-color: " + pillar.accentHex() + "99; -fx-border-width: 2; "
-                + "-fx-border-radius: 16; -fx-background-radius: 16;");
-        card.setEffect(new DropShadow(18, Color.color(0, 0, 0, 0.85)));
+    private Button createSkipButton() {
+        String baseStyle = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #9aa5ce; -fx-background-color: rgba(22, 22, 30, 0.85); -fx-border-color: #565f89; "
+                + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 18; -fx-cursor: hand;";
+        String hoverStyle = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #ffffff; -fx-background-color: rgba(31, 35, 53, 0.95); -fx-border-color: #e0af68; "
+                + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 18; -fx-cursor: hand;";
 
-        Label stepBadge = new Label(pillar.badgeText());
-        stepBadge.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + pillar.accentHex() + "; "
-                + "-fx-background-color: rgba(16, 18, 28, 0.85); -fx-padding: 3 10; -fx-background-radius: 10;");
+        Button skipBtn = new Button("Skip Tutorial ⏭");
+        skipBtn.setStyle(baseStyle);
+        skipBtn.setOnMouseEntered(_ -> skipBtn.setStyle(hoverStyle));
+        skipBtn.setOnMouseExited(_ -> skipBtn.setStyle(baseStyle));
+        skipBtn.setOnAction(_ -> onFinish.run());
+        return skipBtn;
+    }
 
-        Label colTitle = new Label(pillar.title());
-        colTitle.setStyle("-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+    private void showStep(int step) {
+        this.currentStep = step;
+        contentSlot.getChildren().clear();
 
-        VBox header = new VBox(4, stepBadge, colTitle);
-        header.setAlignment(Pos.CENTER);
-        header.setPadding(new Insets(0, 0, 4, 0));
+        if (step == 0) {
+            stepIndicatorLbl.setText("STEP 1 OF 2  •  THE JOURNEY, PATHS & DECKBUILDING");
+            backBtn.setVisible(false);
+            backBtn.setManaged(false);
+            primaryNextBtn.setText("Next: Combat & Defense ➔");
+            contentSlot.getChildren().add(buildJourneyStepView());
+        } else {
+            stepIndicatorLbl.setText("STEP 2 OF 2  •  COMBAT MECHANICS (CLICK ANY ICON TO INSPECT)");
+            backBtn.setVisible(true);
+            backBtn.setManaged(true);
+            primaryNextBtn.setText("Got it — Begin Evolution Draft ➔");
+            contentSlot.getChildren().add(buildCombatMechanicsStepView());
+        }
+    }
 
-        card.getChildren().add(header);
+    // =========================================================================
+    // STEG 1: FULLBREDD BANNER + 3 KORT MED IKON-FÖRST PUNKTRADER
+    // =========================================================================
+    private VBox buildJourneyStepView() {
+        VBox wrapper = new VBox(18);
+        wrapper.setAlignment(Pos.CENTER);
 
-        for (RuleItem item : pillar.rules()) {
-            card.getChildren().add(buildRuleRow(item));
+        // Övre banner lika bred som totalbredden på korten nedanför (1220px)
+        HBox actOverviewBanner = new HBox(14);
+        actOverviewBanner.setAlignment(Pos.CENTER);
+        actOverviewBanner.setPrefWidth(CONTENT_MAX_WIDTH);
+        actOverviewBanner.setMaxWidth(CONTENT_MAX_WIDTH);
+        actOverviewBanner.setPadding(new Insets(13, 24, 13, 24));
+        actOverviewBanner.setStyle("-fx-background-color: rgba(20, 22, 34, 0.94); -fx-border-color: #7aa2f788; "
+                + "-fx-border-width: 1.5; -fx-border-radius: 14; -fx-background-radius: 14;");
+
+        ImageView pathIcon = UIUtils.loadImageView("/images/paths/path_battle.png", 24, 24);
+        if (pathIcon != null) {
+            actOverviewBanner.getChildren().add(pathIcon);
         }
 
+        TextFlow overviewFlow = buildRichTextFlow(new String[]{
+                "Climb through ",
+                "text:#7dcfff|4 Escalating Acts",
+                " — evolve your deck, visit shops & campfires, and adapt to tougher environments."
+        }, 14.5);
+        actOverviewBanner.getChildren().add(overviewFlow);
+
+        // 3 Pelare med ikonen först på varje enrads-punkt
+        HBox cardsRow = new HBox(18);
+        cardsRow.setAlignment(Pos.CENTER);
+        cardsRow.setMaxWidth(CONTENT_MAX_WIDTH);
+
+        VBox card1 = createJourneyCard(
+                "/images/icons/icon_attack.png", "⚔", "#f7768e",
+                "Elites & Path Choices",
+                new BulletLine[]{
+                        new BulletLine("/images/paths/path_battle.png", "⚔", "#7aa2f7", "Pick your route between fights, shops & campfires."),
+                        new BulletLine("/images/paths/path_elite.png", "💀", "#f7768e", "Challenge an Elite on fight #2 of each Act."),
+                        new BulletLine("/images/icons/tier_elite.png", "★", "#e0af68", "Elites drop extra Gold & a unique Elite Card.")
+                }
+        );
+
+        VBox card2 = createJourneyCard(
+                "/images/icons/icon_dodge.png", "»", "#9ece6a",
+                "Dodge Accumulation & Cash-In",
+                new BulletLine[]{
+                        new BulletLine("/images/icons/icon_dodge.png", "»", "#9ece6a", "Gain +5% Dodge after every battle victory."),
+                        new BulletLine("/images/icons/icon_block.png", "🛡", "#7aa2f7", "Stack it up to your cap to evade enemy hits."),
+                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#e0af68", "Spend 15%+ after battle for permanent upgrades.")
+                }
+        );
+
+        VBox card3 = createJourneyCard(
+                "/images/icons/tier_elite_plus.png", "👑", "#e0af68",
+                "Act Bosses & Relics",
+                new BulletLine[]{
+                        new BulletLine("/images/paths/path_boss.png", "☠", "#f7768e", "Every Act ends with a deadly Act Boss."),
+                        new BulletLine("/images/icons/icon_armor.png", "◈", "#7dcfff", "Bosses feature unique phases & mechanics."),
+                        new BulletLine("/images/icons/tier_elite_plus.png", "👑", "#e0af68", "Victory unlocks run-defining Boss Relics.")
+                }
+        );
+
+        HBox.setHgrow(card1, Priority.ALWAYS);
+        HBox.setHgrow(card2, Priority.ALWAYS);
+        HBox.setHgrow(card3, Priority.ALWAYS);
+        cardsRow.getChildren().addAll(card1, card2, card3);
+        wrapper.getChildren().addAll(actOverviewBanner, cardsRow);
+        return wrapper;
+    }
+    private VBox createJourneyCard(String headerIconPath, String fallback, String accentHex, String heading, BulletLine[] lines) {
+        VBox card = new VBox(14);
+        card.setAlignment(Pos.TOP_CENTER);
+        card.setPadding(new Insets(20, 18, 20, 18));
+        card.setPrefWidth(394);
+        card.setMinHeight(275);
+        card.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(26, 29, 46, 0.94), rgba(15, 17, 26, 0.97)); "
+                + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.8; "
+                + "-fx-border-radius: 16; -fx-background-radius: 16;");
+        card.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.8)));
+        StackPane badge = new StackPane();
+        badge.setPrefSize(50, 50);
+        badge.setStyle("-fx-background-color: #1f2335; -fx-border-color: " + accentHex + "; "
+                + "-fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12;");
+        ImageView iv = UIUtils.loadImageView(headerIconPath, 30, 30);
+        if (iv != null) {
+            badge.getChildren().add(iv);
+        } else {
+            Label fb = new Label(fallback);
+            fb.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            badge.getChildren().add(fb);
+        }
+        Label title = new Label(heading);
+        title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        VBox listBox = new VBox(10);
+        listBox.setAlignment(Pos.CENTER_LEFT);
+        VBox.setVgrow(listBox, Priority.ALWAYS);
+        for (BulletLine line : lines) {
+            listBox.getChildren().add(createIconBulletRow(line));
+        }
+        card.getChildren().addAll(badge, title, listBox);
         return card;
     }
-
-    private HBox buildRuleRow(RuleItem item) {
-        HBox row = new HBox(12);
-        row.setAlignment(Pos.TOP_LEFT);
-        row.setPadding(new Insets(10, 12, 10, 12));
-        row.setStyle("-fx-background-color: #16161e; -fx-border-color: " + item.accent() + "44; "
-                + "-fx-border-width: 1.3; -fx-border-radius: 10; -fx-background-radius: 10;");
-        VBox.setVgrow(row, Priority.ALWAYS);
-
-        StackPane iconHolder = new StackPane();
-        iconHolder.setPrefSize(40, 40);
-        iconHolder.setMinSize(40, 40);
-        iconHolder.setStyle("-fx-background-color: #1f2335; -fx-border-color: " + item.accent() + "88; "
-                + "-fx-border-width: 1.3; -fx-border-radius: 9; -fx-background-radius: 9;");
-
-        ImageView iv = UIUtils.loadImageView(item.iconPath(), 26, 26);
+    private HBox createIconBulletRow(BulletLine line) {
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(8, 12, 8, 12));
+        row.setStyle("-fx-background-color: #16161e; -fx-border-color: " + line.accentHex() + "33; "
+                + "-fx-border-width: 1; -fx-border-radius: 9; -fx-background-radius: 9;");
+        StackPane iconMini = new StackPane();
+        iconMini.setPrefSize(26, 26);
+        iconMini.setMinSize(26, 26);
+        ImageView iv = UIUtils.loadImageView(line.iconPath(), 20, 20);
         if (iv != null) {
-            iconHolder.getChildren().add(iv);
+            iconMini.getChildren().add(iv);
         } else {
-            Label fb = new Label(item.fallback());
-            fb.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + item.accent() + ";");
-            iconHolder.getChildren().add(fb);
+            Label fb = new Label(line.fallback());
+            fb.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + line.accentHex() + ";");
+            iconMini.getChildren().add(fb);
         }
-
-        VBox textCol = new VBox(3);
-        Label hLbl = new Label(item.heading());
-        hLbl.setWrapText(true);
-        hLbl.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: " + item.accent() + ";");
-
-        Label bLbl = new Label(item.body());
-        bLbl.setWrapText(true);
-        bLbl.setStyle("-fx-font-size: 12px; -fx-line-spacing: 1px; -fx-text-fill: #c0caf5;");
-
-        textCol.getChildren().addAll(hLbl, bLbl);
-        HBox.setHgrow(textCol, Priority.ALWAYS);
-
-        row.getChildren().addAll(iconHolder, textCol);
+        Label lbl = new Label(line.text());
+        lbl.setWrapText(true);
+        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-text-fill: #dce3f9;");
+        row.getChildren().addAll(iconMini, lbl);
         return row;
+    }
+    // =========================================================================
+// STEG 2: TIP ÖVERST + 5 IKONER + SMALARE & HÖGRE PUNKTLISTA UNDER
+// =========================================================================
+    private VBox buildCombatMechanicsStepView() {
+        VBox wrapper = new VBox(14);
+        wrapper.setAlignment(Pos.CENTER);
+        HBox codexHintBar = new HBox(12);
+        codexHintBar.setAlignment(Pos.CENTER);
+        codexHintBar.setPrefWidth(CONTENT_MAX_WIDTH);
+        codexHintBar.setMaxWidth(CONTENT_MAX_WIDTH);
+        codexHintBar.setPadding(new Insets(8, 18, 8, 18));
+        codexHintBar.setStyle("-fx-background-color: rgba(20, 22, 34, 0.88); -fx-background-radius: 10; "
+                + "-fx-border-color: #414868; -fx-border-radius: 10;");
+        Label hintLbl = new Label("Tip: During any run, hover over stat icons or click '?' in the top-right corner to open the full Codex.");
+        hintLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-text-fill: #c0caf5;");
+        Button openCodexBtn = new Button("Open Full '?' Codex Now");
+        openCodexBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #e0af68; -fx-background-color: #1f2335; -fx-border-color: #e0af6888; "
+                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 12; -fx-cursor: hand;");
+        openCodexBtn.setOnAction(_ -> MechanicsOverlay.show());
+        codexHintBar.getChildren().addAll(hintLbl, openCodexBtn);
+        StatDetail[] stats = new StatDetail[]{
+                new StatDetail(
+                        "dodge", "/images/icons/icon_dodge.png", "»",
+                        "Dodge", "Dodge (Evade & Cash-In)", "#9ece6a",
+                        "Evades hits & Poison completely",
+                        "Avoids incoming hits and Poison completely (0 damage).",
+                        "Starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "% (upgradeable up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
+                        "Gain +5% per victory — spend 15%+ after battle for permanent upgrades."
+                ),
+                new StatDetail(
+                        "block", "/images/icons/icon_block.png", "◈",
+                        "Block", "Block (Temporary Shield)", "#7aa2f7",
+                        "Absorbs hits, resets each turn",
+                        "Absorbs incoming damage first before HP or Armor is touched.",
+                        "Resets to 0 at the start of your next turn.",
+                        "Fully blocking an enemy's Poison Attack halves the incoming Poison stacks."
+                ),
+                new StatDetail(
+                        "armor", "/images/icons/icon_armor.png", "⛨",
+                        "Armor", "Armor & Poison Resistance", "#7dcfff",
+                        "Permanent reduction + Poison Res",
+                        "Persists across turns for the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
+                        "Reduces every incoming hit after Block is depleted.",
+                        "Grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resistance per point (max " + GameBalance.MAX_PLAYER_POISON_RESIST + "%)."
+                ),
+                new StatDetail(
+                        "poison", "/images/icons/icon_poison.png", "☠",
+                        "Poison", "Poison (True Damage Over Time)", "#9ece6a",
+                        "Bypasses Block & Armor",
+                        "Ignores Block and Armor, dealing stack damage and ticking down by 1.",
+                        "Ticks at end of your turn on you (cure -" + GameBalance.POTION_POISON_CLEANSE + " with Healing Potions).",
+                        "Ticks at start of enemy's turn — Bosses purge 2 Poison when defending."
+                ),
+                new StatDetail(
+                        "shieldbash", "/images/icons/icon_shieldbash.png", "⚔",
+                        "Shield Bash", "Shield Bash & Killing Blows", "#e0af68",
+                        "Turns Defense into Offense",
+                        "Consumes all of your current Block when played.",
+                        "Deals heavy damage equal to Block + Armor (plus card tier bonus).",
+                        "Landing a Killing Blow refunds 50%–75% of the spent Block!"
+                )
+        };
+        HBox iconCardsRow = new HBox(14);
+        iconCardsRow.setAlignment(Pos.CENTER);
+        VBox inspectorBox = new VBox(10);
+        inspectorBox.setPadding(new Insets(18, 24, 18, 24));
+        inspectorBox.setPrefWidth(710);
+        inspectorBox.setMaxWidth(710);
+        inspectorBox.setMinHeight(195);
+        inspectorBox.setEffect(new DropShadow(16, Color.BLACK));
+        VBox[] cardNodes = new VBox[stats.length];
+        for (int i = 0; i < stats.length; i++) {
+            final int idx = i;
+            StatDetail stat = stats[i];
+            VBox tile = new VBox(7);
+            tile.setAlignment(Pos.CENTER);
+            tile.setPadding(new Insets(12, 10, 12, 10));
+            tile.setPrefWidth(232);
+            tile.setMaxWidth(232);
+            tile.setStyle(getTileStyle(stat.accentHex(), i == 0));
+            StackPane badge = new StackPane();
+            badge.setPrefSize(46, 46);
+            badge.setStyle("-fx-background-color: #1f2335; -fx-border-color: " + stat.accentHex() + "; "
+                    + "-fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12;");
+            ImageView iv = UIUtils.loadImageView(stat.iconPath(), 28, 28);
+            if (iv != null) {
+                badge.getChildren().add(iv);
+            } else {
+                Label fb = new Label(stat.fallback());
+                fb.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: " + stat.accentHex() + ";");
+                badge.getChildren().add(fb);
+            }
+            Label nameLbl = new Label(stat.shortTitle());
+            nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 15.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+            Label shortLbl = new Label(stat.shortSummary());
+            shortLbl.setWrapText(true);
+            shortLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-text-fill: " + stat.accentHex() + "; -fx-text-alignment: center;");
+            Label clickHint = new Label("Click for details");
+            clickHint.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-text-fill: #787c99;");
+            tile.getChildren().addAll(badge, nameLbl, shortLbl, clickHint);
+            tile.setOnMouseClicked(_ -> {
+                for (int j = 0; j < cardNodes.length; j++) {
+                    cardNodes[j].setStyle(getTileStyle(stats[j].accentHex(), j == idx));
+                }
+                updateInspector(inspectorBox, stat);
+            });
+            cardNodes[i] = tile;
+            iconCardsRow.getChildren().add(tile);
+        }
+        updateInspector(inspectorBox, stats[0]);
+        wrapper.getChildren().addAll(codexHintBar, iconCardsRow, inspectorBox);
+        return wrapper;
+    }
+    private void updateInspector(VBox inspectorBox, StatDetail stat) {
+        inspectorBox.getChildren().clear();
+        inspectorBox.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(26, 29, 46, 0.96), rgba(15, 17, 26, 0.98)); "
+                + "-fx-border-color: " + stat.accentHex() + "; -fx-border-width: 2; -fx-border-radius: 14; -fx-background-radius: 14;");
+        HBox header = new HBox(10);
+        header.setAlignment(Pos.CENTER_LEFT);
+        ImageView iv = UIUtils.loadImageView(stat.iconPath(), 24, 24);
+        if (iv != null) {
+            header.getChildren().add(iv);
+        }Label title = new Label(stat.fullTitle());
+        title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + stat.accentHex() + ";");
+        header.getChildren().add(title);
+        VBox bulletsBox = new VBox(8);
+        bulletsBox.setPadding(new Insets(4, 0, 0, 2));
+        bulletsBox.getChildren().addAll(
+                createInspectorBullet(stat.iconPath(), stat.fallback(), stat.accentHex(), stat.bullet1()),
+                createInspectorBullet(stat.iconPath(), stat.fallback(), stat.accentHex(), stat.bullet2()),
+                createInspectorBullet(stat.iconPath(), stat.fallback(), stat.accentHex(), stat.bullet3())
+        );
+        inspectorBox.getChildren().addAll(header, bulletsBox);
+    }
+    private HBox createInspectorBullet(String iconPath, String fallback, String accentHex, String text) {
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        ImageView iv = UIUtils.loadImageView(iconPath, 16, 16);
+        if (iv != null) {
+            row.getChildren().add(iv);
+        } else {
+            Label fb = new Label(fallback);
+            fb.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            row.getChildren().add(fb);
+        }
+        Label lbl = new Label(text);
+        lbl.setWrapText(true);
+        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #dce3f9;");
+        row.getChildren().add(lbl);
+        return row;
+    }
+    private String getTileStyle(String accentHex, boolean selected) {
+        if (selected) {
+            return "-fx-background-color: linear-gradient(to bottom, #24283b, #1a1b26); "
+                    + "-fx-border-color: " + accentHex + "; -fx-border-width: 2.2; "
+                    + "-fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand; "
+                    + "-fx-effect: dropshadow(gaussian, " + accentHex + "55, 14, 0, 0, 2);";
+        }
+        return "-fx-background-color: rgba(22, 22, 30, 0.92); "
+                + "-fx-border-color: " + accentHex + "44; -fx-border-width: 1.4; "
+                + "-fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
+    }
+    private TextFlow buildRichTextFlow(String[] tokens, double fontSize) {
+        TextFlow flow = new TextFlow();
+        flow.setLineSpacing(3.0);
+        for (String token : tokens) {
+            if (token.startsWith("icon:")) {
+                String[] parts = token.substring(5).split(Pattern.quote("|"), 3);
+                String path = parts[0];
+                String hex = parts[1];
+                String word = parts[2];
+                ImageView inlineIcon = UIUtils.loadImageView(path, 16, 16);
+                if (inlineIcon != null) {
+                    inlineIcon.setTranslateY(2);
+                    flow.getChildren().add(inlineIcon);
+                    flow.getChildren().add(new Text("\u2009"));
+                }
+                Text kw = new Text(word);
+                kw.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-font-weight: bold; -fx-fill: " + hex + ";");
+                flow.getChildren().add(kw);
+            } else if (token.startsWith("text:")) {
+                String[] parts = token.substring(5).split(Pattern.quote("|"), 2);
+                Text kw = new Text(parts[1]);
+                kw.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-font-weight: bold; -fx-fill: " + parts[0] + ";");
+                flow.getChildren().add(kw);
+            } else {
+                Text plain = new Text(token);
+                plain.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-fill: #dce3f9;");
+                flow.getChildren().add(plain);
+            }
+        }
+        return flow;
     }
 }
