@@ -1,0 +1,49 @@
+package se.william.firstgameturnbasedcard.model;
+
+public final class GameBalance {
+
+    private GameBalance() {}
+
+    // ==========================================
+    // PLAYER BASELINES & CAPS
+    // ==========================================
+    public static final int PLAYER_START_HP = 30;
+    public static final int PLAYER_START_ENERGY = 4;
+    public static final int PLAYER_MAX_ENERGY = 8;
+    public static final int PLAYER_START_MAX_DODGE = 25;
+    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 75;
+    public static final int PLAYER_MAX_ARMOR = 50;
+
+    // ==========================================
+    // POISON SYSTEM
+    // ==========================================
+    public static final int PLAYER_MAX_POISON_STACKS = 20;
+    public static final int ENEMY_MAX_POISON_STACKS = 25;
+    public static final int CATALYST_MAX_POISON_STACKS = 30;
+    public static final int ARMOR_POISON_RESIST_PER_POINT = 20; // 20% per Armor
+    public static final int MAX_PLAYER_POISON_RESIST = 75;
+    public static final int POTION_POISON_CLEANSE = 3;
+
+    public static int getEnemyPoisonStacksForAct(int act) {
+        return switch (act) {
+            case 1 -> 3;
+            case 2 -> 4;
+            default -> 5; // Act 3–4
+        };
+    }
+
+    // ==========================================
+    // ECONOMY & SHOP PRICING (GOLD)
+    // ==========================================
+    public static final double ELITE_GOLD_MULTIPLIER = 1.6;
+    public static final int BOSS_BONUS_GOLD = 5;
+    public static final int REST_BURN_CARD_COST = 10;
+
+    public static int getShopBurnCost(int act) {
+        return 14 + (act - 1) * 4; // 14g -> 18g -> 22g -> 26g
+    }
+
+    public static int getShopUpgradeCost(int act) {
+        return 22 + (act - 1) * 5; // 22g -> 27g -> 32g -> 37g
+    }
+}

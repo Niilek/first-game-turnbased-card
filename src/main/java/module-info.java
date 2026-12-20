@@ -8,4 +8,6 @@ module se.william.firstgameturnbasedcard {
     opens se.william.firstgameturnbasedcard.ui to javafx.graphics, javafx.fxml;
     exports se.william.firstgameturnbasedcard;
     exports se.william.firstgameturnbasedcard.ui;
+    exports se.william.firstgameturnbasedcard.model;
+    opens se.william.firstgameturnbasedcard.model to javafx.fxml, javafx.graphics;
 }

@@ -11,6 +11,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.ItemType;
 import se.william.firstgameturnbasedcard.model.Player;
 
@@ -45,7 +46,7 @@ public class ShopScreen extends Pane {
         topHeader.setAlignment(Pos.CENTER);
         Label title = new Label("Merchant's Shop");
         title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
-        topHeader.getChildren().addAll(title, UIUtils.createCoinBadge(player.getCredits()));
+        topHeader.getChildren().addAll(title, UIUtils.createCoinBadge(player.getGold()));
 
         inspectNameLbl = new Label("Hover over an item on the shelves to inspect");
         inspectNameLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
@@ -56,22 +57,21 @@ public class ShopScreen extends Pane {
         counterInfoBox.getChildren().addAll(topHeader, inspectNameLbl, inspectDescLbl);
         getChildren().add(counterInfoBox);
 
-        // 2. VÄNSTRA BOKHYLLORNA (Exakt centrerade på dina 6 röda prickar)
+        // 2. VÄNSTRA BOKHYLLORNA
         double[][] leftCoords = {
-                {116, 178}, // Övre hyllplanet: Fack 1
-                {226, 185}, // Övre hyllplanet: Fack 2 vänster
-                {324, 192}, // Övre hyllplanet: Fack 2 höger
-
-                {116, 300}, // Mellersta hyllplanet: Fack 1
-                {226, 302}, // Mellersta hyllplanet: Fack 2 vänster
-                {324, 305}  // Mellersta hyllplanet: Fack 2 höger
+                {116, 178},
+                {226, 185},
+                {324, 192},
+                {116, 300},
+                {226, 302},
+                {324, 305}
         };
         int leftIdx = 0;
 
-        // 3. HÖGRA VITRINSKÅPET (Alla fyra nu helt i linje!)
+        // 3. HÖGRA VITRINSKÅPET
         double[][] rightCoords = {
-                {1124, 260}, {1340, 240}, // Övre yttre glashyllorna
-                {1125, 345}, {1340, 350}  // Mellersta yttre glashyllorna
+                {1124, 260}, {1340, 240},
+                {1125, 345}, {1340, 350}
         };
         int rightIdx = 0;
 
@@ -109,14 +109,14 @@ public class ShopScreen extends Pane {
                 + "-fx-border-radius: 14; -fx-background-radius: 14;");
         counterBar.setEffect(new DropShadow(18, Color.color(0, 0, 0, 0.9)));
 
-        int burnCost = 15 + (currentAct - 1) * 5;
-        Button burnBtn = UIUtils.createStyledButton("🔥 Burn Card (" + burnCost + "c)", "#f7768e");
-        burnBtn.setDisable(player.getCredits() < burnCost);
+        int burnCost = GameBalance.getShopBurnCost(currentAct);
+        Button burnBtn = UIUtils.createStyledButton("🔥 Burn Card (" + burnCost + "g)", "#f7768e");
+        burnBtn.setDisable(player.getGold() < burnCost);
         burnBtn.setOnAction(e -> onOpenRemoveCardDialog.accept(burnCost, onRefreshShop));
 
-        int upgradeCost = 25 + (currentAct - 1) * 5;
-        Button upgradeBtn = UIUtils.createStyledButton("⬆ Upgrade Tier (" + upgradeCost + "c)", "#7aa2f7");
-        upgradeBtn.setDisable(player.getCredits() < upgradeCost);
+        int upgradeCost = GameBalance.getShopUpgradeCost(currentAct);
+        Button upgradeBtn = UIUtils.createStyledButton("⬆ Upgrade Tier (" + upgradeCost + "g)", "#7aa2f7");
+        upgradeBtn.setDisable(player.getGold() < upgradeCost);
         upgradeBtn.setOnAction(e -> onOpenUpgradeCardDialog.accept(upgradeCost, onRefreshShop));
 
         Button leaveBtn = UIUtils.createStyledButton("Leave Shop ->", "#9ece6a");
@@ -127,21 +127,15 @@ public class ShopScreen extends Pane {
     }
 
     private VBox createShelfItemNode(ItemType item, Player player, Runnable onRefreshShop) {
-        boolean canAfford = player.getCredits() >= item.getItemCost();
+        boolean canAfford = player.getGold() >= item.getItemCost();
         Color glowColor = item.isUnique() ? Color.web("#bb9af7") : Color.web("#fde047");
 
         VBox box = new VBox(2);
         box.setAlignment(Pos.CENTER);
         box.setPrefWidth(92);
         box.setPadding(new Insets(4));
-        box.setStyle("-fx-background-color: transparent; "
-                + "-fx-cursor: " + (canAfford ? "hand" : "default") + "; "
-                + "-fx-opacity: " + (canAfford ? "1.0" : "0.60") + ";");
-
-        // 1. Behåll full skärpa (opacity 1.0) så att bakgrunden aldrig lyser igenom ikonen!
         box.setStyle("-fx-background-color: transparent; -fx-cursor: " + (canAfford ? "hand" : "default") + ";");
 
-        // 2. Ge ikonen en kompakt, skarp mörk medaljong så att den sticker ut från hyllan
         StackPane iconMedallion = new StackPane();
         iconMedallion.setPrefSize(58, 58);
         iconMedallion.setMaxSize(58, 58);
@@ -151,7 +145,6 @@ public class ShopScreen extends Pane {
         iconMedallion.setEffect(new DropShadow(12, Color.BLACK));
 
         ImageView icon = getItemIconView(item);
-
         if (icon != null) {
             icon.setFitWidth(38);
             icon.setFitHeight(38);
@@ -159,15 +152,13 @@ public class ShopScreen extends Pane {
         }
         box.getChildren().add(iconMedallion);
 
-
-        Label priceLbl = new Label(item.getItemCost() + "c" + (item.isUnique() ? " ★" : ""));
+        Label priceLbl = new Label(item.getItemCost() + "g" + (item.isUnique() ? " ★" : ""));
         priceLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; "
                 + "-fx-text-fill: " + (canAfford ? "#fde047" : "#f7768e") + "; "
                 + "-fx-background-color: rgba(13, 16, 28, 0.85); -fx-padding: 1 8; -fx-background-radius: 8;");
         priceLbl.setEffect(new DropShadow(8, Color.BLACK));
         box.getChildren().add(priceLbl);
 
-        String durText = item.getDuration() > 1 ? " (" + item.getDuration() + " turns)" : "";
         String uniqueText = item.isUnique() ? " [UNIQUE PASSIVE]" : " (Combat Item)";
         String effectDesc = item.getDescription() + uniqueText;
 
@@ -176,7 +167,6 @@ public class ShopScreen extends Pane {
         Tooltip.install(box, tip);
 
         box.setOnMouseEntered(e -> {
-            box.setOpacity(1.0);
             box.setScaleX(1.14);
             box.setScaleY(1.14);
             if (icon != null) {
@@ -200,7 +190,7 @@ public class ShopScreen extends Pane {
 
         if (canAfford) {
             box.setOnMouseClicked(e -> {
-                if (player.spendCredits(item.getItemCost())) {
+                if (player.spendGold(item.getItemCost())) {
                     SoundManager.play(SoundManager.SoundEffect.COIN);
                     if (item.isUnique()) player.addUniqueItem(item);
                     else player.addItem(item);
@@ -213,7 +203,6 @@ public class ShopScreen extends Pane {
     }
 
     private ImageView getItemIconView(ItemType item) {
-        // 1. Kolla specifika unika rustningar först
         if (item.isUnique()) {
             String uniquePath = item.getItemName().toLowerCase().contains("dragon")
                     ? "/images/icons/item_dragonscale.png"
@@ -222,7 +211,6 @@ public class ShopScreen extends Pane {
             if (uIv != null) return uIv;
         }
 
-        // 2. Annars välj rätt dryckes-/föremålsikon efter kategori
         String path = switch (item.getCategory()) {
             case POTION -> "/images/icons/item_heal_potion.png";
             case ENERGY -> "/images/icons/item_energy_stim.png";
@@ -244,5 +232,4 @@ public class ShopScreen extends Pane {
         }
         return iv;
     }
-
 }
