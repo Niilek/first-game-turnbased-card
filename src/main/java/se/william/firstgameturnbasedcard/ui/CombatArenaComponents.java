@@ -103,8 +103,23 @@ public class CombatArenaComponents {
         FlowPane defenseRow = new FlowPane(4, 4);
         defenseRow.setAlignment(Pos.CENTER);
         defenseRow.setPrefWrapLength(barWidth + 10);
+
+        HBox dodgeBadge = UIUtils.createCompactIconBadge(
+                "/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"
+        );
+        int sacrificeable = Math.max(0, player.getEffectiveDodge() - player.getBaseDodge());
+        Tooltip dodgeTip = new Tooltip(
+                "Combat Dodge: " + player.getEffectiveDodge() + "% (Cap: " + player.getMaxDodge() + "%)\n"
+                        + "Base Dodge Floor: " + player.getBaseDodge() + "%\n"
+                        + "Saved Run Dodge (for Cash-In): " + player.getCurrentDodge() + "%\n"
+                        + "Wind Strike Bonus Damage: +" + (sacrificeable / 2)
+        );
+        dodgeTip.setShowDelay(Duration.millis(150));
+        dodgeTip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #f8fafc; -fx-border-color: #9ece6a; -fx-border-width: 1;");
+        Tooltip.install(dodgeBadge, dodgeTip);
+
         defenseRow.getChildren().addAll(
-                UIUtils.createCompactIconBadge("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"),
+                dodgeBadge,
                 UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"),
                 UIUtils.createCompactIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7")
         );
@@ -112,13 +127,13 @@ public class CombatArenaComponents {
             HBox poisonBadge = UIUtils.createCompactIconBadge(
                     "/images/icons/icon_poison.png",
                     "☠",
-                    String.valueOf(player.getPoison()),
+                    player.getPoison() + "/" + GameBalance.PLAYER_MAX_POISON_STACKS,
                     "#9ece6a"
             );
             poisonBadge.setStyle("-fx-background-color: rgba(20, 42, 24, 0.94); -fx-padding: 2 6; "
                     + "-fx-background-radius: 6; -fx-border-color: #9ece6a; -fx-border-width: 1.3; -fx-border-radius: 6;");
             Tooltip poisonTip = new Tooltip(
-                    "Poison (" + player.getPoison() + "): Takes " + player.getPoison()
+                    "Poison (" + player.getPoison() + "/" + GameBalance.PLAYER_MAX_POISON_STACKS + "): Takes " + player.getPoison()
                             + " damage at END TURN (ignores Block & Armor), then decreases by 1."
             );
             poisonTip.setShowDelay(Duration.millis(150));
@@ -134,7 +149,7 @@ public class CombatArenaComponents {
 
         infoBar.getChildren().addAll(nameRow, hpBar, defenseRow);
 
-        List<ActiveBuff> buffs = player.getActiveBuffs();
+        List< ActiveBuff > buffs = player.getActiveBuffs();
         if (!buffs.isEmpty() || !player.getUniqueItems().isEmpty()) {
             VBox buffList = new VBox(2);
             buffList.setAlignment(Pos.CENTER);

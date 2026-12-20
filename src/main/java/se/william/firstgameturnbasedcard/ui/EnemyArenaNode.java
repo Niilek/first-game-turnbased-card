@@ -21,12 +21,11 @@ import java.util.function.Consumer;
 public class EnemyArenaNode {
 
     public static VBox create(Enemy enemy, Enemy selectedTarget,
-                              Map<Enemy, Integer> enemyMaxHpMap, boolean isEnemyTurnRunning,
-                              Consumer<Enemy> onSelectTarget) {
+                              Map< Enemy, Integer > enemyMaxHpMap, boolean isEnemyTurnRunning,
+                              Consumer< Enemy > onSelectTarget) {
         boolean isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
 
-        // Bossar är tydligt större (~30 % högre) och eliter ~12 % högre än vanliga fiender
         double spriteHeight = isBoss ? 286 : (isElite ? 246 : 220);
         double barWidth = isBoss ? 196 : 166;
         double shadowRadiusX = isBoss ? 78 : (isElite ? 64 : 56);
@@ -65,7 +64,6 @@ public class EnemyArenaNode {
         }
         enemySprite.setEffect(baseShadow);
 
-        // Starta evig andningsanimation (+ mjuk svävning för flygande/simmande fiender)
         boolean floating = shouldFloat(enemy);
         CombatAnimator.startIdleAnimation(enemySprite, floating);
 
@@ -114,14 +112,23 @@ public class EnemyArenaNode {
                     UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
             );
         }
+        if (enemy.getArmorShredTurns() > 0) {
+            statusRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "💔", "Shred " + enemy.getArmorShredTurns() + "t", "#ff9e64")
+            );
+        }
         if (enemy.getBlock() > 0) {
             statusRow.getChildren().add(
                     UIUtils.createCompactIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
             );
         }
         if (enemy.getPoison() > 0) {
+            int poisonCap = enemy.getMaxPoisonCap();
+            boolean atCap = enemy.getPoison() >= poisonCap;
+            String poisonText = enemy.getPoison() + "/" + poisonCap;
+            String poisonColor = atCap ? "#e0af68" : "#9ece6a";
             statusRow.getChildren().add(
-                    UIUtils.createCompactIconBadge("/images/icons/icon_poison.png", "☠", String.valueOf(enemy.getPoison()), "#9ece6a")
+                    UIUtils.createCompactIconBadge("/images/icons/icon_poison.png", "☠", poisonText, poisonColor)
             );
         }
         if (enemy.getPoisonResistance() > 0) {
@@ -141,19 +148,19 @@ public class EnemyArenaNode {
 
         DropShadow hoverGlow = new DropShadow(22, Color.web("#e0af68", 0.85));
         hoverGlow.setSpread(0.25);
-        wrapper.setOnMouseEntered(e -> {
+        wrapper.setOnMouseEntered(_ -> {
             if (!isEnemyTurnRunning && !isSelected) {
                 enemySprite.setEffect(hoverGlow);
                 infoBar.setStyle(baseBarStyle.replace(accentHex + "88", "#e0af68"));
             }
         });
-        wrapper.setOnMouseExited(e -> {
+        wrapper.setOnMouseExited(_ -> {
             if (!isSelected) {
                 enemySprite.setEffect(baseShadow);
                 infoBar.setStyle(baseBarStyle);
             }
         });
-        wrapper.setOnMouseClicked(e -> {
+        wrapper.setOnMouseClicked(_ -> {
             if (!isEnemyTurnRunning) {
                 onSelectTarget.accept(enemy);
             }
@@ -232,10 +239,8 @@ public class EnemyArenaNode {
                 accentHex = "#f7768e";
             }
         }
-
         return buildStyledIntentBox(iconPath, fallback, text, accentHex);
     }
-
     private static HBox buildStyledIntentBox(String iconPath, String fallback, String text, String accentHex) {
         HBox badge = new HBox(4);
         badge.setAlignment(Pos.CENTER);
@@ -244,7 +249,6 @@ public class EnemyArenaNode {
                 + "-fx-border-color: " + accentHex + "cc; -fx-border-width: 1.2; "
                 + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 2 7;");
         badge.setEffect(new DropShadow(5, Color.BLACK));
-
         ImageView icon = UIUtils.loadImageView(iconPath, 15, 15);
         if (icon != null) {
             badge.getChildren().add(icon);
@@ -253,14 +257,11 @@ public class EnemyArenaNode {
             fallbackLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
             badge.getChildren().add(fallbackLbl);
         }
-
         Label valLbl = new Label(text);
         valLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
         badge.getChildren().add(valLbl);
-
         return badge;
     }
-
     private static String buildTooltipText(Enemy enemy) {
         Enemy.IntentType intent = resolveIntent(enemy);
         StringBuilder sb = new StringBuilder();
@@ -268,6 +269,7 @@ public class EnemyArenaNode {
         if (enemy.isBoss()) sb.append(" (BOSS)");
         sb.append("\nDamage range: ").append(enemy.getType().getMinDamage())
                 .append("–").append(enemy.getType().getMaxDamage());
+        sb.append("\nAct Poison Cap: ").append(enemy.getPoison()).append(" / ").append(enemy.getMaxPoisonCap());
         sb.append("\n\nNext Intent: ");
         switch (intent) {
             case ATTACK -> sb.append("Will attack for ").append(enemy.getIntentValue()).append(" damage.");
@@ -293,8 +295,10 @@ public class EnemyArenaNode {
                     sb.append("\nBoss Purge: Cleanses 2 Poison.");
                 }
             }
-
             case BUFF_ARMOR -> sb.append("Will reinforce Armor by +").append(enemy.getIntentValue()).append(".");
+        }
+        if (enemy.getArmorShredTurns() > 0) {
+            sb.append("\nDebuff: Armor Shredded for ").append(enemy.getArmorShredTurns()).append(" turn(s).");
         }
         if (enemy.getPoisonResistance() > 0) {
             int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
