@@ -4,55 +4,56 @@
 * **Speltitel:** Evolution Ascendant (`first-game-turnbased-card`)
 * **Genre:** Turbaserad roguelike deckbuilder med evolutions- och aktprogression
 * **Tech Stack:** Java 25, JavaFX 21.0.6 (`javafx-controls`, `javafx-media`, `javafx-fxml`), Maven + `maven-shade-plugin`
-* **Entry Points:** `Launcher.java` -> `HelloApplication.java` -> `GameUI.java` (samt `ui/DevLauncherConfig.java` för snabbtest av specifika akter/strider)
+* **Entry Points:** `Launcher.java` -> `HelloApplication.java` -> `GameUI.java` (samt `ui/DevLauncherConfig.java` för snabbtest av specifika akter, builds och skärmar)
 * **Roller:** Användaren (30+ års spelvana från MOBA/WoW/RL, studerar mjukvarutestning) är **Game Director & Designer** (fokus på spelkänsla, builds, balans och vision). AI:n är **Lead Programmer & Systems Designer** (skriver komplett kod, bevakar arkitektur och sammanfattar design-/balanseffekter).
 
 ### Långsiktig Progression (3-stegsstruktur)
-1. **Steg 1 — Standardläget (Nuvarande fokus):** Act 1–4 (`Ocean` -> `Forest` -> `Forge` -> `Space`). Spika kärnmekanikerna (`Poison`, `Dodge + Wind Strike`, `Armor + Shield Bash`, `Attack/Combo`), bygga viabla builds och finslipa ekonomi/skalning.
-2. **Steg 2 — Alternativa Biotoper & Magic/Elemental (Upplåses efter Steg 1):** Alternativa akter (`Temple`, `Mountain`) är förberedda i `Biome`, `ActTheme`, `ArenaAtmosphereEffect` och `EnemyType`. Byggs ut med akt-twists/debuffs, utökade fiendemekaniker samt **Magic / Elemental damage** (med arketyp-viktad draft eller startval så att kortpoolen aldrig späds ut för tunt).
+1. **Steg 1 — Standardläget v1.0 (Slutfört / Release-redo):** Act 1–4 (`Ocean` -> `Forest` -> `Forge` -> `Space`). Kärnmekanikerna (`Poison` med akt-skalat tak, `Dodge + Wind Strike` med Armor Shred, `Armor + Shield Bash`, `Attack/Combo`), strids-HUD, shop, vägval, tutorial och in-game Codex är färdigställda.
+2. **Steg 2 — Alternativa Biotoper & Magic/Elemental (Nästa fas):** Alternativa akter (`Temple`, `Mountain`) är förberedda i `Biome`, `ActTheme`, `ArenaAtmosphereEffect` och `EnemyType`. Byggs ut med akt-twists/debuffs, utökade fiendemekaniker samt **Magic / Elemental damage** (med arketyp-viktad draft eller fler kortval i `CardDraftScreen` så att kortpoolen aldrig späds ut för tunt).
 3. **Steg 3 — Gauntlet / Ascension (Upplåses efter Steg 2):** Sammanhängande maraton-run genom Standard-akter -> Alternativa biotoper -> slutakt, där spelaren behåller sin kortlek och upplåsta elitkort.
 
 ### Designfilosofi: Organiska Hybrider framför Låsta Klasser
-* Spelaren ska inte tvingas in i stela klasslås. Istället ska kort, reliker och unika föremål (`Chainmail`, `Wind Cloak`, Boss Relics) belöna att spelaren läser brädet och bygger **ovanliga men kraftfulla hybrider** utifrån vad runnen erbjuder (t.ex. *Base Armor + Wind Strike* eller *Poison + Armor Shred*).
-* Nya kortkategorier (som framtida *Magic / Elemental*) ska kopplas till smart viktning i `CardDraftScreen` (eller fler kortval vid belöning) så att spelaren alltid kan bygga konsekvent utan att drunkna i orelaterade kort.
+* Spelaren ska inte tvingas in i stela klasslås, utan kunna luta sig mot tre naturliga spelstilar — **Strength/Warrior** (förlåtande basförsvar, `Base Armor`, `Shield Bash`), **Agility/Rogue** (högt tempo, `Dodge + Wind Strike`, `Poison`, guld/consumables) och framtida **Intelligence/Mage** (uppbyggnad och urladdning under försvar) — samtidigt som kort, reliker och unika föremål (`Chainmail`, `Wind Cloak`, `Dragon Scale`, Boss Relics) belönar att man bygger **ovanliga men kraftfulla hybrider** utifrån vad runnen erbjuder.
 
 ---
 
 ## 2. Klassarkitektur (`src/main/java/se/william/firstgameturnbasedcard/`)
 
 ### Root & Ljud
-* `GameUI.java` (~11 KB) — Huvudkontroller för scenbyten och spelstatus.
-* `SoundManager.java` (~9.5 KB) — Bakgrundsmusik (`bgm_*`) och ljudeffekter (`.wav`).
+* `GameUI.java` (~12.5 KB) — `StackPane`-rot med full-bleed innehållsyta, svävande halvgenomskinlig toppbar (biotop-anpassad akt-badge, centrerad `LEVEL`- & nod-progresskapsel, ljudkontroller och `?`-Codex) samt scenbyten.
+* `SoundManager.java` (~10.0 KB) — Synkroniserad `MediaPlayer`-hantering för bakgrundsmusik (`bgm_*` med säker `stopBgm()`-rensning utan överlapp), miljöljud och `AudioClip`-ljudeffekter (`.wav`).
 
 ### `model/` (Ren spellogik — 100 % fri från JavaFX)
-* `GameBalance.java` (~2.0 KB) — Centrala balanskonstanter, tak, akt-skalade poison-tak och shop-priser.
-* `Player.java` (~11.5 KB) — Stats, skadeberäkning, strids-dodge vs. sparad run-dodge, end-of-turn poison, buffs, unika items, guld (`Gold`) och inventory.
-* `CardEffectResolver.java` (~4.0 KB) — Utför korteffekter (`Shield Bash`, `Wind Strike`, `Poison Catalyst`, `Poison Darts`, draw, energy, dodge, poison, damage).
-* `CardType.java` (~11.0 KB) — Kortdefinitioner, kostnader, tiers och elitkort.
-* `Enemy.java` (~12.3 KB) — Fiendeinstans, HP, debuffs (t.ex. Armor shred), 6 intents (`ATTACK`, `POISON_ATTACK`, `DEFEND`, `BUFF_ARMOR`, `MULTI_STRIKE`, `HEAVY_STRIKE`), unika bossmönster (inkl. 2-poison purge vid `DEFEND`) och gift-applicering.
-* `EncounterLogic.java` (~6.0 KB) — Datadriven encounter-generering per `Biome` och nod.
+* `GameBalance.java` (~2.2 KB) — Centrala balanskonstanter, tak, akt-skalade poison-tak (`12 -> 16 -> 20 -> 25`) och shop-priser.
+* `Player.java` (~12.0 KB) — Stats, skadeberäkning, `combatDodge` vs. `savedRunDodge` (för *Wind Strike* utan att förstöra *Dodge Cash-In*), end-of-turn poison, buffs, unika items (`Chainmail`, `Dragon Scale`, `Wind Cloak`), guld (`Gold`) och inventory.
+* `CardEffectResolver.java` (~4.5 KB) — Utför korteffekter (`Shield Bash` med `2x Armor`, `Wind Strike` / `Gale Tempest` med Armor Shred, `Chitin Plating`, `Poison Catalyst`, `Poison Darts`, draw, energy, dodge, poison, damage).
+* `CardType.java` (~11.5 KB) — Kortdefinitioner, kostnader, tiers (`STARTER` -> `TIER_3`, `ELITE`, `ELITE_EVOLVED`) och uppgraderingskedjor.
+* `Enemy.java` (~12.8 KB) — Fiendeinstans, HP, `armorShred`-debuff, 6 intents (`ATTACK`, `POISON_ATTACK`, `DEFEND`, `BUFF_ARMOR`, `MULTI_STRIKE`, `HEAVY_STRIKE`), unika bossmönster (inkl. 2-poison purge vid `DEFEND`) och akt-begränsad gift-applicering.
+* `EncounterLogic.java` (~6.0 KB) — Datadriven encounter-generering per `Biome` och nod (`MAX_ENEMIES_IN_COMBAT = 4`).
 * `EnemyType.java` (~4.3 KB) — Fiendedefinitioner, basstats, `Poison Resistance`, `Biome` och `isElite`/`isBoss`.
 * `Biome.java` (~1.2 KB) — Skiljer Standard-akterna (Steg 1) från Alternativa biotoper (Steg 2).
 * `ActTheme.java` (~2.8 KB) — Kopplar `Biome` till bakgrunder, bossbakgrunder, musik och gradienter.
-* `ItemType.java` (~3.0 KB) — Föremålsdefinitioner, priser och effekter (inkl. unika passiva föremål).
+* `ItemType.java` (~3.2 KB) — Föremålsdefinitioner, priser och effekter (inkl. unika passiva föremål).
 * `Deck.java` (~2.6 KB) — Kortlekshantering (draw, discard, shuffle).
 * `ActiveBuff.java` (~0.7 KB) — Temporära buffar/debuffar i strid.
 
 ### `ui/` (JavaFX-vyer, animationer & kontroller)
 * **Stridskontroll & Layout:**
-  * `CombatController.java` (~13.3 KB) — Orkestrerar stridsflöde, kortspelande och animations-callbacks.
-  * `CombatViewBuilder.java` (~9.5 KB) — Bygger stridsarenans JavaFX-layout, banner, bottenpanel och HUD-knappar.
+  * `CombatController.java` (~13.5 KB) — Orkestrerar stridsflöde, kortspelande och animations-callbacks.
+  * `CombatViewBuilder.java` (~10.5 KB) — Full-bleed 2D-arena med halvgenomskinlig bottenpanel anpassad efter `Biome`, energi-orb, kort-solfjäder, stor guldikon och ramlösa runda action-medaljonger (`END TURN`, `ITEMS`, `2X DODGE`).
   * `EnemyTurnExecutor.java` (~8.0 KB) — Exekverar fiendernas tursekvens, poison-ticks och intents.
-  * `CombatArenaComponents.java` (~13.5 KB) — Energi-orb, hjälte-nod (inkl. aktiv `Poison`-badge), kort-solfjäder (`Fan Hand`) och draghög.
-  * `EnemyArenaNode.java` (~14.4 KB) — Enskilda fiendenoder, slimmade mikro-intents (`15x15`), status-badges (`Poison X/Max`, `Armor`) och boss-tooltips.
-  * `CardView.java` (~19.2 KB) — Visuell rendering av spelkort, energi-orb, ikoner och tiers.
+  * `CombatArenaComponents.java` (~14.5 KB) — Hjälte-nod med halvgenomskinlig statusbox ovanför huvudet, 3D-HP-fotplatta under fötterna, energi-orb, kort-solfjäder (`Fan Hand`) och draghög.
+  * `EnemyArenaNode.java` (~14.8 KB) — Fiendenoder med intent-bricka + halvgenomskinlig statusbox ovanför huvudet (`Poison X/Max`, `Armor`, `Armor Shred`) och HP-fotplatta under fötterna.
+  * `CardView.java` (~19.8 KB) — Visuell rendering av spelkort, energi-orb, formler (`Wind Strike`, `Shield Bash`, `Chitin Plating`) och tiers.
   * `CombatAnimator.java` (~17.5 KB) — Attack-, träff- och partikelanimationer.
 * **Skärmar & Överlägg:**
-  * `PathChoiceScreen.java` (~18.5 KB) — `StackPane`-vy med akt-anpassad `ActTheme`-bakgrund, `ArenaAtmosphereEffect`-partiklar, spelarstats, klicklås (`selectionLocked`) och animerade fiende-/bossförhandsvisningar.
+  * `ShopScreen.java` (~14.0 KB) — Hyllbaserad butik med `card_back.png`-servicekort (`BURN CARD`, `UPGRADE TIER`, `LEAVE SHOP`) och flimmerfritt svävande infokort.
+  * `PathChoiceScreen.java` (~18.8 KB) — `StackPane`-vy med cirkulära glödande medaljonger, PNG-belöningsbadges, akt-tidslinje, klicklås (`selectionLocked`) och animerade fiende-/bossförhandsvisningar.
   * `TutorialScreen.java` (~12.7 KB) — 2-stegs interaktiv onboarding med klickbar stat-inspektör och `Skip Tutorial`.
   * `MechanicsOverlay.java` (~7.2 KB) — In-game Codex (`?`-knappen) med punktlistor och `GameBalance`-värden.
-  * `DevLauncherConfig.java` (~6.5 KB) — Snabbtest med `START_LEVEL` och akt-skalade `TestBuild`-arktyper.
-  * **Övriga:** `GameDialogs`, `ShopScreen`, `UIUtils`, `BossRelicRewardScreen`, `ArenaAtmosphereEffect`, `DodgeCashInScreen`, `CardDraftScreen`, `StartScreen`, `VictoryOverlay`, `SpriteLoader`, `RestScreen`, `GameOverScreen`.
+  * `UIUtils.java` (~11.5 KB) — Delade UI-fabriker, dynamisk 3D-HP-bar (grön -> guld -> röd), `createRichTooltipCard` och biotop-stilar.
+  * `DevLauncherConfig.java` (~7.0 KB) — Snabbtest med `START_LEVEL`, `START_SCREEN` (`COMBAT`, `SHOP`, `PATH_CHOICE`, `CARD_DRAFT`, `DODGE_CASH_IN`, `BOSS_RELIC`, `REST`) och akt-skalade `TestBuild`-arktyper (`POISON`, `SHIELD_BASH`, `WIND_DODGE`, `TEMPO_COMBO`).
+  * **Övriga:** `GameDialogs`, `BossRelicRewardScreen`, `ArenaAtmosphereEffect`, `DodgeCashInScreen`, `CardDraftScreen`, `StartScreen`, `VictoryOverlay`, `SpriteLoader`, `RestScreen`, `GameOverScreen`.
 
 ---
 

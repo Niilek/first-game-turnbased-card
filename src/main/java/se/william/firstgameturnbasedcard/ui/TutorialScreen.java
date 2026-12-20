@@ -305,11 +305,11 @@ public class TutorialScreen extends VBox {
         StatDetail[] stats = new StatDetail[]{
                 new StatDetail(
                         "dodge", "/images/icons/icon_dodge.png", "»",
-                        "Dodge", "Dodge (Evade & Cash-In)", "#9ece6a",
-                        "Evades hits & Poison completely",
-                        "Avoids incoming hits and Poison completely (0 damage).",
-                        "Starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "% (upgradeable up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                        "Gain +5% per victory — spend 15%+ after battle for permanent upgrades."
+                        "Dodge", "Dodge, Cash-In & Wind Strike", "#9ece6a",
+                        "Evade hits or spend for burst",
+                        "Evades hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
+                        "Wind Strike spends Combat Dodge down to Base Dodge for damage + Armor Shred.",
+                        "Gain +5% Saved Run Dodge per victory — spend 15%+ after battle for upgrades."
                 ),
                 new StatDetail(
                         "block", "/images/icons/icon_block.png", "◈",
@@ -332,18 +332,19 @@ public class TutorialScreen extends VBox {
                         "Poison", "Poison (True Damage Over Time)", "#9ece6a",
                         "Bypasses Block & Armor",
                         "Ignores Block and Armor, dealing stack damage and ticking down by 1.",
-                        "Ticks at end of your turn on you (cure -" + GameBalance.POTION_POISON_CLEANSE + " with Healing Potions).",
-                        "Ticks at start of enemy's turn — Bosses purge 2 Poison when defending."
+                        "Enemy Poison caps scale per Act (12 → 16 → 20 → " + GameBalance.ENEMY_MAX_POISON_STACKS + "; Catalyst adds +" + GameBalance.CATALYST_EXTRA_CAP + ").",
+                        "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " via Healing Potions); Bosses purge 2 Poison on Defend."
                 ),
                 new StatDetail(
                         "shieldbash", "/images/icons/icon_shieldbash.png", "⚔",
-                        "Shield Bash", "Shield Bash & Killing Blows", "#e0af68",
-                        "Turns Defense into Offense",
+                        "Shield Bash", "Shield Bash & Armor Synergy", "#e0af68",
+                        "Turns Defense & Armor into Offense",
                         "Consumes all of your current Block when played.",
-                        "Deals heavy damage equal to Block + Armor (plus card tier bonus).",
+                        "Deals heavy damage equal to Block + (2× Armor) + card tier bonus.",
                         "Landing a Killing Blow refunds 50%–75% of the spent Block!"
                 )
         };
+
         HBox iconCardsRow = new HBox(14);
         iconCardsRow.setAlignment(Pos.CENTER);
         VBox inspectorBox = new VBox(10);

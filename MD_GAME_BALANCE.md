@@ -2,13 +2,15 @@
 
 ## 1. Spelarens Kärnsystem & Resurser (`GameBalance.java` / `Player.java`)
 * **Grundvärden:** Start-HP `30`, Start-Energi `4` (max `8`), Start-Max-Dodge `20 %` (absolut tak `75 %`), Max-Armor `50`.
+* **Stridsparametrar (`EncounterLogic.java`):** Max **`4` fiender** samtidigt i strid (`MAX_ENEMIES_IN_COMBAT = 4`), med garanterad Elite i Elite-noder.
 * **Försvarslager & Offermekaniker:**
   * **Dodge (Evade, Cash-In & Wind Strike):**
     * Slumpchans att helt undvika inkommande fysiska attacker och gift-applicering. Kan växlas in via `DodgeCashInScreen` (när Dodge >= `15 %`).
-    * **Strids-Dodge vs. Sparad Dodge:** Spelaren kan bygga upp strids-dodge via kort (`Shadow Step`, `Phantom Veil`). Offerkort (**Wind Strike** / **Gale Tempest**) förbrukar spelarens strids-dodge ner till `baseDodge` för att göra `4 + (offrad Dodge / 2)` skada (Tier 2: `6 + (offrad Dodge / 2)`) och strimla fiendens Armor (`-2 Armor` i 2 turer), **utan** att förstöra sparad meta-dodge för *Dodge Cash-In* efter striden.
+    * **Strids-Dodge vs. Sparad Dodge:** Spelaren kan bygga upp strids-dodge via kort (`Shadow Step`, `Phantom Veil`). Offerkort (**Wind Strike** `1 Energy` / **Gale Tempest** `1 Energy`) förbrukar spelarens strids-dodge ner till `baseDodge` för att göra `4 + (offrad Dodge / 2)` skada (Tier 2: `6 + (offrad Dodge / 2)`) och strimla fiendens Armor (`-2` / `-3 Armor` i 2 turer), **utan** att förstöra sparad meta-dodge för *Dodge Cash-In* efter striden.
     * **Strategisk dualitet:** Att investera i **Max Dodge** ger högre burst på Wind Strike till priset av högre risk (står nära `0 %` Dodge efter avfyrning), medan **Base Dodge** ger ett säkert försvarsgolv kvar efter att man offrat sin strids-dodge.
   * **Block (Temporary Shield):** Nollställs varje tur. Absorberar direkt skada och förbrukas av `Shield Bash`.
   * **Armor (Permanent Reduction & Poison Res):** Långvarig skadereduktion som dras efter Block och ger **`20 % Poison Resistance` per poäng** (max `75 %`).
+    * **Armor-kort (`Chitin Plating` / `Iron Carapace`):** Ger `4–6 Block` + `+1 Armor` för striden (Tier 2: `7–9 Block` + `+2 Armor`), samt `+2` / `+3` bonus-Block om spelaren redan har `Base Armor > 0`.
     * **Shield Bash-synergi:** `Shield Bash` och `Reckless Assault` förbrukar all Block och gör **`Block + (Armor × 2)`** skada (+ tierbonus), och återbetalar `50–75 %` av förbrukad Block vid Killing Blow.
 * **Poison-mekanik:**
   * **På spelaren:** Gift tickar i **slutet av spelarens egen tur** (`Player.endTurn()` när `END TURN` klickas) och minskar med `1` (max `20` stacks). Kan **inte** dodgas när det väl ligger i blodet.
@@ -43,7 +45,7 @@
   * `Medium healing potion` (`28g`): +16 HP & renar upp till `3 Poison`.
   * `Large healing potion` (`40g`): +24 HP & renar upp till `3 Poison`.
   * `Small energy stim` (`22g`): +2 Energy | `Adrenaline vial` (`36g`): +4 Energy.
-  * `Smoke bomb` (`26g`): +15 % Dodge (3 turer) | `Aegis flask` (`24g`): +15 Block.
+  * `Smoke bomb` (`26g`): +15 % Combat Dodge (3 turer) | `Aegis flask` (`24g`): +15 Block.
   * `Iron juice` (`32g`): +3 Armor (3 turer).
 * **Unika Passiva Föremål:**
   * `Chainmail` (`40g`, +1 Permanent Base Armor)

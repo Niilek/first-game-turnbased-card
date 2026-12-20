@@ -5,15 +5,19 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.layout.HBox;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import se.william.firstgameturnbasedcard.SoundManager;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
 
 import java.util.function.BiConsumer;
 
 public class RestScreen extends VBox {
+
+    private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
 
     public RestScreen(Player player, int currentAct,
                       BiConsumer<Integer, Runnable> onOpenRemoveCardDialog,
@@ -21,7 +25,8 @@ public class RestScreen extends VBox {
         super(0);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_rest.jpg", currentAct));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_rest.jpg", currentAct)
+                + " -fx-font-family: " + FONT_STACK + ";");
 
         SoundManager.play(SoundManager.SoundEffect.REST_CAMPFIRE);
 
@@ -29,26 +34,36 @@ public class RestScreen extends VBox {
         restPanel.setAlignment(Pos.CENTER);
         restPanel.setPadding(new Insets(28, 42, 32, 42));
         restPanel.setMaxWidth(540);
-        restPanel.setStyle("-fx-background-color: rgba(13, 16, 28, 0.78); "
+        restPanel.setStyle("-fx-background-color: rgba(13, 16, 28, 0.84); "
                 + "-fx-border-color: rgba(158, 206, 106, 0.65); -fx-border-width: 1.8; "
                 + "-fx-border-radius: 18; -fx-background-radius: 18;");
         restPanel.setEffect(new DropShadow(20, Color.color(0, 0, 0, 0.85)));
 
-        HBox coinRow = new HBox(UIUtils.createCoinBadge(player.getGold()));
-        coinRow.setAlignment(Pos.CENTER);
+        StackPane heartMedallion = new StackPane();
+        heartMedallion.setPrefSize(68, 68);
+        heartMedallion.setMaxSize(68, 68);
+        heartMedallion.setStyle("-fx-background-color: radial-gradient(center 50% 45%, radius 65%, rgba(158, 206, 106, 0.25), #111422); "
+                + "-fx-border-color: #9ece6a; -fx-border-width: 2.0; -fx-border-radius: 34; -fx-background-radius: 34;");
+        ImageView heartIv = UIUtils.loadImageView("/images/icons/icon_heart.png", 38, 38);
+        if (heartIv != null) {
+            heartMedallion.getChildren().add(heartIv);
+        }
 
         Label title = new Label("Rested! Recovered up to 10 HP.");
-        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
+        title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
 
-        Button burnBtn = UIUtils.createStyledButton("🔥 Burn a Card from Deck (10 Gold)", "#e0af68");
-        burnBtn.setDisable(player.getGold() < 10);
-        burnBtn.setOnAction(e -> onOpenRemoveCardDialog.accept(10, onContinue));
+        Label hpSummary = new Label("Current Health: " + player.getHp() + " / " + player.getMaxHealth() + " HP");
+        hpSummary.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #cbd5e1;");
 
+        int burnCost = GameBalance.REST_BURN_CARD_COST;
+        Button burnBtn = UIUtils.createStyledButton("🔥 Burn a Card from Deck (" + burnCost + " Gold)", "#e0af68");
+        burnBtn.setDisable(player.getGold() < burnCost || player.getDeck().getPlayerDeck().size() <= 1);
+        burnBtn.setOnAction(_ -> onOpenRemoveCardDialog.accept(burnCost, onContinue));
 
         Button continueBtn = UIUtils.createStyledButton("Continue Journey ->", "#7aa2f7");
-        continueBtn.setOnAction(e -> onContinue.run());
+        continueBtn.setOnAction(_ -> onContinue.run());
 
-        restPanel.getChildren().addAll(title, coinRow, burnBtn, continueBtn);
+        restPanel.getChildren().addAll(heartMedallion, title, hpSummary, burnBtn, continueBtn);
         getChildren().add(restPanel);
     }
 }

@@ -9,40 +9,41 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import se.william.firstgameturnbasedcard.SoundManager;
+import se.william.firstgameturnbasedcard.model.ActTheme;
+import se.william.firstgameturnbasedcard.model.Biome;
 import se.william.firstgameturnbasedcard.model.Player;
 
 public class DodgeCashInScreen extends VBox {
+
+    private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
 
     public DodgeCashInScreen(Player player, int currentAct, int earnedCredits, int gainedDodge, Runnable nextStep) {
         super(0);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
-        java.net.URL bgUrl = getClass().getResource("/images/backgrounds/act_" + currentAct + ".png");
-        if (bgUrl != null) {
-            setStyle("-fx-background-image: url('" + bgUrl.toExternalForm() + "'); "
-                    + "-fx-background-size: cover; -fx-background-position: center;");
-        } else {
-            setStyle(UIUtils.getActBackgroundStyle(currentAct));
-        }
+
+        ActTheme theme = ActTheme.forBiome(Biome.getStandardBiomeForAct(currentAct));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/" + theme.getBgFileName(), currentAct)
+                + " -fx-font-family: " + FONT_STACK + ";");
 
         VBox panel = new VBox(18);
         panel.setAlignment(Pos.CENTER);
         panel.setPadding(new Insets(28, 38, 30, 38));
-        panel.setMaxWidth(640);
-        panel.setStyle("-fx-background-color: rgba(13, 16, 28, 0.82); "
+        panel.setMaxWidth(650);
+        panel.setStyle("-fx-background-color: rgba(13, 16, 28, 0.86); "
                 + "-fx-border-color: rgba(122, 162, 247, 0.65); -fx-border-width: 1.8; "
                 + "-fx-border-radius: 18; -fx-background-radius: 18;");
         panel.setEffect(new DropShadow(22, Color.color(0, 0, 0, 0.85)));
 
         Label title = new Label("Victory! +" + earnedCredits + " Gold  |  +" + gainedDodge + "% Dodge");
-        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
+        title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
 
-        Label sub = new Label("Current Dodge: " + player.getCurrentDodge() + "% — Trade Dodge for permanent evolution?");
-        sub.setStyle("-fx-font-size: 14px; -fx-text-fill: #c0caf5;");
+        Label sub = new Label("Saved Dodge: " + player.getCurrentDodge() + "% / " + player.getMaxDodge() + "% — Trade Dodge for permanent evolution?");
+        sub.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #c0caf5;");
 
         VBox optionsBox = new VBox(12);
         optionsBox.setAlignment(Pos.CENTER);
-        optionsBox.setMaxWidth(540);
+        optionsBox.setMaxWidth(550);
 
         int dodge = player.getCurrentDodge();
         if (dodge >= 15 && player.getBaseDodge() < 15) {
@@ -50,7 +51,7 @@ public class DodgeCashInScreen extends VBox {
                     "/images/icons/icon_dodge.png", "»", "#7aa2f7",
                     "Cost: 15% Dodge",
                     "+5% Permanent Base Dodge",
-                    "Increases your minimum starting Dodge (Now: " + player.getBaseDodge() + "%).",
+                    "Raises your minimum Dodge floor & Wind Strike recovery floor (Now: " + player.getBaseDodge() + "%).",
                     () -> {
                         player.cashInDodge(15);
                         player.increaseBaseDodge(5);
@@ -58,12 +59,12 @@ public class DodgeCashInScreen extends VBox {
                     }
             ));
         }
-        if (dodge >= 20) {
+        if (dodge >= 20 && player.getMaxDodge() < 75) {
             optionsBox.getChildren().add(createUpgradeTile(
                     "/images/icons/icon_dodge.png", "»", "#7dcfff",
                     "Cost: 20% Dodge",
                     "+5% Max Dodge Cap",
-                    "Raises your maximum Dodge limit toward 75% (Now: " + player.getMaxDodge() + "%).",
+                    "Raises your maximum Dodge cap for higher evasion & Wind Strike burst (Now: " + player.getMaxDodge() + "%).",
                     () -> {
                         player.cashInDodge(20);
                         player.increaseMaxDodge(5);
@@ -100,7 +101,7 @@ public class DodgeCashInScreen extends VBox {
         }
 
         Button keepBtn = UIUtils.createStyledButton("Keep Dodge & Continue ->", "#565f89");
-        keepBtn.setOnAction(e -> nextStep.run());
+        keepBtn.setOnAction(_ -> nextStep.run());
 
         panel.getChildren().addAll(title, sub, optionsBox, keepBtn);
         getChildren().add(panel);
@@ -120,7 +121,6 @@ public class DodgeCashInScreen extends VBox {
         tile.setStyle(baseStyle);
         tile.setEffect(new DropShadow(10, Color.color(0, 0, 0, 0.6)));
 
-        // Stor ikon till vänster
         StackPane iconHolder = new StackPane();
         iconHolder.setPrefSize(52, 52);
         iconHolder.setMinSize(52, 52);
@@ -136,41 +136,40 @@ public class DodgeCashInScreen extends VBox {
             iconHolder.getChildren().add(fb);
         }
 
-        // Rubrik + kostnad + beskrivning till höger
         VBox textCol = new VBox(3);
         HBox topLine = new HBox(10);
         topLine.setAlignment(Pos.CENTER_LEFT);
 
         Label hLbl = new Label(heading);
-        hLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        hLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
 
         Label costLbl = new Label(costTag);
-        costLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + "; "
+        costLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + "; "
                 + "-fx-background-color: #1f2335; -fx-padding: 2 8; -fx-background-radius: 8;");
 
         topLine.getChildren().addAll(hLbl, costLbl);
 
         Label dLbl = new Label(description);
         dLbl.setWrapText(true);
-        dLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #a9b1d6;");
+        dLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-text-fill: #cbd5e1;");
 
         textCol.getChildren().addAll(topLine, dLbl);
         HBox.setHgrow(textCol, Priority.ALWAYS);
 
         tile.getChildren().addAll(iconHolder, textCol);
 
-        tile.setOnMouseEntered(e -> {
+        tile.setOnMouseEntered(_ -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
             tile.setStyle(hoverStyle);
             tile.setScaleX(1.02);
             tile.setScaleY(1.02);
         });
-        tile.setOnMouseExited(e -> {
+        tile.setOnMouseExited(_ -> {
             tile.setStyle(baseStyle);
             tile.setScaleX(1.0);
             tile.setScaleY(1.0);
         });
-        tile.setOnMouseClicked(e -> {
+        tile.setOnMouseClicked(_ -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
             onSelect.run();
         });

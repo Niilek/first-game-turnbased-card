@@ -57,11 +57,11 @@ public class MechanicsOverlay {
         entriesBox.getChildren().addAll(
                 createMechanicRow(
                         "/images/icons/icon_dodge.png", "»", "#9ece6a",
-                        "Dodge (Evasion & Cash-In)",
+                        "Dodge, Cash-In & Wind Strike",
                         new String[]{
-                                "Percentage chance to completely evade attacks and Poison (0 damage).",
-                                "Starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "% (upgradeable up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                                "Gain +5% per victory — spend 15%+ after battle for permanent upgrades."
+                                "Evades incoming hits and Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
+                                "Wind Strike / Gale Tempest spend Combat Dodge down to Base Dodge for burst damage + Armor Shred.",
+                                "Gain +5% Saved Run Dodge per victory — spend 15%+ after battle for permanent upgrades."
                         }
                 ),
                 createMechanicRow(
@@ -87,17 +87,17 @@ public class MechanicsOverlay {
                         "Poison (True Damage Over Time)",
                         new String[]{
                                 "Ignores Block and Armor, dealing stack damage and ticking down by 1.",
-                                "Ticks at end of your turn on you (cure -" + GameBalance.POTION_POISON_CLEANSE + " with Healing Potions).",
-                                "Ticks at start of enemy's turn — Bosses purge 2 Poison when defending."
+                                "Enemy Poison caps scale per Act (12 → 16 → 20 → " + GameBalance.ENEMY_MAX_POISON_STACKS + "; Catalyst adds +" + GameBalance.CATALYST_EXTRA_CAP + ").",
+                                "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " via Healing Potions); Bosses purge 2 Poison on Defend."
                         }
                 ),
                 createMechanicRow(
                         "/images/icons/icon_shieldbash.png", "⚔", "#e0af68",
-                        "Shield Bash & Killing Blows",
+                        "Shield Bash & Armor Synergy",
                         new String[]{
-                                "Shield Bash consumes all current Block to deal Block + Armor damage.",
+                                "Shield Bash consumes all current Block to deal Block + (2× Armor) damage.",
                                 "Landing a Killing Blow with Shield Bash refunds 50%–75% of spent Block.",
-                                "Finisher cards trigger bonus effects when dealing the fatal hit."
+                                "Cards like Chitin Plating build battle Armor while empowering Shield Bash."
                         }
                 ),
                 createMechanicRow(
