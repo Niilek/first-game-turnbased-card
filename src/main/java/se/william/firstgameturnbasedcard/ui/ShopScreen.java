@@ -2,14 +2,12 @@ package se.william.firstgameturnbasedcard.ui;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.ItemType;
@@ -19,8 +17,8 @@ import java.util.function.BiConsumer;
 
 public class ShopScreen extends Pane {
 
-    private final Label inspectNameLbl;
-    private final Label inspectDescLbl;
+    private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
+    private final StackPane floatingTooltipSlot = new StackPane();
 
     public ShopScreen(Player player, int currentAct,
                       BiConsumer<Integer, Runnable> onOpenRemoveCardDialog,
@@ -28,114 +26,279 @@ public class ShopScreen extends Pane {
                       Runnable onRefreshShop,
                       Runnable onLeaveShop) {
         setPrefSize(1580, 840);
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_shop.jpg", currentAct));
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_shop.jpg", currentAct)
+                + " -fx-font-family: " + FONT_STACK + ";");
 
-        // 1. TOPP-INFO PÅ DISKEN (Visar guld + vad du håller muspekaren över)
-        VBox counterInfoBox = new VBox(4);
-        counterInfoBox.setAlignment(Pos.CENTER);
-        counterInfoBox.setLayoutX(540);
-        counterInfoBox.setLayoutY(36);
-        counterInfoBox.setPrefWidth(500);
-        counterInfoBox.setPadding(new Insets(10, 18, 10, 18));
-        counterInfoBox.setStyle("-fx-background-color: rgba(13, 16, 28, 0.78); "
-                + "-fx-border-color: rgba(224, 175, 104, 0.75); -fx-border-width: 1.5; "
-                + "-fx-border-radius: 14; -fx-background-radius: 14;");
-        counterInfoBox.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.85)));
+        floatingTooltipSlot.setMouseTransparent(true);
+        floatingTooltipSlot.setVisible(false);
 
-        HBox topHeader = new HBox(14);
-        topHeader.setAlignment(Pos.CENTER);
-        Label title = new Label("Merchant's Shop");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
-        topHeader.getChildren().addAll(title, UIUtils.createCoinBadge(player.getGold()));
-
-        inspectNameLbl = new Label("Hover over an item on the shelves to inspect");
-        inspectNameLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-
-        inspectDescLbl = new Label("Potions & Stimulants on the left  •  Armor & Shields in the right cabinet");
-        inspectDescLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94a3b8;");
-
-        counterInfoBox.getChildren().addAll(topHeader, inspectNameLbl, inspectDescLbl);
-        getChildren().add(counterInfoBox);
-
-        // 2. VÄNSTRA BOKHYLLORNA
-        double[][] leftCoords = {
-                {116, 178},
-                {226, 185},
-                {324, 192},
-                {116, 300},
-                {226, 302},
-                {324, 305}
+        // 1. VÄNSTRA BOKHYLLAN — MITTENHYLLAN (Healing Potions)
+        double[][] potionCoords = {
+                {110, 326}, // Small healing potion
+                {220, 326}, // Medium healing potion
+                {320, 327}  // Large healing potion
         };
-        int leftIdx = 0;
+        int potionIdx = 0;
 
-        // 3. HÖGRA VITRINSKÅPET
-        double[][] rightCoords = {
-                {1124, 260}, {1340, 240},
-                {1125, 345}, {1340, 350}
+        // 2. HYLLAN DIREKT TILL HÖGER OM HANDLAREN
+        // Nedersta hyllplanet (Energy Potions)
+        double[][] energyCoords = {
+                {740, 447}, // Small energy stim
+                {840, 445}  // Adrenaline vial
         };
-        int rightIdx = 0;
+        int energyIdx = 0;
 
-        for (ItemType item : ItemType.values()) {
+        // Mellersta hyllplanet (Aegis Flask, Iron Juice, Smoke Bomb)
+        double[][] combatBuffCoords = {
+                {620, 328}, // Aegis flask
+                {740, 330}, // Iron juice
+                {840, 331}  // Smoke bomb
+        };
+        int combatBuffIdx = 0;
+
+        // 3. HÖGRA VITRINSKÅPET — VÄNSTRA KOLUMNEN VERTIKALT (Unique Gear)
+        double[][] uniqueCabinetCoords = {
+                {1122, 250}, // Översta facket: Chainmail
+                {1122, 348}, // Mellersta facket: Wind cloak
+                {1122, 446}  // Understa facket: Dragon scale
+        };
+        int uniqueIdx = 0;
+
+        ItemType[] orderedItems = {
+                ItemType.SMALL_HEALINGPOTION,
+                ItemType.MEDIUM_HEALINGPOTION,
+                ItemType.LARGE_HEALINGPOTION,
+                ItemType.ENERGY_STIM,
+                ItemType.ADRENALINE_VIAL,
+                ItemType.AEGIS_FLASK,
+                ItemType.IRON_JUICE,
+                ItemType.SMOKE_BOMB,
+                ItemType.CHAINMAIL,
+                ItemType.WIND_CLOAK,
+                ItemType.DRAGON_SCALE
+        };
+
+        for (ItemType item : orderedItems) {
             if (player.hasUniqueItem(item)) continue;
 
-            boolean isLeftShelf = (item.getCategory() == ItemType.ItemCategory.POTION
-                    || item.getCategory() == ItemType.ItemCategory.ENERGY
-                    || item.getCategory() == ItemType.ItemCategory.DODGE);
-
-            if (isLeftShelf && leftIdx < leftCoords.length) {
+            if (item.getCategory() == ItemType.ItemCategory.POTION && potionIdx < potionCoords.length) {
                 VBox spot = createShelfItemNode(item, player, onRefreshShop);
-                spot.setLayoutX(leftCoords[leftIdx][0]);
-                spot.setLayoutY(leftCoords[leftIdx][1]);
+                spot.setLayoutX(potionCoords[potionIdx][0]);
+                spot.setLayoutY(potionCoords[potionIdx][1]);
                 getChildren().add(spot);
-                leftIdx++;
-            } else if (!isLeftShelf && rightIdx < rightCoords.length) {
+                potionIdx++;
+            } else if (item.getCategory() == ItemType.ItemCategory.ENERGY && energyIdx < energyCoords.length) {
                 VBox spot = createShelfItemNode(item, player, onRefreshShop);
-                spot.setLayoutX(rightCoords[rightIdx][0]);
-                spot.setLayoutY(rightCoords[rightIdx][1]);
+                spot.setLayoutX(energyCoords[energyIdx][0]);
+                spot.setLayoutY(energyCoords[energyIdx][1]);
                 getChildren().add(spot);
-                rightIdx++;
+                energyIdx++;
+            } else if (item.isUnique() && uniqueIdx < uniqueCabinetCoords.length) {
+                VBox spot = createShelfItemNode(item, player, onRefreshShop);
+                spot.setLayoutX(uniqueCabinetCoords[uniqueIdx][0]);
+                spot.setLayoutY(uniqueCabinetCoords[uniqueIdx][1]);
+                getChildren().add(spot);
+                uniqueIdx++;
+            } else if (!item.isUnique() && combatBuffIdx < combatBuffCoords.length) {
+                VBox spot = createShelfItemNode(item, player, onRefreshShop);
+                spot.setLayoutX(combatBuffCoords[combatBuffIdx][0]);
+                spot.setLayoutY(combatBuffCoords[combatBuffIdx][1]);
+                getChildren().add(spot);
+                combatBuffIdx++;
             }
         }
 
-        // 4. DISKEN I UNDERKANT (Burn Card, Upgrade Tier & Leave Shop)
-        HBox counterBar = new HBox(14);
-        counterBar.setAlignment(Pos.CENTER);
-        counterBar.setLayoutX(430);
-        counterBar.setLayoutY(690);
-        counterBar.setPrefWidth(720);
-        counterBar.setPadding(new Insets(12, 20, 12, 20));
-        counterBar.setStyle("-fx-background-color: rgba(13, 16, 28, 0.84); "
-                + "-fx-border-color: rgba(224, 175, 104, 0.65); -fx-border-width: 1.5; "
-                + "-fx-border-radius: 14; -fx-background-radius: 14;");
-        counterBar.setEffect(new DropShadow(18, Color.color(0, 0, 0, 0.9)));
+        // 4. TRE FRISTÅENDE ACTION-KORT VID DISKEN
+        HBox actionCardsRow = new HBox(24);
+        actionCardsRow.setAlignment(Pos.CENTER);
+        actionCardsRow.setLayoutX(475);
+        actionCardsRow.setLayoutY(595);
+        actionCardsRow.setPrefWidth(630);
 
         int burnCost = GameBalance.getShopBurnCost(currentAct);
-        Button burnBtn = UIUtils.createStyledButton("🔥 Burn Card (" + burnCost + "g)", "#f7768e");
-        burnBtn.setDisable(player.getGold() < burnCost);
-        burnBtn.setOnAction(e -> onOpenRemoveCardDialog.accept(burnCost, onRefreshShop));
+        boolean canBurn = player.getGold() >= burnCost && player.getDeck().getPlayerDeck().size() > 1;
+        StackPane burnCard = createCounterActionCard(
+                "BURN CARD",
+                "/images/cards/icon_draw.png",
+                "🔥",
+                "Remove 1 card from deck",
+                burnCost + "g",
+                canBurn,
+                true,
+                "#f7768e",
+                "Permanently remove 1 card from your deck to keep draws consistent.",
+                () -> onOpenRemoveCardDialog.accept(burnCost, onRefreshShop)
+        );
 
         int upgradeCost = GameBalance.getShopUpgradeCost(currentAct);
-        Button upgradeBtn = UIUtils.createStyledButton("⬆ Upgrade Tier (" + upgradeCost + "g)", "#7aa2f7");
-        upgradeBtn.setDisable(player.getGold() < upgradeCost);
-        upgradeBtn.setOnAction(e -> onOpenUpgradeCardDialog.accept(upgradeCost, onRefreshShop));
+        boolean canUpgrade = player.getGold() >= upgradeCost;
+        StackPane upgradeCard = createCounterActionCard(
+                "UPGRADE TIER",
+                "/images/icons/tier_2.png",
+                "⬆",
+                "Evolve 1 card to next tier",
+                upgradeCost + "g",
+                canUpgrade,
+                true,
+                "#7aa2f7",
+                "Evolve 1 card in your deck to a higher tier with stronger stats.",
+                () -> onOpenUpgradeCardDialog.accept(upgradeCost, onRefreshShop)
+        );
 
-        Button leaveBtn = UIUtils.createStyledButton("Leave Shop ->", "#9ece6a");
-        leaveBtn.setOnAction(e -> onLeaveShop.run());
+        StackPane leaveCard = createCounterActionCard(
+                "LEAVE SHOP",
+                "/images/icons/icon_attack.png",
+                "⚔",
+                "Continue to Battle",
+                "READY ➔",
+                true,
+                false,
+                "#9ece6a",
+                "Exit the shop and advance to your next battle.",
+                onLeaveShop
+        );
 
-        counterBar.getChildren().addAll(burnBtn, upgradeBtn, leaveBtn);
-        getChildren().add(counterBar);
+        actionCardsRow.getChildren().addAll(burnCard, upgradeCard, leaveCard);
+        getChildren().addAll(actionCardsRow, floatingTooltipSlot);
     }
 
+    private void showFloatingTooltip(Node anchor, String title, String subtitle, String body, String accentHex) {
+        VBox card = UIUtils.createRichTooltipCard(title, subtitle, body, accentHex);
+        floatingTooltipSlot.getChildren().setAll(card);
+
+        var bounds = anchor.localToParent(anchor.getBoundsInLocal());
+        if (anchor.getParent() != this && anchor.getParent() != null) {
+            bounds = anchor.getParent().localToParent(bounds);
+        }
+
+        double tipX = bounds.getMinX() + (bounds.getWidth() / 2.0) - 140;
+        tipX = Math.max(20, Math.min(1580 - 330, tipX));
+
+        double tipY = bounds.getMinY() - 108;
+        if (tipY < 20) {
+            tipY = bounds.getMaxY() + 10;
+        }
+
+        floatingTooltipSlot.setLayoutX(tipX);
+        floatingTooltipSlot.setLayoutY(tipY);
+        floatingTooltipSlot.setVisible(true);
+    }
+
+    private void hideFloatingTooltip() {
+        floatingTooltipSlot.setVisible(false);
+    }
+
+    private StackPane createCounterActionCard(String titleText, String iconPath, String fallbackGlyph,
+                                              String subText, String badgeText, boolean enabled,
+                                              boolean useCardBackArt, String accentHex,
+                                              String tooltipBody, Runnable onClick) {
+        double cardW = 190;
+        double cardH = 176;
+
+        StackPane cardRoot = new StackPane();
+        cardRoot.setPrefSize(cardW, cardH);
+        cardRoot.setMinSize(cardW, cardH);
+        cardRoot.setMaxSize(cardW, cardH);
+
+        String borderColor = enabled ? accentHex : "#475569";
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(24, 28, 46, 0.95), rgba(12, 14, 24, 0.98)); "
+                + "-fx-border-color: " + borderColor + (enabled ? "cc" : "66") + "; "
+                + "-fx-border-width: 2; -fx-border-radius: 14; -fx-background-radius: 14; "
+                + "-fx-cursor: " + (enabled ? "hand" : "default") + "; "
+                + (enabled ? "" : "-fx-opacity: 0.62;");
+
+        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(34, 40, 64, 0.98), rgba(16, 19, 32, 0.99)); "
+                + "-fx-border-color: #fde047; "
+                + "-fx-border-width: 2.3; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
+
+        DropShadow baseShadow = new DropShadow(16, Color.color(0, 0, 0, 0.88));
+        DropShadow hoverShadow = new DropShadow(22, Color.web(accentHex, 0.72));
+        hoverShadow.setSpread(0.22);
+
+        cardRoot.setStyle(baseStyle);
+        cardRoot.setEffect(baseShadow);
+
+        if (useCardBackArt) {
+            ImageView cardBackBg = UIUtils.loadImageView("/images/cards/card_back.png", cardW - 6, cardH - 6);
+            if (cardBackBg != null) {
+                cardBackBg.setOpacity(0.24);
+                cardBackBg.setPreserveRatio(false);
+                cardRoot.getChildren().add(cardBackBg);
+            }
+            Region darkScrim = new Region();
+            darkScrim.setStyle("-fx-background-color: radial-gradient(center 50% 50%, radius 70%, rgba(14, 17, 28, 0.45), rgba(10, 12, 20, 0.82)); "
+                    + "-fx-background-radius: 12;");
+            cardRoot.getChildren().add(darkScrim);
+        }
+        VBox content = new VBox(8);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(12, 14, 12, 14));
+        Label titleLbl = new Label(titleText);
+        titleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-text-fill: " + (enabled ? "#ffffff" : "#94a3b8") + "; -fx-letter-spacing: 0.5px;");
+        titleLbl.setEffect(new DropShadow(6, Color.BLACK));
+        StackPane iconCircle = new StackPane();
+        iconCircle.setPrefSize(56, 56);
+        iconCircle.setMinSize(56, 56);
+        iconCircle.setMaxSize(56, 56);
+        iconCircle.setStyle("-fx-background-color: radial-gradient(center 50% 45%, radius 65%, " + accentHex + "33, #111422); "
+                + "-fx-border-color: " + borderColor + "; -fx-border-width: 1.8; "
+                + "-fx-border-radius: 28; -fx-background-radius: 28;");
+        ImageView iv = UIUtils.loadImageView(iconPath, 34, 34);
+        if (iv != null) {
+            iv.setEffect(new DropShadow(8, Color.BLACK));
+            iconCircle.getChildren().add(iv);
+        } else {
+            Label fb = new Label(fallbackGlyph);
+            fb.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            iconCircle.getChildren().add(fb);
+        }
+        Label subLbl = new Label(subText);
+        subLbl.setWrapText(true);
+        subLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #e2e8f0; -fx-text-alignment: center;");
+        subLbl.setEffect(new DropShadow(5, Color.BLACK));
+        Label pillLbl = new Label(badgeText);
+        pillLbl.setMaxWidth(Double.MAX_VALUE);
+        pillLbl.setAlignment(Pos.CENTER);
+        pillLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; "
+                + "-fx-text-fill: " + (enabled ? accentHex : "#f7768e") + "; "
+                + "-fx-background-color: rgba(11, 13, 22, 0.92); -fx-padding: 4 10; "
+                + "-fx-background-radius: 8; -fx-border-color: " + borderColor + "55; -fx-border-radius: 8;");
+        content.getChildren().addAll(titleLbl, iconCircle, subLbl, pillLbl);
+        cardRoot.getChildren().add(content);
+        cardRoot.setOnMouseEntered(_ -> {
+            showFloatingTooltip(cardRoot, titleText, badgeText, tooltipBody, accentHex);
+            if (!enabled) return;
+            SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+            cardRoot.setStyle(hoverStyle);
+            cardRoot.setEffect(hoverShadow);
+        });
+        cardRoot.setOnMouseExited(_ -> {
+            hideFloatingTooltip();
+            if (!enabled) return;
+            cardRoot.setStyle(baseStyle);
+            cardRoot.setEffect(baseShadow);
+        });
+        if (enabled) {
+            cardRoot.setOnMouseClicked(_ -> {
+                hideFloatingTooltip();
+                SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                onClick.run();
+            });
+        }
+        return cardRoot;
+    }
     private VBox createShelfItemNode(ItemType item, Player player, Runnable onRefreshShop) {
         boolean canAfford = player.getGold() >= item.getItemCost();
         Color glowColor = item.isUnique() ? Color.web("#bb9af7") : Color.web("#fde047");
-
+        String borderHex = item.isUnique() ? "#bb9af7" : "#e0af68";
+        String tagText = item.getItemCost() + " Gold  •  " + (item.isUnique() ? "UNIQUE PASSIVE" : "COMBAT CONSUMABLE");
         VBox box = new VBox(2);
         box.setAlignment(Pos.CENTER);
         box.setPrefWidth(92);
         box.setPadding(new Insets(4));
         box.setStyle("-fx-background-color: transparent; -fx-cursor: " + (canAfford ? "hand" : "default") + ";");
-
         StackPane iconMedallion = new StackPane();
         iconMedallion.setPrefSize(58, 58);
         iconMedallion.setMaxSize(58, 58);
@@ -143,54 +306,44 @@ public class ShopScreen extends Pane {
         iconMedallion.setStyle("-fx-background-color: #131624; -fx-border-color: " + ringColor + "; "
                 + "-fx-border-width: 2.0; -fx-border-radius: 29; -fx-background-radius: 29;");
         iconMedallion.setEffect(new DropShadow(12, Color.BLACK));
-
+        DropShadow baseIconShadow = new DropShadow(12, Color.color(0, 0, 0, 0.95));
+        DropShadow hoverIconGlow = new DropShadow(18, glowColor);
+        hoverIconGlow.setSpread(0.35);
         ImageView icon = getItemIconView(item);
         if (icon != null) {
             icon.setFitWidth(38);
             icon.setFitHeight(38);
+            icon.setEffect(baseIconShadow);
             iconMedallion.getChildren().add(icon);
         }
         box.getChildren().add(iconMedallion);
-
         Label priceLbl = new Label(item.getItemCost() + "g" + (item.isUnique() ? " ★" : ""));
-        priceLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; "
+        priceLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; "
                 + "-fx-text-fill: " + (canAfford ? "#fde047" : "#f7768e") + "; "
                 + "-fx-background-color: rgba(13, 16, 28, 0.85); -fx-padding: 1 8; -fx-background-radius: 8;");
         priceLbl.setEffect(new DropShadow(8, Color.BLACK));
         box.getChildren().add(priceLbl);
-
-        String uniqueText = item.isUnique() ? " [UNIQUE PASSIVE]" : " (Combat Item)";
-        String effectDesc = item.getDescription() + uniqueText;
-
-        Tooltip tip = new Tooltip(item.getItemName() + " — " + item.getItemCost() + " Gold\n" + effectDesc);
-        tip.setShowDelay(Duration.millis(150));
-        Tooltip.install(box, tip);
-
-        box.setOnMouseEntered(e -> {
-            box.setScaleX(1.14);
-            box.setScaleY(1.14);
+        box.setOnMouseEntered(_ -> {
+            showFloatingTooltip(box, item.getItemName(), tagText, item.getDescription(), borderHex);
+            box.setScaleX(1.08);
+            box.setScaleY(1.08);
             if (icon != null) {
-                DropShadow hoverGlow = new DropShadow(18, glowColor);
-                hoverGlow.setSpread(0.35);
-                icon.setEffect(hoverGlow);
+                icon.setEffect(hoverIconGlow);
             }
-            inspectNameLbl.setText(item.getItemName() + "  (" + item.getItemCost() + " Gold)");
-            inspectDescLbl.setText(effectDesc);
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
         });
-        box.setOnMouseExited(e -> {
+        box.setOnMouseExited(_ -> {
+            hideFloatingTooltip();
             box.setScaleX(1.0);
             box.setScaleY(1.0);
             if (icon != null) {
-                DropShadow baseShadow = new DropShadow(14, Color.color(0, 0, 0, 0.95));
-                baseShadow.setSpread(0.2);
-                icon.setEffect(baseShadow);
+                icon.setEffect(baseIconShadow);
             }
         });
-
         if (canAfford) {
-            box.setOnMouseClicked(e -> {
+            box.setOnMouseClicked(_ -> {
                 if (player.spendGold(item.getItemCost())) {
+                    hideFloatingTooltip();
                     SoundManager.play(SoundManager.SoundEffect.COIN);
                     if (item.isUnique()) player.addUniqueItem(item);
                     else player.addItem(item);
@@ -198,7 +351,6 @@ public class ShopScreen extends Pane {
                 }
             });
         }
-
         return box;
     }
 
@@ -209,14 +361,13 @@ public class ShopScreen extends Pane {
             if (nameLower.contains("dragon")) {
                 uniquePath = "/images/icons/item_dragonscale.png";
             } else if (nameLower.contains("wind") || nameLower.contains("cloak")) {
-                uniquePath = "/images/icons/item_dodge_smoke.png";
+                uniquePath = "/images/icons/item_wind_cloak.png";
             } else {
                 uniquePath = "/images/icons/item_chainmail.png";
             }
             ImageView uIv = UIUtils.loadImageView(uniquePath, 42, 42);
             if (uIv != null) return uIv;
         }
-
         String path = switch (item.getCategory()) {
             case POTION -> "/images/icons/item_heal_potion.png";
             case ENERGY -> "/images/icons/item_energy_stim.png";
@@ -238,5 +389,4 @@ public class ShopScreen extends Pane {
         }
         return iv;
     }
-
 }

@@ -55,18 +55,122 @@ public class CombatArenaComponents {
     }
 
     public static VBox createHeroArenaNode(Player player, int currentAct) {
-        double spriteHeight = 275;
+        double spriteHeight = 276;
         double barWidth = 186;
 
-        VBox wrapper = new VBox(4);
+        VBox wrapper = new VBox(5);
         wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
 
+        // 1. HALVGENOMSKINLIG STATUSBOX OVANFÖR HUVUDET (Utan HP-bar och utan ACT-tagg)
+        VBox topStatusBox = new VBox(5);
+        topStatusBox.setAlignment(Pos.CENTER);
+        topStatusBox.setPadding(new Insets(5, 10, 6, 10));
+        topStatusBox.setMaxWidth(barWidth + 24);
+        topStatusBox.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(11, 14, 24, 0.56), rgba(8, 10, 18, 0.76)); "
+                + "-fx-border-color: rgba(125, 207, 255, 0.45); -fx-border-width: 1.2; "
+                + "-fx-border-radius: 10; -fx-background-radius: 10;");
+
+        Label nameLbl = new Label(player.getPlayerName());
+        nameLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        nameLbl.setEffect(new DropShadow(5, Color.BLACK));
+
+        FlowPane defenseRow = new FlowPane(4, 4);
+        defenseRow.setAlignment(Pos.CENTER);
+        defenseRow.setPrefWrapLength(barWidth + 12);
+
+        HBox dodgeBadge = UIUtils.createCompactIconBadge(
+                "/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"
+        );
+        int sacrificeable = Math.max(0, player.getEffectiveDodge() - player.getBaseDodge());
+        UIUtils.attachRichTooltip(
+                dodgeBadge,
+                "Dodge: " + player.getEffectiveDodge() + "%  (Cap: " + player.getMaxDodge() + "%)",
+                "Base Floor: " + player.getBaseDodge() + "%  •  Saved Run: " + player.getCurrentDodge() + "%",
+                "Evades incoming hits & Poison.\nWind Strike Bonus Damage: +" + (sacrificeable / 2),
+                "#9ece6a"
+        );
+
+        HBox armorBadge = UIUtils.createCompactIconBadge(
+                "/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"
+        );
+        UIUtils.attachRichTooltip(
+                armorBadge,
+                "Armor: " + player.getArmor() + "  (Base: " + player.getBaseArmor() + ")",
+                "Poison Resistance: +" + player.getPoisonResistancePercent() + "%",
+                "Reduces every incoming hit after Block.\nAdds 2× Armor damage to Shield Bash.",
+                "#7dcfff"
+        );
+
+        HBox blockBadge = UIUtils.createCompactIconBadge(
+                "/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7"
+        );
+        UIUtils.attachRichTooltip(
+                blockBadge,
+                "Block: " + player.getBlock(),
+                "TEMPORARY SHIELD",
+                "Absorbs incoming damage first, then resets to 0 at the start of your next turn.",
+                "#7aa2f7"
+        );
+
+        defenseRow.getChildren().addAll(dodgeBadge, armorBadge, blockBadge);
+
+        if (player.getPoison() > 0) {
+            HBox poisonBadge = UIUtils.createCompactIconBadge(
+                    "/images/icons/icon_poison.png",
+                    "☠",
+                    player.getPoison() + "/" + GameBalance.PLAYER_MAX_POISON_STACKS,
+                    "#9ece6a"
+            );
+            poisonBadge.setStyle("-fx-background-color: rgba(20, 42, 24, 0.88); -fx-padding: 2 6; "
+                    + "-fx-background-radius: 6; -fx-border-color: #9ece6a; -fx-border-width: 1.3; -fx-border-radius: 6;");
+            UIUtils.attachRichTooltip(
+                    poisonBadge,
+                    "Poison: " + player.getPoison() + " / " + GameBalance.PLAYER_MAX_POISON_STACKS,
+                    "TRUE DAMAGE OVER TIME",
+                    "Takes " + player.getPoison() + " damage at END TURN (ignores Block & Armor), then decreases by 1.",
+                    "#9ece6a"
+            );
+            defenseRow.getChildren().add(poisonBadge);
+        }
+        if (player.getPoisonResistancePercent() > 0) {
+            defenseRow.getChildren().add(
+                    UIUtils.createCompactIconBadge("/images/icons/icon_poison_res.png", "🛡☠", player.getPoisonResistancePercent() + "%", "#bb9af7")
+            );
+        }
+
+        topStatusBox.getChildren().addAll(nameLbl, defenseRow);
+
+        List< ActiveBuff > buffs = player.getActiveBuffs();
+        if (!buffs.isEmpty() || !player.getUniqueItems().isEmpty()) {
+            FlowPane buffWrap = new FlowPane(6, 2);
+            buffWrap.setAlignment(Pos.CENTER);
+            buffWrap.setPrefWrapLength(barWidth + 16);
+            for (ItemType unique : player.getUniqueItems()) {
+                Label uLbl = new Label("★ " + unique.getItemName() + " (+" + unique.getEffectPower() + ")");
+                uLbl.setStyle("-fx-font-size: 10px; -fx-text-fill: #e0af68; -fx-font-weight: bold;");
+                buffWrap.getChildren().add(uLbl);
+            }
+            for (ActiveBuff buff : buffs) {
+                String buffText = switch (buff.getType()) {
+                    case DODGE -> "+" + buff.getPower() + "% Combat Dodge (" + buff.getTurnsRemaining() + "t)";
+                    case ARMOR -> "+" + buff.getPower() + " Armor (" + buff.getTurnsRemaining() + "t)";
+                    case ENERGY -> "+" + buff.getPower() + " Energy (" + buff.getTurnsRemaining() + "t)";
+                    default -> "+" + buff.getPower() + " " + buff.getType() + " (" + buff.getTurnsRemaining() + "t)";
+                };
+                Label bLbl = new Label(buffText);
+                bLbl.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
+                buffWrap.getChildren().add(bLbl);
+            }
+            topStatusBox.getChildren().add(buffWrap);
+        }
+
+        // 2. HJÄLTE-SPRITE + MARKSKUGGA I MITTEN
         StackPane figureStage = new StackPane();
         figureStage.setAlignment(Pos.BOTTOM_CENTER);
         figureStage.setPickOnBounds(false);
 
-        Ellipse groundShadow = new Ellipse(72, 16);
+        Ellipse groundShadow = new Ellipse(72, 15);
         groundShadow.setFill(Color.rgb(0, 0, 0, 0.58));
         groundShadow.setEffect(new GaussianBlur(11));
         groundShadow.setMouseTransparent(true);
@@ -80,93 +184,17 @@ public class CombatArenaComponents {
         figureStage.getChildren().addAll(groundShadow, heroSprite);
         wrapper.setUserData(heroSprite);
 
-        VBox infoBar = new VBox(5);
-        infoBar.setAlignment(Pos.CENTER);
-        infoBar.setPadding(new Insets(6, 10, 6, 10));
-        infoBar.setMaxWidth(barWidth + 24);
-        infoBar.setStyle("-fx-background-color: rgba(16, 18, 28, 0.86); "
-                + "-fx-border-color: #7dcfff55; -fx-border-width: 1.2; "
-                + "-fx-border-radius: 10; -fx-background-radius: 10;");
-
-        HBox nameRow = new HBox(6);
-        nameRow.setAlignment(Pos.CENTER);
-        Label nameLbl = new Label(player.getPlayerName());
-        nameLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-
-        Label actLbl = new Label("ACT " + currentAct);
-        actLbl.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #7dcfff; "
-                + "-fx-background-color: #1a1b26; -fx-padding: 1 5; -fx-background-radius: 5;");
-        nameRow.getChildren().addAll(nameLbl, actLbl);
-
+        // 3. HALVGENOMSKINLIG HP-FOTPLATTA UNDER FÖTTERNA (mellan hjälten och bottenpanelen)
+        StackPane hpFooter = new StackPane();
+        hpFooter.setPadding(new Insets(4, 8, 4, 8));
+        hpFooter.setMaxWidth(barWidth + 18);
+        hpFooter.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(11, 14, 24, 0.56), rgba(8, 10, 18, 0.76)); "
+                + "-fx-border-color: rgba(158, 206, 106, 0.45); -fx-border-width: 1.2; "
+                + "-fx-border-radius: 9; -fx-background-radius: 9;");
         StackPane hpBar = UIUtils.createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", barWidth);
+        hpFooter.getChildren().add(hpBar);
 
-        FlowPane defenseRow = new FlowPane(4, 4);
-        defenseRow.setAlignment(Pos.CENTER);
-        defenseRow.setPrefWrapLength(barWidth + 10);
-
-        HBox dodgeBadge = UIUtils.createCompactIconBadge(
-                "/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"
-        );
-        int sacrificeable = Math.max(0, player.getEffectiveDodge() - player.getBaseDodge());
-        Tooltip dodgeTip = new Tooltip(
-                "Combat Dodge: " + player.getEffectiveDodge() + "% (Cap: " + player.getMaxDodge() + "%)\n"
-                        + "Base Dodge Floor: " + player.getBaseDodge() + "%\n"
-                        + "Saved Run Dodge (for Cash-In): " + player.getCurrentDodge() + "%\n"
-                        + "Wind Strike Bonus Damage: +" + (sacrificeable / 2)
-        );
-        dodgeTip.setShowDelay(Duration.millis(150));
-        dodgeTip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #f8fafc; -fx-border-color: #9ece6a; -fx-border-width: 1;");
-        Tooltip.install(dodgeBadge, dodgeTip);
-
-        defenseRow.getChildren().addAll(
-                dodgeBadge,
-                UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"),
-                UIUtils.createCompactIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7")
-        );
-        if (player.getPoison() > 0) {
-            HBox poisonBadge = UIUtils.createCompactIconBadge(
-                    "/images/icons/icon_poison.png",
-                    "☠",
-                    player.getPoison() + "/" + GameBalance.PLAYER_MAX_POISON_STACKS,
-                    "#9ece6a"
-            );
-            poisonBadge.setStyle("-fx-background-color: rgba(20, 42, 24, 0.94); -fx-padding: 2 6; "
-                    + "-fx-background-radius: 6; -fx-border-color: #9ece6a; -fx-border-width: 1.3; -fx-border-radius: 6;");
-            Tooltip poisonTip = new Tooltip(
-                    "Poison (" + player.getPoison() + "/" + GameBalance.PLAYER_MAX_POISON_STACKS + "): Takes " + player.getPoison()
-                            + " damage at END TURN (ignores Block & Armor), then decreases by 1."
-            );
-            poisonTip.setShowDelay(Duration.millis(150));
-            poisonTip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #f8fafc; -fx-border-color: #9ece6a; -fx-border-width: 1;");
-            Tooltip.install(poisonBadge, poisonTip);
-            defenseRow.getChildren().add(poisonBadge);
-        }
-        if (player.getPoisonResistancePercent() > 0) {
-            defenseRow.getChildren().add(
-                    UIUtils.createCompactIconBadge("/images/icons/icon_poison_res.png", "🛡☠", player.getPoisonResistancePercent() + "%", "#bb9af7")
-            );
-        }
-
-        infoBar.getChildren().addAll(nameRow, hpBar, defenseRow);
-
-        List< ActiveBuff > buffs = player.getActiveBuffs();
-        if (!buffs.isEmpty() || !player.getUniqueItems().isEmpty()) {
-            VBox buffList = new VBox(2);
-            buffList.setAlignment(Pos.CENTER);
-            for (ItemType unique : player.getUniqueItems()) {
-                Label uLbl = new Label("★ " + unique.getItemName() + " (+" + unique.getEffectPower() + ")");
-                uLbl.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #e0af68; -fx-font-weight: bold;");
-                buffList.getChildren().add(uLbl);
-            }
-            for (ActiveBuff buff : buffs) {
-                Label bLbl = new Label("+" + buff.getPower() + " " + buff.getType() + " (" + buff.getTurnsRemaining() + "t)");
-                bLbl.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #7dcfff;");
-                buffList.getChildren().add(bLbl);
-            }
-            infoBar.getChildren().add(buffList);
-        }
-
-        wrapper.getChildren().addAll(figureStage, infoBar);
+        wrapper.getChildren().addAll(topStatusBox, figureStage, hpFooter);
         return wrapper;
     }
 

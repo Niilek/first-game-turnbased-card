@@ -210,9 +210,34 @@ public class SoundManager {
         }
     }
 
-    public static void playBgm(String fileName) {
+    public static synchronized void stopBgm() {
+        currentBgmFile = "";
+        if (bgmPlayer != null) {
+            MediaPlayer oldBgm = bgmPlayer;
+            bgmPlayer = null;
+            try {
+                oldBgm.setVolume(0.0);
+                oldBgm.setMute(true);
+                oldBgm.pause();
+                oldBgm.stop();
+                javafx.animation.PauseTransition cleanup = new javafx.animation.PauseTransition(javafx.util.Duration.millis(400));
+                cleanup.setOnFinished(_ -> {
+                    try {
+                        oldBgm.dispose();
+                    } catch (Exception ignored) {
+                    }
+                });
+                cleanup.play();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    public static synchronized void playBgm(String fileName) {
         stopAmbientEffect();
-        if (fileName.equals(currentBgmFile) && bgmPlayer != null) {
+        if (fileName.equals(currentBgmFile) && bgmPlayer != null
+                && bgmPlayer.getStatus() != MediaPlayer.Status.STOPPED
+                && bgmPlayer.getStatus() != MediaPlayer.Status.DISPOSED) {
             bgmPlayer.setMute(muted);
             return;
         }
@@ -223,23 +248,23 @@ public class SoundManager {
                 return;
             }
 
-            if (bgmPlayer != null) {
-                bgmPlayer.stop();
-                bgmPlayer.dispose();
-            }
+            stopBgm();
 
             currentBgmFile = fileName;
+            System.out.println("[SoundManager] Starting BGM: " + fileName);
             Media media = new Media(resource.toExternalForm());
-            bgmPlayer = new MediaPlayer(media);
-            bgmPlayer.setCycleCount(MediaPlayer.INDEFINITE);
-            bgmPlayer.setVolume(0.35 * musicVolume);
-            bgmPlayer.setMute(muted);
-            bgmPlayer.setOnError(() -> System.err.println("MediaPlayer-fel: " + bgmPlayer.getError()));
-            bgmPlayer.play();
+            MediaPlayer newPlayer = new MediaPlayer(media);
+            bgmPlayer = newPlayer;
+            newPlayer.setCycleCount(MediaPlayer.INDEFINITE);
+            newPlayer.setVolume(0.35 * musicVolume);
+            newPlayer.setMute(muted);
+            newPlayer.setOnError(() -> System.err.println("MediaPlayer-fel: " + newPlayer.getError()));
+            newPlayer.play();
         } catch (Exception e) {
             System.err.println("Musikfel (" + fileName + "): " + e.getMessage());
         }
     }
+
     public static void playTitleMusic() {
         for (String ext : new String[]{".wav", ".mp3"}) {
             if (SoundManager.class.getResource("/sounds/bgm_title" + ext) != null) {

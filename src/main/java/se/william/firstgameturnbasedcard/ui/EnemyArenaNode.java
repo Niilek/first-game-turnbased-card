@@ -4,14 +4,12 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Ellipse;
-import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.model.Biome;
 import se.william.firstgameturnbasedcard.model.Enemy;
 
@@ -26,65 +24,38 @@ public class EnemyArenaNode {
         boolean isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
 
-        double spriteHeight = isBoss ? 286 : (isElite ? 246 : 220);
-        double barWidth = isBoss ? 196 : 166;
-        double shadowRadiusX = isBoss ? 78 : (isElite ? 64 : 56);
-        double shadowRadiusY = isBoss ? 18 : 14;
+        double spriteHeight = isBoss ? 282 : (isElite ? 244 : 218);
+        double barWidth = isBoss ? 194 : 164;
+        double shadowRadiusX = isBoss ? 76 : (isElite ? 62 : 54);
+        double shadowRadiusY = isBoss ? 17 : 13;
 
-        VBox wrapper = new VBox(3);
+        VBox wrapper = new VBox(5);
         wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
         wrapper.setStyle("-fx-cursor: hand;");
 
-        // 1. SLIMMAD INTENT-BRICKA OVANFÖR FIENDENS HUVUD
-        HBox intentBadge = createIntentBadge(enemy);
-        VBox.setMargin(intentBadge, new Insets(0, 0, 1, 0));
-
-        // 2. FRISTÅENDE FIENDE-SPRITE + MARKSKUGGA
-        StackPane figureStage = new StackPane();
-        figureStage.setAlignment(Pos.BOTTOM_CENTER);
-        figureStage.setPickOnBounds(false);
-
-        Ellipse groundShadow = new Ellipse(shadowRadiusX, shadowRadiusY);
-        groundShadow.setFill(Color.rgb(0, 0, 0, 0.58));
-        groundShadow.setEffect(new GaussianBlur(11));
-        groundShadow.setMouseTransparent(true);
-        StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
-
-        Node enemySprite = SpriteLoader.loadEnemySprite(enemy.getEnemyName(), spriteHeight);
-
         boolean isSelected = (enemy == selectedTarget);
         String accentHex = isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#64748b"));
 
-        DropShadow baseShadow = isSelected
-                ? new DropShadow(22, Color.web("#f7768e", 0.92))
-                : new DropShadow(14, Color.rgb(0, 0, 0, 0.70));
-        if (isSelected) {
-            baseShadow.setSpread(0.28);
-        }
-        enemySprite.setEffect(baseShadow);
+        // 1. INTENT-BRICKA ÖVERST
+        HBox intentBadge = createIntentBadge(enemy);
 
-        boolean floating = shouldFloat(enemy);
-        CombatAnimator.startIdleAnimation(enemySprite, floating);
-
-        figureStage.getChildren().addAll(groundShadow, enemySprite);
-        wrapper.setUserData(enemySprite);
-
-        // 3. KOMPAKT NAMN-, HP- & STATUS-BAR RAKT UNDER MARKSKUGGAN
-        VBox infoBar = new VBox(5);
-        infoBar.setAlignment(Pos.CENTER);
-        infoBar.setPadding(new Insets(6, 8, 6, 8));
-        infoBar.setMaxWidth(barWidth + 16);
-        String baseBarStyle = "-fx-background-color: rgba(16, 18, 28, 0.88); "
-                + "-fx-border-color: " + accentHex + (isSelected ? "" : "88") + "; "
-                + "-fx-border-width: " + (isSelected ? "1.8" : "1.2") + "; "
+        // 2. HALVGENOMSKINLIG STATUSBOX OVANFÖR FIENDENS HUVUD (Namn + Statusbadges)
+        VBox topStatusBox = new VBox(4);
+        topStatusBox.setAlignment(Pos.CENTER);
+        topStatusBox.setPadding(new Insets(5, 8, 5, 8));
+        topStatusBox.setMaxWidth(barWidth + 16);
+        String baseBoxStyle = "-fx-background-color: linear-gradient(to bottom, rgba(11, 14, 24, 0.56), rgba(8, 10, 18, 0.76)); "
+                + "-fx-border-color: " + accentHex + (isSelected ? "dd" : "66") + "; "
+                + "-fx-border-width: " + (isSelected ? "1.6" : "1.2") + "; "
                 + "-fx-border-radius: 10; -fx-background-radius: 10;";
-        infoBar.setStyle(baseBarStyle);
+        topStatusBox.setStyle(baseBoxStyle);
 
         HBox nameRow = new HBox(5);
         nameRow.setAlignment(Pos.CENTER);
         Label nameLbl = new Label(enemy.getEnemyName());
         nameLbl.setStyle("-fx-font-size: " + (isBoss ? "13px" : "12px") + "; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        nameLbl.setEffect(new DropShadow(5, Color.BLACK));
         nameRow.getChildren().add(nameLbl);
 
         String tierFile = isBoss ? "tier_elite_plus.png"
@@ -94,9 +65,6 @@ public class EnemyArenaNode {
         if (tierIcon != null) {
             nameRow.getChildren().add(tierIcon);
         }
-
-        int maxHp = enemyMaxHpMap.getOrDefault(enemy, Math.max(1, enemy.getHp()));
-        StackPane hpBar = UIUtils.createHpBar(enemy.getHp(), maxHp, "#f7768e", barWidth);
 
         FlowPane statusRow = new FlowPane(4, 4);
         statusRow.setAlignment(Pos.CENTER);
@@ -138,26 +106,70 @@ public class EnemyArenaNode {
             );
         }
 
-        infoBar.getChildren().addAll(nameRow, hpBar, statusRow);
-        wrapper.getChildren().addAll(intentBadge, figureStage, infoBar);
+        topStatusBox.getChildren().addAll(nameRow, statusRow);
 
-        Tooltip infoTip = new Tooltip(buildTooltipText(enemy));
-        infoTip.setShowDelay(Duration.millis(250));
-        infoTip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #e2e8f0; -fx-border-color: #e0af68; -fx-border-width: 1.2;");
-        Tooltip.install(wrapper, infoTip);
+        // 3. FRISTÅENDE FIENDE-SPRITE + MARKSKUGGA I MITTEN
+        StackPane figureStage = new StackPane();
+        figureStage.setAlignment(Pos.BOTTOM_CENTER);
+        figureStage.setPickOnBounds(false);
+
+        Ellipse groundShadow = new Ellipse(shadowRadiusX, shadowRadiusY);
+        groundShadow.setFill(Color.rgb(0, 0, 0, 0.58));
+        groundShadow.setEffect(new GaussianBlur(11));
+        groundShadow.setMouseTransparent(true);
+        StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
+
+        Node enemySprite = SpriteLoader.loadEnemySprite(enemy.getEnemyName(), spriteHeight);
+
+        DropShadow baseShadow = isSelected
+                ? new DropShadow(22, Color.web("#f7768e", 0.92))
+                : new DropShadow(14, Color.rgb(0, 0, 0, 0.70));
+        if (isSelected) {
+            baseShadow.setSpread(0.28);
+        }
+        enemySprite.setEffect(baseShadow);
+
+        boolean floating = shouldFloat(enemy);
+        CombatAnimator.startIdleAnimation(enemySprite, floating);
+
+        figureStage.getChildren().addAll(groundShadow, enemySprite);
+        wrapper.setUserData(enemySprite);
+
+        // 4. HALVGENOMSKINLIG HP-FOTPLATTA UNDER FÖTTERNA (mellan fienden och bottenpanelen)
+        StackPane hpFooter = new StackPane();
+        hpFooter.setPadding(new Insets(4, 7, 4, 7));
+        hpFooter.setMaxWidth(barWidth + 16);
+        String baseHpFooterStyle = "-fx-background-color: linear-gradient(to bottom, rgba(11, 14, 24, 0.56), rgba(8, 10, 18, 0.76)); "
+                + "-fx-border-color: " + accentHex + (isSelected ? "dd" : "66") + "; "
+                + "-fx-border-width: " + (isSelected ? "1.6" : "1.2") + "; "
+                + "-fx-border-radius: 9; -fx-background-radius: 9;";
+        hpFooter.setStyle(baseHpFooterStyle);
+
+        int maxHp = enemyMaxHpMap.getOrDefault(enemy, Math.max(1, enemy.getHp()));
+        StackPane hpBar = UIUtils.createHpBar(enemy.getHp(), maxHp, "#f7768e", barWidth);
+        hpFooter.getChildren().add(hpBar);
+
+        wrapper.getChildren().addAll(intentBadge, topStatusBox, figureStage, hpFooter);
+
+        String roleTag = enemy.isBoss() ? "ACT BOSS  •  " : (enemy.getType().isElite() ? "ELITE FOE  •  " : "");
+        String subInfo = roleTag + "Dmg: " + enemy.getType().getMinDamage() + "–" + enemy.getType().getMaxDamage()
+                + "  •  Poison: " + enemy.getPoison() + "/" + enemy.getMaxPoisonCap();
+        UIUtils.attachRichTooltip(wrapper, enemy.getEnemyName(), subInfo, buildEnemyIntentDetails(enemy), accentHex);
 
         DropShadow hoverGlow = new DropShadow(22, Color.web("#e0af68", 0.85));
         hoverGlow.setSpread(0.25);
         wrapper.setOnMouseEntered(_ -> {
             if (!isEnemyTurnRunning && !isSelected) {
                 enemySprite.setEffect(hoverGlow);
-                infoBar.setStyle(baseBarStyle.replace(accentHex + "88", "#e0af68"));
+                topStatusBox.setStyle(baseBoxStyle.replace(accentHex + "66", "#e0af68"));
+                hpFooter.setStyle(baseHpFooterStyle.replace(accentHex + "66", "#e0af68"));
             }
         });
         wrapper.setOnMouseExited(_ -> {
             if (!isSelected) {
                 enemySprite.setEffect(baseShadow);
-                infoBar.setStyle(baseBarStyle);
+                topStatusBox.setStyle(baseBoxStyle);
+                hpFooter.setStyle(baseHpFooterStyle);
             }
         });
         wrapper.setOnMouseClicked(_ -> {
@@ -245,9 +257,9 @@ public class EnemyArenaNode {
         HBox badge = new HBox(4);
         badge.setAlignment(Pos.CENTER);
         badge.setMaxWidth(Region.USE_PREF_SIZE);
-        badge.setStyle("-fx-background-color: rgba(16, 18, 28, 0.90); "
+        badge.setStyle("-fx-background-color: rgba(11, 14, 24, 0.78); "
                 + "-fx-border-color: " + accentHex + "cc; -fx-border-width: 1.2; "
-                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 2 7;");
+                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 2 8;");
         badge.setEffect(new DropShadow(5, Color.BLACK));
         ImageView icon = UIUtils.loadImageView(iconPath, 15, 15);
         if (icon != null) {
@@ -262,15 +274,9 @@ public class EnemyArenaNode {
         badge.getChildren().add(valLbl);
         return badge;
     }
-    private static String buildTooltipText(Enemy enemy) {
+    private static String buildEnemyIntentDetails(Enemy enemy) {
         Enemy.IntentType intent = resolveIntent(enemy);
-        StringBuilder sb = new StringBuilder();
-        sb.append(enemy.getEnemyName());
-        if (enemy.isBoss()) sb.append(" (BOSS)");
-        sb.append("\nDamage range: ").append(enemy.getType().getMinDamage())
-                .append("–").append(enemy.getType().getMaxDamage());
-        sb.append("\nAct Poison Cap: ").append(enemy.getPoison()).append(" / ").append(enemy.getMaxPoisonCap());
-        sb.append("\n\nNext Intent: ");
+        StringBuilder sb = new StringBuilder("Next Intent: ");
         switch (intent) {
             case ATTACK -> sb.append("Will attack for ").append(enemy.getIntentValue()).append(" damage.");
             case MULTI_STRIKE -> sb.append("Multi-strike: ").append(enemy.getIntentSecondary())

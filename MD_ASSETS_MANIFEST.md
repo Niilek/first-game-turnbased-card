@@ -26,7 +26,8 @@
 * **Ikoner (`images/icons/`):**
     * Stats & UI: `icon_armor.png`, `icon_attack.png`, `icon_backpack.png`, `icon_block.png`, `icon_dodge.png`, `icon_end_turn.png`, `icon_energy.png`, `icon_heart.png`, `icon_poison.png`, `icon_poison_res.png`, `icon_shieldbash.png`
     * Tiers: `tier_1.png`, `tier_2.png`, `tier_3.png`, `tier_elite.png`, `tier_elite_plus.png`
-    * Shop & Items: `item_heal_potion.png`, `item_block_flask.png`, `item_armor_tonic.png`, `item_dodge_smoke.png`, `item_energy_stim.png`, `item_chainmail.png`, `item_dragonscale.png`
+      item_wind_cloak.png
+    * Shop & Items: `item_heal_potion.png`, `item_block_flask.png`, `item_armor_tonic.png`, `item_dodge_smoke.png`, `item_energy_stim.png`, `item_chainmail.png`, `item_dragonscale.png`, `item_wind_cloak.png`
 
 * **Vägval (`images/paths/`):**
     * `path_battle.png`, `path_elite.png`, `path_boss.png`, `path_rest.png`, `path_shop.png`

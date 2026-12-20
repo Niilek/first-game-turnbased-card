@@ -9,56 +9,71 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class DevLauncherConfig {
 
-    public enum TestBuild {
-        RANDOM,       // Slumpar en av de 3 arktyperna varje testkörning
-        POISON,       // Venom Blade, Toxic Fangs, Poison Darts, Venom Burst & Lionfish Spine
-        SHIELD_BASH,  // Armor, Heavy/Fortress Block, Shield Bash / Reckless Assault
-        TEMPO_COMBO   // Dodge, Draw, Energy, Combo & Elite-kort
+    public enum StartScreenTarget {
+        COMBAT,         // Hoppar direkt till striden på START_LEVEL
+        PATH_CHOICE,    // Hoppar direkt till PathChoiceScreen inför START_LEVEL
+        SHOP,           // Hoppar direkt till Merchant Shop (med gott om guld)
+        REST,           // Hoppar direkt till Campfire Rest
+        CARD_DRAFT,     // Hoppar direkt till CardDraftScreen (belöningsdraft)
+        DODGE_CASH_IN,  // Hoppar direkt till DodgeCashInScreen (sätter Dodge till 20%)
+        BOSS_RELIC      // Hoppar direkt till BossRelicRewardScreen
     }
 
-    // =========================================================================
-    // ÄNDRA ENDAST DESSA TVÅ RADER NÄR DU VILL TESTA EN SPECIFIK AKT / BUILD!
-    //
-    //  0 = Normal startskärm (VIKTIGT: Sätt till 0 innan du bygger för itch.io!)
-    //  1 = Act 1: Deep Ocean (Start)        |  4 = Act 1 Boss (Anglerfish)
-    //  5 = Act 2: Ancient Forest (Start)    |  8 = Act 2 Boss (Ankylosaurus)
-    //  9 = Act 3: Ancient Ruins (Start)     | 12 = Act 3 Boss (Solar Archon)
-    // 13 = Act 4: Cosmic Nebula (Start)     | 16 = Act 4 Boss (Starfire Dragon)
-    // =========================================================================
-    public static final int START_LEVEL = 0;
+    public enum TestBuild {
+        RANDOM,       // Slumpar en av de 4 arktyperna varje testkörning
+        POISON,       // Venom Blade, Toxic Fangs, Poison Darts, Venom Burst & Lionfish Spine
+        SHIELD_BASH,  // Chitin Plating, Iron Carapace, Block & Shield Bash / Reckless Assault
+        WIND_DODGE,   // Wind Cloak, Shadow Step, Phantom Veil & Wind Strike / Gale Tempest
+        TEMPO_COMBO   // Energy, Draw, Combo & Elite-kort
+    }
+
+    public static final int START_LEVEL = 13;
+    public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
 
-    // Sätt till true för att få realistisk akt-skalad styrka & kortlek vid teststart
     public static final boolean REALISTIC_ACT_GEAR = true;
 
     public static boolean isDevJumpActive() {
-        return START_LEVEL > 1;
+        return START_LEVEL >= 1 && !(START_LEVEL == 1 && START_SCREEN == StartScreenTarget.COMBAT);
     }
 
     public static void applyJump(Player player, EncounterLogic encounter) {
-        while (encounter.getLevel() < START_LEVEL) {
+        int targetLevel = (START_SCREEN == StartScreenTarget.PATH_CHOICE && START_LEVEL > 1)
+                ? START_LEVEL - 1
+                : START_LEVEL;
+
+        while (encounter.getLevel() < targetLevel) {
             encounter.lvlIncrease();
         }
+
+        if (START_SCREEN == StartScreenTarget.SHOP && player.getGold() < 120) {
+            player.gainGold(120);
+        }
+        if (START_SCREEN == StartScreenTarget.DODGE_CASH_IN && player.getCurrentDodge() < 20) {
+            player.increaseMaxDodge(10);
+            player.gainDodge(20);
+        }
+
         if (!REALISTIC_ACT_GEAR || START_LEVEL <= 1) {
             return;
         }
 
-        int act = encounter.getCurrentAct(); // 1..4
-        int completedActs = act - 1;         // 0 vid Act 1, 1 vid Act 2, 2 vid Act 3, 3 vid Act 4
+        int act = encounter.getCurrentAct();
+        int completedActs = act - 1;
 
         TestBuild chosenBuild = (TEST_BUILD == TestBuild.RANDOM)
-                ? switch (ThreadLocalRandom.current().nextInt(3)) {
+                ? switch (ThreadLocalRandom.current().nextInt(4)) {
             case 0 -> TestBuild.POISON;
             case 1 -> TestBuild.SHIELD_BASH;
+            case 2 -> TestBuild.WIND_DODGE;
             default -> TestBuild.TEMPO_COMBO;
         }
                 : TEST_BUILD;
 
-        // 1. Realistisk progression per avklarad akt (motsvarar Boss Relics, Dodge Cash-Ins & Shop)
         if (completedActs >= 1) {
-            player.increaseMaxHealth(10 * completedActs);
-            player.increaseBaseEnergy(Math.min(2, completedActs)); // +1 Energy i Act 2, +2 i Act 3–4
-            player.increaseMaxDodge(15 * completedActs);
+            player.increaseMaxHealth(5 * completedActs);
+            player.increaseBaseEnergy(Math.min(2, completedActs));
+            player.increaseMaxDodge(10 * completedActs);
             player.increaseBaseDodge(5 * completedActs);
             player.learnDodgeBoost();
             player.gainGold(45 * completedActs);
@@ -78,7 +93,6 @@ public class DevLauncherConfig {
             player.addItem(ItemType.ADRENALINE_VIAL);
         }
 
-        // 2. Lägg till akt-anpassade kort för vald/slumpad arktyp
         applyBuildDeck(player, act, chosenBuild);
         player.getDeck().shuffleDeck();
     }
@@ -105,10 +119,10 @@ public class DevLauncherConfig {
             case SHIELD_BASH -> {
                 player.increaseBaseArmor(1);
                 player.getDeck().addCard(CardType.UTILITY_SHIELD_BASH_1);
+                player.getDeck().addCard(CardType.ARMOR_1);
                 player.getDeck().addCard(CardType.BLOCK_3);
-                player.getDeck().addCard(CardType.UTILITY_ENERGY_1);
                 if (act >= 2) {
-                    player.getDeck().addCard(CardType.BLOCK_3);
+                    player.getDeck().addCard(CardType.ARMOR_2);
                     player.getDeck().addCard(CardType.ELITE_SABRE_TOOTH);
                 }
                 if (act >= 3) {
@@ -118,6 +132,24 @@ public class DevLauncherConfig {
                 if (act >= 4) {
                     player.getDeck().addCard(CardType.BLOCK_5);
                     player.getDeck().addCard(CardType.ELITE_ARCH_MECHANIC_PLUS);
+                }
+            }
+            case WIND_DODGE -> {
+                player.addUniqueItem(ItemType.WIND_CLOAK);
+                player.getDeck().addCard(CardType.UTILITY_DODGE_1);
+                player.getDeck().addCard(CardType.UTILITY_WIND_STRIKE_1);
+                player.getDeck().addCard(CardType.UTILITY_DRAW_1);
+                if (act >= 2) {
+                    player.getDeck().addCard(CardType.UTILITY_DODGE_2);
+                    player.getDeck().addCard(CardType.ELITE_SABRE_TOOTH);
+                }
+                if (act >= 3) {
+                    player.getDeck().addCard(CardType.UTILITY_WIND_STRIKE_2);
+                    player.getDeck().addCard(CardType.UTILITY_ENERGY_1);
+                }
+                if (act >= 4) {
+                    player.getDeck().addCard(CardType.UTILITY_DODGE_2);
+                    player.getDeck().addCard(CardType.ELITE_NEBULA_MANTIS_PLUS);
                 }
             }
             case TEMPO_COMBO -> {

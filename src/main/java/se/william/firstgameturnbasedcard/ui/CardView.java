@@ -202,6 +202,22 @@ public class CardView extends StackPane {
             bashStack.getChildren().addAll(shield, sword);
             holder.getChildren().add(bashStack);
             return holder;
+        } else if (card == CardType.UTILITY_WIND_STRIKE_1 || card == CardType.UTILITY_WIND_STRIKE_2) {
+            StackPane windStack = new StackPane();
+            windStack.setAlignment(Pos.CENTER);
+
+            Node dodge = loadLargeIcon("/images/icons/icon_dodge.png", "»", "#9ece6a", 40);
+            Node sword = loadLargeIcon("/images/icons/icon_attack.png", "⚔", "#f7768e", 28);
+
+            windStack.getChildren().addAll(dodge, sword);
+            holder.getChildren().add(windStack);
+            return holder;
+        } else if (card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2) {
+            iconPath = "/images/icons/icon_dodge.png";
+            fallback = "»";
+        } else if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2) {
+            iconPath = "/images/icons/icon_armor.png";
+            fallback = "◈";
         } else if (card == CardType.UTILITY_ENERGY || card == CardType.UTILITY_ENERGY_1) {
             iconPath = "/images/icons/icon_energy.png";
             fallback = "⚡";
@@ -259,6 +275,13 @@ public class CardView extends StackPane {
             return lines;
         }
 
+        if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2) {
+            int armorGain = (card == CardType.ARMOR_1) ? 1 : 2;
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            lines.add(makeIconValueRow("/images/icons/icon_armor.png", "◈", "+" + armorGain + " armor", "#7dcfff"));
+            return lines;
+        }
+
         if (card.getCategory() == CardType.CardCategory.BLOCK) {
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             return lines;
@@ -272,7 +295,6 @@ public class CardView extends StackPane {
             return lines;
         }
 
-
         if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
             HBox formulaRow = new HBox(3);
             formulaRow.setAlignment(Pos.CENTER);
@@ -280,11 +302,11 @@ public class CardView extends StackPane {
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
                     makeText("= "),
                     makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
-                    makeText("+"),
+                    makeText("+ 2×"),
                     makeInlineIcon("/images/icons/icon_armor.png", "◈", "#7dcfff")
             );
             if (card == CardType.UTILITY_SHIELD_BASH_2) {
-                formulaRow.getChildren().add(makeText("+ 3"));
+                formulaRow.getChildren().add(makeText("+3"));
             }
             lines.add(formulaRow);
 
@@ -293,31 +315,56 @@ public class CardView extends StackPane {
             lines.add(sub);
             return lines;
         }
-        // Utility-kort med ikoner istället för lång text
+
+        if (card == CardType.UTILITY_WIND_STRIKE_1 || card == CardType.UTILITY_WIND_STRIKE_2) {
+            int baseDmg = (card == CardType.UTILITY_WIND_STRIKE_1) ? 4 : 6;
+            int shred = (card == CardType.UTILITY_WIND_STRIKE_1) ? 2 : 3;
+
+            HBox dmgRow = new HBox(3);
+            dmgRow.setAlignment(Pos.CENTER);
+            dmgRow.getChildren().addAll(
+                    makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
+                    makeText(baseDmg + " + ½ "),
+                    makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a")
+            );
+            lines.add(dmgRow);
+            lines.add(makeIconValueRow("/images/icons/icon_armor.png", "💔", "-" + shred + " armor (2t)", "#ff9e64"));
+            return lines;
+        }
+
+        if (card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2) {
+            int combatDodge = (card == CardType.UTILITY_DODGE_1) ? 10 : 15;
+            int turnDodge = (card == CardType.UTILITY_DODGE_1) ? 5 : 10;
+            int draw = (card == CardType.UTILITY_DODGE_1) ? 1 : 2;
+
+            HBox dodgeRow = new HBox(3);
+            dodgeRow.setAlignment(Pos.CENTER);
+            Label dodgeLbl = new Label("+" + combatDodge + "% (+" + turnDodge + "% 1t)");
+            dodgeLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
+            dodgeRow.getChildren().addAll(
+                    makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a"),
+                    dodgeLbl
+            );
+
+            lines.add(dodgeRow);
+            lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", draw == 1 ? "Draw 1 card" : "Draw " + draw + " cards", "#7dcfff"));
+            return lines;
+        }
+
         if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             String desc = card.getDescription().toLowerCase();
 
-            // 1. Dodge (använder din befintliga icon_dodge.png)
-            if (desc.contains("dodge")) {
-                // Plockar ut siffran, t.ex. +15% dodge
-                String dodgeVal = desc.replaceAll(".*?(\\+?\\d+%?).*", "$1");
-                lines.add(makeIconValueRow("/images/icons/icon_dodge.png", "🍃", dodgeVal + " dodge", "#9ece6a"));
-            }
-
-            // 2. Energy (använder din befintliga icon_energy.png)
             if (desc.contains("energy")) {
                 String energyVal = desc.replaceAll(".*?(\\+?\\d+).*", "$1");
                 lines.add(makeIconValueRow("/images/icons/icon_energy.png", "⚡", energyVal + " energy", "#e0af68"));
             }
 
-            // 3. Draw cards (använder nya icon_draw.png)
             if (desc.contains("draw")) {
                 String drawCount = desc.replaceAll(".*?draw\\s+(\\d+).*", "$1");
                 String label = drawCount.equals("1") ? "Draw 1 card" : "Draw " + drawCount + " cards";
                 lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", label, "#7dcfff"));
             }
 
-            // Om vi hittade minst en ikonrad, returnera dem direkt!
             if (!lines.isEmpty()) {
                 return lines;
             }

@@ -7,6 +7,8 @@ import java.util.Random;
 
 public class EncounterLogic {
     public static final int MAX_ACTS = 4;
+    public static final int MAX_ENEMIES_IN_COMBAT = 4;
+
 
     private final List<Enemy> livingEnemies;
     private int level;
@@ -33,6 +35,7 @@ public class EncounterLogic {
     }
 
     public void generateEncounter(int maxCp) {
+
         livingEnemies.clear();
         Random rand = new Random();
         Biome currentBiome = getCurrentBiome();
@@ -62,7 +65,8 @@ public class EncounterLogic {
 
         // 2. VANLIGA STRIDER & ELITE-STRIDER
         int remainingCp = maxCp;
-        int maxEnemies = 3;
+        int maxEnemies = MAX_ENEMIES_IN_COMBAT;
+
 
         List<EnemyType> biomePool = new ArrayList<>();
         for (EnemyType type : EnemyType.values()) {
