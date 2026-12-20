@@ -14,6 +14,20 @@ public class CardEffectResolver {
             player.addBlock(card.rollBlock());
         }
 
+        switch (card) {
+            case ARMOR_1 -> {
+                if (player.getBaseArmor() > 0) player.addBlock(2);
+                player.increaseArmor(1);
+                return;
+            }
+            case ARMOR_2 -> {
+                if (player.getBaseArmor() > 0) player.addBlock(3);
+                player.increaseArmor(2);
+                return;
+            }
+            default -> {}
+        }
+
         if (card.getCategory() == CardType.CardCategory.UTILITY
                 || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             resolveUtilityCard(player, card, target, allEnemies);
@@ -30,30 +44,43 @@ public class CardEffectResolver {
             case UTILITY_ENERGY -> player.increaseCurrentEnergy(1);
             case UTILITY_ENERGY_1 -> player.increaseCurrentEnergy(2);
             case UTILITY_DODGE_1 -> {
-                player.addTempTurnDodge(15);
+                player.gainCombatDodge(10);
+                player.addTempTurnDodge(5);
                 player.drawCards(1);
             }
             case UTILITY_DODGE_2 -> {
-                player.addTempTurnDodge(25);
+                player.gainCombatDodge(15);
+                player.addTempTurnDodge(10);
                 player.drawCards(2);
             }
+            case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(player, target, 4, 2, 2);
+            case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(player, target, 6, 3, 2);
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
-                    target.setPoison(Math.min(30, target.getPoison() * 2));
+                    int catalystCap = target.getMaxPoisonCap() + GameBalance.CATALYST_EXTRA_CAP;
+                    target.setPoison(Math.min(catalystCap, target.getPoison() * 2), catalystCap);
                     target.triggerPoison();
                 }
             }
             case UTILITY_SHIELD_BASH_1 -> resolveShieldBash(player, target, 0, 0.50);
             case UTILITY_SHIELD_BASH_2 -> resolveShieldBash(player, target, 3, 0.75);
             case POISON_DARTS_1 -> applyPoisonDarts(card, allEnemies);
-            default -> {
-            }
+            default -> {}
+        }
+    }
+
+    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, int armorShred, int shredTurns) {
+        int sacrificedDodge = player.consumeCombatDodge();
+        int totalDamage = baseDamage + (sacrificedDodge / 2);
+        if (target != null) {
+            target.applyArmorShred(armorShred, shredTurns);
+            target.takeDamage(totalDamage);
         }
     }
 
     private static void resolveShieldBash(Player player, Enemy target, int bonusDamage, double refundRatioOnKill) {
         int savedBlock = player.getBlock();
-        int dmg = bonusDamage + savedBlock + player.getArmor();
+        int dmg = bonusDamage + savedBlock + (player.getArmor() * 2);
         player.consumeAllBlock();
         if (target != null) {
             target.takeDamage(dmg);
@@ -65,11 +92,11 @@ public class CardEffectResolver {
 
     private static void resolveTargetedCombatCard(CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
-            int maxCap = 25;
+            int maxCap = target.getMaxPoisonCap();
             int rolledPoison = card.rollDamage();
             int newPoison = Math.min(maxCap, target.getPoison() + rolledPoison);
             if (newPoison > target.getPoison()) {
-                target.setPoison(newPoison);
+                target.setPoison(newPoison, maxCap);
             }
         } else {
             target.takeDamage(card.rollDamage());
@@ -79,7 +106,6 @@ public class CardEffectResolver {
     private static void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {
         if (allEnemies == null || allEnemies.isEmpty()) return;
 
-        int maxCap = card.getTier().getTierLevel() * 6;
         Map<Enemy, Integer> hitsPerEnemy = new HashMap<>();
 
         for (int i = 0; i < 3; i++) {
@@ -92,9 +118,10 @@ public class CardEffectResolver {
             Enemy randomTarget = validTargets.get(RAND.nextInt(validTargets.size()));
             hitsPerEnemy.put(randomTarget, hitsPerEnemy.getOrDefault(randomTarget, 0) + 1);
 
+            int maxCap = randomTarget.getMaxPoisonCap();
             int newPoison = Math.min(maxCap, randomTarget.getPoison() + card.getDamage());
             if (newPoison > randomTarget.getPoison()) {
-                randomTarget.setPoison(newPoison);
+                randomTarget.setPoison(newPoison, maxCap);
             }
         }
     }

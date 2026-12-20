@@ -204,9 +204,15 @@ public class ShopScreen extends Pane {
 
     private ImageView getItemIconView(ItemType item) {
         if (item.isUnique()) {
-            String uniquePath = item.getItemName().toLowerCase().contains("dragon")
-                    ? "/images/icons/item_dragonscale.png"
-                    : "/images/icons/item_chainmail.png";
+            String nameLower = item.getItemName().toLowerCase();
+            String uniquePath;
+            if (nameLower.contains("dragon")) {
+                uniquePath = "/images/icons/item_dragonscale.png";
+            } else if (nameLower.contains("wind") || nameLower.contains("cloak")) {
+                uniquePath = "/images/icons/item_dodge_smoke.png";
+            } else {
+                uniquePath = "/images/icons/item_chainmail.png";
+            }
             ImageView uIv = UIUtils.loadImageView(uniquePath, 42, 42);
             if (uIv != null) return uIv;
         }
@@ -214,7 +220,7 @@ public class ShopScreen extends Pane {
         String path = switch (item.getCategory()) {
             case POTION -> "/images/icons/item_heal_potion.png";
             case ENERGY -> "/images/icons/item_energy_stim.png";
-            case DODGE -> "/images/icons/item_dodge_smoke.png";
+            case DODGE, DODGE_GEAR -> "/images/icons/item_dodge_smoke.png";
             case BLOCK -> "/images/icons/item_block_flask.png";
             case ARMOR -> "/images/icons/item_armor_tonic.png";
             case BASE_ARMOR -> "/images/icons/item_chainmail.png";
@@ -224,7 +230,7 @@ public class ShopScreen extends Pane {
             String fallbackPath = switch (item.getCategory()) {
                 case POTION -> "/images/icons/icon_heart.png";
                 case ENERGY -> "/images/icons/icon_energy.png";
-                case DODGE -> "/images/icons/icon_dodge.png";
+                case DODGE, DODGE_GEAR -> "/images/icons/icon_dodge.png";
                 case BLOCK -> "/images/icons/icon_block.png";
                 case ARMOR, BASE_ARMOR -> "/images/icons/icon_armor.png";
             };
@@ -232,4 +238,5 @@ public class ShopScreen extends Pane {
         }
         return iv;
     }
+
 }

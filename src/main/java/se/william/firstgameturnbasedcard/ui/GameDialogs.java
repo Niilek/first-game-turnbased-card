@@ -15,6 +15,7 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import se.william.firstgameturnbasedcard.model.CardType;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.ItemType;
 import se.william.firstgameturnbasedcard.model.Player;
 
@@ -292,13 +293,13 @@ public class GameDialogs {
 
     private static String buildItemEffectText(ItemType item) {
         return switch (item.getCategory()) {
-            case POTION -> "Restore " + item.getEffectPower() + " HP";
+            case POTION -> "Restore " + item.getEffectPower() + " HP & cure up to " + GameBalance.POTION_POISON_CLEANSE + " Poison";
             case ENERGY -> "Gain +" + item.getEffectPower() + " Energy this turn";
             case BLOCK -> "Gain +" + item.getEffectPower() + " Block";
-            case DODGE -> "Gain +" + item.getEffectPower() + "% Dodge for " + item.getDuration() + " turns";
+            case DODGE -> "Gain +" + item.getEffectPower() + "% Combat Dodge for " + item.getDuration() + " turns";
             case ARMOR -> "Gain +" + item.getEffectPower() + " Armor for " + item.getDuration() + " turns";
             case BASE_ARMOR -> "Permanently gain +" + item.getEffectPower() + " Base Armor";
+            case DODGE_GEAR -> "Permanently gain +" + item.getEffectPower() + "% Base & Max Dodge";
         };
     }
-
 }

@@ -1,5 +1,7 @@
 package se.william.firstgameturnbasedcard.model;
 
+import se.william.firstgameturnbasedcard.model.*;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -22,11 +24,13 @@ public class Player {
     private static final int MAX_DODGE_ENERGY_UPGRADES = 2;
     private int block;
     private int credits;
-    private static final int ABSOLUT_MAX_DODGE = 75;
+
     private int baseDodge;
     private int maxDodge;
-    private int currentDodge;
+    private int savedRunDodge;   // Sparad meta-dodge mellan strider (för Cash-In)
+    private int combatDodge;     // Aktiv strids-dodge (kan offras med Wind Strike)
     private int tempTurnDodge = 0;
+
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
     private boolean dodgeDoubledActive;
@@ -41,21 +45,22 @@ public class Player {
         this.deck = new Deck();
         this.hand = new ArrayList<>();
         this.inventory = new ArrayList<>();
-        this.maxHealth = 30;
+        this.maxHealth = GameBalance.PLAYER_START_HP;
         this.hp = maxHealth;
-        this.baseEnergy = 4;
+        this.baseEnergy = GameBalance.PLAYER_START_ENERGY;
         this.energy = baseEnergy;
-        this.maxEnergy = 8;
+        this.maxEnergy = GameBalance.PLAYER_MAX_ENERGY;
         this.credits = 0;
         this.baseDodge = 0;
-        this.maxDodge = 25;
-        this.currentDodge = 0;
+        this.maxDodge = GameBalance.PLAYER_START_MAX_DODGE;
+        this.savedRunDodge = 0;
+        this.combatDodge = 0;
         this.hasDodgeBoost = false;
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
         this.baseArmor = 0;
         this.armor = baseArmor;
-        this.maxArmor = 50;
+        this.maxArmor = GameBalance.PLAYER_MAX_ARMOR;
         inventory.add(ItemType.SMALL_HEALINGPOTION);
     }
 
@@ -76,7 +81,7 @@ public class Player {
     }
 
     public int getPoisonResistancePercent() {
-        return Math.min(75, this.armor * 20);
+        return Math.min(GameBalance.MAX_PLAYER_POISON_RESIST, this.armor * GameBalance.ARMOR_POISON_RESIST_PER_POINT);
     }
 
     public int addPoison(int amount) {
@@ -86,7 +91,7 @@ public class Player {
             return 0;
         }
         int before = this.poison;
-        this.poison = Math.min(20, this.poison + amount);
+        this.poison = Math.min(GameBalance.PLAYER_MAX_POISON_STACKS, this.poison + amount);
         return this.poison - before;
     }
 
@@ -98,17 +103,28 @@ public class Player {
         return dmg;
     }
 
-    // Dodge methods
+    // ==========================================
+    // DODGE METHODS (COMBAT VS. META RUN DODGE)
+    // ==========================================
     public boolean tryDodge() {
         return (rand.nextInt(100) < getEffectiveDodge());
     }
 
+    /** Ökar sparad run-dodge (t.ex. +5% efter vunnen strid) och synkar strids-dodge. */
     public int gainDodge(int amount) {
-        int startingDodge = currentDodge;
-        if (currentDodge < maxDodge) {
-            currentDodge = Math.min(currentDodge + amount, maxDodge);
+        int startingDodge = savedRunDodge;
+        if (savedRunDodge < maxDodge) {
+            savedRunDodge = Math.min(savedRunDodge + amount, maxDodge);
         }
-        return currentDodge - startingDodge;
+        combatDodge = Math.max(combatDodge, savedRunDodge);
+        return savedRunDodge - startingDodge;
+    }
+
+    /** Ökar strids-dodge under pågående strid (upp till maxDodge) för försvar eller Wind Strike. */
+    public int gainCombatDodge(int amount) {
+        int before = combatDodge;
+        combatDodge = Math.min(maxDodge, combatDodge + amount);
+        return combatDodge - before;
     }
 
     public void addTempTurnDodge(int amount) {
@@ -116,25 +132,38 @@ public class Player {
     }
 
     public int getEffectiveDodge() {
-        int total = currentDodge + tempTurnDodge;
+        int total = combatDodge + tempTurnDodge;
         if (dodgeDoubledActive) {
-            return Math.min(total * 2, ABSOLUT_MAX_DODGE);
+            return Math.min(total * 2, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
         }
-        return Math.min(total, ABSOLUT_MAX_DODGE);
+        return Math.min(total, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
     }
 
+    /** Förbrukar strids-dodge ner till baseDodge (t.ex. vid Wind Strike) och returnerar offrad %. */
+    public int consumeCombatDodge() {
+        int currentTotal = getEffectiveDodge();
+        int sacrificed = Math.max(0, currentTotal - baseDodge);
+        this.combatDodge = baseDodge;
+        this.tempTurnDodge = 0;
+        this.dodgeDoubledActive = false;
+        return sacrificed;
+    }
+
+    /** Spenderar permanent meta-dodge i DodgeCashInScreen efter strid. */
     public int cashInDodge(int amount) {
-        currentDodge = Math.max(baseDodge, currentDodge - amount);
+        savedRunDodge = Math.max(baseDodge, savedRunDodge - amount);
+        combatDodge = savedRunDodge;
         return amount;
     }
 
     public void increaseBaseDodge(int amount) {
         baseDodge = Math.min(maxDodge, baseDodge + amount);
-        currentDodge = Math.max(currentDodge, baseDodge);
+        savedRunDodge = Math.max(savedRunDodge, baseDodge);
+        combatDodge = Math.max(combatDodge, savedRunDodge);
     }
 
     public void increaseMaxDodge(int amount) {
-        maxDodge = Math.min(ABSOLUT_MAX_DODGE, maxDodge + amount);
+        maxDodge = Math.min(GameBalance.PLAYER_ABSOLUTE_MAX_DODGE, maxDodge + amount);
     }
 
     public void learnDodgeBoost() { this.hasDodgeBoost = true; }
@@ -143,7 +172,10 @@ public class Player {
 
     // Armor & Energy methods
     public void increaseArmor(int amount) { armor = Math.min(maxArmor, armor + amount); }
-    public void increaseBaseArmor(int amount) { baseArmor = Math.min(maxArmor, baseArmor + amount); }
+    public void increaseBaseArmor(int amount) {
+        baseArmor = Math.min(maxArmor, baseArmor + amount);
+        armor = Math.max(armor, baseArmor);
+    }
     public void increaseCurrentEnergy(int amount) { energy = Math.min(maxEnergy, energy + amount); }
     public void increaseBaseEnergy(int amount) { baseEnergy = Math.min(maxEnergy, baseEnergy + amount); }
 
@@ -203,30 +235,24 @@ public class Player {
                     increaseCurrentEnergy(buff.getPower());
                 }
             } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
-                cashInDodge(buff.getPower());
+                combatDodge = Math.max(baseDodge, combatDodge - buff.getPower());
             }
         }
         activeBuffs.removeIf(ActiveBuff::isExpired);
     }
 
-    /** Körs när spelaren avslutar sin tur (innan fienderna agerar). Returnerar tagen giftskada. */
     public int endTurn() {
         this.tempTurnDodge = 0;
         this.dodgeDoubledActive = false;
         return triggerPoison();
     }
 
-
     public void prepareBattleFlags() {
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
         this.usedItemThisBattle = false;
         this.poison = 0;
-        for (ActiveBuff buff : activeBuffs) {
-            if (buff.getType() == ItemType.ItemCategory.DODGE) {
-                cashInDodge(buff.getPower());
-            }
-        }
+        this.combatDodge = Math.max(baseDodge, savedRunDodge);
         activeBuffs.clear();
     }
 
@@ -244,15 +270,13 @@ public class Player {
     public void consumeAllBlock() { this.block = 0; }
     public void clearHand() { getHand().clear(); }
 
-    // Credits & Items
-    public void gainCredits(int amount) { this.credits += amount; }
-
+// Credits & Items
+public void gainCredits(int amount) { this.credits += amount; }
     public boolean spendCredits(int amount) {
         if (credits < amount) return false;
         credits -= amount;
         return true;
     }
-
     public void addItem(ItemType item) {
         if (item.isUnique()) {
             addUniqueItem(item);
@@ -260,24 +284,24 @@ public class Player {
             inventory.add(item);
         }
     }
-
     public boolean hasItems() { return !inventory.isEmpty(); }
-
     public boolean useItem(ItemType item) {
         if (usedItemThisBattle) return false;
-
         switch (item.getCategory()) {
             case POTION -> {
                 restoreHealth(item.getEffectPower());
-                this.poison = Math.max(0, this.poison - 3);
+                this.poison = Math.max(0, this.poison - GameBalance.POTION_POISON_CLEANSE);
             }
             case ENERGY -> increaseCurrentEnergy(item.getEffectPower());
-            case DODGE -> gainDodge(item.getEffectPower());
+            case DODGE -> gainCombatDodge(item.getEffectPower());
             case ARMOR -> increaseArmor(item.getEffectPower());
             case BASE_ARMOR -> increaseBaseArmor(item.getEffectPower());
             case BLOCK -> addBlock(item.getEffectPower());
+            case DODGE_GEAR -> {
+                increaseMaxDodge(item.getEffectPower());
+                increaseBaseDodge(item.getEffectPower());
+            }
         }
-
         if (item.getDuration() > 1) {
             activeBuffs.add(new ActiveBuff(item.getCategory(), item.getEffectPower(), item.getDuration()));
         }
@@ -285,41 +309,40 @@ public class Player {
         this.usedItemThisBattle = true;
         return true;
     }
-
     public boolean hasUniqueItem(ItemType item) { return uniqueItems.contains(item); }
-
     public void addUniqueItem(ItemType item) {
         if (!hasUniqueItem(item)) {
             uniqueItems.add(item);
             if (item.getCategory() == ItemType.ItemCategory.BASE_ARMOR) {
                 increaseBaseArmor(item.getEffectPower());
+            } else if (item.getCategory() == ItemType.ItemCategory.DODGE_GEAR) {
+                increaseMaxDodge(item.getEffectPower());
+                increaseBaseDodge(item.getEffectPower());
             }
         }
     }
-    // Gold & Items (med bakåtkompatibla alias för Credits)
+    // Gold & Items
     public int getGold() { return credits; }
     public void gainGold(int amount) { this.credits += amount; }
-
     public boolean spendGold(int amount) {
         if (credits < amount) return false;
         credits -= amount;
         return true;
     }
-
     public int getCredits() { return getGold(); }
-
     // Getters
     public String getPlayerName() { return playerName; }
     public Deck getDeck() { return deck; }
-    public List<CardType> getHand() { return hand; }
-    public List<ItemType> getInventory() { return inventory; }
+    public List< CardType > getHand() { return hand; }
+    public List< ItemType > getInventory() { return inventory; }
     public int getMaxHealth() { return maxHealth; }
     public int getHp() { return hp; }
     public int getEnergy() { return energy; }
     public int getBlock() { return block; }
     public int getBaseDodge() { return baseDodge; }
     public int getMaxDodge() { return maxDodge; }
-    public int getCurrentDodge() { return currentDodge; }
+    public int getCurrentDodge() { return savedRunDodge; }
+    public int getCombatDodge() { return combatDodge; }
     public boolean isHasDodgeBoost() { return hasDodgeBoost; }
     public boolean isUsedDodgeBoost() { return usedDodgeBoost; }
     public boolean isDodgeDoubledActive() { return dodgeDoubledActive; }
@@ -329,8 +352,7 @@ public class Player {
     public int getArmor() { return armor; }
     public int getMaxArmor() { return maxArmor; }
     public int getPoison() { return poison; }
-    public List<ItemType> getUniqueItems() { return uniqueItems; }
-    public List<ActiveBuff> getActiveBuffs() { return activeBuffs; }
+    public List< ItemType > getUniqueItems() { return uniqueItems; }
+    public List< ActiveBuff > getActiveBuffs() { return activeBuffs; }
     public boolean hasUsedItemThisBattle() { return usedItemThisBattle; }
-
 }

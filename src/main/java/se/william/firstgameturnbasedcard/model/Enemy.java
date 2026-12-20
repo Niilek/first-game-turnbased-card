@@ -7,12 +7,12 @@ import java.util.concurrent.ThreadLocalRandom;
 public class Enemy {
 
     public enum IntentType {
-        ATTACK,         // Ren attack (rött svärd)
-        POISON_ATTACK,  // Svagare attack + lägger Poison (grönt svärd/droppe)
-        DEFEND,         // Bygger upp sitt Block (blå sköld)
-        BUFF_ARMOR,     // Ökar sin Armor (gul/grå sköld med pil upp)
-        MULTI_STRIKE,   // Slår flera gånger (intentValue = skada per träff, intentSecondary = antal träffar)
-        HEAVY_STRIKE    // Laddad boss-attack (hög enskild skada / villkorad bonus)
+        ATTACK,
+        POISON_ATTACK,
+        DEFEND,
+        BUFF_ARMOR,
+        MULTI_STRIKE,
+        HEAVY_STRIKE
     }
 
     private final Random rand = new Random();
@@ -25,14 +25,16 @@ public class Enemy {
     private int hp;
     private int block;
     private int armor;
+    private int armorShred = 0;
+    private int armorShredTurns = 0;
     private int poison = 0;
     private final boolean isBoss;
     private final double poisonResistance;
     private int turnCount = 0;
 
     private IntentType nextIntent;
-    private int intentValue;      // Skada eller Block som visas ovanför fienden
-    private int intentSecondary;  // T.ex. antal Poison eller antal träffar i MULTI_STRIKE
+    private int intentValue;
+    private int intentSecondary;
 
     public Enemy(EnemyType type) {
         this.type = Objects.requireNonNull(type, "EnemyType must not be null");
@@ -54,7 +56,6 @@ public class Enemy {
         turnCount++;
         int roll = ThreadLocalRandom.current().nextInt(100);
 
-        // 1. UNIKA TAKTISKA CYKLER FÖR BOSSAR
         if (type.isBoss()) {
             switch (type) {
                 case ANGLERFISH -> {
@@ -62,14 +63,14 @@ public class Enemy {
                     if (phase == 0) {
                         nextIntent = IntentType.POISON_ATTACK;
                         intentValue = 3;
-                        intentSecondary = 3; // 3 dmg + 3 Poison
+                        intentSecondary = 3;
                     } else if (phase == 1) {
                         nextIntent = IntentType.DEFEND;
                         intentValue = 6;
-                        intentSecondary = (armor < 3) ? 1 : 0; // +6 Block & +1 Armor
+                        intentSecondary = (armor < 3) ? 1 : 0;
                     } else {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = 9; // +3 bonus skada i performTurn om spelaren har Poison!
+                        intentValue = 9;
                         intentSecondary = 3;
                     }
                 }
@@ -78,10 +79,9 @@ public class Enemy {
                     if (phase == 0) {
                         nextIntent = IntentType.DEFEND;
                         intentValue = 10;
-                        intentSecondary = (armor < 4) ? 1 : 0; // Bygger skal — bryt skölden före nästa tur!
+                        intentSecondary = (armor < 4) ? 1 : 0;
                     } else if (phase == 1) {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        // 13 dmg om Ankylosaurus har Block kvar, annars 6 dmg (Guard Broken!)
                         intentValue = (this.block > 0) ? 13 : 6;
                         intentSecondary = 0;
                     } else {
@@ -95,15 +95,15 @@ public class Enemy {
                     if (phase == 0) {
                         nextIntent = IntentType.ATTACK;
                         intentValue = 8;
-                        intentSecondary = (armor < 5) ? 1 : 0; // Slår + ventilerar ånga (+1 Armor)
+                        intentSecondary = (armor < 5) ? 1 : 0;
                     } else if (phase == 1) {
                         nextIntent = IntentType.DEFEND;
                         intentValue = 12;
                         intentSecondary = 0;
                     } else {
                         nextIntent = IntentType.MULTI_STRIKE;
-                        intentValue = 8;     // 8 dmg per träff
-                        intentSecondary = 2; // 2 träffar = 16 total dmg (Armor dras av per träff!)
+                        intentValue = 8;
+                        intentSecondary = 2;
                     }
                 }
                 case STARFIRE_DRAGON -> {
@@ -111,22 +111,22 @@ public class Enemy {
                     if (phase == 0) {
                         nextIntent = IntentType.POISON_ATTACK;
                         intentValue = 8;
-                        intentSecondary = 4; // Nebula Breath: 8 dmg + 4 Poison
+                        intentSecondary = 4;
                     } else if (phase == 1) {
                         nextIntent = IntentType.MULTI_STRIKE;
-                        intentValue = 9;     // Meteor Claws: 2 x 9 dmg
+                        intentValue = 9;
                         intentSecondary = 2;
                     } else if (phase == 2) {
                         nextIntent = IntentType.DEFEND;
                         intentValue = 14;
-                        intentSecondary = (armor < 6) ? 1 : 0; // Starlight Aegis inför Supernova
+                        intentSecondary = (armor < 6) ? 1 : 0;
                     } else {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = 24;    // SUPERNOVA!
+                        intentValue = 24;
                         intentSecondary = 0;
                     }
                 }
-                default -> { // SOLAR_ARCHON & WARRIOR_MONK (Steg 2)
+                default -> {
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0 && armor < 6) {
                         nextIntent = IntentType.BUFF_ARMOR;
@@ -146,7 +146,6 @@ public class Enemy {
             return;
         }
 
-        // 2. VANLIGA FIENDER & ELITES: Balanserade roller
         boolean canPoison = (type == EnemyType.MORAY || type == EnemyType.LIONFISH
                 || type == EnemyType.SABRE_TOOTH || type == EnemyType.TEMPLE_BASILISK
                 || type == EnemyType.ASTRAL_OCTOPUS);
@@ -160,11 +159,7 @@ public class Enemy {
         if (canPoison && roll < 34) {
             nextIntent = IntentType.POISON_ATTACK;
             intentValue = Math.max(1, minDamage / 2);
-            intentSecondary = switch (type.getAct()) {
-                case 1 -> 3;
-                case 2 -> 4;
-                default -> 5;
-            };
+            intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
         } else if (canArmorBuff && armor < maxArmorCap && roll < 22) {
             nextIntent = IntentType.BUFF_ARMOR;
             intentValue = 1;
@@ -198,9 +193,9 @@ public class Enemy {
             case HEAVY_STRIKE -> {
                 int totalDmg = intentValue;
                 if (type == EnemyType.ANGLERFISH && player.getPoison() > 0) {
-                    totalDmg += intentSecondary; // +3 Ambush-skada mot förgiftad spelare
+                    totalDmg += intentSecondary;
                 } else if (type == EnemyType.ANKYLOSAURUS) {
-                    totalDmg = (this.block > 0) ? 13 : 6; // Dynamisk om spelaren krossade skölden!
+                    totalDmg = (this.block > 0) ? 13 : 6;
                 }
                 player.takeDamage(totalDmg);
             }
@@ -233,14 +228,30 @@ public class Enemy {
                     }
                 }
             }
+            case BUFF_ARMOR -> this.armor += Math.max(1, intentValue);
+        }
+
+        if (armorShredTurns > 0) {
+            armorShredTurns--;
+            if (armorShredTurns == 0) {
+                armorShred = 0;
+            }
         }
 
         rollNextIntent();
     }
 
+    public void applyArmorShred(int amount, int turns) {
+        this.armorShred = Math.max(this.armorShred, amount);
+        this.armorShredTurns = Math.max(this.armorShredTurns, turns);
+    }
+
+    public int getEffectiveArmor() {
+        return Math.max(0, this.armor - this.armorShred);
+    }
 
     public void takeDamage(int damage) {
-        int damageAfterArmor = Math.max(0, damage - armor);
+        int damageAfterArmor = Math.max(0, damage - getEffectiveArmor());
         int remainingDamage = Math.max(0, damageAfterArmor - block);
         if (block >= damageAfterArmor) {
             block -= damageAfterArmor;
@@ -256,9 +267,8 @@ public class Enemy {
 
     public int getCreditReward() {
         int base = (cp * 2) + rand.nextInt(cp + 1);
-        return isBoss ? base + 5 : base;
+        return isBoss ? base + GameBalance.BOSS_BONUS_GOLD : base;
     }
-
     public int triggerPoison() {
         if (poison <= 0) {
             return 0;
@@ -268,8 +278,28 @@ public class Enemy {
         poison--;
         return dmg;
     }
-
-    // Getters för UI & strid
+    public int getMaxPoisonCap() {
+        return GameBalance.getEnemyPoisonCapForAct(type.getAct());
+    }
+    public void setPoison(int newPoison) {
+        setPoison(newPoison, getMaxPoisonCap());
+    }
+    public void setPoison(int newPoison, int cap) {
+        int clampedTarget = Math.min(cap, newPoison);
+        if (clampedTarget > this.poison) {
+            int added = clampedTarget - this.poison;
+            int effectiveAdded = 0;
+            for (int i = 0; i < added; i++) {
+                if (rand.nextDouble() >= poisonResistance) {
+                    effectiveAdded++;
+                }
+            }
+            this.poison = Math.min(cap, this.poison + effectiveAdded);
+        } else {
+            this.poison = Math.max(0, clampedTarget);
+        }
+    }
+    // Getters
     public EnemyType getType() { return type; }
     public String getEnemyName() { return enemyName; }
     public int getAttackDamage() { return intentValue; }
@@ -278,23 +308,9 @@ public class Enemy {
     public int getIntentSecondary() { return intentSecondary; }
     public int getHp() { return hp; }
     public int getBlock() { return block; }
-    public int getArmor() { return armor; }
+    public int getArmor() { return getEffectiveArmor(); }
+    public int getArmorShredTurns() { return armorShredTurns; }
     public int getPoison() { return poison; }
-
-    public void setPoison(int newPoison) {
-        if (newPoison > this.poison) {
-            int added = newPoison - this.poison;
-            int effectiveAdded = 0;
-            for (int i = 0; i < added; i++) {
-                if (rand.nextDouble() >= poisonResistance) {
-                    effectiveAdded++;
-                }
-            }
-            this.poison += effectiveAdded;
-        } else {
-            this.poison = newPoison;
-        }
-    }
     public double getPoisonResistance() { return poisonResistance; }
     public boolean isBoss() { return isBoss; }
 }

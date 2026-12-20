@@ -10,14 +10,15 @@ public enum ItemType {
     ENERGY_STIM("Small energy stim", 22, 2, ItemCategory.ENERGY),
     ADRENALINE_VIAL("Adrenaline vial", 36, 4, ItemCategory.ENERGY),
 
-    // Dodge & Block (stark synergi med Shield Bash & Dodge Cash-In)
+    // Dodge & Block
     SMOKE_BOMB("Smoke bomb", 26, 15, ItemCategory.DODGE, 3),
     AEGIS_FLASK("Aegis flask", 24, 15, ItemCategory.BLOCK),
 
     // Armor & Unika Passiva Reliker
     IRON_JUICE("Iron juice", 32, 3, ItemCategory.ARMOR, 3),
     CHAINMAIL("Chainmail", 40, 1, ItemCategory.BASE_ARMOR, 1, true),
-    DRAGON_SCALE("Dragon scale", 60, 2, ItemCategory.BASE_ARMOR, 1, true);
+    DRAGON_SCALE("Dragon scale", 60, 2, ItemCategory.BASE_ARMOR, 1, true),
+    WIND_CLOAK("Wind cloak", 40, 5, ItemCategory.DODGE_GEAR, 1, true);
 
     private final String itemName;
     private final int itemCost;
@@ -32,7 +33,8 @@ public enum ItemType {
         DODGE,
         BLOCK,
         ARMOR,
-        BASE_ARMOR;
+        BASE_ARMOR,
+        DODGE_GEAR
     }
 
     ItemType(String itemName, int itemCost, int effectPower, ItemCategory category) {
@@ -56,9 +58,10 @@ public enum ItemType {
         return switch (category) {
             case POTION -> "Restore " + effectPower + " HP & cure up to " + GameBalance.POTION_POISON_CLEANSE + " Poison";
             case ENERGY -> "+" + effectPower + " Energy" + (duration > 1 ? " (" + duration + " turns)" : "");
-            case DODGE -> "+" + effectPower + "% Dodge" + (duration > 1 ? " (" + duration + " turns)" : "");
+            case DODGE -> "+" + effectPower + "% Combat Dodge" + (duration > 1 ? " (" + duration + " turns)" : "");
             case ARMOR -> "+" + effectPower + " Armor" + (duration > 1 ? " (" + duration + " turns)" : "");
             case BASE_ARMOR -> "+" + effectPower + " Permanent Base Armor";
+            case DODGE_GEAR -> "+" + effectPower + "% Base Dodge & +" + effectPower + "% Max Dodge Cap";
             case BLOCK -> "+" + effectPower + " Block";
         };
     }

@@ -10,7 +10,7 @@ public final class GameBalance {
     public static final int PLAYER_START_HP = 30;
     public static final int PLAYER_START_ENERGY = 4;
     public static final int PLAYER_MAX_ENERGY = 8;
-    public static final int PLAYER_START_MAX_DODGE = 25;
+    public static final int PLAYER_START_MAX_DODGE = 20;
     public static final int PLAYER_ABSOLUTE_MAX_DODGE = 75;
     public static final int PLAYER_MAX_ARMOR = 50;
 
@@ -19,10 +19,19 @@ public final class GameBalance {
     // ==========================================
     public static final int PLAYER_MAX_POISON_STACKS = 20;
     public static final int ENEMY_MAX_POISON_STACKS = 25;
-    public static final int CATALYST_MAX_POISON_STACKS = 30;
+    public static final int CATALYST_EXTRA_CAP = 5;
     public static final int ARMOR_POISON_RESIST_PER_POINT = 20; // 20% per Armor
     public static final int MAX_PLAYER_POISON_RESIST = 75;
     public static final int POTION_POISON_CLEANSE = 3;
+
+    public static int getEnemyPoisonCapForAct(int act) {
+        return switch (act) {
+            case 1 -> 12;
+            case 2 -> 16;
+            case 3 -> 20;
+            default -> ENEMY_MAX_POISON_STACKS; // Act 4 = 25
+        };
+    }
 
     public static int getEnemyPoisonStacksForAct(int act) {
         return switch (act) {

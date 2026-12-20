@@ -23,9 +23,10 @@ public class BossRelicRewardScreen extends VBox {
         String bossBgFile = switch (currentAct) {
             case 1 -> "bg_oceanboss.png";
             case 2 -> "bg_forestboss.png";
-            case 3 -> "bg_templeboss.png";
+            case 3 -> "bg_forgeboss.png";
             default -> "bg_spaceboss.png";
         };
+
         URL bgUrl = getClass().getResource("/images/backgrounds/" + bossBgFile);
         if (bgUrl != null) {
             setStyle("-fx-background-image: url('" + bgUrl.toExternalForm() + "'); "
