@@ -20,15 +20,15 @@ public class DevLauncherConfig {
     }
 
     public enum TestBuild {
-        RANDOM,       // Slumpar en av de 4 arktyperna varje testkörning
+        RANDOM,       // Slumpar en av de 4 arketyperna varje testkörning
         POISON,       // Venom Blade, Toxic Fangs, Poison Darts, Venom Burst & Lionfish Spine
         SHIELD_BASH,  // Chitin Plating, Iron Carapace, Block & Shield Bash / Reckless Assault
         WIND_DODGE,   // Wind Cloak, Shadow Step, Phantom Veil & Wind Strike / Gale Tempest
         TEMPO_COMBO   // Energy, Draw, Combo & Elite-kort
     }
 
-    public static final int START_LEVEL = 0;
-    public static final StartScreenTarget START_SCREEN = StartScreenTarget.PATH_CHOICE;
+    public static final int START_LEVEL = 3;
+    public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
 
     public static final boolean REALISTIC_ACT_GEAR = true;

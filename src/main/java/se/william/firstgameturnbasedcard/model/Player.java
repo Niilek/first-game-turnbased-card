@@ -355,4 +355,5 @@ public void gainCredits(int amount) { this.credits += amount; }
     public List< ItemType > getUniqueItems() { return uniqueItems; }
     public List< ActiveBuff > getActiveBuffs() { return activeBuffs; }
     public boolean hasUsedItemThisBattle() { return usedItemThisBattle; }
+
 }

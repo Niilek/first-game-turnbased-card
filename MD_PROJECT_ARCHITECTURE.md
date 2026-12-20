@@ -8,7 +8,7 @@
 * **Roller:** Användaren (30+ års spelvana från MOBA/WoW/RL, studerar mjukvarutestning) är **Game Director & Designer** (fokus på spelkänsla, builds, balans och vision). AI:n är **Lead Programmer & Systems Designer** (skriver komplett kod, bevakar arkitektur och sammanfattar design-/balanseffekter).
 
 ### Långsiktig Progression (3-stegsstruktur)
-1. **Steg 1 — Standardläget v1.0 (Slutfört / Release-redo):** Act 1–4 (`Ocean` -> `Forest` -> `Forge` -> `Space`). Kärnmekanikerna (`Poison` med akt-skalat tak, `Dodge + Wind Strike` med Armor Shred, `Armor + Shield Bash`, `Attack/Combo`), strids-HUD, shop, vägval, tutorial och in-game Codex är färdigställda.
+1. **Steg 1 — Standardläget v1.0 (Slutfört / Release-redo):** Act 1–4 (`Ocean` -> `Forest` -> `Forge` -> `Space`). Kärnmekanikerna (`Poison` med akt-skalat tak, `Dodge + Wind Strike` med Armor Shred, `Armor + Shield Bash`, `Attack/Combo`), strids-HUD, modulärt VFX-system (`CombatVfxEngine`), Shop med kontextuell Merchant-dialog (`NarrativeManager`), vägval, tutorial och in-game Codex är färdigställda.
 2. **Steg 2 — Alternativa Biotoper & Magic/Elemental (Nästa fas):** Alternativa akter (`Temple`, `Mountain`) är förberedda i `Biome`, `ActTheme`, `ArenaAtmosphereEffect` och `EnemyType`. Byggs ut med akt-twists/debuffs, utökade fiendemekaniker samt **Magic / Elemental damage** (med arketyp-viktad draft eller fler kortval i `CardDraftScreen` så att kortpoolen aldrig späds ut för tunt).
 3. **Steg 3 — Gauntlet / Ascension (Upplåses efter Steg 2):** Sammanhängande maraton-run genom Standard-akter -> Alternativa biotoper -> slutakt, där spelaren behåller sin kortlek och upplåsta elitkort.
 
@@ -25,6 +25,7 @@
 
 ### `model/` (Ren spellogik — 100 % fri från JavaFX)
 * `GameBalance.java` (~2.2 KB) — Centrala balanskonstanter, tak, akt-skalade poison-tak (`12 -> 16 -> 20 -> 25`) och shop-priser.
+* `NarrativeManager.java` (~2.5 KB) — Datadriven dialog- och hintmotor (`getShopkeeperLine`) som reagerar på spelarens guld, låga HP, kommande akt-boss och aktuell biotop.
 * `Player.java` (~12.0 KB) — Stats, skadeberäkning, `combatDodge` vs. `savedRunDodge` (för *Wind Strike* utan att förstöra *Dodge Cash-In*), end-of-turn poison, buffs, unika items (`Chainmail`, `Dragon Scale`, `Wind Cloak`), guld (`Gold`) och inventory.
 * `CardEffectResolver.java` (~4.5 KB) — Utför korteffekter (`Shield Bash` med `2x Armor`, `Wind Strike` / `Gale Tempest` med Armor Shred, `Chitin Plating`, `Poison Catalyst`, `Poison Darts`, draw, energy, dodge, poison, damage).
 * `CardType.java` (~11.5 KB) — Kortdefinitioner, kostnader, tiers (`STARTER` -> `TIER_3`, `ELITE`, `ELITE_EVOLVED`) och uppgraderingskedjor.
@@ -39,21 +40,23 @@
 
 ### `ui/` (JavaFX-vyer, animationer & kontroller)
 * **Stridskontroll & Layout:**
-  * `CombatController.java` (~13.5 KB) — Orkestrerar stridsflöde, kortspelande och animations-callbacks.
+  * `CombatController.java` (~11.5 KB) — Orkestrerar stridsflöde, kortspelande, kort-nedtoning/låsning under animation och synkad träff-feedback.
+  * `CombatVfxEngine.java` (~11.5 KB) — GPU-vänlig VFX-motor för kortupplösning, trefas-svärdssving runt hjaltet med huggspår (`Melee`), energipilar med chockvåg (`Ranged/Poison`), framstötande energisköld (`Shield Bash`) samt valfri PNG-sprite-laddning med vektor-fallback.
+  * `CombatAnimator.java` (~8.5 KB) — Nod-animationer (`startIdleAnimation`, `playHeroLungeAnimation`, `playLungeAnimation`, `playShakeAnimation`) och flytande stridstext (`spawnFloatingText`, `spawnComboText`, `spawnPlayerCenterText`).
   * `CombatViewBuilder.java` (~10.5 KB) — Full-bleed 2D-arena med halvgenomskinlig bottenpanel anpassad efter `Biome`, energi-orb, kort-solfjäder, stor guldikon och ramlösa runda action-medaljonger (`END TURN`, `ITEMS`, `2X DODGE`).
   * `EnemyTurnExecutor.java` (~8.0 KB) — Exekverar fiendernas tursekvens, poison-ticks och intents.
   * `CombatArenaComponents.java` (~14.5 KB) — Hjälte-nod med halvgenomskinlig statusbox ovanför huvudet, 3D-HP-fotplatta under fötterna, energi-orb, kort-solfjäder (`Fan Hand`) och draghög.
   * `EnemyArenaNode.java` (~14.8 KB) — Fiendenoder med intent-bricka + halvgenomskinlig statusbox ovanför huvudet (`Poison X/Max`, `Armor`, `Armor Shred`) och HP-fotplatta under fötterna.
   * `CardView.java` (~19.8 KB) — Visuell rendering av spelkort, energi-orb, formler (`Wind Strike`, `Shield Bash`, `Chitin Plating`) och tiers.
-  * `CombatAnimator.java` (~17.5 KB) — Attack-, träff- och partikelanimationer.
 * **Skärmar & Överlägg:**
-  * `ShopScreen.java` (~14.0 KB) — Hyllbaserad butik med `card_back.png`-servicekort (`BURN CARD`, `UPGRADE TIER`, `LEAVE SHOP`) och flimmerfritt svävande infokort.
+  * `ShopScreen.java` (~15.5 KB) — Hyllbaserad butik med klickbar `MERCHANT'S WHISPER`-dialogruta (`NarrativeManager`), servicekort (`BURN CARD`, `UPGRADE TIER`, `LEAVE SHOP`) och flimmerfritt svävande infokort.
+  * `VictoryOverlay.java` (~4.8 KB) — Halvgenomskinligt glas-överlägg (`rgba(14, 17, 29, 0.78)`) med guld-uppräkning, stat-piller och Elite-uppgraderingar.
   * `PathChoiceScreen.java` (~18.8 KB) — `StackPane`-vy med cirkulära glödande medaljonger, PNG-belöningsbadges, akt-tidslinje, klicklås (`selectionLocked`) och animerade fiende-/bossförhandsvisningar.
   * `TutorialScreen.java` (~12.7 KB) — 2-stegs interaktiv onboarding med klickbar stat-inspektör och `Skip Tutorial`.
   * `MechanicsOverlay.java` (~7.2 KB) — In-game Codex (`?`-knappen) med punktlistor och `GameBalance`-värden.
   * `UIUtils.java` (~11.5 KB) — Delade UI-fabriker, dynamisk 3D-HP-bar (grön -> guld -> röd), `createRichTooltipCard` och biotop-stilar.
   * `DevLauncherConfig.java` (~7.0 KB) — Snabbtest med `START_LEVEL`, `START_SCREEN` (`COMBAT`, `SHOP`, `PATH_CHOICE`, `CARD_DRAFT`, `DODGE_CASH_IN`, `BOSS_RELIC`, `REST`) och akt-skalade `TestBuild`-arktyper (`POISON`, `SHIELD_BASH`, `WIND_DODGE`, `TEMPO_COMBO`).
-  * **Övriga:** `GameDialogs`, `BossRelicRewardScreen`, `ArenaAtmosphereEffect`, `DodgeCashInScreen`, `CardDraftScreen`, `StartScreen`, `VictoryOverlay`, `SpriteLoader`, `RestScreen`, `GameOverScreen`.
+  * **Övriga:** `GameDialogs`, `BossRelicRewardScreen`, `ArenaAtmosphereEffect`, `DodgeCashInScreen`, `CardDraftScreen`, `StartScreen`, `SpriteLoader`, `RestScreen`, `GameOverScreen`.
 
 ---
 

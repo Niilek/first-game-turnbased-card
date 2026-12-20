@@ -22,7 +22,7 @@
 ## 2. Akt-rosters, Resistanser & Bossmönster (`EnemyType.java` / `Enemy.java`)
 * **Act 1 (`Biome.OCEAN`):**
   * Vanliga & Elite: `Razor crab`, `Moray`, `Lionfish` (Elite -> belönar `Lionfish Spine`).
-  * **Boss — `Anglerfish` (`32 HP`, `15 %` Poison Res):** `POISON_ATTACK (3 + 3☠)` -> `DEFEND (+6 Block, +1 Armor, -2 Poison)` -> `HEAVY_STRIKE (9 dmg, +3 Ambush-skada om spelaren har Poison)`.
+  * **Boss — `Anglerfish` (`28 HP`, `15 %` Poison Res):** `POISON_ATTACK (3 + 3☠)` -> `DEFEND (+6 Block, +1 Armor, -2 Poison)` -> `HEAVY_STRIKE (9 dmg, +3 Ambush-skada om spelaren har Poison)`.
 * **Act 2 (`Biome.FOREST`):**
   * Vanliga & Elite: `Primal bear`, `Velociraptor`, `Sabre tooth` (Elite -> belönar `Sabre Fang`).
   * **Boss — `Ankylosaurus` (`42 HP`, `35 %` Poison Res):** `DEFEND (+10 Block, +1 Armor, -2 Poison)` -> `HEAVY_STRIKE (13 dmg med Block kvar, 6 dmg "Guard Broken" om spelaren spräcker skölden)` -> `ATTACK (6–11 dmg)`.

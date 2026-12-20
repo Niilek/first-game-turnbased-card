@@ -11,6 +11,7 @@ import javafx.scene.paint.Color;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.ItemType;
+import se.william.firstgameturnbasedcard.model.NarrativeManager;
 import se.william.firstgameturnbasedcard.model.Player;
 
 import java.util.function.BiConsumer;
@@ -32,6 +33,13 @@ public class ShopScreen extends Pane {
         floatingTooltipSlot.setMouseTransparent(true);
         floatingTooltipSlot.setVisible(false);
 
+        // 0. SHOPKEEPER DIALOG-RUTA UPPTILL I MITTEN
+        int estimatedLevel = Math.max(1, (currentAct - 1) * 4 + 2);
+        VBox merchantBubble = createMerchantDialogueBox(player, currentAct, estimatedLevel);
+        merchantBubble.setLayoutX(455);
+        merchantBubble.setLayoutY(74);
+        getChildren().add(merchantBubble);
+
         // 1. VÄNSTRA BOKHYLLAN — MITTENHYLLAN (Healing Potions)
         double[][] potionCoords = {
                 {110, 326}, // Small healing potion
@@ -41,14 +49,12 @@ public class ShopScreen extends Pane {
         int potionIdx = 0;
 
         // 2. HYLLAN DIREKT TILL HÖGER OM HANDLAREN
-        // Nedersta hyllplanet (Energy Potions)
         double[][] energyCoords = {
                 {740, 447}, // Small energy stim
                 {840, 445}  // Adrenaline vial
         };
         int energyIdx = 0;
 
-        // Mellersta hyllplanet (Aegis Flask, Iron Juice, Smoke Bomb)
         double[][] combatBuffCoords = {
                 {620, 328}, // Aegis flask
                 {740, 330}, // Iron juice
@@ -162,6 +168,45 @@ public class ShopScreen extends Pane {
         getChildren().addAll(actionCardsRow, floatingTooltipSlot);
     }
 
+    private VBox createMerchantDialogueBox(Player player, int currentAct, int currentLevel) {
+        VBox box = new VBox(5);
+        box.setPrefWidth(670);
+        box.setMaxWidth(670);
+        box.setAlignment(Pos.CENTER_LEFT);
+        box.setPadding(new Insets(10, 18, 10, 18));
+        box.setStyle("-fx-background-color: rgba(14, 17, 29, 0.90); "
+                + "-fx-border-color: #e0af6888; -fx-border-width: 1.6; "
+                + "-fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;");
+        box.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.85)));
+
+        HBox topRow = new HBox(8);
+        topRow.setAlignment(Pos.CENTER_LEFT);
+
+        Label speakerLbl = new Label("✦ MERCHANT'S WHISPER");
+        speakerLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #e0af68; -fx-letter-spacing: 0.8px;");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label hintTag = new Label("Click for another omen");
+        hintTag.setStyle("-fx-font-size: 10px; -fx-text-fill: #94a3b8;");
+
+        topRow.getChildren().addAll(speakerLbl, spacer, hintTag);
+
+        Label quoteLbl = new Label(NarrativeManager.getShopkeeperLine(player, currentAct, currentLevel));
+        quoteLbl.setWrapText(true);
+        quoteLbl.setStyle("-fx-font-size: 13.5px; -fx-font-style: italic; -fx-text-fill: #f1f5f9;");
+
+        box.getChildren().addAll(topRow, quoteLbl);
+
+        box.setOnMouseClicked(_ -> {
+            SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+            quoteLbl.setText(NarrativeManager.getShopkeeperLine(player, currentAct, currentLevel));
+        });
+
+        return box;
+    }
+
     private void showFloatingTooltip(Node anchor, String title, String subtitle, String body, String accentHex) {
         VBox card = UIUtils.createRichTooltipCard(title, subtitle, body, accentHex);
         floatingTooltipSlot.getChildren().setAll(card);
@@ -174,50 +219,40 @@ public class ShopScreen extends Pane {
         double tipX = bounds.getMinX() + (bounds.getWidth() / 2.0) - 140;
         tipX = Math.max(20, Math.min(1580 - 330, tipX));
 
-        double tipY = bounds.getMinY() - 108;
-        if (tipY < 20) {
+        double tipY = bounds.getMinY() - 108;if (tipY < 20) {
             tipY = bounds.getMaxY() + 10;
         }
-
         floatingTooltipSlot.setLayoutX(tipX);
         floatingTooltipSlot.setLayoutY(tipY);
         floatingTooltipSlot.setVisible(true);
     }
-
     private void hideFloatingTooltip() {
         floatingTooltipSlot.setVisible(false);
     }
-
     private StackPane createCounterActionCard(String titleText, String iconPath, String fallbackGlyph,
                                               String subText, String badgeText, boolean enabled,
                                               boolean useCardBackArt, String accentHex,
                                               String tooltipBody, Runnable onClick) {
         double cardW = 190;
         double cardH = 176;
-
         StackPane cardRoot = new StackPane();
         cardRoot.setPrefSize(cardW, cardH);
         cardRoot.setMinSize(cardW, cardH);
         cardRoot.setMaxSize(cardW, cardH);
-
         String borderColor = enabled ? accentHex : "#475569";
         String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(24, 28, 46, 0.95), rgba(12, 14, 24, 0.98)); "
                 + "-fx-border-color: " + borderColor + (enabled ? "cc" : "66") + "; "
                 + "-fx-border-width: 2; -fx-border-radius: 14; -fx-background-radius: 14; "
                 + "-fx-cursor: " + (enabled ? "hand" : "default") + "; "
                 + (enabled ? "" : "-fx-opacity: 0.62;");
-
         String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(34, 40, 64, 0.98), rgba(16, 19, 32, 0.99)); "
                 + "-fx-border-color: #fde047; "
                 + "-fx-border-width: 2.3; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
-
         DropShadow baseShadow = new DropShadow(16, Color.color(0, 0, 0, 0.88));
         DropShadow hoverShadow = new DropShadow(22, Color.web(accentHex, 0.72));
         hoverShadow.setSpread(0.22);
-
         cardRoot.setStyle(baseStyle);
         cardRoot.setEffect(baseShadow);
-
         if (useCardBackArt) {
             ImageView cardBackBg = UIUtils.loadImageView("/images/cards/card_back.png", cardW - 6, cardH - 6);
             if (cardBackBg != null) {
@@ -353,7 +388,6 @@ public class ShopScreen extends Pane {
         }
         return box;
     }
-
     private ImageView getItemIconView(ItemType item) {
         if (item.isUnique()) {
             String nameLower = item.getItemName().toLowerCase();

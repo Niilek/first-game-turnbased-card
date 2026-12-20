@@ -22,6 +22,7 @@ public class CombatController {
 
     private Enemy selectedTarget;
     private boolean isEnemyTurnRunning = false;
+    private boolean isCardAnimationRunning = false;
     private boolean victoryTriggered = false;
 
     private final Map<Enemy, Integer> enemyMaxHpMap = new HashMap<>();
@@ -42,6 +43,7 @@ public class CombatController {
 
     public void startNextBattle() {
         isEnemyTurnRunning = false;
+        isCardAnimationRunning = false;
         victoryTriggered = false;
         encounter.prepareNextBattle(player);
         enemyMaxHpMap.clear();
@@ -90,6 +92,7 @@ public class CombatController {
                 isEnemyTurnRunning,
                 statusBannerText,
                 target -> {
+                    if (isCardAnimationRunning) return;
                     selectedTarget = target;
                     refreshCombatScreen("Target: " + target.getEnemyName());
                 },
@@ -97,10 +100,11 @@ public class CombatController {
                 this::openInventoryDialog,
                 this::handleEndTurn,
                 () -> {
+                    if (isCardAnimationRunning) return;
                     player.activateDodgeBoost();
                     player.dodgeDoubleUsed();
                     refreshCombatScreen("Dodge Boost Active! (" + player.getEffectiveDodge() + "%)");
-                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "2x DODGE!", "#bb9af7");
+                    Platform.runLater(() -> CombatAnimator.spawnPlayerCenterText(floatingTextLayer, "2x DODGE ACTIVE!", "#bb9af7"));
                 }
         );
 
@@ -108,9 +112,12 @@ public class CombatController {
         this.floatingTextLayer = refs.floatingTextLayer();
         this.bannerLabel = refs.bannerLabel();
         this.enemyVisualMap = refs.enemyVisualMap();
+        setHandDimmed(isCardAnimationRunning);
     }
 
     private void handlePlayCard(int handIndex) {
+        if (isEnemyTurnRunning || isCardAnimationRunning) return;
+
         CardType card = player.getHand().get(handIndex);
         if (!player.canAfford(card)) {
             refreshCombatScreen("Not enough energy for " + card.getCardName() + "!");
@@ -135,6 +142,14 @@ public class CombatController {
             }
         }
 
+        Double heroSceneX = null;
+        Double heroSceneY = null;
+        if (heroVisualNode != null) {
+            var hBounds = heroVisualNode.localToScene(heroVisualNode.getBoundsInLocal());
+            heroSceneX = hBounds.getMinX() + hBounds.getWidth() / 2.0;
+            heroSceneY = hBounds.getMinY() + hBounds.getHeight() / 2.0;
+        }
+
         Double targetSceneX = null;
         Double targetSceneY = null;
         if (oldTargetNode != null) {
@@ -147,78 +162,95 @@ public class CombatController {
         int enemyBlockBefore = (targetBefore != null) ? targetBefore.getBlock() : 0;
         int poisonBefore = (targetBefore != null) ? targetBefore.getPoison() : 0;
         int playerBlockBefore = player.getBlock();
+        int playerArmorBefore = player.getArmor();
         int playerEnergyBefore = player.getEnergy() - card.getEnergyCost();
         int handSizeBefore = player.getHand().size() - 1;
 
         if (player.playCard(handIndex, selectedTarget, encounter.getEnemies())) {
-            playCardSound(card);
+            isCardAnimationRunning = true;
+            SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+            setHandDimmed(true);
 
             int actualBlockGained = Math.max(0, player.getBlock() - playerBlockBefore);
+            int actualArmorGained = Math.max(0, player.getArmor() - playerArmorBefore);
             int actualEnergyGained = Math.max(0, player.getEnergy() - playerEnergyBefore);
             int actualCardsDrawn = Math.max(0, player.getHand().size() - handSizeBefore);
 
-            refreshCombatScreen("Played " + card.getCardName());
-
             final Double finalCardStartX = cardStartX;
             final Double finalCardStartY = cardStartY;
+            final Double finalHeroSceneX = heroSceneX;
+            final Double finalHeroSceneY = heroSceneY;
             final Double finalTargetSceneX = targetSceneX;
             final Double finalTargetSceneY = targetSceneY;
 
-            Platform.runLater(() -> {
-                Node newTargetNode = (targetBefore != null) ? enemyVisualMap.get(targetBefore) : null;
-                Node targetSprite = getSpriteOrNode(newTargetNode);
+            Platform.runLater(() -> CombatVfxEngine.playCardActionVfx(
+                    floatingTextLayer, card,
+                    finalCardStartX, finalCardStartY,
+                    finalHeroSceneX, finalHeroSceneY,
+                    finalTargetSceneX, finalTargetSceneY,
+                    () -> {
+                        if (card.getMaxDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
+                            CombatAnimator.playHeroLungeAnimation(heroVisualNode);
+                        }
+                    },
+                    () -> {
+                        playCardImpactSound(card);
+                        refreshCombatScreen("Played " + card.getCardName());
 
-                String centerResult = "";
-                String centerColor = "#7aa2f7";
-                if (actualBlockGained > 0) {
-                    centerResult = "+" + actualBlockGained + " Block";
-                    centerColor = "#7aa2f7";
-                } else if (actualEnergyGained > 0) {
-                    centerResult = "+" + actualEnergyGained + " Energy";
-                    centerColor = "#e0af68";
-                } else if (actualCardsDrawn > 0) {
-                    centerResult = "+" + actualCardsDrawn + " Cards";
-                    centerColor = "#e0af68";
-                }
+                        if (!player.isAlive() || !encounter.hasAliveEnemies()) {
+                            isCardAnimationRunning = false;
+                            return;
+                        }
 
-                CombatAnimator.playCardCastAnimation(
-                        floatingTextLayer, card,
-                        finalCardStartX, finalCardStartY,
-                        finalTargetSceneX, finalTargetSceneY,
-                        centerResult, centerColor,
-                        () -> {
-                            if (targetBefore != null) {
-                                int hpDmgDealt = hpBefore - targetBefore.getHp();
+                        Platform.runLater(() -> {
+                            Node newTargetNode = (targetBefore != null) ? enemyVisualMap.get(targetBefore) : null;
+                            Node targetSprite = getSpriteOrNode(newTargetNode);
+
+                            if (actualBlockGained > 0 && (targetBefore == null || (hpBefore - targetBefore.getHp()) == 0)) {
+                                CombatAnimator.spawnPlayerCenterText(floatingTextLayer, "+" + actualBlockGained + " Block", "#7aa2f7");
+                            }
+                            if (actualArmorGained > 0) {
+                                CombatAnimator.spawnPlayerCenterText(floatingTextLayer, "+" + actualArmorGained + " Armor", "#7dcfff");
+                            }
+                            if (actualEnergyGained > 0) {
+                                CombatAnimator.spawnPlayerCenterText(floatingTextLayer, "+" + actualEnergyGained + " Energy", "#e0af68");
+                            }
+                            if (actualCardsDrawn > 0) {
+                                CombatAnimator.spawnPlayerCenterText(floatingTextLayer, "+" + actualCardsDrawn + " Cards", "#7dcfff");
+                            }
+
+                            if (targetBefore != null && newTargetNode != null) {int hpDmgDealt = hpBefore - targetBefore.getHp();
                                 int blockDmgDealt = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
                                 int totalDmgDealt = hpDmgDealt + blockDmgDealt;
                                 int poisonAdded = targetBefore.getPoison() - poisonBefore;
-
-                                if (card.getMaxDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
-                                    CombatAnimator.playHeroLungeAnimation(heroVisualNode);
+                                if (totalDmgDealt > 0 && actualBlockGained > 0) {
+                                    CombatAnimator.playShakeAnimation(targetSprite);
+                                    CombatAnimator.spawnComboText(floatingTextLayer, newTargetNode, actualBlockGained, totalDmgDealt);
+                                } else if (totalDmgDealt > 0) {
+                                    CombatAnimator.playShakeAnimation(targetSprite);
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "-" + totalDmgDealt + " HP", "#f7768e");
                                 }
-
-                                if (newTargetNode != null) {
-                                    if (totalDmgDealt > 0 && actualBlockGained > 0) {
-                                        CombatAnimator.playShakeAnimation(targetSprite);
-                                        CombatAnimator.spawnComboText(floatingTextLayer, newTargetNode, actualBlockGained, totalDmgDealt);
-                                    } else if (totalDmgDealt > 0) {
-                                        CombatAnimator.playShakeAnimation(targetSprite);
-                                        CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "-" + totalDmgDealt + " HP", "#f7768e");
-                                    }
-                                    if (poisonAdded > 0) {
-                                        CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "+" + poisonAdded + " Poison", "#9ece6a");
-                                    } else if (card.getCategory() == CardType.CardCategory.POISON) {
-                                        CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "RESISTED!", "#bb9af7");
-                                    }
+                                if (poisonAdded > 0) {
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "+" + poisonAdded + " Poison", "#9ece6a");
+                                } else if (card.getCategory() == CardType.CardCategory.POISON) {
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "RESISTED!", "#bb9af7");
                                 }
                             }
-                        }
-                );
-            });
+                        });
+                    },
+                    () -> {
+                        isCardAnimationRunning = false;
+                        setHandDimmed(false);
+                    }
+            ));
         }
     }
-
-    private void playCardSound(CardType card) {
+    private void setHandDimmed(boolean dimmed) {
+        if (contentPane.getBottom() instanceof BorderPane bottomBar && bottomBar.getCenter() instanceof Pane handPane) {
+            handPane.setOpacity(dimmed ? 0.52 : 1.0);
+        }
+    }
+    private void playCardImpactSound(CardType card) {
         if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
             SoundManager.play(SoundManager.SoundEffect.SHIELD_BASH);
         } else if (card == CardType.POISON_DARTS_1) {
@@ -228,28 +260,28 @@ public class CombatController {
                 case ATTACK, COMBO -> SoundManager.play(SoundManager.SoundEffect.ATTACK);
                 case BLOCK -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
                 case POISON -> SoundManager.play(SoundManager.SoundEffect.POISON);
-                default -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                default -> SoundManager.play(SoundManager.SoundEffect.ENERGY);
             }
         }
     }
     private void handleEndTurn() {
-        if (isEnemyTurnRunning) return;
+        if (isEnemyTurnRunning || isCardAnimationRunning) return;
         isEnemyTurnRunning = true;
-
         int poisonDmg = player.endTurn();
         if (poisonDmg > 0) {
             SoundManager.play(SoundManager.SoundEffect.POISON);
             refreshCombatScreen("Took " + poisonDmg + " poison damage at end of turn!");
-            if (heroVisualNode != null && floatingTextLayer != null) {
-                CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + poisonDmg + " Poison", "#9ece6a");
-            }
+            Platform.runLater(() -> {
+                if (heroVisualNode != null && floatingTextLayer != null) {
+                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + poisonDmg + " Poison", "#9ece6a");
+                }
+            });
             if (!player.isAlive()) {
                 return;
             }
         } else {
             refreshCombatScreen("Enemies' Turn...");
         }
-
         EnemyTurnExecutor.executeEnemyTurn(
                 player,
                 encounter,
@@ -261,8 +293,8 @@ public class CombatController {
                 () -> isEnemyTurnRunning = false
         );
     }
-
     private void openInventoryDialog() {
+        if (isEnemyTurnRunning || isCardAnimationRunning) return;
         if (player.hasUsedItemThisBattle()) {
             refreshCombatScreen("You already used an item in this battle! (Max 1 per fight)");
             return;
@@ -272,9 +304,9 @@ public class CombatController {
                 () -> refreshCombatScreen("Inventory is empty!"),
                 item -> {
                     refreshCombatScreen("Used " + item.getItemName() + "!");
-                    if (heroVisualNode != null) {
-                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + item.getEffectPower() + " " + item.getCategory(), "#9ece6a");
-                    }
+                    Platform.runLater(() -> CombatAnimator.spawnPlayerCenterText(
+                            floatingTextLayer, "+" + item.getEffectPower() + " " + item.getCategory(), "#9ece6a"
+                    ));
                     if (item.getCategory() == ItemType.ItemCategory.POTION) {
                         SoundManager.play(SoundManager.SoundEffect.HEAL);
                     } else {

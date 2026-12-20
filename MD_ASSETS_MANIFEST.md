@@ -23,6 +23,9 @@
 * **Kort (`images/cards/`):**
   * `card_back.png`, `cat_attack.jpg`, `cat_block.jpg`, `cat_combo.jpg`, `cat_poison.jpg`, `cat_utility.jpg`, `icon_draw.png`
 
+* **VFX-sprites (`images/vfx/` — valfria, `CombatVfxEngine` har automatisk vektor-fallback):**
+  * `vfx_sword.png`, `vfx_dagger.png`, `vfx_arrow.png`, `vfx_shield.png` *(rita frilagda och horisontellt pekande rakt åt höger)*
+
 * **Ikoner (`images/icons/`):**
   * Stats & UI: `icon_armor.png`, `icon_attack.png`, `icon_backpack.png`, `icon_block.png`, `icon_dodge.png`, `icon_end_turn.png`, `icon_energy.png`, `icon_gold.png`, `icon_heart.png`, `icon_poison.png`, `icon_poison_res.png`, `icon_shieldbash.png`
   * Tiers: `tier_1.png`, `tier_2.png`, `tier_3.png`, `tier_elite.png`, `tier_elite_plus.png`

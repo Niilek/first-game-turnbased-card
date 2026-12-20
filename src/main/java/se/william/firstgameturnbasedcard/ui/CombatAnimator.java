@@ -20,20 +20,16 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
+
 import java.util.Random;
 
 public class CombatAnimator {
 
     private static final Random RAND = new Random();
 
-    /**
-     * Startar en subtil, evig andningsanimation (scaleY 1.0 -> 1.025)
-     * samt mjuk svävning/guppning (+/- 5 px) för simmande eller flygande varelser.
-     */
     public static void startIdleAnimation(Node spriteNode, boolean isFloating) {
         if (spriteNode == null) return;
 
-        // Slumpmässig fördröjning och liten tidsvariation så att flera fiender inte andas helt i takt
         double delayMs = RAND.nextInt(700);
         double breathDurationMs = 1550 + RAND.nextInt(450);
 
@@ -41,7 +37,7 @@ public class CombatAnimator {
         breathe.setFromY(1.0);
         breathe.setToY(1.025);
         breathe.setFromX(1.0);
-        breathe.setToX(0.992); // Subtil volymkompensation när karaktären sträcker på sig
+        breathe.setToX(0.992);
         breathe.setInterpolator(Interpolator.EASE_BOTH);
         breathe.setAutoReverse(true);
         breathe.setCycleCount(Animation.INDEFINITE);
@@ -60,7 +56,6 @@ public class CombatAnimator {
         }
     }
 
-    // Hjältens utfall åt höger vid attack
     public static void playHeroLungeAnimation(Node heroNode) {
         if (heroNode == null) return;
 
@@ -85,7 +80,6 @@ public class CombatAnimator {
         new SequentialTransition(strike, recover).play();
     }
 
-    // Fiendens utfall åt vänster (liten uppladdning + snabbt hugg)
     public static void playLungeAnimation(Node node) {
         if (node == null) return;
 
@@ -114,7 +108,6 @@ public class CombatAnimator {
         new SequentialTransition(windUp, lungePhase, recoverPhase).play();
     }
 
-    // Träff-skakning + kort röd/ljus träffblixt som bevarar befintlig glöd efteråt
     public static void playShakeAnimation(Node node) {
         if (node == null) return;
 
@@ -140,6 +133,34 @@ public class CombatAnimator {
         new ParallelTransition(shake, flashTimer).play();
     }
 
+    /**
+     * Visar spelarens egna gains (+Block, +Energy, +Cards, +Armor, +Dodge) i arenans blickfång
+     * (strax vänster om mitten, så det aldrig krockar med 4 fiender men syns direkt där blicken vilar).
+     */
+    public static void spawnPlayerCenterText(Pane floatingTextLayer, String text, String colorHex) {
+        if (floatingTextLayer == null) return;
+
+        HBox badge = buildFloatingBadge(text, colorHex);
+        badge.setUserData("PLAYER_CENTER");
+
+        long existing = floatingTextLayer.getChildren().stream()
+                .filter(n -> "PLAYER_CENTER".equals(n.getUserData()))
+                .count();
+
+        double w = floatingTextLayer.getWidth() > 10 ? floatingTextLayer.getWidth() : 1580;
+        double h = floatingTextLayer.getHeight() > 10 ? floatingTextLayer.getHeight() : 620;
+
+        badge.applyCss();
+        badge.layout();
+        double badgeWidth = Math.max(130, badge.prefWidth(-1));
+
+        badge.setLayoutX((w * 0.40) - (badgeWidth / 2.0));
+        badge.setLayoutY((h * 0.46) - (existing * 42));
+
+        floatingTextLayer.getChildren().add(badge);
+        animateBadgeFloat(floatingTextLayer, badge);
+    }
+
     public static void spawnComboText(Pane floatingTextLayer, Node targetNode, int blockGained, int dmgDealt) {
         if (floatingTextLayer == null || targetNode == null) return;
 
@@ -160,13 +181,12 @@ public class CombatAnimator {
         badge.setAlignment(Pos.CENTER);
         badge.setPadding(new Insets(5, 14, 5, 14));
         badge.setStyle(
-                "-fx-background-color: rgba(16, 18, 28, 0.95); "
+                "-fx-background-color: rgba(16, 18, 28, 0.94); "
                         + "-fx-border-color: #bb9af7; "
                         + "-fx-border-width: 1.8; "
                         + "-fx-border-radius: 14; "
                         + "-fx-background-radius: 14;"
         );
-        badge.setEffect(new DropShadow(12, Color.color(0, 0, 0, 0.85)));
         badge.setUserData(targetNode);
 
         long existingForTarget = floatingTextLayer.getChildren().stream()
@@ -186,29 +206,36 @@ public class CombatAnimator {
         badge.setLayoutY(Math.max(12, localPos.getY()));
 
         floatingTextLayer.getChildren().add(badge);
-
-        badge.setScaleX(0.75);
-        badge.setScaleY(0.75);
-        ScaleTransition popIn = new ScaleTransition(Duration.millis(140), badge);
-        popIn.setToX(1.0);
-        popIn.setToY(1.0);
-
-        TranslateTransition floatUp = new TranslateTransition(Duration.millis(1700), badge);
-        floatUp.setByY(-46);
-
-        PauseTransition holdVisible = new PauseTransition(Duration.millis(950));
-        FadeTransition fade = new FadeTransition(Duration.millis(750), badge);
-        fade.setFromValue(1.0);
-        fade.setToValue(0.0);
-
-        ParallelTransition anim = new ParallelTransition(popIn, floatUp, new SequentialTransition(holdVisible, fade));
-        anim.setOnFinished(e -> floatingTextLayer.getChildren().remove(badge));
-        anim.play();
+        animateBadgeFloat(floatingTextLayer, badge);
     }
 
     public static void spawnFloatingText(Pane floatingTextLayer, Node targetNode, String text, String colorHex) {
         if (floatingTextLayer == null || targetNode == null) return;
 
+        HBox badge = buildFloatingBadge(text, colorHex);
+        badge.setUserData(targetNode);
+
+        long existingForTarget = floatingTextLayer.getChildren().stream()
+                .filter(n -> targetNode.equals(n.getUserData()))
+                .count();
+
+        badge.applyCss();
+        badge.layout();
+        double badgeWidth = Math.max(110, badge.prefWidth(-1));
+
+        var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
+        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (badgeWidth / 2.0);
+        double startY = bounds.getMinY() - 28 - (existingForTarget * 38);
+
+        var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
+        badge.setLayoutX(Math.max(12, localPos.getX()));
+        badge.setLayoutY(Math.max(12, localPos.getY()));
+
+        floatingTextLayer.getChildren().add(badge);
+        animateBadgeFloat(floatingTextLayer, badge);
+    }
+
+    private static HBox buildFloatingBadge(String text, String colorHex) {
         String lower = text.toLowerCase();
         String glyph = "✦";
         if (lower.contains("hp")) glyph = "⚔";
@@ -217,13 +244,12 @@ public class CombatAnimator {
         else if (lower.contains("dodge")) glyph = "»";
         else if (lower.contains("resist")) glyph = "🛡";
         else if (lower.contains("energy")) glyph = "⚡";
-
+        else if (lower.contains("armor")) glyph = "◈";
+        else if (lower.contains("card")) glyph = "🃏";
         Label iconLbl = new Label(glyph);
         iconLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
-
         Label textLbl = new Label(text);
         textLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-
         HBox badge = new HBox(6, iconLbl, textLbl);
         badge.setAlignment(Pos.CENTER);
         badge.setPadding(new Insets(5, 13, 5, 11));
@@ -234,133 +260,23 @@ public class CombatAnimator {
                         + "-fx-border-radius: 14; "
                         + "-fx-background-radius: 14;"
         );
-        badge.setEffect(new DropShadow(12, Color.color(0, 0, 0, 0.85)));
-        badge.setUserData(targetNode);
-        long existingForTarget = floatingTextLayer.getChildren().stream()
-                .filter(n -> targetNode.equals(n.getUserData()))
-                .count();
-        badge.applyCss();
-        badge.layout();
-        double badgeWidth = Math.max(110, badge.prefWidth(-1));
-        var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
-        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (badgeWidth / 2.0);
-        double startY = bounds.getMinY() - 28 - (existingForTarget * 38);
-        var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
-        badge.setLayoutX(Math.max(12, localPos.getX()));
-        badge.setLayoutY(Math.max(12, localPos.getY()));
-        floatingTextLayer.getChildren().add(badge);
-        badge.setScaleX(0.75);
-        badge.setScaleY(0.75);
-        ScaleTransition popIn = new ScaleTransition(Duration.millis(140), badge);
+        badge.setEffect(new DropShadow(8, Color.color(0, 0, 0, 0.75)));
+        return badge;
+    }
+    private static void animateBadgeFloat(Pane floatingTextLayer, HBox badge) {
+        badge.setScaleX(0.82);
+        badge.setScaleY(0.82);
+        ScaleTransition popIn = new ScaleTransition(Duration.millis(130), badge);
         popIn.setToX(1.0);
         popIn.setToY(1.0);
-        TranslateTransition floatUp = new TranslateTransition(Duration.millis(1700), badge);
-        floatUp.setByY(-46);
-        PauseTransition holdVisible = new PauseTransition(Duration.millis(950));
+        TranslateTransition floatUp = new TranslateTransition(Duration.millis(1650), badge);
+        floatUp.setByY(-44);
+        PauseTransition holdVisible = new PauseTransition(Duration.millis(900));
         FadeTransition fade = new FadeTransition(Duration.millis(750), badge);
         fade.setFromValue(1.0);
         fade.setToValue(0.0);
-        SequentialTransition fadeSequence = new SequentialTransition(holdVisible, fade);
-        ParallelTransition anim = new ParallelTransition(popIn, floatUp, fadeSequence);
+        ParallelTransition anim = new ParallelTransition(popIn, floatUp, new SequentialTransition(holdVisible, fade));
         anim.setOnFinished(e -> floatingTextLayer.getChildren().remove(badge));
-        anim.play();
-    }
-    // Spelar upp kortet: flyger till mitten (Block/Utility) eller mot fienden (Attack/Combo) och visar rullen
-    public static void playCardCastAnimation(Pane floatingTextLayer, se.william.firstgameturnbasedcard.model.CardType card,
-                                             Double startSceneX, Double startSceneY,
-                                             Double targetSceneX, Double targetSceneY,
-                                             String resultText, String resultColorHex,
-                                             Runnable onImpact) {
-        if (floatingTextLayer == null || card == null) return;
-        floatingTextLayer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        double w = floatingTextLayer.getWidth();
-        double h = floatingTextLayer.getHeight();
-        if (w <= 10 || h <= 10) return;
-        CardView flyingCard = new CardView(card, true);
-        flyingCard.setMouseTransparent(true);
-        flyingCard.applyCss();
-        flyingCard.layout();
-        double startX = (w / 2.0) - 66;
-        double startY = h - 40;
-        if (startSceneX != null && startSceneY != null) {
-            var localStart = floatingTextLayer.sceneToLocal(startSceneX, startSceneY);
-            startX = localStart.getX() - 66;
-            startY = localStart.getY() - 92;
-        }
-        double endX = (w / 2.0) - 66;
-        double endY = (h / 2.0) - 92;
-        boolean isOffensive = (card.getCategory() == se.william.firstgameturnbasedcard.model.CardType.CardCategory.ATTACK
-                || card.getCategory() == se.william.firstgameturnbasedcard.model.CardType.CardCategory.COMBO
-                || card.getCategory() == se.william.firstgameturnbasedcard.model.CardType.CardCategory.POISON
-                || card.getCategory() == se.william.firstgameturnbasedcard.model.CardType.CardCategory.UTILITY_TARGET);
-        if (isOffensive && targetSceneX != null && targetSceneY != null) {
-            var localTarget = floatingTextLayer.sceneToLocal(targetSceneX, targetSceneY);
-            endX = localTarget.getX() - 66;
-            endY = localTarget.getY() - 92;
-        }
-        flyingCard.setLayoutX(startX);
-        flyingCard.setLayoutY(startY);
-        floatingTextLayer.getChildren().add(flyingCard);
-        TranslateTransition liftUp = new TranslateTransition(Duration.millis(180), flyingCard);
-        liftUp.setToX(0);
-        liftUp.setToY(-75);
-        ScaleTransition grow = new ScaleTransition(Duration.millis(180), flyingCard);
-        grow.setToX(1.15);
-        grow.setToY(1.15);
-        ParallelTransition phase1Lift = new ParallelTransition(liftUp, grow);
-        TranslateTransition throwToTarget = new TranslateTransition(Duration.millis(320), flyingCard);
-        throwToTarget.setToX(endX - startX);
-        throwToTarget.setToY(endY - startY);
-        ScaleTransition shrink = new ScaleTransition(Duration.millis(320), flyingCard);
-        shrink.setToX(0.5);
-        shrink.setToY(0.5);
-        FadeTransition fadeOut = new FadeTransition(Duration.millis(320), flyingCard);
-        fadeOut.setFromValue(1.0);
-        fadeOut.setToValue(0.0);
-        ParallelTransition phase2Cast = new ParallelTransition(throwToTarget, shrink, fadeOut);
-        final double exactCenterX = w / 2.0;
-        final double exactCenterY = (h / 2.0) - 20;
-        phase2Cast.setOnFinished(e -> {
-            floatingTextLayer.getChildren().remove(flyingCard);
-            if (!isOffensive && resultText != null && !resultText.isEmpty()) {
-                spawnDirectBadge(floatingTextLayer, exactCenterX, exactCenterY, resultText, resultColorHex);
-            }
-            if (onImpact != null) {
-                onImpact.run();
-            }
-        });
-        new SequentialTransition(phase1Lift, phase2Cast).play();
-    }
-    private static void spawnDirectBadge(Pane layer, double centerX, double centerY, String text, String colorHex) {
-        String lower = text.toLowerCase();
-        String glyph = "✦";
-        if (lower.contains("block")) glyph = "⛨";
-        else if (lower.contains("energy")) glyph = "⚡";
-        else if (lower.contains("card")) glyph = "🃏";
-        Label iconLbl = new Label(glyph);
-        iconLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
-        Label textLbl = new Label(text);
-        textLbl.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-        HBox badge = new HBox(7, iconLbl, textLbl);
-        badge.setAlignment(Pos.CENTER);
-        badge.setPadding(new Insets(6, 15, 6, 13));
-        badge.setStyle("-fx-background-color: rgba(16, 18, 28, 0.95); -fx-border-color: " + colorHex + "; "
-                + "-fx-border-width: 2; -fx-border-radius: 14; -fx-background-radius: 14;");
-        badge.setEffect(new DropShadow(12, Color.color(0, 0, 0, 0.85)));
-        badge.applyCss();
-        badge.layout();
-        double w = Math.max(120, badge.prefWidth(-1));
-        badge.setLayoutX(centerX - (w / 2.0));
-        badge.setLayoutY(centerY);
-        layer.getChildren().add(badge);
-        TranslateTransition floatUp = new TranslateTransition(Duration.millis(1400), badge);
-        floatUp.setByY(-45);
-        PauseTransition hold = new PauseTransition(Duration.millis(750));
-        FadeTransition fade = new FadeTransition(Duration.millis(650), badge);
-        fade.setFromValue(1.0);
-        fade.setToValue(0.0);
-        ParallelTransition anim = new ParallelTransition(floatUp, new SequentialTransition(hold, fade));
-        anim.setOnFinished(e -> layer.getChildren().remove(badge));
         anim.play();
     }
 }
