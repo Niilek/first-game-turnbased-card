@@ -193,7 +193,7 @@ public class CombatViewBuilder {
                 onEndTurn
         );
 
-        rightSection.getChildren().addAll(goldColumn, endTurnNode, bagNode);
+        rightSection.getChildren().addAll(endTurnNode, bagNode);
 
         if (player.isHasDodgeBoost() && !player.isUsedDodgeBoost()) {
             VBox dodgeNode = createHudActionTile(
@@ -207,6 +207,7 @@ public class CombatViewBuilder {
             rightSection.getChildren().add(dodgeNode);
         }
 
+        rightSection.getChildren().add(goldColumn);
         bottomBar.setRight(rightSection);
         arenaContent.setBottom(bottomBar);
 
