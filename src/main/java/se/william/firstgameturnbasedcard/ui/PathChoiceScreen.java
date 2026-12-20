@@ -5,88 +5,124 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.TextAlignment;
+import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
-import se.william.firstgameturnbasedcard.model.EncounterLogic;
-import se.william.firstgameturnbasedcard.model.Player;
+import se.william.firstgameturnbasedcard.model.*;
 
-public class PathChoiceScreen extends VBox {
+public class PathChoiceScreen extends StackPane {
+
+    private boolean selectionLocked = false;
 
     public PathChoiceScreen(Player player, EncounterLogic encounter, int currentAct,
                             Runnable onStartBattle, Runnable onRest, Runnable onShop) {
-        super(28);
         encounter.resetEncounterFlags();
 
-        setAlignment(Pos.CENTER);
-        setPadding(new Insets(25));
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1));
-
         int nextLevel = encounter.getLevel() + 1;
+        int nextAct = ((nextLevel - 1) / 4) + 1;
         int stepInAct = ((nextLevel - 1) % 4) + 1; // 1 = Ny akt, 2 = Strid 2, 3 = Strid 3, 4 = Boss
-        boolean justBeatBoss = (encounter.getLevel() % 4 == 0);
+        boolean justBeatBoss = (encounter.getLevel() > 0 && encounter.getLevel() % 4 == 0);
         boolean isBossNext = (stepInAct == 4);
 
-        // --- KOMPAKT & SNYGG TOPP-PANEL (utan onödig "Sector Cleared"-text) ---
-        VBox topHeaderPanel = new VBox(16);
+        Biome nextBiome = Biome.getStandardBiomeForAct(nextAct);
+        ActTheme nextTheme = ActTheme.forBiome(nextBiome);
+
+        // 1. BAKGRUND & ATMOSFÄR (Matchar nästa akt / bossarena)
+        String bgFile = isBossNext ? nextTheme.getBossBgFileName() : nextTheme.getBgFileName();
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/" + bgFile, nextAct));
+
+        Region darkBackdrop = new Region();
+        darkBackdrop.setStyle("-fx-background-color: radial-gradient(center 50% 45%, radius 75%, rgba(12, 14, 24, 0.42), rgba(8, 10, 18, 0.84));");
+        darkBackdrop.setMouseTransparent(true);
+
+        Pane atmosphereLayer = ArenaAtmosphereEffect.createForBiome(nextBiome, isBossNext);
+
+        atmosphereLayer.setMouseTransparent(true);
+
+        // 2. HUVUDINNEHÅLL
+        VBox mainLayout = new VBox(24);
+        mainLayout.setAlignment(Pos.CENTER);
+        mainLayout.setPadding(new Insets(22, 28, 26, 28));
+
+        // --- TOPP-PANEL: SEKTOR, STATS & TIDSLINJE ---
+        VBox topHeaderPanel = new VBox(14);
         topHeaderPanel.setAlignment(Pos.CENTER);
-        topHeaderPanel.setPadding(new Insets(18, 30, 20, 30));
-        topHeaderPanel.setMaxWidth(740);
+        topHeaderPanel.setPadding(new Insets(16, 28, 18, 28));
+        topHeaderPanel.setMaxWidth(820);
         topHeaderPanel.setStyle(
-                "-fx-background-color: linear-gradient(to bottom, rgba(22, 25, 40, 0.90), rgba(13, 15, 24, 0.95)); "
-                        + "-fx-border-color: rgba(224, 175, 104, 0.55); "
+                "-fx-background-color: linear-gradient(to bottom, rgba(20, 23, 38, 0.90), rgba(11, 13, 22, 0.95)); "
+                        + "-fx-border-color: rgba(224, 175, 104, 0.50); "
                         + "-fx-border-width: 1.5; "
                         + "-fx-border-radius: 18; "
                         + "-fx-background-radius: 18;"
         );
-        topHeaderPanel.setEffect(new DropShadow(22, Color.color(0, 0, 0, 0.85)));
+        topHeaderPanel.setEffect(new DropShadow(24, Color.color(0, 0, 0, 0.88)));
 
-        // Topprad: HP, Gold och View Deck-knapp
-        HBox statusBar = new HBox(16);
+        // Rad 1: Snygg sektor-rubrik + eventuellt bossclear-meddelande
+        VBox sectorHeader = new VBox(4);
+        sectorHeader.setAlignment(Pos.CENTER);
+        if (justBeatBoss) {
+            Label bossClearTitle = new Label("★ Act " + currentAct + " Boss Defeated — Sector Cleared ★");
+            bossClearTitle.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #9ece6a; -fx-letter-spacing: 0.8px;");
+            sectorHeader.getChildren().add(bossClearTitle);
+        }
+
+        Label sectorTitle = new Label(nextTheme.getDisplayName().toUpperCase() + "  •  NODE " + stepInAct + " OF 4");
+        sectorTitle.setStyle("-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #e0af68; -fx-letter-spacing: 1.2px;");
+        sectorTitle.setEffect(new DropShadow(8, Color.BLACK));
+        sectorHeader.getChildren().add(sectorTitle);
+        topHeaderPanel.getChildren().add(sectorHeader);
+
+        // Rad 2: Spelarens aktuella status (HP, Armor, Dodge, Energy, Gold, Deck)
+        HBox statusBar = new HBox(12);
         statusBar.setAlignment(Pos.CENTER);
 
-        Label hpBadge = new Label("❤ HP: " + player.getHp() + " / " + player.getMaxHealth());
-        hpBadge.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #f7768e; "
-                + "-fx-background-color: rgba(22, 22, 30, 0.92); -fx-border-color: #f7768e88; "
-                + "-fx-border-width: 1.5; -fx-padding: 6 14; -fx-background-radius: 10; -fx-border-radius: 10;");
+        Label hpBadge = new Label("❤ " + player.getHp() + "/" + player.getMaxHealth() + " HP");
+        hpBadge.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #f7768e; "
+                + "-fx-background-color: rgba(22, 22, 30, 0.92); -fx-border-color: #f7768e77; "
+                + "-fx-border-width: 1.3; -fx-padding: 5 12; -fx-background-radius: 9; -fx-border-radius: 9;");
+
+        HBox statsPill = new HBox(10);
+        statsPill.setAlignment(Pos.CENTER);
+        statsPill.setStyle("-fx-background-color: rgba(22, 22, 30, 0.92); -fx-border-color: #292e42; "
+                + "-fx-border-width: 1.3; -fx-padding: 5 12; -fx-background-radius: 9; -fx-border-radius: 9;");
+        statsPill.getChildren().addAll(
+                UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"),
+                UIUtils.createCompactIconBadge("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"),
+                createMiniStatLabel("⚡ " + player.getBaseEnergy(), "#e0af68")
+        );
 
         Node goldBadge = UIUtils.createCoinBadge(player.getCredits());
 
-        Button deckBtn = UIUtils.createStyledButton("🃏 View Deck (" + player.getDeck().getPlayerDeck().size() + ")", "#7aa2f7");
+        Button deckBtn = UIUtils.createStyledButton("🃏 Deck (" + player.getDeck().getPlayerDeck().size() + ")", "#7aa2f7");
         deckBtn.setOnAction(e -> GameDialogs.showDeckViewerDialog(player));
 
-        statusBar.getChildren().addAll(hpBadge, goldBadge, deckBtn);
+        statusBar.getChildren().addAll(hpBadge, statsPill, goldBadge, deckBtn);
         topHeaderPanel.getChildren().add(statusBar);
 
-        // Visa bara rubrik när en hel Akt-boss precis besegrats
-        if (justBeatBoss) {
-            Label bossClearTitle = new Label("★ Act " + currentAct + " Boss Defeated — New Sector Unlocked ★");
-            bossClearTitle.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
-            bossClearTitle.setEffect(new DropShadow(10, Color.BLACK));
-            topHeaderPanel.getChildren().add(bossClearTitle);
-        }
-
-        HBox timelineBox = createActTimelineNode(encounter);
+        // Rad 3: Tidslinje genom akten
+        HBox timelineBox = createActTimelineNode(nextAct, stepInAct);
         topHeaderPanel.getChildren().add(timelineBox);
 
         // --- VÄGVALSKORT ---
-        HBox pathCardsRow = new HBox(26);
+        HBox pathCardsRow = new HBox(24);
         pathCardsRow.setAlignment(Pos.CENTER);
 
+        EnemyType bossType = getBossForBiome(nextBiome);
         VBox battleCard = createPathCard(
-                isBossNext ? "ACT BOSS" : "STANDARD BATTLE",
-                isBossNext ? "CLIMAX" : "COMBAT",
+                isBossNext ? bossType.getName().toUpperCase() : "STANDARD BATTLE",
+                isBossNext ? "ACT " + nextAct + " BOSS" : "COMBAT",
                 isBossNext ? "/images/paths/path_boss.png" : "/images/paths/path_battle.png",
+                isBossNext ? bossType.getName() : null,
                 isBossNext
-                        ? "Face the sector guardian.\nDefeat to evolve & claim relics."
-                        : "Normal threat level.\nEarn Gold & +5% Dodge.",
-                isBossNext ? "★ Boss Relic + Card" : "💰 Gold  |  +5% Dodge",
+                        ? "HP: " + bossType.getMaxHp() + "  |  Armor: " + bossType.getArmor() + "\nDefeat to evolve & claim a Boss Relic."
+                        : "Face " + nextBiome.getDisplayName() + " foes.\nEarn Gold, Card Draft & +5% Dodge.",
+                isBossNext ? "★ Boss Relic + Tier Card" : "💰 Gold  |  +5% Dodge",
                 isBossNext ? "#e0af68" : "#f7768e",
                 () -> {
                     encounter.setEliteBattle(false);
@@ -95,15 +131,16 @@ public class PathChoiceScreen extends VBox {
                 }
         );
 
-        String eliteEnemyName = encounter.getActEliteEnemy().getName();
-        String eliteCardName = encounter.getActEliteCard().getCardName();
+        EnemyType eliteType = getEliteForBiome(nextBiome);
+        CardType eliteCardReward = getEliteCardForBiome(nextBiome);
 
         VBox eliteCard = createPathCard(
-                "ELITE BATTLE",
+                "ELITE: " + eliteType.getName().toUpperCase(),
                 "HIGH RISK",
                 "/images/paths/path_elite.png",
-                "Face " + eliteEnemyName + " (+2 CP).\n+60% Bonus Gold & Elite Card.",
-                "★ " + eliteCardName + "  |  +60% Gold",
+                eliteType.getName(),
+                "HP: " + eliteType.getMaxHp() + "  |  Armor: " + eliteType.getArmor() + "\n+60% Gold & Guaranteed Elite Card.",
+                "★ " + eliteCardReward.getCardName() + "  |  +60% Gold",
                 "#bb9af7",
                 () -> {
                     encounter.setEliteBattle(true);
@@ -112,20 +149,20 @@ public class PathChoiceScreen extends VBox {
                 }
         );
 
-        javafx.scene.control.Tooltip eliteTip = new javafx.scene.control.Tooltip(
-                "Elite Encounter: Guaranteed " + eliteEnemyName + " (+2 CP budget)\n"
+        Tooltip eliteTip = new Tooltip(
+                "Elite Encounter: " + eliteType.getName() + " (HP " + eliteType.getMaxHp() + ", Armor " + eliteType.getArmor() + ")\n"
                         + "• +60% Bonus Gold reward\n"
-                        + "• Guaranteed '" + eliteCardName + "' in post-battle card draft"
+                        + "• Guaranteed '" + eliteCardReward.getCardName() + "' in post-battle draft"
         );
-        eliteTip.setShowDelay(javafx.util.Duration.millis(120));
-        javafx.scene.control.Tooltip.install(eliteCard, eliteTip);
-
+        eliteTip.setShowDelay(Duration.millis(120));
+        Tooltip.install(eliteCard, eliteTip);
 
         VBox restCard = createPathCard(
                 "CAMPFIRE REST",
                 "SANCTUARY",
                 "/images/paths/path_rest.png",
-                "Recover your strength.\nOptional card burn (10g).",
+                null,
+                "Recover +10 HP by the fire.\nOptional card removal (10g).",
                 "❤ Heal +10 HP  |  Burn Card",
                 "#9ece6a",
                 () -> {
@@ -138,7 +175,8 @@ public class PathChoiceScreen extends VBox {
                 "MERCHANT SHOP",
                 "OUTPOST",
                 "/images/paths/path_shop.png",
-                "Trade Gold for potions, gear,\ncard upgrades or removal.",
+                null,
+                "Spend Gold on potions, gear,\ncard upgrades or card removal.",
                 "🧪 Potions  |  ⬆ Upgrades",
                 "#7dcfff",
                 onShop
@@ -154,27 +192,54 @@ public class PathChoiceScreen extends VBox {
             pathCardsRow.getChildren().addAll(battleCard, restCard, shopCard);
         }
 
-        getChildren().addAll(topHeaderPanel, pathCardsRow);
+        mainLayout.getChildren().addAll(topHeaderPanel, pathCardsRow);
+        getChildren().addAll(darkBackdrop, atmosphereLayer, mainLayout);
     }
 
-    private HBox createActTimelineNode(EncounterLogic encounter) {
+    private Label createMiniStatLabel(String text, String colorHex) {
+        Label lbl = new Label(text);
+        lbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        return lbl;
+    }
+
+    private EnemyType getBossForBiome(Biome biome) {
+        for (EnemyType type : EnemyType.values()) {
+            if (type.getBiome() == biome && type.isBoss()) {
+                return type;
+            }
+        }
+        return EnemyType.ANGLERFISH;
+    }
+
+    private EnemyType getEliteForBiome(Biome biome) {
+        for (EnemyType type : EnemyType.values()) {
+            if (type.getBiome() == biome && type.isElite()) {
+                return type;
+            }
+        }
+        return EnemyType.LIONFISH;
+    }
+    private CardType getEliteCardForBiome(Biome biome) {
+        EnemyType elite = getEliteForBiome(biome);
+        for (CardType card : CardType.values()) {
+            if (card.getTier() == CardType.CardTier.ELITE && card.getSourceEnemy() == elite) {
+                return card;
+            }
+        }
+        return CardType.ELITE_LIONFISH;
+    }
+    private HBox createActTimelineNode(int nextAct, int stepInAct) {
         HBox timeline = new HBox(0);
         timeline.setAlignment(Pos.CENTER);
-        timeline.setPadding(new Insets(8, 16, 8, 16));
-        timeline.setStyle("-fx-background-color: rgba(16, 18, 28, 0.90); "
-                + "-fx-border-color: #292e42; -fx-border-width: 1.5; "
-                + "-fx-border-radius: 14; -fx-background-radius: 14;");
-
-        int nextLevel = encounter.getLevel() + 1;
-        int nextAct = ((nextLevel - 1) / 4) + 1;
-        int stepInAct = ((nextLevel - 1) % 4) + 1;
-
+        timeline.setPadding(new Insets(7, 16, 7, 16));
+        timeline.setStyle("-fx-background-color: rgba(14, 16, 26, 0.90); "
+                + "-fx-border-color: #292e42; -fx-border-width: 1.4; "
+                + "-fx-border-radius: 13; -fx-background-radius: 13;");
         for (int step = 1; step <= 4; step++) {
             boolean isBossStep = (step == 4);
             boolean isCompleted = (step < stepInAct);
             boolean isNext = (step == stepInAct);
-
-            String stepText = isBossStep ? "★ ACT " + nextAct + " BOSS ★" : "Battle " + step;
+            String stepText = isBossStep ? "★ ACT " + nextAct + " BOSS ★" : "Node " + step;
             String bgStyle = isNext
                     ? (isBossStep
                     ? "linear-gradient(to bottom, #f7768e, #be185d)"
@@ -182,20 +247,16 @@ public class PathChoiceScreen extends VBox {
                     : (isCompleted ? "rgba(158, 206, 106, 0.16)" : "#16161e");
             String textColor = isNext ? "#ffffff" : (isCompleted ? "#9ece6a" : "#565f89");
             String borderColor = isNext ? "#e0af68" : (isCompleted ? "#9ece6a88" : "#292e42");
-
             Label stepLbl = new Label(isCompleted ? "✓ " + stepText : stepText);
-            stepLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + textColor + "; "
+            stepLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: " + textColor + "; "
                     + "-fx-background-color: " + bgStyle + "; -fx-border-color: " + borderColor + "; "
-                    + "-fx-border-width: 1.8; -fx-padding: 7 15; -fx-background-radius: 10; -fx-border-radius: 10;");
-
+                    + "-fx-border-width: 1.6; -fx-padding: 6 14; -fx-background-radius: 9; -fx-border-radius: 9;");
             if (isNext) {
                 DropShadow activeGlow = new DropShadow(14, Color.web(isBossStep ? "#f7768e" : "#7aa2f7"));
                 activeGlow.setSpread(0.35);
                 stepLbl.setEffect(activeGlow);
             }
-
             timeline.getChildren().add(stepLbl);
-
             if (step < 4) {
                 Region connector = new Region();
                 connector.setPrefSize(28, 3);
@@ -207,73 +268,74 @@ public class PathChoiceScreen extends VBox {
         }
         return timeline;
     }
-
-    private VBox createPathCard(String titleText, String tagText, String imagePath, String descText,
-                                String rewardPillText, String accentColor, Runnable onSelect) {
-        VBox card = new VBox(12);
+    private VBox createPathCard(String titleText, String tagText, String imagePath, String previewEnemyName,
+                                String descText, String rewardPillText, String accentColor, Runnable onSelect) {
+        VBox card = new VBox(11);
         card.setAlignment(Pos.TOP_CENTER);
         card.setPadding(new Insets(16, 18, 16, 18));
-        card.setPrefSize(242, 325);
-        card.setMinSize(242, 325);
-        card.setMaxSize(242, 325);
-
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(28, 32, 52, 0.95), rgba(15, 17, 28, 0.98)); "
+        card.setPrefSize(256, 342);
+        card.setMinSize(256, 342);
+        card.setMaxSize(256, 342);
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(26, 30, 50, 0.92), rgba(14, 16, 27, 0.97)); "
                 + "-fx-border-color: " + accentColor + "aa; "
                 + "-fx-border-width: 2; -fx-border-radius: 18; -fx-background-radius: 18; -fx-cursor: hand;";
-        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(38, 44, 72, 0.98), rgba(20, 23, 38, 0.99)); "
+        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(36, 42, 68, 0.97), rgba(18, 21, 36, 0.99)); "
                 + "-fx-border-color: #fde047; "
                 + "-fx-border-width: 2.5; -fx-border-radius: 18; -fx-background-radius: 18; -fx-cursor: hand;";
-
-        DropShadow baseShadow = new DropShadow(16, Color.color(0, 0, 0, 0.8));
-        DropShadow hoverShadow = new DropShadow(24, Color.web(accentColor, 0.65));
+        DropShadow baseShadow = new DropShadow(16, Color.color(0, 0, 0, 0.82));
+        DropShadow hoverShadow = new DropShadow(24, Color.web(accentColor, 0.68));
         hoverShadow.setSpread(0.2);
-
         card.setStyle(baseStyle);
         card.setEffect(baseShadow);
-// Liten kategori-tagg längst upp
         Label tagLbl = new Label(tagText);
         tagLbl.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + "; "
-                + "-fx-background-color: rgba(13, 15, 24, 0.85); -fx-padding: 3 10; "
+                + "-fx-background-color: rgba(13, 15, 24, 0.88); -fx-padding: 3 10; "
                 + "-fx-background-radius: 8; -fx-border-color: " + accentColor + "55; -fx-border-radius: 8;");
-// Rubrik
         Label title = new Label(titleText);
-        title.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
+        title.setStyle("-fx-font-size: 15.5px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
         title.setEffect(new DropShadow(6, Color.BLACK));
-// Ikon med rundad klippning så bildens egen ram smälter in mjukt
-        double iconSize = 128;
+        double iconSize = 138;
         StackPane iconWrapper = new StackPane();
         iconWrapper.setPrefSize(iconSize, iconSize);
         iconWrapper.setMaxSize(iconSize, iconSize);
-        Node iconNode = UIUtils.loadImageView(imagePath, iconSize, iconSize);
-        if (iconNode != null) {
-            Rectangle clip = new Rectangle(iconSize, iconSize);
-            clip.setArcWidth(24);
-            clip.setArcHeight(24);
-            iconNode.setClip(clip);
-            iconWrapper.getChildren().add(iconNode);
+        if (previewEnemyName != null) {
+// Visa den faktiska fiende-/bossspriten med mjuk andningsanimation!
+            iconWrapper.setStyle("-fx-background-color: radial-gradient(center 50% 55%, radius 65%, " + accentColor + "28, rgba(12, 14, 22, 0.85)); "
+                    + "-fx-border-color: " + accentColor + "55; -fx-border-radius: 14; -fx-background-radius: 14;");
+            Node enemyPreview = SpriteLoader.loadEnemySprite(previewEnemyName, 126);
+            CombatAnimator.startIdleAnimation(enemyPreview, false);
+            iconWrapper.getChildren().add(enemyPreview);
         } else {
-            iconWrapper.setStyle("-fx-background-color: #16161e; -fx-border-color: " + accentColor + "; -fx-border-radius: 14; -fx-background-radius: 14;");
-            Label fallbackLbl = new Label(titleText.substring(0, 1));
-            fallbackLbl.setStyle("-fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + ";");
-            iconWrapper.getChildren().add(fallbackLbl);
+            Node iconNode = UIUtils.loadImageView(imagePath, iconSize, iconSize);
+            if (iconNode != null) {
+                Rectangle clip = new Rectangle(iconSize, iconSize);
+                clip.setArcWidth(24);
+                clip.setArcHeight(24);
+                iconNode.setClip(clip);
+                iconWrapper.getChildren().add(iconNode);
+            } else {
+                iconWrapper.setStyle("-fx-background-color: #16161e; -fx-border-color: " + accentColor + "; -fx-border-radius: 14; -fx-background-radius: 14;");
+                Label fallbackLbl = new Label(titleText.substring(0, 1));
+                fallbackLbl.setStyle("-fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + ";");
+                iconWrapper.getChildren().add(fallbackLbl);
+            }
         }
         iconWrapper.setEffect(new DropShadow(10, Color.BLACK));
-// Beskrivningstext
         Label desc = new Label(descText);
         desc.setWrapText(true);
         desc.setTextAlignment(TextAlignment.CENTER);
         desc.setAlignment(Pos.CENTER);
-        desc.setMinHeight(38);
+        desc.setMinHeight(40);
         desc.setStyle("-fx-font-size: 12px; -fx-text-fill: #cbd5e1;");
-// Belöningspill längst ner i kortet
         Label rewardPill = new Label(rewardPillText);
         rewardPill.setMaxWidth(Double.MAX_VALUE);
         rewardPill.setAlignment(Pos.CENTER);
         rewardPill.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentColor + "; "
-                + "-fx-background-color: rgba(12, 14, 22, 0.88); -fx-padding: 6 10; "
+                + "-fx-background-color: rgba(12, 14, 22, 0.90); -fx-padding: 6 10; "
                 + "-fx-background-radius: 10; -fx-border-color: " + accentColor + "44; -fx-border-radius: 10;");
         card.getChildren().addAll(tagLbl, title, iconWrapper, desc, rewardPill);
         card.setOnMouseEntered(e -> {
+            if (selectionLocked) return;
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
             card.setStyle(hoverStyle);
             card.setEffect(hoverShadow);
@@ -282,6 +344,7 @@ public class PathChoiceScreen extends VBox {
             card.setTranslateY(-4);
         });
         card.setOnMouseExited(e -> {
+            if (selectionLocked) return;
             card.setStyle(baseStyle);
             card.setEffect(baseShadow);
             card.setScaleX(1.0);
@@ -289,8 +352,15 @@ public class PathChoiceScreen extends VBox {
             card.setTranslateY(0);
         });
         card.setOnMouseClicked(e -> {
+            if (selectionLocked) return;
+            selectionLocked = true;
             SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
-            onSelect.run();
+            try {
+                onSelect.run();
+            } catch (Throwable t) {
+                selectionLocked = false;
+                t.printStackTrace();
+            }
         });
         return card;
     }

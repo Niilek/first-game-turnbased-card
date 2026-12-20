@@ -15,19 +15,19 @@ public enum EnemyType {
     ENRAGED_BEAR("Primal bear", 4, 6, 18, 2, 2, 2, Biome.FOREST, false, false, 0.0),
     VELOCIRAPTOR("Velociraptor", 6, 8, 14, 0, 0, 2, Biome.FOREST, false, false, 0.0),
     SABRE_TOOTH("Sabre tooth", 6, 9, 22, 1, 3, 3, Biome.FOREST, true, false, 0.15),
-    ANKYLOSAURUS("Ankylosaurus", 6, 11, 36, 2, 6, 5, Biome.FOREST, false, true, 0.25),
+    ANKYLOSAURUS("Ankylosaurus", 6, 11, 42, 2, 6, 5, Biome.FOREST, false, true, 0.35),
 
     // Act 3 — Clockwork Forge (Standard Main Act 3)
-    CLOCKWORK_SCARAB("Clockwork scarab", 6, 8, 25, 3, 2, 3, Biome.FORGE, false, false, 0.25),
-    BRASS_SENTINEL("Brass sentinel", 8, 11, 22, 1, 4, 3, Biome.FORGE, false, false, 0.25),
-    ARCH_MECHANIC("Arch mechanic", 8, 12, 28, 2, 5, 4, Biome.FORGE, true, false, 0.20),
-    FORGE_COLOSSUS("Forge colossus", 10, 14, 46, 4, 6, 6, Biome.FORGE, false, true, 0.30),
+    CLOCKWORK_SCARAB("Clockwork scarab", 6, 8, 25, 3, 2, 3, Biome.FORGE, false, false, 0.40),
+    BRASS_SENTINEL("Brass sentinel", 8, 11, 22, 1, 4, 3, Biome.FORGE, false, false, 0.40),
+    ARCH_MECHANIC("Arch mechanic", 8, 12, 28, 2, 5, 4, Biome.FORGE, true, false, 0.40),
+    FORGE_COLOSSUS("Forge colossus", 10, 14, 54, 4, 6, 6, Biome.FORGE, false, true, 0.50),
 
     // Act 4 — Cosmic Nebula (Space)
-    STAR_PANGOLIN("Star pangolin", 7, 10, 28, 4, 0, 4, Biome.SPACE, false, false, 0.0),
+    STAR_PANGOLIN("Star pangolin", 7, 10, 28, 4, 0, 4, Biome.SPACE, false, false, 0.2),
     ASTRAL_OCTOPUS("Astral octopus", 10, 13, 24, 1, 6, 4, Biome.SPACE, false, false, 0.30),
     NEBULA_MANTIS("Nebula mantis", 14, 19, 32, 1, 3, 5, Biome.SPACE, true, false, 0.15),
-    STARFIRE_DRAGON("Starfire dragon", 14, 19, 62, 4, 8, 7, Biome.SPACE, false, true, 0.25),
+    STARFIRE_DRAGON("Starfire dragon", 14, 19, 62, 4, 8, 7, Biome.SPACE, false, true, 0.45),
 
     // ==========================================
     // ALTERNATIVE BIOMES (STEG 2 — SPARADE)

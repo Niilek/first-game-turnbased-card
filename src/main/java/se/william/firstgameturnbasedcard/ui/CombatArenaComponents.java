@@ -4,6 +4,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.ImageView;
@@ -15,6 +16,7 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.*;
 
@@ -81,7 +83,7 @@ public class CombatArenaComponents {
         VBox infoBar = new VBox(5);
         infoBar.setAlignment(Pos.CENTER);
         infoBar.setPadding(new Insets(6, 10, 6, 10));
-        infoBar.setMaxWidth(barWidth + 16);
+        infoBar.setMaxWidth(barWidth + 24);
         infoBar.setStyle("-fx-background-color: rgba(16, 18, 28, 0.86); "
                 + "-fx-border-color: #7dcfff55; -fx-border-width: 1.2; "
                 + "-fx-border-radius: 10; -fx-background-radius: 10;");
@@ -98,13 +100,32 @@ public class CombatArenaComponents {
 
         StackPane hpBar = UIUtils.createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", barWidth);
 
-        HBox defenseRow = new HBox(5);
+        FlowPane defenseRow = new FlowPane(4, 4);
         defenseRow.setAlignment(Pos.CENTER);
+        defenseRow.setPrefWrapLength(barWidth + 10);
         defenseRow.getChildren().addAll(
                 UIUtils.createCompactIconBadge("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a"),
                 UIUtils.createCompactIconBadge("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff"),
                 UIUtils.createCompactIconBadge("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7")
         );
+        if (player.getPoison() > 0) {
+            HBox poisonBadge = UIUtils.createCompactIconBadge(
+                    "/images/icons/icon_poison.png",
+                    "☠",
+                    String.valueOf(player.getPoison()),
+                    "#9ece6a"
+            );
+            poisonBadge.setStyle("-fx-background-color: rgba(20, 42, 24, 0.94); -fx-padding: 2 6; "
+                    + "-fx-background-radius: 6; -fx-border-color: #9ece6a; -fx-border-width: 1.3; -fx-border-radius: 6;");
+            Tooltip poisonTip = new Tooltip(
+                    "Poison (" + player.getPoison() + "): Takes " + player.getPoison()
+                            + " damage at END TURN (ignores Block & Armor), then decreases by 1."
+            );
+            poisonTip.setShowDelay(Duration.millis(150));
+            poisonTip.setStyle("-fx-font-size: 12px; -fx-background-color: #16161e; -fx-text-fill: #f8fafc; -fx-border-color: #9ece6a; -fx-border-width: 1;");
+            Tooltip.install(poisonBadge, poisonTip);
+            defenseRow.getChildren().add(poisonBadge);
+        }
         if (player.getPoisonResistancePercent() > 0) {
             defenseRow.getChildren().add(
                     UIUtils.createCompactIconBadge("/images/icons/icon_poison_res.png", "🛡☠", player.getPoisonResistancePercent() + "%", "#bb9af7")
@@ -214,7 +235,6 @@ public class CombatArenaComponents {
         }
         return handPane;
     }
-
     public static VBox createDrawPileNode(Player player, Runnable onShowDeckViewer) {
         int remaining = player.getDeck().getCombatDeck().size();
         int total = player.getDeck().getPlayerDeck().size();
@@ -227,45 +247,26 @@ public class CombatArenaComponents {
         pileStack.setMaxSize(cardW + 14, cardH + 10);
         pileStack.setStyle("-fx-cursor: hand;");
 
-        Supplier<Node> createCardLayer = () -> {
-            ImageView iv = UIUtils.loadImageView("/images/cards/card_back.png", cardW, cardH);
-            if (iv != null) {
-                iv.setPreserveRatio(false);
-                iv.setFitWidth(cardW);
-                iv.setFitHeight(cardH);
-
-                Rectangle clip = new Rectangle(cardW, cardH);
-                clip.setArcWidth(14);
-                clip.setArcHeight(14);
-                iv.setClip(clip);
-                iv.setEffect(new DropShadow(10, Color.BLACK));
-                return iv;
-            }
-            Region fallback = new Region();
-            fallback.setPrefSize(cardW, cardH);
-            fallback.setMaxSize(cardW, cardH);
-            fallback.setStyle("-fx-background-color: #1f2335; -fx-border-color: #e0af68; -fx-border-width: 1.5; -fx-border-radius: 8; -fx-background-radius: 8;");
-            return fallback;
-        };
         if (remaining >= 5) {
-            Node bottomCard = createCardLayer.get();
+            Node bottomCard = createCardLayer(cardW, cardH);
             bottomCard.setTranslateX(-5);
             bottomCard.setTranslateY(3);
             bottomCard.setRotate(-5);
             pileStack.getChildren().add(bottomCard);
         }
         if (remaining >= 2) {
-            Node middleCard = createCardLayer.get();
+            Node middleCard = createCardLayer(cardW, cardH);
             middleCard.setTranslateX(4);
             middleCard.setTranslateY(2);
             middleCard.setRotate(3.5);
             pileStack.getChildren().add(middleCard);
         }
-        Node topCard = createCardLayer.get();
+        Node topCard = createCardLayer(cardW, cardH);
         if (remaining == 0) {
             topCard.setOpacity(0.30);
         }
         pileStack.getChildren().add(topCard);
+
         pileStack.setOnMouseEntered(e -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
             pileStack.setScaleX(1.07);
@@ -276,10 +277,32 @@ public class CombatArenaComponents {
             pileStack.setScaleY(1.0);
         });
         pileStack.setOnMouseClicked(e -> onShowDeckViewer.run());
+
         Label deckLbl = new Label("DECK " + remaining + "/" + total);
         deckLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #e0af68; -fx-letter-spacing: 0.5px;");
         VBox wrap = new VBox(5, pileStack, deckLbl);
         wrap.setAlignment(Pos.CENTER);
         return wrap;
+    }
+
+    private static Node createCardLayer(double cardW, double cardH) {
+        ImageView iv = UIUtils.loadImageView("/images/cards/card_back.png", cardW, cardH);
+        if (iv != null) {
+            iv.setPreserveRatio(false);
+            iv.setFitWidth(cardW);
+            iv.setFitHeight(cardH);
+
+            Rectangle clip = new Rectangle(cardW, cardH);
+            clip.setArcWidth(14);
+            clip.setArcHeight(14);
+            iv.setClip(clip);
+            iv.setEffect(new DropShadow(10, Color.BLACK));
+            return iv;
+        }
+        Region fallback = new Region();
+        fallback.setPrefSize(cardW, cardH);
+        fallback.setMaxSize(cardW, cardH);
+        fallback.setStyle("-fx-background-color: #1f2335; -fx-border-color: #e0af68; -fx-border-width: 1.5; -fx-border-radius: 8; -fx-background-radius: 8;");
+        return fallback;
     }
 }

@@ -35,18 +35,40 @@
 
 ### `ui/` (JavaFX-vyer, animationer & kontroller)
 * **Stridskontroll & Layout:**
-    * `CombatController.java` (~10.8 KB) — Orkestrerar stridsflöde, kortspelande och animations-callbacks.
-    * `CombatViewBuilder.java` (~7.5 KB) — Bygger stridsarenans JavaFX-layout, banner, bottenpanel och HUD-knappar.
-    * `EnemyTurnExecutor.java` (~6.2 KB) — Exekverar fiendernas tursekvens, poison-ticks och intents.
-    * `CombatArenaComponents.java` (~8.5 KB) — Energi-orb, hjälte-nod, kort-solfjäder (`Fan Hand`) och draghög.
-    * `EnemyArenaNode.java` (~7.5 KB) — Enskilda fiendenoder, intents, status-badges och tooltips.
-    * `CardView.java` (~19.2 KB) — Visuell rendering av spelkort, energi-orb, ikoner och tiers.
-    * `CombatAnimator.java` (~17.5 KB) — Attack-, träff- och partikelanimationer.
+  * `CombatController.java` (~10.8 KB) — Orkestrerar stridsflöde, kortspelande och animations-callbacks.
+  * `CombatViewBuilder.java` (~7.5 KB) — Bygger stridsarenans JavaFX-layout, banner, bottenpanel och HUD-knappar.
+  * `EnemyTurnExecutor.java` (~6.2 KB) — Exekverar fiendernas tursekvens, poison-ticks och intents.
+  * `CombatArenaComponents.java` (~8.5 KB) — Energi-orb, hjälte-nod, kort-solfjäder (`Fan Hand`) och draghög.
+  * `EnemyArenaNode.java` (~7.5 KB) — Enskilda fiendenoder, intents, status-badges och tooltips.
+  * `CardView.java` (~19.2 KB) — Visuell rendering av spelkort, energi-orb, ikoner och tiers.
+  * `CombatAnimator.java` (~17.5 KB) — Attack-, träff- och partikelanimationer.
 * **Skärmar & Överlägg:** `PathChoiceScreen`, `GameDialogs`, `ShopScreen`, `UIUtils`, `BossRelicRewardScreen`, `TutorialScreen`, `ArenaAtmosphereEffect`, `DodgeCashInScreen`, `MechanicsOverlay`, `CardDraftScreen`, `StartScreen`, `VictoryOverlay`, `SpriteLoader`, `RestScreen`, `DevLauncherConfig`, `GameOverScreen`.
 
 ---
 
-## 3. Arbetsregler för AI
+## 3. UI-anropskedjor & Beroendekarta
+
+### A. Övergripande Skärmflöde (`GameUI`)
+* `StartScreen` / `DevLauncherConfig` -> `TutorialScreen` -> `CardDraftScreen` (3 startval) -> `CombatController.startNextBattle()`
+* **Efter strid (`CombatController` -> `GameUI.handleBattleVictory()`):**
+  * `VictoryOverlay` -> *(om Dodge >= 15)* `DodgeCashInScreen` -> `CardDraftScreen` -> *(om Boss)* `BossRelicRewardScreen` -> `PathChoiceScreen`
+* **Vägval (`PathChoiceScreen`):**
+  * `STANDARD BATTLE` / `ELITE BATTLE` / `ACT BOSS` -> `encounter.lvlIncrease()` -> `CombatController.startNextBattle()`
+  * `CAMPFIRE REST` -> `RestScreen` -> `encounter.lvlIncrease()` -> `CombatController.startNextBattle()`
+  * `MERCHANT SHOP` -> `ShopScreen` -> `encounter.lvlIncrease()` -> `CombatController.startNextBattle()`
+
+### B. Stridsarenans Rendering & Turordning
+* **Uppbyggnad av vy:** `CombatController.refreshCombatScreen()` -> `CombatViewBuilder.buildCombatLayout()`
+  * `CombatViewBuilder` -> `SpriteLoader` + `ArenaAtmosphereEffect` (bakgrund & partiklar)
+  * `CombatViewBuilder` -> `CombatArenaComponents.createHeroArenaNode()` -> `SpriteLoader` + `CombatAnimator` + `UIUtils`
+  * `CombatViewBuilder` -> `CombatArenaComponents.createEnemyArenaNode()` -> `EnemyArenaNode.create()` -> `SpriteLoader` + `CombatAnimator` + `UIUtils`
+  * `CombatViewBuilder` -> `CombatArenaComponents.createEnergyOrbNode()` / `createDrawPileNode()` / `createFanHandNode()` -> `CardView`
+* **Spelarens kortspel:** `CardView` (klick) -> `CombatController.handlePlayCard()` -> `Player.playCard()` -> `CardEffectResolver` -> `CombatAnimator.playCardCastAnimation()`
+* **Fiendens tur:** `CombatViewBuilder` (`END TURN`) -> `CombatController.handleEndTurn()` -> `Player.endTurn()` -> `EnemyTurnExecutor.executeEnemyTurn()` -> `CombatAnimator`
+
+---
+
+## 4. Arbetsregler för AI
 1. **Separation of Concerns:** Låt aldrig JavaFX-klasser läcka in i `model/`.
 2. **Klassernas storleksgräns (~300–350 rader):** Vid nya funktioner i större filer: bryt ut fokuserade hjälpklasser och behåll huvudklassens publika API-kontrakt intakt.
 3. **Skalbarhet mot Steg 2 & 3:** Bygg all akt-, fiende- och belöningslogik datadrivet via `Biome`, `ActTheme`, `EnemyType` och `EncounterLogic`.

@@ -28,7 +28,7 @@ public enum CardType {
     UTILITY_DRAW_2("Deep draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Draw 5 cards"),
     UTILITY_SHIELD_BASH_2("Reckless assault", 0, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume block to deal amount + armor + 3 dmg"),
     UTILITY_DODGE_2("Phantom veil", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "+25% Dodge this turn & Draw 2 cards"),
-    POISON_2("Toxic fangs", 2, 6, 8, 0, 0, CardTier.TIER_2, CardCategory.POISON),
+    POISON_2("Toxic fangs", 2, 5, 7, 0, 0, CardTier.TIER_2, CardCategory.POISON),
     POISON_DARTS_1("Poison darts", 3, 3, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets (max 2 per enemy)"),
     ATTACK_4("Crushing strike", 3, 13, 20, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
     BLOCK_4("Fortress wall", 3, 0, 0, 14, 18, CardTier.TIER_2, CardCategory.BLOCK),
@@ -51,7 +51,7 @@ public enum CardType {
     ELITE_OGRE_CHIEF("Ogre Cleaver", 2, 9, 13, 4, 4, CardTier.ELITE, CardCategory.COMBO, EnemyType.OGRE_CHIEF),
 
     // Evolved Elite cards
-    ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 7, 10, 4, 4, CardTier.ELITE_EVOLVED, CardCategory.POISON, EnemyType.LIONFISH),
+    ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 6, 9, 4, 4, CardTier.ELITE_EVOLVED, CardCategory.POISON, EnemyType.LIONFISH),
     ELITE_SABRE_TOOTH_PLUS("Sabre Fang+", 2, 10, 14, 5, 5, CardTier.ELITE_EVOLVED, CardCategory.COMBO, EnemyType.SABRE_TOOTH),
     ELITE_ARCH_MECHANIC_PLUS("Clockwork Wrench+", 2, 13, 18, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, EnemyType.ARCH_MECHANIC),
     ELITE_NEBULA_MANTIS_PLUS("Mantis Scythe+", 3, 19, 25, 6, 6, CardTier.ELITE_EVOLVED, CardCategory.COMBO, EnemyType.NEBULA_MANTIS),
