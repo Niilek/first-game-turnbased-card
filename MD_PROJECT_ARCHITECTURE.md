@@ -20,8 +20,8 @@
 ## 2. Klassarkitektur (`src/main/java/se/william/firstgameturnbasedcard/`)
 
 ### Root & Ljud
-* `GameUI.java` (~12.5 KB) — `StackPane`-rot med full-bleed innehållsyta, svävande halvgenomskinlig toppbar (biotop-anpassad akt-badge, centrerad `LEVEL`- & nod-progresskapsel, ljudkontroller och `?`-Codex) samt scenbyten.
-* `SoundManager.java` (~10.0 KB) — Synkroniserad `MediaPlayer`-hantering för bakgrundsmusik (`bgm_*` med säker `stopBgm()`-rensning utan överlapp), miljöljud och `AudioClip`-ljudeffekter (`.wav`).
+* `GameUI.java` (~13.0 KB) — `StackPane`-rot med full-bleed innehållsyta, svävande halvgenomskinlig toppbar (`34 px` enhetliga glaskapslar: biotop-anpassad akt-badge, centrerad `LEVEL`- & nod-progresskapsel, `?`-Codex samt biotop-färgade volymreglage längst ut till höger) och scenbyten.
+* `SoundManager.java` (~10.2 KB) — Synkroniserad `MediaPlayer`-hantering för bakgrundsmusik (`bgm_*` med säker `stopBgm()`-rensning utan överlapp), miljöljud och `AudioClip`-ljudeffekter (`.wav`) med `35 ms` anti-spam-cooldown på `CARD_HOVER`.
 
 ### `model/` (Ren spellogik — 100 % fri från JavaFX)
 * `GameBalance.java` (~2.2 KB) — Centrala balanskonstanter, tak, akt-skalade poison-tak (`12 -> 16 -> 20 -> 25`) och shop-priser.
@@ -43,19 +43,20 @@
   * `CombatController.java` (~11.5 KB) — Orkestrerar stridsflöde, kortspelande, kort-nedtoning/låsning under animation och synkad träff-feedback.
   * `CombatVfxEngine.java` (~14.5 KB) — GPU-vänlig 3-fas VFX-motor för kortupplösning, trefas-svärdssving runt hjaltet med huggspår (`Melee`), energipilar med chockvåg (`Ranged/Poison`), framstötande energisköld (`Shield Bash`), dynamisk färgtoning (`ColorAdjust` + `DropShadow`) av neutrala PNG-sprites samt förberedd `OVERHEAD_MAGIC`-profil inför Steg 2.
   * `CombatAnimator.java` (~8.5 KB) — Nod-animationer (`startIdleAnimation`, `playHeroLungeAnimation`, `playLungeAnimation`, `playShakeAnimation`) och flytande stridstext (`spawnFloatingText`, `spawnComboText`, `spawnPlayerCenterText`).
-  * `CombatViewBuilder.java` (~16.0 KB) — Full-bleed 2D-arena med `CardView`-stilade **Hero Intel-** och **Enemy Intel-kort** centrerade 1:1 ovanför respektive figur i toppen (visar grundvärden: `Base Dodge`, `Base Armor`, `Base Block`, `Poison Resistance` och reliker), dold text-banner, halvgenomskinlig bottenpanel anpassad efter `Biome`, energi-orb, kort-solfjäder och ramlösa runda action-medaljonger (`END TURN`, `ITEMS`, `2X DODGE`).
+  * `CombatViewBuilder.java` (~17.5 KB) — Full-bleed 2D-arena med **Full-Art Intel-kort** (porträtt över hela kortytan, fullbreddsnamn, primärstats i övre hörnen, genomskinliga bottenpiller och tier-badges) centrerade 1:1 ovanför respektive figur med flimmerfri `1.45x` hover-zoom (`viewOrder` + fast `hitZone`), bottenjusterad stridslinje dikt an mot den halvgenomskinliga glas-bottenpanelen, frilagd Energy-/Deck-sektion och dubbelringade runda action-medaljonger (`END TURN`, `ITEMS`, `2X DODGE`).
   * `EnemyTurnExecutor.java` (~8.0 KB) — Exekverar fiendernas tursekvens, poison-ticks och intents.
-  * `CombatArenaComponents.java` (~13.5 KB) — Hjälte-nod med mjuk 2-lagers kontur (`UIUtils.createSpriteOutlineEffect`), slimmad topp (endast aktiva stridsbuffar), kompakt enradig fotplatta under fötterna (`HP-bar` + aktiva stridsstatusar), energi-orb, kort-solfjäder (`Fan Hand`) och draghög.
-  * `EnemyArenaNode.java` (~11.5 KB) — Fiendenoder med 2-lagers kontur, slimmad topp (enbart Intent-bricka) samt kompakt enradig fotplatta under fötterna (`HP-bar` + aktiva stridsstatusar som `Armor`, `Block`, `Poison` och `Armor Shred`).
-  * `CardView.java` (~19.8 KB) — Visuell rendering av spelkort, energi-orb, formler (`Wind Strike`, `Shield Bash`, `Chitin Plating`) och tiers.
-  
+  * `CombatArenaComponents.java` (~15.5 KB) — Hjälte-nod med mjuk 2-lagers kontur, slimmad topp (endast aktiva stridsbuffar), enradig glas-fotplatta med låst radhöjd (`27 px`), animerad **gyllene kristallkula för Energy** (dynamisk vätskenivå, spegelreflexer och stigande energibubblor), flimmerfri kort-solfjäder (`Fan Hand` med separata statiska `hitZones`) och draghög.
+  * `EnemyArenaNode.java` (~11.8 KB) — Fiendenoder med 2-lagers kontur, slimmad topp (enbart Intent-bricka) samt glas-fotplatta med fast bredd och låst radhöjd (`27 px`) där `Armor` och `Block` alltid visas (kompletterat med kompakt `-Xt` `Armor Shred` och `Poison` vid `> 0`) så att samtliga fiender delar exakt samma marklinje.
+  * `CardView.java` (~19.8 KB) — Visuell rendering av spelkort med halvgenomskinliga glasboxar (`rgba(14, 18, 30, 0.62)`), energi-orb, formler (`Wind Strike`, `Shield Bash`, `Chitin Plating`) och tiers.
+
+
 * **Skärmar & Överlägg:**
   * `ShopScreen.java` (~15.5 KB) — Hyllbaserad butik med klickbar `MERCHANT'S WHISPER`-dialogruta (`NarrativeManager`), servicekort (`BURN CARD`, `UPGRADE TIER`, `LEAVE SHOP`) och flimmerfritt svävande infokort.
   * `VictoryOverlay.java` (~4.8 KB) — Halvgenomskinligt glas-överlägg (`rgba(14, 17, 29, 0.78)`) med guld-uppräkning, stat-piller och Elite-uppgraderingar.
   * `PathChoiceScreen.java` (~18.8 KB) — `StackPane`-vy med cirkulära glödande medaljonger, PNG-belöningsbadges, akt-tidslinje, klicklås (`selectionLocked`) och animerade fiende-/bossförhandsvisningar.
   * `TutorialScreen.java` (~12.7 KB) — 2-stegs interaktiv onboarding med klickbar stat-inspektör och `Skip Tutorial`.
   * `MechanicsOverlay.java` (~7.2 KB) — In-game Codex (`?`-knappen) med punktlistor och `GameBalance`-värden.
-  * `UIUtils.java` (~11.5 KB) — Delade UI-fabriker, dynamisk 3D-HP-bar (grön -> guld -> röd), `createRichTooltipCard` och biotop-stilar.
+  * `UIUtils.java` (~13.0 KB) — Delade UI-fabriker, globala glaspanel-hjälpare (`getBiomePanelCss`, `getTranslucentPanelCss`, `getGlassPillCss`), rundad **glastub-HP-bar** med djup livsvätska, meniscus och långsamt svävande mikrobubblor, `createRichTooltipCard` och biotop-stilar.
   * `DevLauncherConfig.java` (~7.0 KB) — Snabbtest med `START_LEVEL`, `START_SCREEN` (`COMBAT`, `SHOP`, `PATH_CHOICE`, `CARD_DRAFT`, `DODGE_CASH_IN`, `BOSS_RELIC`, `REST`) och akt-skalade `TestBuild`-arktyper (`POISON`, `SHIELD_BASH`, `WIND_DODGE`, `TEMPO_COMBO`).
   * **Övriga:** `GameDialogs`, `BossRelicRewardScreen`, `ArenaAtmosphereEffect`, `DodgeCashInScreen`, `CardDraftScreen`, `StartScreen`, `SpriteLoader`, `RestScreen`, `GameOverScreen`.
 

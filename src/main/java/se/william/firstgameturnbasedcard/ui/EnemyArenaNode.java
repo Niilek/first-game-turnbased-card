@@ -38,8 +38,7 @@ public class EnemyArenaNode {
         boolean isSelected = (enemy == selectedTarget);
         String accentHex = isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#64748b"));
 
-        // 1. SLIMMAD TOPP: Endast Intent-bricka (namn & tier visas i Enemy Intel-kortet rakt ovanför)
-        // 1. SLIMMAD TOPP: Endast Intent-bricka (namn & tier visas i Enemy Intel-kortet rakt ovanför)
+        // 1. SLIMMAD TOPP: Endast Intent-bricka
         VBox topHeader = new VBox(2);
         topHeader.setAlignment(Pos.CENTER);
         topHeader.getChildren().add(createIntentBadge(enemy));
@@ -68,39 +67,42 @@ public class EnemyArenaNode {
         figureStage.getChildren().addAll(groundShadow, enemySprite);
         wrapper.setUserData(enemySprite);
 
-        // 3. SUPER-KOMPAKT FOTPLATTA: HP-bar + ENBART aktiva stridsstatusar (Armor, Block, Poison, Shred)
+        // 3. ENHETLIG FOTPLATTA: HP-bar + alltid synliga Armor & Block-piller (+ Shred/Poison vid > 0)
+        double footerWidth = barWidth + 14;
         VBox statsFooter = new VBox(4);
         statsFooter.setAlignment(Pos.CENTER);
         statsFooter.setPadding(new Insets(4, 7, 4, 7));
-        statsFooter.setMaxWidth(Region.USE_PREF_SIZE);
-        String baseFooterStyle = "-fx-background-color: linear-gradient(to bottom, rgba(11, 14, 24, 0.64), rgba(8, 10, 18, 0.84)); "
-                + "-fx-border-color: " + accentHex + (isSelected ? "dd" : "66") + "; "
-                + "-fx-border-width: " + (isSelected ? "1.6" : "1.2") + "; "
-                + "-fx-border-radius: 9; -fx-background-radius: 9;";
+        statsFooter.setMinWidth(footerWidth);
+        statsFooter.setPrefWidth(footerWidth);
+        statsFooter.setMaxWidth(footerWidth);
+
+        String baseFooterStyle = UIUtils.getTranslucentPanelCss(
+                accentHex + (isSelected ? "dd" : "66"),
+                isSelected ? 1.6 : 1.2,
+                9
+        );
         statsFooter.setStyle(baseFooterStyle);
 
         int maxHp = enemyMaxHpMap.getOrDefault(enemy, Math.max(1, enemy.getHp()));
         StackPane hpBar = UIUtils.createHpBar(enemy.getHp(), maxHp, "#f7768e", barWidth);
-        statsFooter.getChildren().add(hpBar);
 
-        HBox activeStatusRow = new HBox(4);
+        HBox activeStatusRow = new HBox(6);
         activeStatusRow.setAlignment(Pos.CENTER);
+        activeStatusRow.setMinHeight(30);
+        activeStatusRow.setPrefHeight(30);
+        activeStatusRow.setMaxHeight(30);
 
-        if (enemy.getArmor() > 0) {
-            activeStatusRow.getChildren().add(
-                    CombatArenaComponents.createCompactStatPill("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
-            );
-        }
+        activeStatusRow.getChildren().add(
+                CombatArenaComponents.createCompactStatPill("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
+        );
         if (enemy.getArmorShredTurns() > 0) {
             activeStatusRow.getChildren().add(
-                    CombatArenaComponents.createCompactStatPill("/images/icons/icon_armor.png", "💔", "Shred " + enemy.getArmorShredTurns() + "t", "#ff9e64")
+                    CombatArenaComponents.createCompactStatPill("/images/icons/icon_armor.png", "💔", "-" + enemy.getArmorShredTurns() + "t", "#ff9e64")
             );
         }
-        if (enemy.getBlock() > 0) {
-            activeStatusRow.getChildren().add(
-                    CombatArenaComponents.createCompactStatPill("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
-            );
-        }
+        activeStatusRow.getChildren().add(
+                CombatArenaComponents.createCompactStatPill("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
+        );
         if (enemy.getPoison() > 0) {
             int poisonCap = enemy.getMaxPoisonCap();
             boolean atCap = enemy.getPoison() >= poisonCap;
@@ -111,10 +113,7 @@ public class EnemyArenaNode {
             );
         }
 
-        if (!activeStatusRow.getChildren().isEmpty()) {
-            statsFooter.getChildren().add(activeStatusRow);
-        }
-
+        statsFooter.getChildren().addAll(hpBar, activeStatusRow);
         wrapper.getChildren().addAll(topHeader, figureStage, statsFooter);
 
         String roleTag = enemy.isBoss() ? "ACT BOSS  •  " : (enemy.getType().isElite() ? "ELITE FOE  •  " : "");
@@ -196,7 +195,8 @@ public class EnemyArenaNode {
                 text = "💥 " + displayDmg;
                 accentHex = "#f7768e";
             }
-            case DEFEND -> {iconPath = "/images/icons/icon_block.png";
+            case DEFEND -> {
+                iconPath = "/images/icons/icon_block.png";
                 fallback = "◈";
                 text = "+" + enemy.getIntentValue() + (enemy.getIntentSecondary() > 0 ? " +1⛨" : "");
                 accentHex = "#7aa2f7";
@@ -216,15 +216,16 @@ public class EnemyArenaNode {
         }
         return buildStyledIntentBox(iconPath, fallback, text, accentHex);
     }
+
     private static HBox buildStyledIntentBox(String iconPath, String fallback, String text, String accentHex) {
         HBox badge = new HBox(4);
         badge.setAlignment(Pos.CENTER);
         badge.setMaxWidth(Region.USE_PREF_SIZE);
-        badge.setStyle("-fx-background-color: rgba(11, 14, 24, 0.82); "
+        badge.setStyle("-fx-background-color: rgba(12, 16, 28, 0.48); "
                 + "-fx-border-color: " + accentHex + "cc; -fx-border-width: 1.2; "
                 + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 3 9;");
         badge.setEffect(new DropShadow(5, Color.BLACK));
-        ImageView icon = UIUtils.loadImageView(iconPath, 16, 16);
+        ImageView icon = UIUtils.loadImageView(iconPath, 14, 14);
         if (icon != null) {
             badge.getChildren().add(icon);
         } else {

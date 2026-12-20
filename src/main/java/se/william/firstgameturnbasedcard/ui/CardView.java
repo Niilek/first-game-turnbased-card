@@ -64,10 +64,10 @@ public class CardView extends StackPane {
             getChildren().add(fullArt);
         }
 
-        // Vinjett över bilden
+        // Vinjett över bilden (mjukare i mitten så att kortkonsten lyser igenom)
         Region vignette = new Region();
         vignette.setPrefSize(CARD_W - 4, CARD_H - 4);
-        vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16,18,28,0.82) 0%, rgba(16,18,28,0.14) 45%, rgba(16,18,28,0.86) 100%); -fx-background-radius: 8;");
+        vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(12,16,28,0.68) 0%, rgba(12,16,28,0.06) 45%, rgba(10,13,22,0.78) 100%); -fx-background-radius: 8;");
         getChildren().add(vignette);
 
         // 2. HUVUDINNEHÅLL (Fullbredds-namnbox i topp + stor mitt-ikon + effektbox i botten)
@@ -80,7 +80,7 @@ public class CardView extends StackPane {
         nameLbl.setWrapText(true);
         nameLbl.setMaxWidth(Double.MAX_VALUE);
         nameLbl.setAlignment(Pos.CENTER);
-        nameLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-line-spacing: -1.5px; -fx-text-fill: #f8fafc; -fx-text-alignment: center; -fx-background-color: rgba(16,18,28,0.90); -fx-padding: 4 8 4 22; -fx-background-radius: 6; -fx-border-color: " + catColor + "66; -fx-border-radius: 6;");
+        nameLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-line-spacing: -1.5px; -fx-text-fill: #f8fafc; -fx-text-alignment: center; -fx-background-color: rgba(14, 18, 30, 0.62); -fx-padding: 4 8 4 22; -fx-background-radius: 6; -fx-border-color: " + catColor + "66; -fx-border-radius: 6;");
 
         // Stor mitt-ikon (42x42 px)
         StackPane centerBadge = buildCenterEmblem(card, catColor);
@@ -90,7 +90,7 @@ public class CardView extends StackPane {
         VBox effectBox = new VBox(2.5);
         effectBox.setAlignment(Pos.CENTER);
         effectBox.setPadding(new Insets(5, 6, 5, 6));
-        effectBox.setStyle("-fx-background-color: rgba(16, 18, 28, 0.90); -fx-border-color: " + catColor + "88; -fx-border-width: 1.2; -fx-border-radius: 7; -fx-background-radius: 7;");
+        effectBox.setStyle("-fx-background-color: rgba(14, 18, 30, 0.62); -fx-border-color: " + catColor + "88; -fx-border-width: 1.2; -fx-border-radius: 7; -fx-background-radius: 7;");
         effectBox.getChildren().addAll(buildRichEffectLines(card));
 
         content.getChildren().addAll(nameLbl, centerBadge, effectBox);

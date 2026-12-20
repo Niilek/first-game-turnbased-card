@@ -1,5 +1,8 @@
 package se.william.firstgameturnbasedcard.ui;
 
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -9,10 +12,12 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.Effect;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
@@ -55,77 +60,129 @@ public class UIUtils {
         return null;
     }
 
-    public static StackPane createHpBar(int currentHp, int maxHp, String barColorHex, double width) {
-        double safeMax = Math.max(1, maxHp);
-        double pct = Math.max(0.0, Math.min(1.0, currentHp / safeMax));
-        double height = 16;
-
-        // Dynamisk färgövergång för spelaren (grön -> guld/orange -> röd), behåller fiendens färg för fiender
-        boolean isPlayerBar = barColorHex.equalsIgnoreCase("#9ece6a");
-        String topColor;
-        String bottomColor;
-        String borderGlowColor;
-
-        if (isPlayerBar) {
-            if (pct > 0.55) {
-                topColor = "#a3e635";     // Klar livsgrön
-                bottomColor = "#15803d";  // Djup smaragd
-                borderGlowColor = "#84cc16";
-            } else if (pct > 0.28) {
-                topColor = "#facc15";     // Varningsguld
-                bottomColor = "#d97706";  // Varm bärnsten
-                borderGlowColor = "#f59e0b";
-            } else {
-                topColor = "#fb7185";     // Kritisk korallröd
-                bottomColor = "#be123c";  // Djup blodröd
-                borderGlowColor = "#f43f5e";
-            }
-        } else {
-            topColor = "#fb7185";
-            bottomColor = "#9f1239";
-            borderGlowColor = barColorHex;
-        }
+    public static StackPane createHpBar(int currentHp, int maxHp, String barColor, double width) {
+        double height = 18;
+        double ratio = (maxHp <= 0) ? 0 : Math.max(0.0, Math.min(1.0, (double) currentHp / maxHp));
+        double fillWidth = Math.max(0, (width - 2) * ratio);
 
         StackPane container = new StackPane();
-        container.setAlignment(Pos.CENTER_LEFT);
         container.setPrefSize(width, height);
         container.setMinSize(width, height);
         container.setMaxSize(width, height);
-        container.setStyle("-fx-background-color: rgba(10, 12, 20, 0.92); "
-                + "-fx-border-color: " + borderGlowColor + "88; "
-                + "-fx-border-width: 1.2; "
-                + "-fx-border-radius: 8; -fx-background-radius: 8;");
+        container.setAlignment(Pos.CENTER_LEFT);
 
-        double innerWidth = Math.max(0, (width - 2) * pct);
-        if (innerWidth > 0) {
-            Region fillBar = new Region();
-            fillBar.setPrefSize(innerWidth, height - 2);
-            fillBar.setMinSize(innerWidth, height - 2);
-            fillBar.setMaxSize(innerWidth, height - 2);
-            fillBar.setStyle("-fx-background-color: linear-gradient(to bottom, " + topColor + ", " + bottomColor + "); "
-                    + "-fx-background-radius: 7;");
-            StackPane.setMargin(fillBar, new Insets(0, 0, 0, 1));
-            container.getChildren().add(fillBar);
+        // 1. Djup mörk glasbotten
+        Region bg = new Region();
+        bg.setPrefSize(width, height);
+        bg.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(5, 7, 13, 0.92), rgba(12, 15, 25, 0.84)); "
+                + "-fx-background-radius: 9;");
 
-            // Övre glanslinje (glossy highlight) för 3D-kristalldjup
-            Region gloss = new Region();
-            gloss.setPrefSize(innerWidth, (height - 2) * 0.42);
-            gloss.setMaxSize(innerWidth, (height - 2) * 0.42);
-            gloss.setMouseTransparent(true);
-            gloss.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.04)); "
-                    + "-fx-background-radius: 7 7 0 0;");
-            StackPane.setAlignment(gloss, Pos.TOP_LEFT);
-            StackPane.setMargin(gloss, new Insets(1, 0, 0, 1));
-            container.getChildren().add(gloss);
+        // 2. Vätskelager klippt exakt efter aktuell HP-fyllning
+        Pane fillClipLayer = new Pane();
+        fillClipLayer.setPrefSize(width, height);
+        fillClipLayer.setMinSize(width, height);
+        fillClipLayer.setMaxSize(width, height);
+        Rectangle clip = new Rectangle(1, 1, Math.max(0, fillWidth), height - 2);
+        clip.setArcWidth(16);
+        clip.setArcHeight(16);
+        fillClipLayer.setClip(clip);
+
+        // Djup, rik livsvätska
+        Region fill = new Region();
+        fill.setLayoutX(1);
+        fill.setLayoutY(1);
+        fill.setPrefSize(fillWidth, height - 2);
+        fill.setStyle("-fx-background-color: linear-gradient(to bottom, "
+                + "derive(" + barColor + ", -42%) 0%, "
+                + "derive(" + barColor + ", -12%) 38%, "
+                + "derive(" + barColor + ", -28%) 68%, "
+                + "derive(" + barColor + ", -72%) 100%); "
+                + "-fx-background-radius: 8;");
+        fillClipLayer.getChildren().add(fill);
+
+        // Subtil djupglöd i mitten av vätskan
+        if (fillWidth > 12) {
+            Region coreGlow = new Region();
+            coreGlow.setLayoutX(4);
+            coreGlow.setLayoutY(height * 0.36);
+            coreGlow.setPrefSize(Math.max(4, fillWidth - 8), height * 0.28);
+            coreGlow.setStyle("-fx-background-color: radial-gradient(center 50% 50%, radius 75%, "
+                    + "derive(" + barColor + ", 18%), transparent); "
+                    + "-fx-opacity: 0.42;");
+            fillClipLayer.getChildren().add(coreGlow);
         }
 
-        Label hpText = new Label(currentHp + " / " + maxHp + " HP");
-        hpText.setPrefSize(width, height);
-        hpText.setAlignment(Pos.CENTER);
-        hpText.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
-        hpText.setEffect(new DropShadow(4, Color.BLACK));
-        container.getChildren().add(hpText);
+        // Fler, finare och mycket subtila mikrobubblor med långsam, lugn rörelse
+        if (fillWidth > 18) {
+            double[][] bubbleSpecs = {
+                    {0.10, 6.0,  1.2,  14.0, -1.6, 5.4},
+                    {0.19, 12.2, 0.9, -12.0,  1.4, 6.2},
+                    {0.28, 8.4,  1.4,  16.0, -1.8, 5.8},
+                    {0.37, 11.5, 1.0, -15.0,  1.5, 6.8},
+                    {0.46, 6.8,  1.3,  12.0,  1.7, 5.6},
+                    {0.55, 12.0, 0.9, -14.0, -1.4, 6.5},
+                    {0.64, 7.6,  1.5,  15.0, -1.6, 6.0},
+                    {0.73, 11.2, 1.0, -13.0,  1.5, 7.1},
+                    {0.82, 8.8,  1.3,  11.0, -1.4, 5.9},
+                    {0.90, 10.6, 0.9, -12.0,  1.3, 6.6}
+            };
+            for (int i = 0; i < bubbleSpecs.length; i++) {
+                double[] s = bubbleSpecs[i];
+                double startX = 6 + (fillWidth - 12) * s[0];
+                Circle bubble = new Circle(startX, s[1], s[2]);
+                bubble.setFill(Color.web("#ffffff", 0.24));
+                bubble.setEffect(new GaussianBlur(0.5));
+                fillClipLayer.getChildren().add(bubble);
 
+                double maxDriftX = Math.min(Math.abs(s[3]), Math.max(5.0, fillWidth * 0.16)) * Math.signum(s[3]);
+                TranslateTransition drift = new TranslateTransition(Duration.seconds(s[5]), bubble);
+                drift.setFromX(0);
+                drift.setToX(maxDriftX);
+                drift.setFromY(0);
+                drift.setToY(s[4]);
+                drift.setAutoReverse(true);
+                drift.setInterpolator(Interpolator.EASE_BOTH);
+                drift.setCycleCount(Animation.INDEFINITE);
+                drift.setDelay(Duration.seconds(i * 0.45));
+                drift.play();
+            }
+        }
+
+        // Lysande vätskekant (meniscus) vid aktuell HP-nivå när HP < max
+        if (ratio > 0.04 && ratio < 0.98) {
+            Region meniscus = new Region();
+            meniscus.setLayoutX(Math.max(1, fillWidth - 2.5));
+            meniscus.setLayoutY(2);
+            meniscus.setPrefSize(2.5, height - 4);
+            meniscus.setStyle("-fx-background-color: rgba(255, 255, 255, 0.72); -fx-background-radius: 2;");
+            fillClipLayer.getChildren().add(meniscus);
+        }
+
+        // 3. Rundad glastub-overlay över hela HP-baren
+        Region glassTubeOverlay = new Region();
+        glassTubeOverlay.setPrefSize(width, height);
+        glassTubeOverlay.setMouseTransparent(true);
+        glassTubeOverlay.setStyle("-fx-background-color: linear-gradient(to bottom, "
+                + "rgba(255, 255, 255, 0.26) 0%, "
+                + "rgba(255, 255, 255, 0.06) 26%, "
+                + "rgba(0, 0, 0, 0.0) 52%, "
+                + "rgba(0, 0, 0, 0.28) 88%, "
+                + "rgba(255, 255, 255, 0.14) 100%); "
+                + "-fx-background-radius: 9; "
+                + "-fx-border-color: rgba(255, 255, 255, 0.34); "
+                + "-fx-border-width: 1.2; "
+                + "-fx-border-radius: 9;");
+
+        // 4. Skarp HP-siffra
+        Label hpText = new Label(Math.max(0, currentHp) + " / " + maxHp + " HP");
+        hpText.setMaxWidth(Double.MAX_VALUE);
+        hpText.setAlignment(Pos.CENTER);
+        hpText.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
+        DropShadow textShadow = new DropShadow(4, Color.rgb(4, 6, 12, 0.98));
+        textShadow.setSpread(0.6);
+        hpText.setEffect(textShadow);
+
+        container.getChildren().addAll(bg, fillClipLayer, glassTubeOverlay, hpText);
         return container;
     }
 
@@ -288,6 +345,7 @@ public class UIUtils {
         }
         return getActBackgroundStyle(fallbackAct);
     }
+
     public static void attachRichTooltip(javafx.scene.Node target, String title, String subtitle, String body, String accentHex) {
         String fontStack = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
 
@@ -329,6 +387,7 @@ public class UIUtils {
         tip.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-effect: null;");
         Tooltip.install(target, tip);
     }
+
     public static VBox createRichTooltipCard(String title, String subtitle, String body, String accentHex) {
         String fontStack = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
 
@@ -365,6 +424,7 @@ public class UIUtils {
 
         return card;
     }
+
     public static Pane createOrnatePanelBackground(double height, boolean topGoldLine) {
         return createOrnatePanelBackground(height, topGoldLine, se.william.firstgameturnbasedcard.model.Biome.SPACE);
     }
@@ -458,31 +518,41 @@ public class UIUtils {
     }
 
     public static String getBiomePanelCss(se.william.firstgameturnbasedcard.model.Biome biome, boolean isBottomBar) {
-        String borderSide = isBottomBar ? "2 0 0 0" : "0 0 1.5 0";
+        String borderSide = isBottomBar ? "1.5 0 0 0" : "0 0 1.5 0";
         String accentHex = switch (biome) {
-            case OCEAN -> "rgba(56, 189, 248, 0.65)";
-            case FOREST -> "rgba(74, 222, 128, 0.60)";
-            case FORGE -> "rgba(251, 146, 60, 0.65)";
-            case TEMPLE -> "rgba(250, 204, 21, 0.65)";
-            case MOUNTAIN -> "rgba(148, 163, 184, 0.65)";
-            default -> "rgba(224, 175, 104, 0.65)";
+            case OCEAN -> "rgba(56, 189, 248, 0.50)";
+            case FOREST -> "rgba(74, 222, 128, 0.45)";
+            case FORGE -> "rgba(251, 146, 60, 0.50)";
+            case TEMPLE -> "rgba(250, 204, 21, 0.50)";
+            case MOUNTAIN -> "rgba(148, 163, 184, 0.50)";
+            default -> "rgba(224, 175, 104, 0.50)";
         };
-        return "-fx-background-color: linear-gradient(to bottom, rgba(11, 14, 24, 0.78), rgba(8, 10, 18, 0.88)); "
+        return "-fx-background-color: linear-gradient(to bottom, rgba(12, 16, 28, 0.34), rgba(8, 11, 20, 0.58)); "
                 + "-fx-border-color: " + accentHex + "; -fx-border-width: " + borderSide + ";";
     }
+
     public static String getTranslucentPanelCss(String borderHex, double borderWidth, double radius) {
-        return "-fx-background-color: linear-gradient(to bottom, rgba(14, 17, 28, 0.42), rgba(9, 11, 19, 0.62)); "
+        return "-fx-background-color: linear-gradient(to bottom, rgba(16, 20, 34, 0.36), rgba(10, 13, 22, 0.54)); "
                 + "-fx-border-color: " + borderHex + "; "
                 + "-fx-border-width: " + borderWidth + "; "
                 + "-fx-border-radius: " + radius + "; "
                 + "-fx-background-radius: " + radius + ";";
     }
+
+    public static String getGlassPillCss(String accentHex, double radius) {
+        return "-fx-background-color: rgba(12, 16, 28, 0.54); "
+                + "-fx-border-color: " + accentHex + "66; "
+                + "-fx-border-width: 1.1; "
+                + "-fx-border-radius: " + radius + "; "
+                + "-fx-background-radius: " + radius + ";";
+    }
+
+
     /**
      * Skapar en skarp mörk kontur (outline) runt en transparent PNG-sprite
      * kombinerat med en yttre skugga eller target-glöd.
      */
-    // ... dina befintliga metoder (t.ex. loadImageView, createHpBar, attachRichTooltip) ...
-
+// ... dina befintliga metoder (t.ex. loadImageView, createHpBar, attachRichTooltip) ...
     public static Effect createSpriteOutlineEffect(Color outerGlowColor, double outerRadius, double outerSpread) {
         return createSpriteOutlineEffect(outerGlowColor, outerRadius, outerSpread, 4.5, 0.85);
     }
@@ -507,4 +577,3 @@ public class UIUtils {
         return outerShadow;
     }
 }
-

@@ -38,6 +38,7 @@
   * Musik: `bgm_title.wav`, `bgm_act1.wav`, `bgm_act1_boss.wav`, `bgm_act2.wav`, `bgm_act2_boss.wav`, `bgm_act3.wav`, `bgm_act3_boss.wav`, `bgm_act4.wav`, `bgm_act4_boss.wav`
   * SFX: `attack.wav`, `block.wav`, `card_fan.wav`, `card_hover.wav`, `card_pick.wav`, `coin.wav`, `dodge.wav`, `energy.wav`, `heal.wav`, `hit.wav`, `poison.wav`, `rainthunder.wav`, `rest.wav`, `shop.wav`, `victory.wav`
 
-* **Karaktärsporträtt (`images/portraits/` — används i Hero & Enemy Intel-korten uppe i stridsvyn):**
+* **Karaktärsporträtt (`images/portraits/` — används i Full-Art Hero & Enemy Intel-korten uppe i stridsvyn):**
   * Hjälte: `hero_act1.png`, `hero_act2.png`, `hero_act3.png`, `hero_act4.png`
-  * Fiender: `<fiendenamn>.png` i kompakt gemener utan mellanslag (t.ex. `anglerfish.png`, `sabretooth.png`, `archmechanic.png`, `brasssentinel.png`, `clockworkscarab.png`, `forgecolossus.png`). Faller automatiskt tillbaka på frilagd sprite i `images/enemies/` om porträtt saknas.
+  * Fiender: `<fiendenamn>.png` i kompakt gemener utan mellanslag (t.ex. `razorcrab.png`, `moray.png`, `lionfish.png`, `anglerfish.png`, `primalbear.png`, `velociraptor.png`, `sabretooth.png`, `ankylosaurus.png`, `clockworkscarab.png`, `brasssentinel.png`, `archmechanic.png`, `forgecolossus.png`, `starpangolin.png`, `astraloctopus.png`, `nebulamantis.png`, `starfiredragon.png`). Faller automatiskt tillbaka på frilagd sprite i `images/enemies/` om porträtt saknas.
+

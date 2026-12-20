@@ -14,6 +14,8 @@ import java.util.Random;
 
 public class SoundManager {
 
+
+    private static long lastHoverPlayMs = 0L;
     private static final Map<SoundEffect, AudioClip> CLIP_CACHE = new EnumMap<>(SoundEffect.class);
     private static final Random RAND = new Random();
     private static boolean muted = false;
@@ -60,7 +62,13 @@ public class SoundManager {
 
     public static void play(SoundEffect effect) {
         if (muted || sfxVolume <= 0.0) return;
-
+        if (effect == SoundEffect.CARD_HOVER) {
+            long now = System.currentTimeMillis();
+            if (now - lastHoverPlayMs < 35L) {
+                return;
+            }
+            lastHoverPlayMs = now;
+        }
         // Långa miljöljud (som thunder.wav på 32s) spelas via MediaPlayer istället för AudioClip
         if (effect == SoundEffect.THUNDER) {
             playLongAmbientEffect(effect.fileName, 0.55);

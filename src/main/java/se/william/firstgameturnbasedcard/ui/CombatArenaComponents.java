@@ -1,5 +1,8 @@
 package se.william.firstgameturnbasedcard.ui;
 
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -8,13 +11,11 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.RadialGradient;
-import javafx.scene.paint.Stop;
+import javafx.scene.paint.*;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.*;
 
@@ -27,29 +28,166 @@ import java.util.function.IntConsumer;
 public class CombatArenaComponents {
 
     public static VBox createEnergyOrbNode(Player player) {
+        int current = Math.max(0, player.getEnergy());
+        int max = Math.max(1, player.getMaxEnergy());
+        double fillRatio = Math.min(1.0, (double) current / max);
+        boolean hasEnergy = current > 0;
+
         VBox box = new VBox(5);
         box.setAlignment(Pos.CENTER);
 
-        RadialGradient grad = new RadialGradient(0, 0, 0.35, 0.35, 0.65, true, CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.web("#fff3b0")), new Stop(0.6, Color.web("#e0af68")), new Stop(1.0, Color.web("#9a6b26")));
-        Circle core = new Circle(34, grad);
-        core.setStroke(Color.web("#fff3b0"));
-        core.setStrokeWidth(2);
-        core.setEffect(new DropShadow(16, Color.web("#e0af68", 0.85)));
+        double outerR = 38; // 76x76 px — matchar END TURN / ITEMS yttre ring exakt
+        double innerR = 33; // 66x66 px — matchar innerringen exakt
+        double diameter = innerR * 2;
 
-        Circle ring = new Circle(41, Color.TRANSPARENT);
-        ring.setStroke(Color.web("#e0af68", 0.45));
-        ring.setStrokeWidth(1.5);
+        // 1. Yttre dekorring (matchar END TURN & ITEMS)
+        Circle outerRing = new Circle(outerR);
+        outerRing.setFill(Color.TRANSPARENT);
+        outerRing.setStroke(hasEnergy ? Color.web("#fde047", 0.45) : Color.web("#94a3b8", 0.22));
+        outerRing.setStrokeWidth(1.4);
 
-        Label val = new Label(player.getEnergy() + "/" + player.getBaseEnergy());
-        val.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #16161e;");
+        // 2. Mörk glasbotten inuti kristallkulan
+        Circle glassBase = new Circle(innerR);
+        glassBase.setFill(new RadialGradient(
+                0, 0, 0.35, 0.30, 0.85, true, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#2a2218", 0.88)),
+                new Stop(0.7, Color.web("#141118", 0.92)),
+                new Stop(1.0, Color.web("#090b12", 0.96))
+        ));
 
-        StackPane orb = new StackPane(ring, core, val);
-        Label cap = new Label("ENERGY");
-        cap.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #e0af68; -fx-letter-spacing: 1px;");
-        box.getChildren().addAll(orb, cap);
+        // 3. Levande gyllene energivätska som stiger/sjunker med aktuell energi
+        Pane liquidLayer = new Pane();
+        liquidLayer.setPrefSize(diameter, diameter);
+        liquidLayer.setMinSize(diameter, diameter);
+        liquidLayer.setMaxSize(diameter, diameter);
+        liquidLayer.setClip(new Circle(innerR, innerR, innerR - 1));
+
+        double liquidHeight = diameter * fillRatio;
+        Rectangle liquidFill = new Rectangle(0, diameter - liquidHeight, diameter, liquidHeight);
+        liquidFill.setFill(new LinearGradient(
+                0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#fef08a", 0.95)),
+                new Stop(0.28, Color.web("#facc15", 0.92)),
+                new Stop(0.75, Color.web("#d97706", 0.94)),
+                new Stop(1.0, Color.web("#78350f", 0.98))
+        ));
+        liquidLayer.getChildren().add(liquidFill);
+
+        // Ljus vågkant / yta på vätskan när kulan är delvis fylld
+        if (fillRatio > 0.05 && fillRatio < 0.96) {
+            Ellipse meniscus = new Ellipse(innerR, diameter - liquidHeight, innerR * 0.92, 4.2);
+            meniscus.setFill(Color.web("#fef9c3", 0.65));
+            meniscus.setEffect(new GaussianBlur(2.0));
+            liquidLayer.getChildren().add(meniscus);
+        }
+
+        // Små stigande gyllene energibubblor inuti glaskulan
+        if (hasEnergy) {
+            double[][] bubbleSpecs = {
+                    {innerR - 11, diameter - 10, 2.6, 2.2},
+                    {innerR + 8,  diameter - 14, 2.1, 2.8},
+                    {innerR - 3,  diameter - 8,  3.0, 2.5},
+                    {innerR + 13, diameter - 18, 1.8, 3.1},
+                    {innerR - 15, diameter - 20, 1.9, 2.6}
+            };
+            for (int i = 0; i < bubbleSpecs.length; i++) {
+                double[] spec = bubbleSpecs[i];
+                Circle bubble = new Circle(spec[0], spec[1], spec[2]);
+                bubble.setFill(Color.web("#fef9c3", 0.78));
+                bubble.setEffect(new GaussianBlur(0.8));
+                liquidLayer.getChildren().add(bubble);
+
+                double riseDist = Math.max(14, liquidHeight * 0.72);
+                TranslateTransition rise = new TranslateTransition(Duration.seconds(spec[3]), bubble);
+                rise.setFromY(0);
+                rise.setToY(-riseDist);
+                rise.setDelay(Duration.seconds(i * 0.42));
+                rise.setCycleCount(Animation.INDEFINITE);
+
+                FadeTransition fade = new FadeTransition(Duration.seconds(spec[3]), bubble);
+                fade.setFromValue(0.85);
+                fade.setToValue(0.0);
+                fade.setDelay(Duration.seconds(i * 0.42));
+                fade.setCycleCount(Animation.INDEFINITE);
+
+                rise.play();
+                fade.play();
+            }
+        }
+
+        // 4. Inre kristallglöd & glasreflexer (inspirerat av gyllene potion-flaskan)
+        Circle innerGlow = new Circle(innerR);
+        innerGlow.setFill(new RadialGradient(
+                0, 0, 0.5, 0.55, 0.75, true, CycleMethod.NO_CYCLE,
+                new Stop(0.0, Color.web("#fef08a", hasEnergy ? 0.35 : 0.0)),
+                new Stop(0.65, Color.web("#f59e0b", hasEnergy ? 0.14 : 0.0)),
+                new Stop(1.0, Color.rgb(0, 0, 0, 0.48))
+        ));
+
+        // Skarp spegelreflex uppe till vänster + mjukare fasettreflex
+        Ellipse mainHighlight = new Ellipse(11, 6);
+        mainHighlight.setFill(Color.rgb(255, 255, 255, 0.58));
+        mainHighlight.setRotate(-32);
+        mainHighlight.setTranslateX(-12);
+        mainHighlight.setTranslateY(-14);
+        mainHighlight.setEffect(new GaussianBlur(1.2));
+
+        Circle sparkDot = new Circle(2.4, Color.rgb(255, 255, 255, 0.85));
+        sparkDot.setTranslateX(-18);
+        sparkDot.setTranslateY(-6);
+
+        Ellipse bottomRimHighlight = new Ellipse(14, 4);
+        bottomRimHighlight.setFill(Color.web("#fde047", hasEnergy ? 0.36 : 0.10));
+        bottomRimHighlight.setTranslateY(21);
+        bottomRimHighlight.setEffect(new GaussianBlur(2.5));
+
+        // Brons-/guldinfattad glaskant
+        Circle crystalRim = new Circle(innerR);
+        crystalRim.setFill(Color.TRANSPARENT);
+        crystalRim.setStroke(hasEnergy ? Color.web("#fde047", 0.92) : Color.web("#64748b", 0.65));
+        crystalRim.setStrokeWidth(2.2);
+
+        DropShadow orbGlow = hasEnergy
+                ? new DropShadow(18, Color.web("#f59e0b", 0.75))
+                : new DropShadow(10, Color.BLACK);
+        if (hasEnergy) orbGlow.setSpread(0.18);
+        crystalRim.setEffect(orbGlow);
+
+        // 5. Tydlig energisiffra med mörk kontrastskugga
+        Label val = new Label(current + "/" + max);
+        val.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; "
+                + "-fx-text-fill: " + (hasEnergy ? "#ffffff" : "#94a3b8") + ";");
+        DropShadow textOutline = new DropShadow(4, Color.rgb(10, 8, 4, 0.95));
+        textOutline.setSpread(0.55);
+        val.setEffect(textOutline);
+
+        StackPane orb = new StackPane(
+                outerRing,
+                glassBase,
+                liquidLayer,
+                innerGlow,
+                mainHighlight,
+                sparkDot,
+                bottomRimHighlight,
+                crystalRim,
+                val
+        );
+
+        Label lbl = new Label("ENERGY");
+        lbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #fde047; -fx-letter-spacing: 0.6px;");
+        lbl.setEffect(new DropShadow(6, Color.BLACK));
+
+        box.getChildren().addAll(orb, lbl);
+        UIUtils.attachRichTooltip(
+                box,
+                "Action Energy (" + current + "/" + max + ")",
+                "COMBAT RESOURCE",
+                "Spent to play cards from your hand.\nRefills completely at the start of every turn.",
+                "#fde047"
+        );
         return box;
     }
+
 
     public static VBox createHeroArenaNode(Player player, int currentAct) {
         double spriteHeight = 276;
@@ -106,14 +244,15 @@ public class CombatArenaComponents {
         statsFooter.setAlignment(Pos.CENTER);
         statsFooter.setPadding(new Insets(4, 7, 4, 7));
         statsFooter.setMaxWidth(Region.USE_PREF_SIZE);
-        statsFooter.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(11, 14, 24, 0.64), rgba(8, 10, 18, 0.84)); "
-                + "-fx-border-color: rgba(158, 206, 106, 0.45); -fx-border-width: 1.2; "
-                + "-fx-border-radius: 9; -fx-background-radius: 9;");
+        statsFooter.setStyle(UIUtils.getTranslucentPanelCss("#9ece6a73", 1.2, 9));
 
         StackPane hpBar = UIUtils.createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", barWidth);
 
-        HBox defenseRow = new HBox(4);
+        HBox defenseRow = new HBox(6);
         defenseRow.setAlignment(Pos.CENTER);
+        defenseRow.setMinHeight(27);
+        defenseRow.setPrefHeight(27);
+        defenseRow.setMaxHeight(27);
 
         HBox dodgeBadge = createCompactStatPill("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a");
         int sacrificeable = Math.max(0, player.getEffectiveDodge() - player.getBaseDodge());
@@ -170,23 +309,26 @@ public class CombatArenaComponents {
     }
 
     static HBox createCompactStatPill(String iconPath, String fallback, String valueText, String accentHex) {
-        HBox pill = new HBox(3);
+        HBox pill = new HBox(4);
         pill.setAlignment(Pos.CENTER);
-        pill.setStyle("-fx-background-color: rgba(18, 22, 36, 0.85); -fx-padding: 2 5; "
-                + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "55; "
-                + "-fx-border-width: 1.0; -fx-border-radius: 6;");
+        pill.setMinWidth(Region.USE_PREF_SIZE);
+        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 2 6; "
+                + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
+                + "-fx-border-width: 1.1; -fx-border-radius: 6;");
 
-        ImageView icon = UIUtils.loadImageView(iconPath, 14, 14);
+        ImageView icon = UIUtils.loadImageView(iconPath, 15, 15);
         if (icon != null) {
+            icon.setEffect(new DropShadow(4, Color.BLACK));
             pill.getChildren().add(icon);
         } else {
             Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            fb.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
             pill.getChildren().add(fb);
         }
 
         Label val = new Label(valueText);
-        val.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        val.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        val.setEffect(new DropShadow(3, Color.BLACK));
         pill.getChildren().add(val);
         return pill;
     }
@@ -207,6 +349,7 @@ public class CombatArenaComponents {
         if (count == 0) return handPane;
 
         double cardWidth = 128;
+        double cardHeight = 178;
         double baseScale = 0.90;
         double maxSpan = 560.0;
         double spacing = count == 1 ? 0 : Math.min(104.0, (maxSpan - cardWidth) / (count - 1));
@@ -217,60 +360,63 @@ public class CombatArenaComponents {
         handPane.setMinWidth(totalWidth);
         handPane.setMaxWidth(totalWidth);
 
-        List<CardView> cardNodes = new ArrayList<>();
-        double[] baseAngles = new double[count];
-        double[] baseYs = new double[count];
-
         for (int i = 0; i < count; i++) {
+            final int index = i;
             CardType card = hand.get(i);
             CardView cardNode = new CardView(card, player.canAfford(card));
+            cardNode.setMouseTransparent(true);
 
             double offsetFromCenter = i - mid;
             double angle = offsetFromCenter * Math.min(4.2, 22.0 / Math.max(1, count));
             double arcY = -12 + Math.abs(offsetFromCenter) * Math.min(3.2, 15.0 / Math.max(1, count));
+            double baseX = i * spacing;
 
-            baseAngles[i] = angle;
-            baseYs[i] = arcY;
-
-            cardNode.setLayoutX(i * spacing);
+            cardNode.setLayoutX(baseX);
             cardNode.setLayoutY(arcY);
             cardNode.setRotate(angle);
             cardNode.setScaleX(baseScale);
             cardNode.setScaleY(baseScale);
-            cardNodes.add(cardNode);
-        }
+            cardNode.setViewOrder(count - i);
 
-        handPane.getChildren().addAll(cardNodes);
+            // Fast, osynlig träffzon som ALDRIG flyttas eller skalas -> 0% hover-flimmer
+            Region hitZone = new Region();
+            hitZone.setPrefSize(cardWidth, cardHeight);
+            hitZone.setLayoutX(baseX);
+            hitZone.setLayoutY(arcY);
+            hitZone.setRotate(angle);
+            hitZone.setScaleX(baseScale);
+            hitZone.setScaleY(baseScale);
+            hitZone.setViewOrder(-(count + i));
+            hitZone.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
 
-        for (int i = 0; i < count; i++) {
-            final int index = i;
-            final CardView cardNode = cardNodes.get(i);
-
-            cardNode.setOnMouseEntered(e -> {
+            hitZone.setOnMouseEntered(_ -> {
                 if (!isEnemyTurnRunning) {
                     SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
-                    cardNode.toFront();
+                    cardNode.setViewOrder(-50);
                     cardNode.setRotate(0);
                     cardNode.setLayoutY(-52);
                     cardNode.setScaleX(1.12);
                     cardNode.setScaleY(1.12);
                 }
             });
-            cardNode.setOnMouseExited(e -> {
-                handPane.getChildren().setAll(cardNodes);
-                cardNode.setRotate(baseAngles[index]);
-                cardNode.setLayoutY(baseYs[index]);
+            hitZone.setOnMouseExited(_ -> {
+                cardNode.setViewOrder(count - index);
+                cardNode.setRotate(angle);
+                cardNode.setLayoutY(arcY);
                 cardNode.setScaleX(baseScale);
                 cardNode.setScaleY(baseScale);
             });
-            cardNode.setOnMouseClicked(e -> {
+            hitZone.setOnMouseClicked(_ -> {
                 if (!isEnemyTurnRunning) {
                     onPlayCard.accept(index);
                 }
             });
+
+            handPane.getChildren().addAll(cardNode, hitZone);
         }
         return handPane;
     }
+
 
     public static VBox createDrawPileNode(Player player, Runnable onShowDeckViewer) {
         int remaining = player.getDeck().getCombatDeck().size();
