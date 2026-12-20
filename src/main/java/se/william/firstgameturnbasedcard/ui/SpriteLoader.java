@@ -61,17 +61,34 @@ public class SpriteLoader {
         return fallback;
     }
 
+    public static Node loadHeroPortrait(int act, double width, double height) {
+        String path = switch (act) {
+            case 1 -> "/images/portraits/hero_act1.png";
+            case 2 -> "/images/portraits/hero_act2.png";
+            case 3 -> "/images/portraits/hero_act3.png";
+            default -> "/images/portraits/hero_act4.png";
+        };
+
+        ImageView iv = UIUtils.loadImageView(path, width, height);
+        if (iv != null) {
+            iv.setPreserveRatio(false);
+            iv.setFitWidth(width);
+            iv.setFitHeight(height);
+            iv.setSmooth(true);
+            return iv;
+        }
+        return loadHeroSprite(act, height * 0.92);
+    }
+
     public static Node loadEnemySprite(String enemyName, double targetHeight) {
         String compactName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
         String snakeName = enemyName.toLowerCase().trim().replaceAll("[^a-z0-9]+", "_");
 
-        // Alias för fiender vars visningsnamn skiljer sig från filnamnet
         if (compactName.equals("velociraptor")) {
             compactName = "raptor";
             snakeName = "raptor";
         }
 
-        // Prova först utan understreck (t.ex. primalbear.png), sedan med understreck (t.ex. brass_sentinel.png)
         ImageView img = UIUtils.loadImageView("/images/enemies/" + compactName + ".png", 0, targetHeight);
         if (img == null && !snakeName.equals(compactName)) {
             img = UIUtils.loadImageView("/images/enemies/" + snakeName + ".png", 0, targetHeight);
@@ -91,5 +108,27 @@ public class SpriteLoader {
         icon.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
         placeholder.getChildren().add(icon);
         return placeholder;
+    }
+
+    public static Node loadEnemyPortrait(String enemyName, double width, double height) {
+        String compactName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
+        String snakeName = enemyName.toLowerCase().trim().replaceAll("[^a-z0-9]+", "_");
+
+        ImageView img = UIUtils.loadImageView("/images/portraits/" + compactName + ".png", width, height);
+        if (img == null && !snakeName.equals(compactName)) {
+            img = UIUtils.loadImageView("/images/portraits/" + snakeName + ".png", width, height);
+        }
+        if (img == null && compactName.equals("velociraptor")) {
+            img = UIUtils.loadImageView("/images/portraits/raptor.png", width, height);
+        }
+
+        if (img != null) {
+            img.setPreserveRatio(false);
+            img.setFitWidth(width);
+            img.setFitHeight(height);
+            img.setSmooth(true);
+            return img;
+        }
+        return loadEnemySprite(enemyName, height * 0.88);
     }
 }

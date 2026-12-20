@@ -8,6 +8,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.effect.Effect;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
@@ -476,6 +477,34 @@ public class UIUtils {
                 + "-fx-border-radius: " + radius + "; "
                 + "-fx-background-radius: " + radius + ";";
     }
+    /**
+     * Skapar en skarp mörk kontur (outline) runt en transparent PNG-sprite
+     * kombinerat med en yttre skugga eller target-glöd.
+     */
+    // ... dina befintliga metoder (t.ex. loadImageView, createHpBar, attachRichTooltip) ...
 
+    public static Effect createSpriteOutlineEffect(Color outerGlowColor, double outerRadius, double outerSpread) {
+        return createSpriteOutlineEffect(outerGlowColor, outerRadius, outerSpread, 4.5, 0.85);
+    }
 
+    public static Effect createSpriteOutlineEffect(Color outerGlowColor, double outerRadius, double outerSpread,
+                                                   double outlineRadius, double outlineSpread) {
+        DropShadow darkOutline = new DropShadow();
+        darkOutline.setColor(Color.rgb(4, 6, 12, 0.92));
+        darkOutline.setRadius(outlineRadius);
+        darkOutline.setSpread(outlineSpread);
+        darkOutline.setOffsetX(0);
+        darkOutline.setOffsetY(0);
+
+        DropShadow outerShadow = new DropShadow();
+        outerShadow.setColor(outerGlowColor);
+        outerShadow.setRadius(outerRadius);
+        outerShadow.setSpread(outerSpread);
+        outerShadow.setOffsetX(0);
+        outerShadow.setOffsetY(3);
+        outerShadow.setInput(darkOutline);
+
+        return outerShadow;
+    }
 }
+

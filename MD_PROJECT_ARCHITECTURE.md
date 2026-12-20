@@ -41,13 +41,14 @@
 ### `ui/` (JavaFX-vyer, animationer & kontroller)
 * **Stridskontroll & Layout:**
   * `CombatController.java` (~11.5 KB) — Orkestrerar stridsflöde, kortspelande, kort-nedtoning/låsning under animation och synkad träff-feedback.
-  * `CombatVfxEngine.java` (~11.5 KB) — GPU-vänlig VFX-motor för kortupplösning, trefas-svärdssving runt hjaltet med huggspår (`Melee`), energipilar med chockvåg (`Ranged/Poison`), framstötande energisköld (`Shield Bash`) samt valfri PNG-sprite-laddning med vektor-fallback.
+  * `CombatVfxEngine.java` (~14.5 KB) — GPU-vänlig 3-fas VFX-motor för kortupplösning, trefas-svärdssving runt hjaltet med huggspår (`Melee`), energipilar med chockvåg (`Ranged/Poison`), framstötande energisköld (`Shield Bash`), dynamisk färgtoning (`ColorAdjust` + `DropShadow`) av neutrala PNG-sprites samt förberedd `OVERHEAD_MAGIC`-profil inför Steg 2.
   * `CombatAnimator.java` (~8.5 KB) — Nod-animationer (`startIdleAnimation`, `playHeroLungeAnimation`, `playLungeAnimation`, `playShakeAnimation`) och flytande stridstext (`spawnFloatingText`, `spawnComboText`, `spawnPlayerCenterText`).
-  * `CombatViewBuilder.java` (~10.5 KB) — Full-bleed 2D-arena med halvgenomskinlig bottenpanel anpassad efter `Biome`, energi-orb, kort-solfjäder, stor guldikon och ramlösa runda action-medaljonger (`END TURN`, `ITEMS`, `2X DODGE`).
+  * `CombatViewBuilder.java` (~16.0 KB) — Full-bleed 2D-arena med `CardView`-stilade **Hero Intel-** och **Enemy Intel-kort** centrerade 1:1 ovanför respektive figur i toppen (visar grundvärden: `Base Dodge`, `Base Armor`, `Base Block`, `Poison Resistance` och reliker), dold text-banner, halvgenomskinlig bottenpanel anpassad efter `Biome`, energi-orb, kort-solfjäder och ramlösa runda action-medaljonger (`END TURN`, `ITEMS`, `2X DODGE`).
   * `EnemyTurnExecutor.java` (~8.0 KB) — Exekverar fiendernas tursekvens, poison-ticks och intents.
-  * `CombatArenaComponents.java` (~14.5 KB) — Hjälte-nod med halvgenomskinlig statusbox ovanför huvudet, 3D-HP-fotplatta under fötterna, energi-orb, kort-solfjäder (`Fan Hand`) och draghög.
-  * `EnemyArenaNode.java` (~14.8 KB) — Fiendenoder med intent-bricka + halvgenomskinlig statusbox ovanför huvudet (`Poison X/Max`, `Armor`, `Armor Shred`) och HP-fotplatta under fötterna.
+  * `CombatArenaComponents.java` (~13.5 KB) — Hjälte-nod med mjuk 2-lagers kontur (`UIUtils.createSpriteOutlineEffect`), slimmad topp (endast aktiva stridsbuffar), kompakt enradig fotplatta under fötterna (`HP-bar` + aktiva stridsstatusar), energi-orb, kort-solfjäder (`Fan Hand`) och draghög.
+  * `EnemyArenaNode.java` (~11.5 KB) — Fiendenoder med 2-lagers kontur, slimmad topp (enbart Intent-bricka) samt kompakt enradig fotplatta under fötterna (`HP-bar` + aktiva stridsstatusar som `Armor`, `Block`, `Poison` och `Armor Shred`).
   * `CardView.java` (~19.8 KB) — Visuell rendering av spelkort, energi-orb, formler (`Wind Strike`, `Shield Bash`, `Chitin Plating`) och tiers.
+  
 * **Skärmar & Överlägg:**
   * `ShopScreen.java` (~15.5 KB) — Hyllbaserad butik med klickbar `MERCHANT'S WHISPER`-dialogruta (`NarrativeManager`), servicekort (`BURN CARD`, `UPGRADE TIER`, `LEAVE SHOP`) och flimmerfritt svävande infokort.
   * `VictoryOverlay.java` (~4.8 KB) — Halvgenomskinligt glas-överlägg (`rgba(14, 17, 29, 0.78)`) med guld-uppräkning, stat-piller och Elite-uppgraderingar.

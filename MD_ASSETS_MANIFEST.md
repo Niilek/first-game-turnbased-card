@@ -24,7 +24,7 @@
   * `card_back.png`, `cat_attack.jpg`, `cat_block.jpg`, `cat_combo.jpg`, `cat_poison.jpg`, `cat_utility.jpg`, `icon_draw.png`
 
 * **VFX-sprites (`images/vfx/` — valfria, `CombatVfxEngine` har automatisk vektor-fallback):**
-  * `vfx_sword.png`, `vfx_dagger.png`, `vfx_arrow.png`, `vfx_shield.png` *(rita frilagda och horisontellt pekande rakt åt höger)*
+  * `vfx_sword.png`, `vfx_dagger.png`, `vfx_arrow.png`, `vfx_shield.png`, `vfx_magic.png` *(rita frilagda och horisontellt pekande rakt åt höger)*
 
 * **Ikoner (`images/icons/`):**
   * Stats & UI: `icon_armor.png`, `icon_attack.png`, `icon_backpack.png`, `icon_block.png`, `icon_dodge.png`, `icon_end_turn.png`, `icon_energy.png`, `icon_gold.png`, `icon_heart.png`, `icon_poison.png`, `icon_poison_res.png`, `icon_shieldbash.png`
@@ -37,3 +37,7 @@
 * **Ljud (`sounds/`):**
   * Musik: `bgm_title.wav`, `bgm_act1.wav`, `bgm_act1_boss.wav`, `bgm_act2.wav`, `bgm_act2_boss.wav`, `bgm_act3.wav`, `bgm_act3_boss.wav`, `bgm_act4.wav`, `bgm_act4_boss.wav`
   * SFX: `attack.wav`, `block.wav`, `card_fan.wav`, `card_hover.wav`, `card_pick.wav`, `coin.wav`, `dodge.wav`, `energy.wav`, `heal.wav`, `hit.wav`, `poison.wav`, `rainthunder.wav`, `rest.wav`, `shop.wav`, `victory.wav`
+
+* **Karaktärsporträtt (`images/portraits/` — används i Hero & Enemy Intel-korten uppe i stridsvyn):**
+  * Hjälte: `hero_act1.png`, `hero_act2.png`, `hero_act3.png`, `hero_act4.png`
+  * Fiender: `<fiendenamn>.png` i kompakt gemener utan mellanslag (t.ex. `anglerfish.png`, `sabretooth.png`, `archmechanic.png`, `brasssentinel.png`, `clockworkscarab.png`, `forgecolossus.png`). Faller automatiskt tillbaka på frilagd sprite i `images/enemies/` om porträtt saknas.
