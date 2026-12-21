@@ -64,13 +64,24 @@ public class EnemyTurnExecutor {
 
                     if (enemy.getPoison() > 0) {
                         int pDmg = enemy.triggerPoison();
+                        int resisted = enemy.getLastPoisonResistedCount();
                         SoundManager.play(SoundManager.SoundEffect.POISON);
+
+                        String resistSuffix = (resisted > 0) ? " (" + resisted + " resisted)" : "";
                         if (bannerLabel != null) {
-                            bannerLabel.setText(enemy.getEnemyName() + " suffers " + pDmg + " poison damage!");
+                            if (pDmg > 0) {
+                                bannerLabel.setText(enemy.getEnemyName() + " suffers " + pDmg + " poison damage" + resistSuffix + "!");
+                            } else {
+                                bannerLabel.setText(enemy.getEnemyName() + " resists all poison damage" + resistSuffix + "!");
+                            }
                         }
                         if (enemyNode != null && floatingTextLayer != null) {
-                            CombatAnimator.playShakeAnimation(enemySprite);
-                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "-" + pDmg + " Poison", "#9ece6a");
+                            if (pDmg > 0) {
+                                CombatAnimator.playShakeAnimation(enemySprite);
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "-" + pDmg + " Poison" + resistSuffix, "#9ece6a");
+                            } else {
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "POISON RESISTED!", "#7dcfff");
+                            }
                         }
                     }
 
@@ -176,10 +187,8 @@ public class EnemyTurnExecutor {
                 onSequenceFinished.run();
             }
         });
-
         turnSequence.play();
     }
-
     private static Node getSpriteOrNode(Node container) {
         if (container != null && container.getUserData() instanceof Node sprite) {
             return sprite;

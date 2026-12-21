@@ -21,9 +21,10 @@ public enum CardType {
     // ==========================================
     UTILITY_DRAW_1("Masterful draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Draw 3 cards"),
     UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Energy +2"),
-    UTILITY_SHIELD_BASH_1("Shield bash", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume Block: deal Block + 2x Armor dmg"),
+    UTILITY_SHIELD_BASH_1("Shield bash", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume Block: 65% Block + Armor dmg, -2 Enemy Armor (2-3t), 40% refund on kill"),
+    UTILITY_FORTIFY_1("Iron fortification", 1, 0, 0, CardTier.TIER_1, CardCategory.BLOCK, "Gain +4 Block at the start of your next 3 turns"),
     UTILITY_DODGE_1("Shadow step", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "+8% Combat Dodge & +4% Turn Dodge"),
-    UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 3 + 50% Dodge dmg & -2 Enemy Armor (2t)"),
+    UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 3 + 50% Dodge dmg & -2 Enemy Armor (2-3t)"),
     ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "Gain +1 Armor for this battle (+2 Block if armored)"),
     POISON_1("Venom Blade", 2, 5, 7, 0, 0, CardTier.TIER_1, CardCategory.POISON),
     ATTACK_3("Heavy blows", 3, 11, 15, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
@@ -35,10 +36,11 @@ public enum CardType {
     // ==========================================
     UTILITY_DRAW_2("Deep draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Draw 4 cards"),
     UTILITY_OVERDRIVE("Overdrive", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Energy +2 & Draw 1 card"),
-    UTILITY_SHIELD_BASH_2("Reckless assault", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume Block: deal Block + 2x Armor + 4 dmg (50% refund on kill)"),
+    UTILITY_SHIELD_BASH_2("Reckless assault", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume Block: 80% Block + 1.5x Armor dmg, -3 Enemy Armor (3t), 50% refund on kill"),
+    UTILITY_FORTIFY_2("Aegis fortification", 1, 0, 0, CardTier.TIER_2, CardCategory.BLOCK, "Gain +6 Block at the start of your next 3 turns"),
     UTILITY_BULWARK_PREP("Bulwark stance", 1, 0, 0, 4, 4, CardTier.TIER_2, CardCategory.BLOCK, "Next turn, your Block & Combo cards grant +4 extra Block"),
     UTILITY_DODGE_2("Phantom veil", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "+12% Combat Dodge, +8% Turn Dodge & Draw 1"),
-    UTILITY_WIND_STRIKE_2("Gale tempest", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 6 + 100% Dodge dmg & -3 Enemy Armor (2t)"),
+    UTILITY_WIND_STRIKE_2("Gale tempest", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 5 + 75% Dodge dmg & -3 Enemy Armor (3t)"),
     ARMOR_2("Iron carapace", 2, 0, 0, 8, 10, CardTier.TIER_2, CardCategory.BLOCK, "Gain +2 Armor for this battle (+3 Block if armored)"),
     POISON_2("Toxic fangs", 2, 7, 9, 0, 0, CardTier.TIER_2, CardCategory.POISON),
     POISON_DARTS_1("Poison darts", 2, 3, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets (max 2 per enemy)"),
@@ -130,16 +132,12 @@ public enum CardType {
     public int rollBlock() {
         if (maxBlock <= minBlock) return minBlock;
         return minBlock + RAND.nextInt(maxBlock - minBlock + 1);
-    }
-
-    public String getDamageText() {
+    }public String getDamageText() {
         return (minDamage == maxDamage) ? String.valueOf(minDamage) : minDamage + "-" + maxDamage;
     }
-
     public String getBlockText() {
         return (minBlock == maxBlock) ? String.valueOf(minBlock) : minBlock + "-" + maxBlock;
     }
-
     public String getCardName() { return cardName; }
     public int getEnergyCost() { return energyCost; }
     public int getMinDamage() { return minDamage; }
@@ -191,6 +189,8 @@ public enum CardType {
             case BLOCK_4 -> BLOCK_5;
             case ARMOR_1 -> ARMOR_2;
             case ARMOR_2 -> UTILITY_JUGGERNAUT;
+            case UTILITY_FORTIFY_1 -> UTILITY_FORTIFY_2;
+            case UTILITY_FORTIFY_2 -> UTILITY_BULWARK_PREP;
             case COMBO_1 -> COMBO_2;
             case COMBO_2 -> COMBO_3;
             case COMBO_3 -> COMBO_4;

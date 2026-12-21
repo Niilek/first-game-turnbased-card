@@ -28,6 +28,14 @@ public class CardEffectResolver {
                 player.increaseArmor(2);
                 return;
             }
+            case UTILITY_FORTIFY_1 -> {
+                player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
+                return;
+            }
+            case UTILITY_FORTIFY_2 -> {
+                player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T2_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
+                return;
+            }
             case UTILITY_BULWARK_PREP -> {
                 player.addNextTurnCardBlockBonus(4);
                 return;
@@ -85,8 +93,20 @@ public class CardEffectResolver {
                 player.gainCombatDodge(20);
                 player.activateDodgeBoost();
             }
-            case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(player, target, 3, 0.50, 2, 2);
-            case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(player, target, 6, 1.00, 3, 2);
+            case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(
+                    player, target,
+                    GameBalance.WIND_STRIKE_T1_BASE_DMG,
+                    GameBalance.WIND_STRIKE_T1_DODGE_RATIO,
+                    GameBalance.WIND_STRIKE_T1_SHRED,
+                    false
+            );
+            case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(
+                    player, target,
+                    GameBalance.WIND_STRIKE_T2_BASE_DMG,
+                    GameBalance.WIND_STRIKE_T2_DODGE_RATIO,
+                    GameBalance.WIND_STRIKE_T2_SHRED,
+                    true
+            );
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
                     int catalystCap = target.getMaxPoisonCap() + GameBalance.CATALYST_EXTRA_CAP;
@@ -94,8 +114,22 @@ public class CardEffectResolver {
                     target.triggerPoison();
                 }
             }
-            case UTILITY_SHIELD_BASH_1 -> resolveShieldBash(player, target, 0, 0.0);
-            case UTILITY_SHIELD_BASH_2 -> resolveShieldBash(player, target, 4, 0.50);
+            case UTILITY_SHIELD_BASH_1 -> resolveShieldBash(
+                    player, target,
+                    GameBalance.SHIELD_BASH_T1_BLOCK_RATIO,
+                    GameBalance.SHIELD_BASH_T1_ARMOR_MULT,
+                    GameBalance.SHIELD_BASH_T1_SHRED,
+                    GameBalance.SHIELD_BASH_T1_KILL_REFUND,
+                    false
+            );
+            case UTILITY_SHIELD_BASH_2 -> resolveShieldBash(
+                    player, target,
+                    GameBalance.SHIELD_BASH_T2_BLOCK_RATIO,
+                    GameBalance.SHIELD_BASH_T2_ARMOR_MULT,
+                    GameBalance.SHIELD_BASH_T2_SHRED,
+                    GameBalance.SHIELD_BASH_T2_KILL_REFUND,
+                    true
+            );
             case UTILITY_JUGGERNAUT -> {
                 player.increaseArmor(2);
                 if (target != null) {
@@ -107,20 +141,29 @@ public class CardEffectResolver {
         }
     }
 
-    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, double dodgeRatio, int armorShred, int shredTurns) {
+    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, double dodgeRatio, int armorShred, boolean alwaysMaxDuration) {
         int sacrificedDodge = player.consumeCombatDodge();
         int totalDamage = baseDamage + (int) Math.round(sacrificedDodge * dodgeRatio);
+        int shredTurns = (alwaysMaxDuration || sacrificedDodge >= GameBalance.WIND_STRIKE_BONUS_THRESHOLD)
+                ? GameBalance.FINISHER_BONUS_SHRED_TURNS
+                : GameBalance.FINISHER_BASE_SHRED_TURNS;
+
         if (target != null) {
             target.applyArmorShred(armorShred, shredTurns);
             target.takeDamage(totalDamage);
         }
     }
 
-    private static void resolveShieldBash(Player player, Enemy target, int bonusDamage, double refundRatioOnKill) {
+    private static void resolveShieldBash(Player player, Enemy target, double blockRatio, double armorMult, int armorShred, double refundRatioOnKill, boolean alwaysMaxDuration) {
         int savedBlock = player.getBlock();
-        int dmg = bonusDamage + savedBlock + (player.getArmor() * 2);
+        int dmg = (int) Math.round(savedBlock * blockRatio) + (int) Math.round(player.getArmor() * armorMult);
+        int shredTurns = (alwaysMaxDuration || savedBlock >= GameBalance.SHIELD_BASH_BONUS_THRESHOLD)
+                ? GameBalance.FINISHER_BONUS_SHRED_TURNS
+                : GameBalance.FINISHER_BASE_SHRED_TURNS;
+
         player.consumeAllBlock();
         if (target != null) {
+            target.applyArmorShred(armorShred, shredTurns);
             target.takeDamage(dmg);
             if (!target.isAlive() && savedBlock > 0 && refundRatioOnKill > 0) {
                 player.addBlock((int) Math.ceil(savedBlock * refundRatioOnKill));

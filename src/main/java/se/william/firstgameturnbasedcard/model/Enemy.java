@@ -28,6 +28,7 @@ public class Enemy {
     private int armorShred = 0;
     private int armorShredTurns = 0;
     private int poison = 0;
+    private int lastPoisonResistedCount = 0;
     private final boolean isBoss;
     private final double poisonResistance;
     private int turnCount = 0;
@@ -155,7 +156,6 @@ public class Enemy {
         if (type.isElite()) {
             switch (type) {
                 case LIONFISH -> {
-                    // Växlar mellan giftspjut och vassa tagg-salvor (inget passivt fri-varv!)
                     if (turnCount % 2 == 1) {
                         nextIntent = IntentType.POISON_ATTACK;
                         intentValue = 5;
@@ -167,7 +167,6 @@ public class Enemy {
                     }
                 }
                 case SABRE_TOOTH -> {
-                    // Snabba, hårda rovdjursattacker med sköldtempo (speglar Sabre Fang)
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
                         nextIntent = IntentType.ATTACK;
@@ -184,7 +183,6 @@ public class Enemy {
                     }
                 }
                 case ARCH_MECHANIC -> {
-                    // Bygger pansar och slår tungt (speglar Clockwork Wrench)
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0 && armor < 5) {
                         nextIntent = IntentType.BUFF_ARMOR;
@@ -201,7 +199,6 @@ public class Enemy {
                     }
                 }
                 case NEBULA_MANTIS -> {
-                    // Hög tempo-burst och dubbelslag (speglar Mantis Scythe)
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
                         nextIntent = IntentType.MULTI_STRIKE;
@@ -251,8 +248,7 @@ public class Enemy {
             intentValue = 1;
             intentSecondary = 0;
         } else if (turnCount > 1 && roll < 26) {
-            nextIntent = IntentType.DEFEND;
-            int scaledBlock = Math.max(3, baseBlock + type.getAct());
+            nextIntent = IntentType.DEFEND;int scaledBlock = Math.max(3, baseBlock + type.getAct());
             intentValue = scaledBlock;
             intentSecondary = 0;
         } else {
@@ -325,7 +321,11 @@ public class Enemy {
         this.armorShredTurns = Math.max(this.armorShredTurns, turns);
     }
     public int getEffectiveArmor() {
-        return Math.max(0, this.armor - this.armorShred);
+        return Math.max(-5, this.armor - this.armorShred);
+    }
+    public double getEffectivePoisonResistance() {
+        double dynamicBonus = getEffectiveArmor() * GameBalance.ENEMY_ARMOR_POISON_RESIST_PER_POINT;
+        return Math.min(GameBalance.MAX_ENEMY_POISON_RESIST, poisonResistance + dynamicBonus);
     }
     public void takeDamage(int damage) {
         int damageAfterArmor = Math.max(0, damage - getEffectiveArmor());
@@ -346,33 +346,40 @@ public class Enemy {
     }
     public int triggerPoison() {
         if (poison <= 0) {
+            lastPoisonResistedCount = 0;
             return 0;
         }
-        int dmg = poison;
+        double effectiveResist = getEffectivePoisonResistance();
+        int dmg = 0;
+        int resisted = 0;
+        for (int i = 0; i < poison; i++) {
+            if (rand.nextDouble() >= effectiveResist) {
+                dmg++;
+            } else {
+                resisted++;
+            }
+        }
+        this.lastPoisonResistedCount = resisted;
         hp = Math.max(0, hp - dmg);
         poison--;
         return dmg;
     }
+    public int getLastPoisonResistedCount() {
+        return lastPoisonResistedCount;
+    }
     public int getMaxPoisonCap() {
         return GameBalance.getEnemyPoisonCapForAct(type.getAct());
     }
+
+
+
+
+
     public void setPoison(int newPoison) {
         setPoison(newPoison, getMaxPoisonCap());
     }
     public void setPoison(int newPoison, int cap) {
-        int clampedTarget = Math.min(cap, newPoison);
-        if (clampedTarget > this.poison) {
-            int added = clampedTarget - this.poison;
-            int effectiveAdded = 0;
-            for (int i = 0; i < added; i++) {
-                if (rand.nextDouble() >= poisonResistance) {
-                    effectiveAdded++;
-                }
-            }
-            this.poison = Math.min(cap, this.poison + effectiveAdded);
-        } else {
-            this.poison = Math.max(0, clampedTarget);
-        }
+        this.poison = Math.max(0, Math.min(cap, newPoison));
     }
     public EnemyType getType() { return type; }
     public String getEnemyName() { return enemyName; }
@@ -385,8 +392,8 @@ public class Enemy {
     public int getArmor() { return getEffectiveArmor(); }
     public int getArmorShredTurns() { return armorShredTurns; }
     public int getPoison() { return poison; }
-    public double getPoisonResistance() { return poisonResistance; }
+    public double getBasePoisonResistance() { return poisonResistance; }
+    public double getPoisonResistance() { return getEffectivePoisonResistance(); }
     public boolean isBoss() { return isBoss; }
     public int getArmorShred() { return armorShred; }
-
 }

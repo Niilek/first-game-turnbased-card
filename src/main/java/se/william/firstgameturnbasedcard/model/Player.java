@@ -14,7 +14,7 @@ public class Player {
     private final List<ActiveBuff> activeBuffs = new ArrayList<>();
 
     private int combatTurnCount = 0;
-    public static final int RING_OF_REGEN_TURNS = 3;
+    public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
     private int maxHealth;
     private int hp;
     private int energy;
@@ -186,6 +186,11 @@ public class Player {
         return activeCardBlockBonus;
     }
 
+    public void addMultiTurnBlockBuff(int blockPerTurn, int turns) {
+        // +1 i duration eftersom startNewTurn() tickar ner aktiva buffar vid turstart
+        activeBuffs.add(new ActiveBuff(ItemType.ItemCategory.BLOCK, blockPerTurn, turns + 1));
+    }
+
     public boolean canUpgradeEnergyWithDodge() {
         return dodgeEnergyUpgrades < MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;
     }
@@ -224,7 +229,6 @@ public class Player {
     }
 
     public void startNewTurn() {
-
         deck.discardAll(hand);
         hand.clear();
         energy = baseEnergy;
@@ -247,6 +251,8 @@ public class Player {
                     increaseArmor(buff.getPower());
                 } else if (buff.getType() == ItemType.ItemCategory.ENERGY) {
                     increaseCurrentEnergy(buff.getPower());
+                } else if (buff.getType() == ItemType.ItemCategory.BLOCK) {
+                    addBlock(buff.getPower());
                 }
             } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
                 combatDodge = Math.max(baseDodge, combatDodge - buff.getPower());
@@ -286,7 +292,6 @@ public class Player {
     public void addBlock(int amount) { block += amount; }
     public void consumeAllBlock() { this.block = 0; }
     public void clearHand() { getHand().clear(); }
-
     // Credits & Items
     public void gainCredits(int amount) { this.credits += amount; }
     public boolean spendCredits(int amount) {
@@ -317,7 +322,6 @@ public class Player {
             case DODGE_GEAR -> {
                 increaseMaxDodge(item.getEffectPower());
                 increaseBaseDodge(item.getEffectPower());
-
             }
             case REGEN_GEAR -> {}
         }
