@@ -67,7 +67,7 @@ public class EnemyArenaNode {
         figureStage.getChildren().addAll(groundShadow, enemySprite);
         wrapper.setUserData(enemySprite);
 
-        // 3. ENHETLIG FOTPLATTA: HP-bar + alltid synliga Armor & Block-piller (+ Shred/Poison vid > 0)
+        // 3. ENHETLIG FOTPLATTA: HP-bar + max 3 luftiga statuspiller (Armor/Shred, Block, Poison)
         double footerWidth = barWidth + 16;
         VBox statsFooter = new VBox(4);
         statsFooter.setAlignment(Pos.CENTER);
@@ -92,14 +92,26 @@ public class EnemyArenaNode {
         activeStatusRow.setPrefHeight(28);
         activeStatusRow.setMaxHeight(28);
 
-        activeStatusRow.getChildren().add(
-                CombatArenaComponents.createCompactStatPill("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
-        );
         if (enemy.getArmorShredTurns() > 0) {
             activeStatusRow.getChildren().add(
-                    CombatArenaComponents.createCompactStatPill("/images/icons/icon_armor.png", "💔", "-" + enemy.getArmorShredTurns() + "t", "#ff9e64")
+                    CombatArenaComponents.createCompactStatPill(
+                            "/images/icons/icon_armor.png",
+                            "💔",
+                            enemy.getArmor() + " (-" + enemy.getArmorShred() + ")",
+                            "#ff9e64"
+                    )
+            );
+        } else {
+            activeStatusRow.getChildren().add(
+                    CombatArenaComponents.createCompactStatPill(
+                            "/images/icons/icon_armor.png",
+                            "⛨",
+                            String.valueOf(enemy.getArmor()),
+                            "#7dcfff"
+                    )
             );
         }
+
         activeStatusRow.getChildren().add(
                 CombatArenaComponents.createCompactStatPill("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
         );

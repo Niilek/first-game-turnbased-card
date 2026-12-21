@@ -73,20 +73,19 @@ public class CardEffectResolver {
                 player.drawCards(2);
             }
             case UTILITY_DODGE_1 -> {
-                player.gainCombatDodge(10);
-                player.addTempTurnDodge(5);
-                player.drawCards(1);
+                player.gainCombatDodge(8);
+                player.addTempTurnDodge(4);
             }
             case UTILITY_DODGE_2 -> {
-                player.gainCombatDodge(15);
-                player.addTempTurnDodge(10);
+                player.gainCombatDodge(12);
+                player.addTempTurnDodge(8);
                 player.drawCards(1);
             }
             case UTILITY_ZEPHYR_DANCE -> {
                 player.gainCombatDodge(20);
                 player.activateDodgeBoost();
             }
-            case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(player, target, 4, 0.75, 2, 2);
+            case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(player, target, 3, 0.50, 2, 2);
             case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(player, target, 6, 1.00, 3, 2);
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {

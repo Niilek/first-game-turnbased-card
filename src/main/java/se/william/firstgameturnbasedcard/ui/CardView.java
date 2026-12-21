@@ -64,29 +64,26 @@ public class CardView extends StackPane {
             getChildren().add(fullArt);
         }
 
-        // Vinjett över bilden (mjukare i mitten så att kortkonsten lyser igenom)
+        // Vinjett över bilden
         Region vignette = new Region();
         vignette.setPrefSize(CARD_W - 4, CARD_H - 4);
         vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(12,16,28,0.68) 0%, rgba(12,16,28,0.06) 45%, rgba(10,13,22,0.78) 100%); -fx-background-radius: 8;");
         getChildren().add(vignette);
 
-        // 2. HUVUDINNEHÅLL (Fullbredds-namnbox i topp + stor mitt-ikon + effektbox i botten)
+        // 2. HUVUDINNEHÅLL
         VBox content = new VBox(4);
         content.setAlignment(Pos.TOP_CENTER);
         content.setPadding(new Insets(6, 6, 6, 6));
 
-        // Namnbox i toppen med luft till vänster för energikulan
         Label nameLbl = new Label(card.getCardName());
         nameLbl.setWrapText(true);
         nameLbl.setMaxWidth(Double.MAX_VALUE);
         nameLbl.setAlignment(Pos.CENTER);
         nameLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-line-spacing: -1.5px; -fx-text-fill: #f8fafc; -fx-text-alignment: center; -fx-background-color: rgba(14, 18, 30, 0.62); -fx-padding: 4 8 4 22; -fx-background-radius: 6; -fx-border-color: " + catColor + "66; -fx-border-radius: 6;");
 
-        // Stor mitt-ikon (42x42 px)
         StackPane centerBadge = buildCenterEmblem(card, catColor);
         VBox.setVgrow(centerBadge, Priority.ALWAYS);
 
-        // Effektbox i botten (med jämn padding eftersom energikulan nu är uppe i hörnet)
         VBox effectBox = new VBox(2.5);
         effectBox.setAlignment(Pos.CENTER);
         effectBox.setPadding(new Insets(5, 6, 5, 6));
@@ -101,6 +98,7 @@ public class CardView extends StackPane {
         StackPane.setAlignment(energyOrb, Pos.TOP_LEFT);
         StackPane.setMargin(energyOrb, new Insets(-2, 0, 0, -2));
         getChildren().add(energyOrb);
+
         // 4. DISKRET EVOLUTION TIER-INDIKATOR I NEDRE KANTEN
         Node tierBadge = createTierBadge(card.getTier());
         if (tierBadge != null) {
@@ -157,7 +155,6 @@ public class CardView extends StackPane {
             }
         }
 
-        // Fallback om bilden inte hunnit läggas in än
         String text = switch (tier) {
             case TIER_1 -> "◆ I";
             case TIER_2 -> "◆ II";
@@ -184,15 +181,14 @@ public class CardView extends StackPane {
         return badge;
     }
 
-
     private StackPane buildCenterEmblem(CardType card, String catColor) {
         StackPane holder = new StackPane();
         holder.setAlignment(Pos.CENTER);
 
-        String iconPath = null;
-        String fallback = "✦";
+        String iconPath;
+        String fallback;
 
-        if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
+        if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2 || card == CardType.UTILITY_JUGGERNAUT) {
             StackPane bashStack = new StackPane();
             bashStack.setAlignment(Pos.CENTER);
 
@@ -212,16 +208,17 @@ public class CardView extends StackPane {
             windStack.getChildren().addAll(dodge, sword);
             holder.getChildren().add(windStack);
             return holder;
-        } else if (card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2) {
+        } else if (card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2 || card == CardType.UTILITY_ZEPHYR_DANCE) {
             iconPath = "/images/icons/icon_dodge.png";
             fallback = "»";
         } else if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2) {
             iconPath = "/images/icons/icon_armor.png";
             fallback = "◈";
-        } else if (card == CardType.UTILITY_ENERGY || card == CardType.UTILITY_ENERGY_1) {
+        } else if (card == CardType.UTILITY_ENERGY || card == CardType.UTILITY_ENERGY_1
+                || card == CardType.UTILITY_OVERDRIVE || card == CardType.UTILITY_ASTRAL_SURGE) {
             iconPath = "/images/icons/icon_energy.png";
             fallback = "⚡";
-        } else if (card == CardType.POISON_DARTS_1 || card.getCategory() == CardType.CardCategory.POISON) {
+        } else if (card == CardType.POISON_DARTS_1 || card == CardType.POISON_CATALYST || card.getCategory() == CardType.CardCategory.POISON) {
             iconPath = "/images/icons/icon_poison.png";
             fallback = "☠";
         } else if (card.getCategory() == CardType.CardCategory.ATTACK) {
@@ -242,13 +239,10 @@ public class CardView extends StackPane {
             iconPath = "/images/icons/icon_energy.png";
             fallback = "✦";
         }
-
         Node iconNode = loadLargeIcon(iconPath, fallback, catColor, 42);
         holder.getChildren().add(iconNode);
         return holder;
     }
-
-
     private Node loadLargeIcon(String path, String fallback, String hex, double size) {
         ImageView iv = UIUtils.loadImageView(path, size, size);
         if (iv != null) {
@@ -260,33 +254,34 @@ public class CardView extends StackPane {
         lbl.setEffect(new DropShadow(8, Color.BLACK));
         return lbl;
     }
-
-    private List<Node> buildRichEffectLines(CardType card) {
-        List<Node> lines = new ArrayList<>();
-
+    private List buildRichEffectLines(CardType card) {
+        List lines = new ArrayList<>();
         if (card.getCategory() == CardType.CardCategory.COMBO) {
             lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             return lines;
         }
-
         if (card.getCategory() == CardType.CardCategory.ATTACK) {
             lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
             return lines;
         }
-
         if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2) {
             int armorGain = (card == CardType.ARMOR_1) ? 1 : 2;
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             lines.add(makeIconValueRow("/images/icons/icon_armor.png", "◈", "+" + armorGain + " armor", "#7dcfff"));
             return lines;
         }
-
+        if (card == CardType.UTILITY_BULWARK_PREP) {
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            Label sub = new Label("Next turn: +4 block");
+            sub.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
+            lines.add(sub);
+            return lines;
+        }
         if (card.getCategory() == CardType.CardCategory.BLOCK) {
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             return lines;
         }
-
         if (card.getCategory() == CardType.CardCategory.POISON) {
             lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison", "#9ece6a"));
             if (card.getMaxBlock() > 0) {
@@ -294,7 +289,6 @@ public class CardView extends StackPane {
             }
             return lines;
         }
-
         if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
             HBox formulaRow = new HBox(3);
             formulaRow.setAlignment(Pos.CENTER);
@@ -306,37 +300,33 @@ public class CardView extends StackPane {
                     makeInlineIcon("/images/icons/icon_armor.png", "◈", "#7dcfff")
             );
             if (card == CardType.UTILITY_SHIELD_BASH_2) {
-                formulaRow.getChildren().add(makeText("+3"));
+                formulaRow.getChildren().add(makeText("+4"));
             }
             lines.add(formulaRow);
-
             Label sub = new Label("(Consumes Block)");
             sub.setStyle("-fx-font-size: 9.5px; -fx-text-fill: #94a3b8;");
             lines.add(sub);
             return lines;
         }
-
         if (card == CardType.UTILITY_WIND_STRIKE_1 || card == CardType.UTILITY_WIND_STRIKE_2) {
-            int baseDmg = (card == CardType.UTILITY_WIND_STRIKE_1) ? 4 : 6;
+            int baseDmg = (card == CardType.UTILITY_WIND_STRIKE_1) ? 3 : 6;
+            String ratioText = (card == CardType.UTILITY_WIND_STRIKE_1) ? " + 50% " : " + 100% ";
             int shred = (card == CardType.UTILITY_WIND_STRIKE_1) ? 2 : 3;
-
-            HBox dmgRow = new HBox(3);
+            HBox dmgRow = new HBox(2);
             dmgRow.setAlignment(Pos.CENTER);
             dmgRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText(baseDmg + " + ½ "),
+                    makeText(baseDmg + ratioText),
                     makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a")
             );
             lines.add(dmgRow);
             lines.add(makeIconValueRow("/images/icons/icon_armor.png", "💔", "-" + shred + " armor (2t)", "#ff9e64"));
             return lines;
         }
-
         if (card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2) {
-            int combatDodge = (card == CardType.UTILITY_DODGE_1) ? 10 : 15;
-            int turnDodge = (card == CardType.UTILITY_DODGE_1) ? 5 : 10;
-            int draw = (card == CardType.UTILITY_DODGE_1) ? 1 : 2;
-
+            int combatDodge = (card == CardType.UTILITY_DODGE_1) ? 8 : 12;
+            int turnDodge = (card == CardType.UTILITY_DODGE_1) ? 4 : 8;
+            int draw = (card == CardType.UTILITY_DODGE_1) ? 0 : 1;
             HBox dodgeRow = new HBox(3);
             dodgeRow.setAlignment(Pos.CENTER);
             Label dodgeLbl = new Label("+" + combatDodge + "% (+" + turnDodge + "% 1t)");
@@ -345,39 +335,34 @@ public class CardView extends StackPane {
                     makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a"),
                     dodgeLbl
             );
-
             lines.add(dodgeRow);
-            lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", draw == 1 ? "Draw 1 card" : "Draw " + draw + " cards", "#7dcfff"));
+            if (draw > 0) {
+                lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", "Draw " + draw + " card", "#7dcfff"));
+            }
             return lines;
         }
-
         if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             String desc = card.getDescription().toLowerCase();
-
             if (desc.contains("energy")) {
                 String energyVal = desc.replaceAll(".*?(\\+?\\d+).*", "$1");
                 lines.add(makeIconValueRow("/images/icons/icon_energy.png", "⚡", energyVal + " energy", "#e0af68"));
             }
-
             if (desc.contains("draw")) {
                 String drawCount = desc.replaceAll(".*?draw\\s+(\\d+).*", "$1");
                 String label = drawCount.equals("1") ? "Draw 1 card" : "Draw " + drawCount + " cards";
                 lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", label, "#7dcfff"));
             }
-
             if (!lines.isEmpty()) {
                 return lines;
             }
         }
-
         Label descLbl = new Label(buildCardEffectText(card));
         descLbl.setWrapText(true);
         descLbl.setAlignment(Pos.CENTER);
-        descLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0; -fx-text-alignment: center;");
+        descLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0; -fx-text-alignment: center;");
         lines.add(descLbl);
         return lines;
     }
-
     private HBox makeIconValueRow(String iconPath, String fallback, String text, String hex) {
         HBox row = new HBox(5);
         row.setAlignment(Pos.CENTER);
@@ -386,13 +371,11 @@ public class CardView extends StackPane {
         row.getChildren().addAll(makeInlineIcon(iconPath, fallback, hex), txt);
         return row;
     }
-
     private Label makeText(String txt) {
         Label l = new Label(txt);
         l.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0;");
         return l;
     }
-
     private Node makeInlineIcon(String path, String fallback, String hex) {
         ImageView iv = UIUtils.loadImageView(path, 13, 13);
         if (iv != null) return iv;
@@ -400,7 +383,6 @@ public class CardView extends StackPane {
         l.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: " + hex + ";");
         return l;
     }
-
     private ImageView tryLoadAnyExtension(String basePathWithoutExt, double targetW, double targetH, double zoomFactor) {
         for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
             ImageView iv = UIUtils.loadImageView(basePathWithoutExt + ext, 0, 0);
@@ -424,18 +406,15 @@ public class CardView extends StackPane {
         }
         return null;
     }
-
     private ImageView loadFullCardArt(CardType card, double width, double height) {
         if (card.getSourceEnemy() != null) {
             String cleanEnemyName = card.getSourceEnemy().getName().toLowerCase().replaceAll("[^a-z0-9]", "");
             ImageView enemyImg = tryLoadAnyExtension("/images/enemies/" + cleanEnemyName, width, height, 1.24);
             if (enemyImg != null) return enemyImg;
         }
-
         String cleanName = card.name().toLowerCase();
         ImageView specificImg = tryLoadAnyExtension("/images/cards/" + cleanName, width, height, 1.0);
         if (specificImg != null) return specificImg;
-
         String catFile = (card == CardType.POISON_DARTS_1) ? "cat_poison" : switch (card.getCategory()) {
             case ATTACK -> "cat_attack";
             case BLOCK -> "cat_block";
@@ -445,12 +424,11 @@ public class CardView extends StackPane {
         };
         return tryLoadAnyExtension("/images/cards/" + catFile, width, height, 1.0);
     }
-
     public static String buildCardEffectText(CardType card) {
         if (!card.getDescription().isEmpty()) {
             return card.getDescription();
         }
-        List<String> parts = new ArrayList<>();
+        List parts = new ArrayList<>();
         if (card.getCategory() == CardType.CardCategory.POISON) {
             parts.add("Apply " + card.getDamageText() + " Poison");
         } else if (card.getDamage() > 0) {

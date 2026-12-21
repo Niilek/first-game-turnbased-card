@@ -387,4 +387,6 @@ public class Enemy {
     public int getPoison() { return poison; }
     public double getPoisonResistance() { return poisonResistance; }
     public boolean isBoss() { return isBoss; }
+    public int getArmorShred() { return armorShred; }
+
 }
