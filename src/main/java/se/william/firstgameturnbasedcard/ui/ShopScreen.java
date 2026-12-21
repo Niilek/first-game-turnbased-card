@@ -223,16 +223,23 @@ public class ShopScreen extends Pane {
             bounds = anchor.getParent().localToParent(bounds);
         }
 
-        double tipX = bounds.getMinX() + (bounds.getWidth() / 2.0) - 140;
+        // Placera tooltipen bredvid föremålet (vänster om den står på högra halvan, höger om den står på vänstra)
+        double tipX;
+        if (bounds.getMinX() > 850) {
+            tipX = bounds.getMinX() - 325;
+        } else {
+            tipX = bounds.getMaxX() + 14;
+        }
         tipX = Math.max(20, Math.min(1580 - 330, tipX));
 
-        double tipY = bounds.getMinY() - 108;
-        if (tipY < 20) {
-            tipY = bounds.getMaxY() + 10;
-        }
+        double tipY = bounds.getMinY() - 10;
+        tipY = Math.max(20, Math.min(840 - 160, tipY));
+
         floatingTooltipSlot.setLayoutX(tipX);
-        floatingTooltipSlot.setLayoutY(tipY);floatingTooltipSlot.setVisible(true);
+        floatingTooltipSlot.setLayoutY(tipY);
+        floatingTooltipSlot.setVisible(true);
     }
+
     private void hideFloatingTooltip() {
         floatingTooltipSlot.setVisible(false);
     }
@@ -336,11 +343,14 @@ public class ShopScreen extends Pane {
         Color glowColor = item.isUnique() ? Color.web("#bb9af7") : Color.web("#fde047");
         String borderHex = item.isUnique() ? "#bb9af7" : "#e0af68";
         String tagText = item.getItemCost() + " Gold  •  " + (item.isUnique() ? "UNIQUE PASSIVE" : "COMBAT CONSUMABLE");
+
         VBox box = new VBox(2);
         box.setAlignment(Pos.CENTER);
         box.setPrefWidth(92);
         box.setPadding(new Insets(4));
-        box.setStyle("-fx-background-color: transparent; -fx-cursor: " + (canAfford ? "hand" : "default") + ";");
+        box.setPickOnBounds(true);
+        box.setStyle("-fx-background-color: rgba(0,0,0,0.004); -fx-cursor: " + (canAfford ? "hand" : "default") + ";");
+
         StackPane iconMedallion = new StackPane();
         iconMedallion.setPrefSize(58, 58);
         iconMedallion.setMaxSize(58, 58);
@@ -348,9 +358,11 @@ public class ShopScreen extends Pane {
         iconMedallion.setStyle("-fx-background-color: #131624; -fx-border-color: " + ringColor + "; "
                 + "-fx-border-width: 2.0; -fx-border-radius: 29; -fx-background-radius: 29;");
         iconMedallion.setEffect(new DropShadow(12, Color.BLACK));
+
         DropShadow baseIconShadow = new DropShadow(12, Color.color(0, 0, 0, 0.95));
         DropShadow hoverIconGlow = new DropShadow(18, glowColor);
         hoverIconGlow.setSpread(0.35);
+
         ImageView icon = getItemIconView(item);
         if (icon != null) {
             icon.setFitWidth(38);
@@ -359,16 +371,18 @@ public class ShopScreen extends Pane {
             iconMedallion.getChildren().add(icon);
         }
         box.getChildren().add(iconMedallion);
+
         Label priceLbl = new Label(item.getItemCost() + "g" + (item.isUnique() ? " ★" : ""));
         priceLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; "
                 + "-fx-text-fill: " + (canAfford ? "#fde047" : "#f7768e") + "; "
                 + "-fx-background-color: rgba(13, 16, 28, 0.85); -fx-padding: 1 8; -fx-background-radius: 8;");
         priceLbl.setEffect(new DropShadow(8, Color.BLACK));
         box.getChildren().add(priceLbl);
+
         box.setOnMouseEntered(_ -> {
             showFloatingTooltip(box, item.getItemName(), tagText, item.getDescription(), borderHex);
-            box.setScaleX(1.08);
-            box.setScaleY(1.08);
+            iconMedallion.setScaleX(1.10);
+            iconMedallion.setScaleY(1.10);
             if (icon != null) {
                 icon.setEffect(hoverIconGlow);
             }
@@ -376,12 +390,13 @@ public class ShopScreen extends Pane {
         });
         box.setOnMouseExited(_ -> {
             hideFloatingTooltip();
-            box.setScaleX(1.0);
-            box.setScaleY(1.0);
+            iconMedallion.setScaleX(1.0);
+            iconMedallion.setScaleY(1.0);
             if (icon != null) {
                 icon.setEffect(baseIconShadow);
             }
         });
+
         if (canAfford) {
             box.setOnMouseClicked(_ -> {
                 if (player.spendGold(item.getItemCost())) {
@@ -395,6 +410,7 @@ public class ShopScreen extends Pane {
         }
         return box;
     }
+
     private ImageView getItemIconView(ItemType item) {
         if (item.isUnique()) {
             String nameLower = item.getItemName().toLowerCase();

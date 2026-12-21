@@ -20,7 +20,7 @@
 * **Poison-mekanik:**
   * **På spelaren:** Gift tickar i **slutet av spelarens egen tur** (`Player.endTurn()`) och minskar med `1` (max `20` stacks). Kan **inte** dodgas när det väl ligger i blodet.
   * **Mot fiendens `POISON_ATTACK`:** `Dodge` stoppar allt gift; full `Block` (0 HP-skada) **halverar** gift-stacksen; oblockad träff applicerar fullt gift (**`3`** i Act 1, **`4`** i Act 2, **`5`** i Act 3–4), som sedan prövas mot spelarens `Armor`-resistans.
-  * **På fiender & Akt-skalat tak:** Tickar i början av fiendens tur (ignorerar `Block` och `Armor`) och prövas vid applicering mot fiendens `poisonResistance`. **Max Poison-stacks per fiende skalar per akt (`12` i Act 1 -> `16` i Act 2 -> `20` i Act 3 -> `25` i Act 4; `Venom burst` / Catalyst tillåter `+5` över aktens tak).** Bossar renar **inte** längre Poison automatiskt vid `DEFEND`.
+  * **På fiender, Per-Stack Resistance & Akt-skalat tak:** Tickar i början av fiendens tur (ignorerar `Block` och `Armor`). Vid applicering prövas **varje enskild stack individuellt** mot fiendens `poisonResistance` (och stridstexten visar tydligt hur många stacks som fastnade kontra motstods, t.ex. `+2 Poison (3 resisted)`). **Max Poison-stacks per fiende skalar per akt (`12` i Act 1 -> `16` i Act 2 -> `20` i Act 3 -> `25` i Act 4; `Venom burst` / Catalyst tillåter `+5` över aktens tak).** Bossar renar **inte** längre Poison automatiskt vid `DEFEND`.
 
 ---
 
@@ -85,6 +85,6 @@
   * `Wind cloak` (`38g`, +5 % Permanent Base Dodge & +5 % Max Dodge Cap)
   * `Dragon scale` (`58g`, +2 Permanent Base Armor)
 * **Tjänster i Shop & Rest:**
-  * Shop `Burn Card`: `14g + (act - 1) * 4g` (`14g` -> `18g` -> `22g` -> `26g`).
-  * Shop `Upgrade Tier`: `22g + (act - 1) * 5g` (`22g` -> `27g` -> `32g` -> `37g`).
-  * Rest Burn Card: 10g (samt helar upp till 8 HP).
+  • Shop Burn Card: 14g + (act - 1) * 4g (14g -> 18g -> 22g -> 26g).
+  • Shop Upgrade Tier: 22g + (act - 1) * 5g (22g -> 27g -> 32g -> 37g).
+  • Rest Burn Card: 10g (samt helar upp till 8 HP).

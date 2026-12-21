@@ -385,7 +385,7 @@ public class CardView extends StackPane {
     }
     private ImageView tryLoadAnyExtension(String basePathWithoutExt, double targetW, double targetH, double zoomFactor) {
         for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
-            ImageView iv = UIUtils.loadImageView(basePathWithoutExt + ext, 0, 0);
+            ImageView iv = UIUtils.loadImageView(basePathWithoutExt + ext, targetW * zoomFactor, targetH * zoomFactor);
             if (iv != null && iv.getImage() != null) {
                 double imgW = iv.getImage().getWidth();
                 double imgH = iv.getImage().getHeight();
@@ -406,6 +406,7 @@ public class CardView extends StackPane {
         }
         return null;
     }
+
     private ImageView loadFullCardArt(CardType card, double width, double height) {
         if (card.getSourceEnemy() != null) {
             String cleanEnemyName = card.getSourceEnemy().getName().toLowerCase().replaceAll("[^a-z0-9]", "");

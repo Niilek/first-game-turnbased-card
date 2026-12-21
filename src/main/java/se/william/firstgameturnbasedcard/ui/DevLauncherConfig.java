@@ -27,8 +27,8 @@ public class DevLauncherConfig {
         TEMPO_COMBO   // Energy, Draw, Combo & Elite-kort
     }
 
-    public static final int START_LEVEL = 0;
-    public static final StartScreenTarget START_SCREEN = StartScreenTarget.SHOP;
+    public static final int START_LEVEL = 8;
+    public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
 
     public static final boolean REALISTIC_ACT_GEAR = true;

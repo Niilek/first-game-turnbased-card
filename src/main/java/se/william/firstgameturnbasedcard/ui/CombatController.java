@@ -251,10 +251,22 @@ public class CombatController {
                                     CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "-" + totalDmgDealt + " HP", "#f7768e");
                                 }
                                 if (poisonAdded > 0) {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "+" + poisonAdded + " Poison", "#9ece6a");
+                                    int intendedPoison = Math.max(0, card.getMaxDamage());
+                                    int spaceLeft = Math.max(0, targetBefore.getMaxPoisonCap() - poisonBefore);
+                                    int expectedBeforeResist = Math.min(intendedPoison, spaceLeft);
+                                    int resistedCount = Math.max(0, expectedBeforeResist - poisonAdded);
+
+                                    String poisonLabel = (resistedCount > 0)
+                                            ? "+" + poisonAdded + " Poison (" + resistedCount + " resisted)"
+                                            : "+" + poisonAdded + " Poison";
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, poisonLabel, "#9ece6a");
                                 } else if (card.getCategory() == CardType.CardCategory.POISON) {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, "RESISTED!", "#bb9af7");
+                                    String failLabel = (poisonBefore >= targetBefore.getMaxPoisonCap())
+                                            ? "MAX POISON CAP!"
+                                            : "RESISTED!";
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, newTargetNode, failLabel, "#bb9af7");
                                 }
+
                             }
                         });
                     },

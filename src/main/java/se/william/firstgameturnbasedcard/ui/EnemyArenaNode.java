@@ -33,7 +33,8 @@ public class EnemyArenaNode {
         VBox wrapper = new VBox(3);
         wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
-        wrapper.setStyle("-fx-cursor: hand;");
+        wrapper.setPickOnBounds(true);
+        wrapper.setStyle("-fx-background-color: rgba(0, 0, 0, 0.004); -fx-cursor: hand;");
 
         boolean isSelected = (enemy == selectedTarget);
         String accentHex = isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#64748b"));
@@ -41,7 +42,9 @@ public class EnemyArenaNode {
         // 1. SLIMMAD TOPP: Endast Intent-bricka
         VBox topHeader = new VBox(2);
         topHeader.setAlignment(Pos.CENTER);
-        topHeader.getChildren().add(createIntentBadge(enemy));
+        HBox intentBadge = createIntentBadge(enemy);
+        UIUtils.attachRichTooltip(intentBadge, enemy.getEnemyName() + " — Intent", "NEXT ACTION", buildEnemyIntentDetails(enemy), accentHex);
+        topHeader.getChildren().add(intentBadge);
 
         // 2. FIENDE-SPRITE + MARKSKUGGA
         StackPane figureStage = new StackPane();
@@ -92,37 +95,62 @@ public class EnemyArenaNode {
         activeStatusRow.setPrefHeight(28);
         activeStatusRow.setMaxHeight(28);
 
+        HBox armorPill;
         if (enemy.getArmorShredTurns() > 0) {
-            activeStatusRow.getChildren().add(
-                    CombatArenaComponents.createCompactStatPill(
-                            "/images/icons/icon_armor.png",
-                            "💔",
-                            enemy.getArmor() + " (-" + enemy.getArmorShred() + ")",
-                            "#ff9e64"
-                    )
+            armorPill = CombatArenaComponents.createCompactStatPill(
+                    "/images/icons/icon_armor.png",
+                    "💔",
+                    enemy.getArmor() + " (-" + enemy.getArmorShred() + ")",
+                    "#ff9e64"
+            );
+            UIUtils.attachRichTooltip(
+                    armorPill,
+                    "Armor Shredded: " + enemy.getArmor() + " (-" + enemy.getArmorShred() + ")",
+                    "DEBUFF ACTIVE (" + enemy.getArmorShredTurns() + "t)",
+                    "Armor is reduced by " + enemy.getArmorShred() + " for " + enemy.getArmorShredTurns() + " more turn(s).",
+                    "#ff9e64"
             );
         } else {
-            activeStatusRow.getChildren().add(
-                    CombatArenaComponents.createCompactStatPill(
-                            "/images/icons/icon_armor.png",
-                            "⛨",
-                            String.valueOf(enemy.getArmor()),
-                            "#7dcfff"
-                    )
+            armorPill = CombatArenaComponents.createCompactStatPill(
+                    "/images/icons/icon_armor.png",
+                    "⛨",
+                    String.valueOf(enemy.getArmor()),
+                    "#7dcfff"
+            );
+            UIUtils.attachRichTooltip(
+                    armorPill,
+                    "Enemy Armor: " + enemy.getArmor(),
+                    "PERMANENT DEFENSE",
+                    "Reduces every incoming hit after Block.\nCan be reduced with Wind Strike / Gale Tempest.",
+                    "#7dcfff"
             );
         }
+        activeStatusRow.getChildren().add(armorPill);
 
-        activeStatusRow.getChildren().add(
-                CombatArenaComponents.createCompactStatPill("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7")
+        HBox blockPill = CombatArenaComponents.createCompactStatPill("/images/icons/icon_block.png", "◈", String.valueOf(enemy.getBlock()), "#7aa2f7");
+        UIUtils.attachRichTooltip(
+                blockPill,
+                "Enemy Block: " + enemy.getBlock(),
+                "TEMPORARY SHIELD",
+                "Absorbs incoming damage before HP is reduced.",
+                "#7aa2f7"
         );
+        activeStatusRow.getChildren().add(blockPill);
+
         if (enemy.getPoison() > 0) {
             int poisonCap = enemy.getMaxPoisonCap();
             boolean atCap = enemy.getPoison() >= poisonCap;
             String poisonText = enemy.getPoison() + "/" + poisonCap;
             String poisonColor = atCap ? "#e0af68" : "#9ece6a";
-            activeStatusRow.getChildren().add(
-                    CombatArenaComponents.createCompactStatPill("/images/icons/icon_poison.png", "☠", poisonText, poisonColor)
+            HBox poisonPill = CombatArenaComponents.createCompactStatPill("/images/icons/icon_poison.png", "☠", poisonText, poisonColor);
+            UIUtils.attachRichTooltip(
+                    poisonPill,
+                    "Enemy Poison: " + poisonText,
+                    "TRUE DAMAGE OVER TIME",
+                    "Deals " + enemy.getPoison() + " damage at the start of this enemy's turn (ignores Block & Armor).",
+                    poisonColor
             );
+            activeStatusRow.getChildren().add(poisonPill);
         }
 
         statsFooter.getChildren().addAll(hpBar, activeStatusRow);
@@ -131,7 +159,7 @@ public class EnemyArenaNode {
         String roleTag = enemy.isBoss() ? "ACT BOSS  •  " : (enemy.getType().isElite() ? "ELITE FOE  •  " : "");
         String subInfo = roleTag + "Base Dmg: " + enemy.getType().getMinDamage() + "–" + enemy.getType().getMaxDamage()
                 + "  •  Poison: " + enemy.getPoison() + "/" + enemy.getMaxPoisonCap();
-        UIUtils.attachRichTooltip(wrapper, enemy.getEnemyName(), subInfo, buildEnemyIntentDetails(enemy), accentHex);
+        UIUtils.attachRichTooltip(figureStage, enemy.getEnemyName(), subInfo, buildEnemyIntentDetails(enemy), accentHex);
 
         Effect hoverOutline = UIUtils.createSpriteOutlineEffect(Color.web("#e0af68", 0.90), 22, 0.25);
         wrapper.setOnMouseEntered(_ -> {

@@ -44,8 +44,9 @@ public class CombatAnimator {
         breathe.setDelay(Duration.millis(delayMs));
         breathe.play();
 
+        TranslateTransition hover = null;
         if (isFloating) {
-            TranslateTransition hover = new TranslateTransition(Duration.millis(1850 + RAND.nextInt(400)), spriteNode);
+            hover = new TranslateTransition(Duration.millis(1850 + RAND.nextInt(400)), spriteNode);
             hover.setFromY(-5.0);
             hover.setToY(5.0);
             hover.setInterpolator(Interpolator.EASE_BOTH);
@@ -54,6 +55,14 @@ public class CombatAnimator {
             hover.setDelay(Duration.millis(delayMs));
             hover.play();
         }
+
+        final TranslateTransition finalHover = hover;
+        spriteNode.sceneProperty().addListener((_, _, newScene) -> {
+            if (newScene == null) {
+                breathe.stop();
+                if (finalHover != null) finalHover.stop();
+            }
+        });
     }
 
     public static void playHeroLungeAnimation(Node heroNode) {
@@ -133,10 +142,6 @@ public class CombatAnimator {
         new ParallelTransition(shake, flashTimer).play();
     }
 
-    /**
-     * Visar spelarens egna gains (+Block, +Energy, +Cards, +Armor, +Dodge) i arenans blickfång
-     * (strax vänster om mitten, så det aldrig krockar med 4 fiender men syns direkt där blicken vilar).
-     */
     public static void spawnPlayerCenterText(Pane floatingTextLayer, String text, String colorHex) {
         if (floatingTextLayer == null) return;
 
@@ -150,11 +155,9 @@ public class CombatAnimator {
         double w = floatingTextLayer.getWidth() > 10 ? floatingTextLayer.getWidth() : 1580;
         double h = floatingTextLayer.getHeight() > 10 ? floatingTextLayer.getHeight() : 620;
 
-        badge.applyCss();
-        badge.layout();
-        double badgeWidth = Math.max(130, badge.prefWidth(-1));
+        double estimatedWidth = Math.max(130, text.length() * 9.5 + 48);
 
-        badge.setLayoutX((w * 0.40) - (badgeWidth / 2.0));
+        badge.setLayoutX((w * 0.40) - (estimatedWidth / 2.0));
         badge.setLayoutY((h * 0.46) - (existing * 42));
 
         floatingTextLayer.getChildren().add(badge);
@@ -193,12 +196,10 @@ public class CombatAnimator {
                 .filter(n -> targetNode.equals(n.getUserData()))
                 .count();
 
-        badge.applyCss();
-        badge.layout();
-        double badgeWidth = Math.max(150, badge.prefWidth(-1));
+        double estimatedWidth = 210.0;
 
         var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
-        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (badgeWidth / 2.0);
+        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0);
         double startY = bounds.getMinY() - 28 - (existingForTarget * 38);
 
         var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
@@ -219,12 +220,10 @@ public class CombatAnimator {
                 .filter(n -> targetNode.equals(n.getUserData()))
                 .count();
 
-        badge.applyCss();
-        badge.layout();
-        double badgeWidth = Math.max(110, badge.prefWidth(-1));
+        double estimatedWidth = Math.max(115, text.length() * 9.5 + 44);
 
         var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
-        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (badgeWidth / 2.0);
+        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0);
         double startY = bounds.getMinY() - 28 - (existingForTarget * 38);
 
         var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
@@ -246,6 +245,7 @@ public class CombatAnimator {
         else if (lower.contains("energy")) glyph = "⚡";
         else if (lower.contains("armor")) glyph = "◈";
         else if (lower.contains("card")) glyph = "🃏";
+
         Label iconLbl = new Label(glyph);
         iconLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
         Label textLbl = new Label(text);

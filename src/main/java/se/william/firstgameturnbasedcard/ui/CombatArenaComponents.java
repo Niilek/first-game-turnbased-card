@@ -112,6 +112,13 @@ public class CombatArenaComponents {
 
                 rise.play();
                 fade.play();
+
+                box.sceneProperty().addListener((_, _, newScene) -> {
+                    if (newScene == null) {
+                        rise.stop();
+                        fade.stop();
+                    }
+                });
             }
         }
 

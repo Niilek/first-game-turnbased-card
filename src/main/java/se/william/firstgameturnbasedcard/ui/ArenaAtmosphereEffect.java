@@ -12,6 +12,8 @@ import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.Biome;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class ArenaAtmosphereEffect {
@@ -24,22 +26,34 @@ public class ArenaAtmosphereEffect {
 
     public static Pane createForBiome(Biome biome, boolean isBoss) {
         Pane layer = new Pane();
-        layer.setMouseTransparent(true); // Blockerar aldrig musklick på fiender eller kort
+        layer.setMouseTransparent(true);
+
+        List<Animation> activeAnimations = new ArrayList<>();
 
         switch (biome) {
-            case OCEAN -> spawnOceanBubbles(layer, isBoss);
-            case FOREST -> spawnWildlandFireflies(layer, isBoss);
-            case FORGE -> spawnForgeEmbers(layer, isBoss);
-            case TEMPLE -> spawnRuinsSunshowers(layer, isBoss);
-            case MOUNTAIN -> spawnMountainSnow(layer, isBoss);
-            case SPACE -> spawnCosmicStars(layer, isBoss);
+            case OCEAN -> spawnOceanBubbles(layer, isBoss, activeAnimations);
+            case FOREST -> spawnWildlandFireflies(layer, isBoss, activeAnimations);
+            case FORGE -> spawnForgeEmbers(layer, isBoss, activeAnimations);
+            case TEMPLE -> spawnRuinsSunshowers(layer, isBoss, activeAnimations);
+            case MOUNTAIN -> spawnMountainSnow(layer, isBoss, activeAnimations);
+            case SPACE -> spawnCosmicStars(layer, isBoss, activeAnimations);
         }
+
+        // Stoppa och frigör alla animationer direkt när lagret tas bort från skärmen
+        layer.sceneProperty().addListener((_, _, newScene) -> {
+            if (newScene == null) {
+                for (Animation anim : activeAnimations) {
+                    anim.stop();
+                }
+                activeAnimations.clear();
+                layer.getChildren().clear();
+            }
+        });
 
         return layer;
     }
 
-    // OCEAN: Bubblor som stiger från havsbotten och gungar lätt i sidled
-    private static void spawnOceanBubbles(Pane layer, boolean isBoss) {
+    private static void spawnOceanBubbles(Pane layer, boolean isBoss, List<Animation> animations) {
         int count = isBoss ? 28 : 18;
         for (int i = 0; i < count; i++) {
             double radius = 3.0 + RAND.nextDouble() * 6.5;
@@ -76,11 +90,12 @@ public class ArenaAtmosphereEffect {
 
             sway.play();
             loop.play();
+            animations.add(sway);
+            animations.add(loop);
         }
     }
 
-    // FOREST: Varma, pulserande eldflugor / solpartiklar
-    private static void spawnWildlandFireflies(Pane layer, boolean isBoss) {
+    private static void spawnWildlandFireflies(Pane layer, boolean isBoss, List<Animation> animations) {
         int count = isBoss ? 24 : 16;
         String glowHex = isBoss ? "#ff9e64" : "#fde047";
 
@@ -105,11 +120,12 @@ public class ArenaAtmosphereEffect {
 
             drift.play();
             pulse.play();
+            animations.add(drift);
+            animations.add(pulse);
         }
     }
 
-    // FORGE: Stigande glöd och smedjegnistor
-    private static void spawnForgeEmbers(Pane layer, boolean isBoss) {
+    private static void spawnForgeEmbers(Pane layer, boolean isBoss, List<Animation> animations) {
         int count = isBoss ? 34 : 20;
         for (int i = 0; i < count; i++) {
             String emberColor = (i % 3 == 0) ? "#f97316" : (i % 3 == 1 ? "#fbbf24" : "#ef4444");
@@ -144,11 +160,12 @@ public class ArenaAtmosphereEffect {
 
             sway.play();
             loop.play();
+            animations.add(sway);
+            animations.add(loop);
         }
     }
 
-    // TEMPLE (Steg 2): Långsamt, tungt urtidsregn med avlägsna blixtar och åska
-    private static void spawnRuinsSunshowers(Pane layer, boolean isBoss) {
+    private static void spawnRuinsSunshowers(Pane layer, boolean isBoss, List<Animation> animations) {
         SoundManager.play(SoundManager.SoundEffect.THUNDER);
         int rainCount = isBoss ? 26 : 16;
         double windOffsetX = isBoss ? -160 : -95;
@@ -172,6 +189,7 @@ public class ArenaAtmosphereEffect {
             fall.setDelay(Duration.seconds(RAND.nextDouble() * 2.5));
             fall.setCycleCount(Animation.INDEFINITE);
             fall.play();
+            animations.add(fall);
         }
 
         Rectangle flashOverlay = new Rectangle(1800, 800);
@@ -193,17 +211,16 @@ public class ArenaAtmosphereEffect {
         );
         lightningLoop.setCycleCount(Animation.INDEFINITE);
         lightningLoop.play();
+        animations.add(lightningLoop);
     }
 
-    // MOUNTAIN (Steg 2): Virvlande snöflingor
-    private static void spawnMountainSnow(Pane layer, boolean isBoss) {
+    private static void spawnMountainSnow(Pane layer, boolean isBoss, List<Animation> animations) {
         int count = isBoss ? 36 : 22;
         for (int i = 0; i < count; i++) {
             Circle flake = new Circle(1.8 + RAND.nextDouble() * 2.6, Color.web("#f8fafc", 0.75));
             flake.setLayoutX(RAND.nextDouble() * 1650);
             flake.setLayoutY(-30 - RAND.nextDouble() * 150);
             layer.getChildren().add(flake);
-
             double fallTime = (isBoss ? 4.5 : 6.5) + RAND.nextDouble() * 3.5;
             TranslateTransition fall = new TranslateTransition(Duration.seconds(fallTime), flake);
             fall.setByX(-60 - RAND.nextDouble() * 80);
@@ -212,11 +229,10 @@ public class ArenaAtmosphereEffect {
             fall.setDelay(Duration.seconds(RAND.nextDouble() * 4.0));
             fall.setCycleCount(Animation.INDEFINITE);
             fall.play();
+            animations.add(fall);
         }
     }
-
-    // SPACE: Blinkande stjärnor och kosmiskt stoft
-    private static void spawnCosmicStars(Pane layer, boolean isBoss) {
+    private static void spawnCosmicStars(Pane layer, boolean isBoss, List animations) {
         int count = isBoss ? 32 : 22;
         for (int i = 0; i < count; i++) {
             String color = (i % 3 == 0) ? "#bb9af7" : (i % 3 == 1 ? "#7dcfff" : "#ffffff");
@@ -232,6 +248,7 @@ public class ArenaAtmosphereEffect {
             twinkle.setCycleCount(Animation.INDEFINITE);
             twinkle.setDelay(Duration.seconds(RAND.nextDouble() * 2.0));
             twinkle.play();
+            animations.add(twinkle);
         }
     }
 }
