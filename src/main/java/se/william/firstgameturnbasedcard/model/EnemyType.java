@@ -6,44 +6,48 @@ public enum EnemyType {
     // ==========================================
 
     // Act 1 — Deep Ocean
-    RAZOR_CRAB("Razor crab", 2, 3, 12, 1, 2, 1, Biome.OCEAN, false, false, 0.0),
-    MORAY("Moray", 3, 5, 9, 0, 0, 1, Biome.OCEAN, false, false, 0.15),
-    LIONFISH("Lionfish", 4, 6, 14, 0, 2, 2, Biome.OCEAN, true, false, 0.25),
-    ANGLERFISH("Anglerfish", 5, 8, 28, 1, 0, 4, Biome.OCEAN, false, true, 0.15),
+    RAZOR_CRAB("Razor crab", 2, 4, 13, 1, 2, 1, Biome.OCEAN, false, false, 0.0),
+    MORAY("Moray", 3, 5, 10, 0, 0, 1, Biome.OCEAN, false, false, 0.15),
+    ELECTRIC_EEL("Electric eel", 4, 6, 11, 0, 0, 1, Biome.OCEAN, false, false, 0.0),
+    LIONFISH("Lionfish", 5, 7, 26, 1, 4, 2, Biome.OCEAN, true, false, 0.25),
+    ANGLERFISH("Anglerfish", 5, 8, 34, 1, 0, 4, Biome.OCEAN, false, true, 0.15),
 
     // Act 2 — Ancient Forest
-    ENRAGED_BEAR("Primal bear", 4, 6, 18, 2, 2, 2, Biome.FOREST, false, false, 0.0),
-    VELOCIRAPTOR("Velociraptor", 6, 8, 14, 0, 0, 2, Biome.FOREST, false, false, 0.0),
-    SABRE_TOOTH("Sabre tooth", 6, 9, 22, 1, 3, 3, Biome.FOREST, true, false, 0.15),
-    ANKYLOSAURUS("Ankylosaurus", 6, 11, 42, 2, 6, 5, Biome.FOREST, false, true, 0.35),
+    ENRAGED_BEAR("Primal bear", 4, 7, 20, 2, 2, 2, Biome.FOREST, false, false, 0.0),
+    VELOCIRAPTOR("Velociraptor", 6, 8, 16, 0, 0, 2, Biome.FOREST, false, false, 0.0),
+    VENOM_VIPER("Venom viper", 4, 6, 15, 0, 0, 2, Biome.FOREST, false, false, 0.20),
+    SABRE_TOOTH("Sabre tooth", 6, 9, 30, 1, 4, 3, Biome.FOREST, true, false, 0.15),
+    ANKYLOSAURUS("Ankylosaurus", 6, 11, 48, 2, 6, 5, Biome.FOREST, false, true, 0.30),
 
     // Act 3 — Clockwork Forge (Standard Main Act 3)
-    CLOCKWORK_SCARAB("Clockwork scarab", 6, 8, 25, 3, 2, 3, Biome.FORGE, false, false, 0.40),
-    BRASS_SENTINEL("Brass sentinel", 8, 11, 22, 1, 4, 3, Biome.FORGE, false, false, 0.40),
-    ARCH_MECHANIC("Arch mechanic", 8, 12, 28, 2, 5, 4, Biome.FORGE, true, false, 0.40),
-    FORGE_COLOSSUS("Forge colossus", 10, 14, 54, 4, 6, 6, Biome.FORGE, false, true, 0.50),
+    CLOCKWORK_SCARAB("Clockwork scarab", 6, 8, 26, 3, 2, 3, Biome.FORGE, false, false, 0.35),
+    BRASS_SENTINEL("Brass sentinel", 8, 11, 24, 1, 4, 3, Biome.FORGE, false, false, 0.35),
+    STEAM_HOUND("Steam hound", 7, 9, 20, 1, 0, 3, Biome.FORGE, false, false, 0.25),
+    ARCH_MECHANIC("Arch mechanic", 8, 12, 38, 2, 6, 4, Biome.FORGE, true, false, 0.35),
+    FORGE_COLOSSUS("Forge colossus", 10, 14, 62, 3, 6, 6, Biome.FORGE, false, true, 0.45),
 
     // Act 4 — Cosmic Nebula (Space)
-    STAR_PANGOLIN("Star pangolin", 7, 10, 28, 4, 0, 4, Biome.SPACE, false, false, 0.2),
-    ASTRAL_OCTOPUS("Astral octopus", 10, 13, 24, 1, 6, 4, Biome.SPACE, false, false, 0.30),
-    NEBULA_MANTIS("Nebula mantis", 14, 19, 32, 1, 3, 5, Biome.SPACE, true, false, 0.15),
-    STARFIRE_DRAGON("Starfire dragon", 14, 19, 62, 4, 8, 7, Biome.SPACE, false, true, 0.45),
+    STAR_PANGOLIN("Star pangolin", 7, 10, 30, 4, 0, 4, Biome.SPACE, false, false, 0.20),
+    ASTRAL_OCTOPUS("Astral octopus", 10, 13, 26, 1, 6, 4, Biome.SPACE, false, false, 0.25),
+    VOID_STALKER("Void stalker", 11, 14, 28, 2, 0, 4, Biome.SPACE, false, false, 0.15),
+    NEBULA_MANTIS("Nebula mantis", 14, 19, 45, 1, 4, 5, Biome.SPACE, true, false, 0.15),
+    STARFIRE_DRAGON("Starfire dragon", 14, 19, 74, 3, 8, 7, Biome.SPACE, false, true, 0.40),
 
     // ==========================================
     // ALTERNATIVE BIOMES (STEG 2 — SPARADE)
     // ==========================================
 
     // Alternative Act 3 — Ancient Ruins (Temple)
-    TEMPLE_GOLEM("Temple golem", 6, 8, 26, 2, 2, 3, Biome.TEMPLE, false, false, 0.50),
+    TEMPLE_GOLEM("Temple golem", 6, 8, 26, 2, 2, 3, Biome.TEMPLE, false, false, 0.40),
     TEMPLE_BASILISK("Temple basilisk", 9, 12, 20, 0, 2, 3, Biome.TEMPLE, false, false, 0.20),
-    RELIC_SENTINEL("Relic sentinel", 8, 12, 28, 3, 5, 4, Biome.TEMPLE, true, false, 0.30),
-    SOLAR_ARCHON("Solar archon", 10, 14, 44, 3, 6, 6, Biome.TEMPLE, false, true, 0.25),
+    RELIC_SENTINEL("Relic sentinel", 8, 12, 36, 3, 5, 4, Biome.TEMPLE, true, false, 0.30),
+    SOLAR_ARCHON("Solar archon", 10, 14, 56, 3, 6, 6, Biome.TEMPLE, false, true, 0.25),
 
     // Alternative Act 3 — Frozen Peaks (Mountain)
     OGRE("Ogre", 6, 8, 26, 2, 2, 3, Biome.MOUNTAIN, false, false, 0.0),
     MOUNTAIN_YETI("Mountain yeti", 9, 12, 20, 0, 3, 3, Biome.MOUNTAIN, false, false, 0.0),
-    OGRE_CHIEF("Ogre chief", 8, 12, 28, 3, 5, 4, Biome.MOUNTAIN, true, false, 0.0),
-    WARRIOR_MONK("Warrior monk", 10, 14, 44, 3, 6, 6, Biome.MOUNTAIN, false, true, 0.20);
+    OGRE_CHIEF("Ogre chief", 8, 12, 36, 3, 5, 4, Biome.MOUNTAIN, true, false, 0.0),
+    WARRIOR_MONK("Warrior monk", 10, 14, 56, 3, 6, 6, Biome.MOUNTAIN, false, true, 0.20);
 
     private final String name;
     private final int minDamage;

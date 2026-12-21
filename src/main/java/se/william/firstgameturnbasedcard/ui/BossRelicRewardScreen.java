@@ -9,32 +9,25 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import se.william.firstgameturnbasedcard.SoundManager;
+import se.william.firstgameturnbasedcard.model.ActTheme;
+import se.william.firstgameturnbasedcard.model.Biome;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
-
-import java.net.URL;
 
 public class BossRelicRewardScreen extends VBox {
 
     public BossRelicRewardScreen(Player player, int currentAct, int nextAct, Runnable onComplete) {
+        this(player, Biome.getStandardBiomeForAct(currentAct), currentAct, nextAct, onComplete);
+    }
+
+    public BossRelicRewardScreen(Player player, Biome biome, int currentAct, int nextAct, Runnable onComplete) {
         super(0);
         setAlignment(Pos.CENTER);
         setPadding(new Insets(30));
         SoundManager.playTitleMusic();
 
-        String bossBgFile = switch (currentAct) {
-            case 1 -> "bg_oceanboss.png";
-            case 2 -> "bg_forestboss.png";
-            case 3 -> "bg_forgeboss.png";
-            default -> "bg_spaceboss.png";
-        };
-
-        URL bgUrl = getClass().getResource("/images/backgrounds/" + bossBgFile);
-        if (bgUrl != null) {
-            setStyle("-fx-background-image: url('" + bgUrl.toExternalForm() + "'); "
-                    + "-fx-background-size: cover; -fx-background-position: center;");
-        } else {
-            setStyle(UIUtils.getActBackgroundStyle(currentAct));
-        }
+        ActTheme theme = ActTheme.forBiome(biome);
+        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/" + theme.getBossBgFileName(), currentAct));
 
         VBox panel = new VBox(20);
         panel.setAlignment(Pos.CENTER);
@@ -42,12 +35,12 @@ public class BossRelicRewardScreen extends VBox {
         panel.setMaxWidth(840);
         panel.setStyle(UIUtils.getTranslucentPanelCss("rgba(224, 175, 104, 0.75)", 2.0, 20));
 
-        // Topp-titel & Evolution Bonus-badge på egen rad (inget kapas!)
         Label header = new Label("★ Act " + currentAct + " Boss Defeated! ★");
         header.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
         header.setEffect(new DropShadow(10, Color.BLACK));
 
-        Label evoBonusBadge = new Label("❤ Evolution Bonus: +5 Max HP Permanently Gained!");
+        int hpBonus = GameBalance.BOSS_EVO_HP_BONUS;
+        Label evoBonusBadge = new Label("❤ Evolution Bonus: +" + hpBonus + " Max HP Permanently Gained!");
         evoBonusBadge.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #9ece6a; "
                 + "-fx-background-color: rgba(158, 206, 106, 0.14); -fx-border-color: #9ece6a88; "
                 + "-fx-border-width: 1.5; -fx-padding: 5 16; -fx-background-radius: 12; -fx-border-radius: 12;");
@@ -55,7 +48,6 @@ public class BossRelicRewardScreen extends VBox {
         Label sub = new Label("Choose one permanent evolutionary blessing before entering Act " + nextAct + ":");
         sub.setStyle("-fx-font-size: 14px; -fx-text-fill: #cbd5e1;");
 
-        // Tre relik-kort bredvid varandra i samma stil som PathChoiceScreen
         HBox optionsRow = new HBox(20);
         optionsRow.setAlignment(Pos.CENTER);
 
@@ -86,30 +78,34 @@ public class BossRelicRewardScreen extends VBox {
                     }
             ));
         }
-        if (player.getMaxDodge() < 75) {
+
+        int maxDodgeCap = GameBalance.PLAYER_ABSOLUTE_MAX_DODGE;
+        int dodgeBonus = GameBalance.BOSS_RELIC_DODGE_BONUS;
+        if (player.getMaxDodge() < maxDodgeCap) {
             optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/icon_dodge.png", "»", "#bb9af7",
                     "ZEPHYR SWIFTNESS",
-                    "+5% Base & Max Dodge",
-                    "Increase both your Dodge floor and cap by +5%\n(Cap: " + player.getMaxDodge() + "% → " + Math.min(75, player.getMaxDodge() + 5) + "%)",
+                    "+" + dodgeBonus + "% Base & Max Dodge",
+                    "Increase both your Dodge floor and cap by +" + dodgeBonus + "%\n(Cap: " + player.getMaxDodge() + "% → " + Math.min(maxDodgeCap, player.getMaxDodge() + dodgeBonus) + "%)",
                     () -> {
                         SoundManager.play(SoundManager.SoundEffect.DODGE);
-                        player.increaseMaxDodge(5);
-                        player.increaseBaseDodge(5);
+                        player.increaseMaxDodge(dodgeBonus);
+                        player.increaseBaseDodge(dodgeBonus);
                         onComplete.run();
                     }
             ));
         }
 
+        int healGold = GameBalance.BOSS_RELIC_HEAL_GOLD;
         optionsRow.getChildren().add(createRelicCard(
                 "/images/icons/icon_heart.png", "❤", "#9ece6a",
                 "VITAL REGENERATION",
-                "Full Heal & +15 Gold",
-                "Restore HP to maximum (" + player.getMaxHealth() + " HP)\nand claim +15 Gold for the shop",
+                "Full Heal & +" + healGold + " Gold",
+                "Restore HP to maximum (" + player.getMaxHealth() + " HP)\nand claim +" + healGold + " Gold for the shop",
                 () -> {
                     SoundManager.play(SoundManager.SoundEffect.HEAL);
                     player.restoreHealth(player.getMaxHealth());
-                    player.gainCredits(15);
+                    player.gainCredits(healGold);
                     onComplete.run();
                 }
         ));
@@ -127,7 +123,8 @@ public class BossRelicRewardScreen extends VBox {
         card.setMinSize(236, 250);
         card.setMaxSize(236, 250);
 
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.48), rgba(11, 13, 22, 0.68)); ";
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.48), rgba(11, 13, 22, 0.68)); "
+                + "-fx-border-color: " + accentHex + "66; -fx-border-width: 1.5; -fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
 
         String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(38, 44, 72, 0.98), rgba(20, 23, 38, 0.99)); "
                 + "-fx-border-color: #fde047; "

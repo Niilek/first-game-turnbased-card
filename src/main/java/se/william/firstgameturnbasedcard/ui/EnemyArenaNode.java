@@ -26,7 +26,7 @@ public class EnemyArenaNode {
         boolean isElite = !isBoss && enemy.getType().isElite();
 
         double spriteHeight = isBoss ? 282 : (isElite ? 244 : 218);
-        double barWidth = isBoss ? 198 : 172;
+        double barWidth = isBoss ? 214 : 196;
         double shadowRadiusX = isBoss ? 76 : (isElite ? 62 : 54);
         double shadowRadiusY = isBoss ? 17 : 13;
 
@@ -68,10 +68,10 @@ public class EnemyArenaNode {
         wrapper.setUserData(enemySprite);
 
         // 3. ENHETLIG FOTPLATTA: HP-bar + alltid synliga Armor & Block-piller (+ Shred/Poison vid > 0)
-        double footerWidth = barWidth + 14;
+        double footerWidth = barWidth + 16;
         VBox statsFooter = new VBox(4);
         statsFooter.setAlignment(Pos.CENTER);
-        statsFooter.setPadding(new Insets(4, 7, 4, 7));
+        statsFooter.setPadding(new Insets(4, 6, 4, 6));
         statsFooter.setMinWidth(footerWidth);
         statsFooter.setPrefWidth(footerWidth);
         statsFooter.setMaxWidth(footerWidth);
@@ -86,11 +86,11 @@ public class EnemyArenaNode {
         int maxHp = enemyMaxHpMap.getOrDefault(enemy, Math.max(1, enemy.getHp()));
         StackPane hpBar = UIUtils.createHpBar(enemy.getHp(), maxHp, "#f7768e", barWidth);
 
-        HBox activeStatusRow = new HBox(6);
+        HBox activeStatusRow = new HBox(4);
         activeStatusRow.setAlignment(Pos.CENTER);
-        activeStatusRow.setMinHeight(30);
-        activeStatusRow.setPrefHeight(30);
-        activeStatusRow.setMaxHeight(30);
+        activeStatusRow.setMinHeight(28);
+        activeStatusRow.setPrefHeight(28);
+        activeStatusRow.setMaxHeight(28);
 
         activeStatusRow.getChildren().add(
                 CombatArenaComponents.createCompactStatPill("/images/icons/icon_armor.png", "⛨", String.valueOf(enemy.getArmor()), "#7dcfff")
@@ -186,7 +186,7 @@ public class EnemyArenaNode {
                 fallback = "💥";
                 int displayDmg = enemy.getIntentValue();
                 if (enemy.getType().name().equals("ANKYLOSAURUS")) {
-                    displayDmg = (enemy.getBlock() > 0) ? 13 : 6;
+                    displayDmg = (enemy.getBlock() > 0) ? 15 : 6;
                 } else if (enemy.getType().name().equals("ANGLERFISH")) {
                     text = displayDmg + " (+" + enemy.getIntentSecondary() + "☠)";
                     accentHex = "#f7768e";
@@ -198,7 +198,7 @@ public class EnemyArenaNode {
             case DEFEND -> {
                 iconPath = "/images/icons/icon_block.png";
                 fallback = "◈";
-                text = "+" + enemy.getIntentValue() + (enemy.getIntentSecondary() > 0 ? " +1⛨" : "");
+                text = "+" + enemy.getIntentValue() + (enemy.getIntentSecondary() > 0 ? " +" + enemy.getIntentSecondary() + "⛨" : "");
                 accentHex = "#7aa2f7";
             }
             case BUFF_ARMOR -> {
@@ -248,11 +248,14 @@ public class EnemyArenaNode {
             case HEAVY_STRIKE -> {
                 if (enemy.getType().name().equals("ANKYLOSAURUS")) {
                     sb.append(enemy.getBlock() > 0
-                            ? "Seismic Tail Club: 13 damage! (Break its Block to reduce to 6!)"
+                            ? "Seismic Tail Club: 15 damage! (Break its Block to reduce to 6!)"
                             : "Guard Broken! Weakened strike for 6 damage.");
                 } else if (enemy.getType().name().equals("ANGLERFISH")) {
                     sb.append("Abyssal Ambush: ").append(enemy.getIntentValue())
                             .append(" damage (+").append(enemy.getIntentSecondary()).append(" if you are Poisoned).");
+                } else if (enemy.getType().name().equals("FORGE_COLOSSUS")) {
+                    sb.append("Vent Steam: ").append(enemy.getIntentValue())
+                            .append(" damage (loses ").append(enemy.getIntentSecondary()).append(" Armor afterwards).");
                 } else {
                     sb.append("Devastating strike for ").append(enemy.getIntentValue()).append(" damage!");
                 }
@@ -261,8 +264,8 @@ public class EnemyArenaNode {
                     .append(" damage + ").append(enemy.getIntentSecondary()).append(" poison.");
             case DEFEND -> {
                 sb.append("Will raise guard to ").append(enemy.getIntentValue()).append(" Block.");
-                if (enemy.isBoss()) {
-                    sb.append("\nBoss Purge: Cleanses 2 Poison.");
+                if (enemy.getIntentSecondary() > 0) {
+                    sb.append(" (+").append(enemy.getIntentSecondary()).append(" Armor)");
                 }
             }
             case BUFF_ARMOR -> sb.append("Will reinforce Armor by +").append(enemy.getIntentValue()).append(".");

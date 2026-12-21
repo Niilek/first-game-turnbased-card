@@ -11,7 +11,10 @@ public class CardEffectResolver {
 
     public static void resolve(Player player, CardType card, Enemy target, List<Enemy> allEnemies) {
         if (card.getMaxBlock() > 0) {
-            player.addBlock(card.rollBlock());
+            int bonusBlock = (card.getCategory() == CardType.CardCategory.BLOCK || card.getCategory() == CardType.CardCategory.COMBO)
+                    ? player.getActiveCardBlockBonus()
+                    : 0;
+            player.addBlock(card.rollBlock() + bonusBlock);
         }
 
         switch (card) {
@@ -25,6 +28,24 @@ public class CardEffectResolver {
                 player.increaseArmor(2);
                 return;
             }
+            case UTILITY_BULWARK_PREP -> {
+                player.addNextTurnCardBlockBonus(4);
+                return;
+            }
+            case ELITE_SABRE_TOOTH -> player.gainCombatDodge(5);
+            case ELITE_SABRE_TOOTH_PLUS -> player.gainCombatDodge(8);
+            case ELITE_ARCH_MECHANIC -> {
+                if (target != null) target.applyArmorShred(2, 2);
+            }
+            case ELITE_ARCH_MECHANIC_PLUS -> {
+                if (target != null) target.applyArmorShred(3, 2);
+            }
+            case ELITE_NEBULA_MANTIS -> player.drawCards(1);
+            case ELITE_NEBULA_MANTIS_PLUS -> player.drawCards(2);
+            case ELITE_RELIC_SENTINEL -> player.increaseArmor(1);
+            case ELITE_RELIC_SENTINEL_PLUS -> player.increaseArmor(2);
+            case ELITE_OGRE_CHIEF -> player.addNextTurnCardBlockBonus(3);
+            case ELITE_OGRE_CHIEF_PLUS -> player.addNextTurnCardBlockBonus(5);
             default -> {}
         }
 
@@ -38,11 +59,19 @@ public class CardEffectResolver {
 
     private static void resolveUtilityCard(Player player, CardType card, Enemy target, List<Enemy> allEnemies) {
         switch (card) {
-            case UTILITY_DRAW -> player.drawCards(3);
-            case UTILITY_DRAW_1 -> player.drawCards(4);
-            case UTILITY_DRAW_2 -> player.drawCards(5);
+            case UTILITY_DRAW -> player.drawCards(2);
+            case UTILITY_DRAW_1 -> player.drawCards(3);
+            case UTILITY_DRAW_2 -> player.drawCards(4);
             case UTILITY_ENERGY -> player.increaseCurrentEnergy(1);
             case UTILITY_ENERGY_1 -> player.increaseCurrentEnergy(2);
+            case UTILITY_OVERDRIVE -> {
+                player.increaseCurrentEnergy(2);
+                player.drawCards(1);
+            }
+            case UTILITY_ASTRAL_SURGE -> {
+                player.increaseCurrentEnergy(2);
+                player.drawCards(2);
+            }
             case UTILITY_DODGE_1 -> {
                 player.gainCombatDodge(10);
                 player.addTempTurnDodge(5);
@@ -51,10 +80,14 @@ public class CardEffectResolver {
             case UTILITY_DODGE_2 -> {
                 player.gainCombatDodge(15);
                 player.addTempTurnDodge(10);
-                player.drawCards(2);
+                player.drawCards(1);
             }
-            case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(player, target, 4, 2, 2);
-            case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(player, target, 6, 3, 2);
+            case UTILITY_ZEPHYR_DANCE -> {
+                player.gainCombatDodge(20);
+                player.activateDodgeBoost();
+            }
+            case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(player, target, 4, 0.75, 2, 2);
+            case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(player, target, 6, 1.00, 3, 2);
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
                     int catalystCap = target.getMaxPoisonCap() + GameBalance.CATALYST_EXTRA_CAP;
@@ -62,16 +95,22 @@ public class CardEffectResolver {
                     target.triggerPoison();
                 }
             }
-            case UTILITY_SHIELD_BASH_1 -> resolveShieldBash(player, target, 0, 0.50);
-            case UTILITY_SHIELD_BASH_2 -> resolveShieldBash(player, target, 3, 0.75);
+            case UTILITY_SHIELD_BASH_1 -> resolveShieldBash(player, target, 0, 0.0);
+            case UTILITY_SHIELD_BASH_2 -> resolveShieldBash(player, target, 4, 0.50);
+            case UTILITY_JUGGERNAUT -> {
+                player.increaseArmor(2);
+                if (target != null) {
+                    target.takeDamage(player.getArmor() * 3);
+                }
+            }
             case POISON_DARTS_1 -> applyPoisonDarts(card, allEnemies);
             default -> {}
         }
     }
 
-    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, int armorShred, int shredTurns) {
+    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, double dodgeRatio, int armorShred, int shredTurns) {
         int sacrificedDodge = player.consumeCombatDodge();
-        int totalDamage = baseDamage + (sacrificedDodge / 2);
+        int totalDamage = baseDamage + (int) Math.round(sacrificedDodge * dodgeRatio);
         if (target != null) {
             target.applyArmorShred(armorShred, shredTurns);
             target.takeDamage(totalDamage);
@@ -84,7 +123,7 @@ public class CardEffectResolver {
         player.consumeAllBlock();
         if (target != null) {
             target.takeDamage(dmg);
-            if (!target.isAlive() && savedBlock > 0) {
+            if (!target.isAlive() && savedBlock > 0 && refundRatioOnKill > 0) {
                 player.addBlock((int) Math.ceil(savedBlock * refundRatioOnKill));
             }
         }

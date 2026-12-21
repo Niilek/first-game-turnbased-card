@@ -109,6 +109,7 @@ public class PathChoiceScreen extends StackPane {
         HBox pathCardsRow = new HBox(24);
         pathCardsRow.setAlignment(Pos.CENTER);
 
+        int dodgeGain = GameBalance.BATTLE_VICTORY_DODGE_GAIN;
         EnemyType bossType = getBossForBiome(nextBiome);
         VBox battleCard = createPathCard(
                 isBossNext ? bossType.getName().toUpperCase() : "STANDARD BATTLE",
@@ -118,11 +119,11 @@ public class PathChoiceScreen extends StackPane {
                 isBossNext ? bossType.getName() : null,
                 isBossNext
                         ? "HP: " + bossType.getMaxHp() + "  |  Armor: " + bossType.getArmor() + "\nDefeat to evolve & claim a Boss Relic."
-                        : "Face " + nextBiome.getDisplayName() + " foes.\nEarn Gold, Card Draft & +5% Dodge.",
+                        : "Face " + nextBiome.getDisplayName() + " foes.\nEarn Gold, Card Draft & +" + dodgeGain + "% Dodge.",
                 isBossNext ? "/images/icons/tier_elite_plus.png" : "/images/icons/icon_gold.png",
                 isBossNext ? "Boss Relic" : "Gold",
                 isBossNext ? "/images/icons/tier_3.png" : "/images/icons/icon_dodge.png",
-                isBossNext ? "Tier Card" : "+5% Dodge",
+                isBossNext ? "Tier Card" : "+" + dodgeGain + "% Dodge",
                 isBossNext ? "#e0af68" : "#f7768e",
                 () -> {
                     encounter.setEliteBattle(false);
@@ -161,52 +162,54 @@ public class PathChoiceScreen extends StackPane {
         eliteTip.setShowDelay(Duration.millis(120));
         Tooltip.install(eliteCard, eliteTip);
 
+        int healAmount = GameBalance.REST_HEAL_AMOUNT;
         VBox restCard = createPathCard(
                 "CAMPFIRE REST",
-                "SANCTUARY",
+                "PREPARE FOR BATTLE",
                 "/images/icons/icon_heart.png",
                 "❤",
                 null,
-                "Recover +10 HP by the fire.\nOptional card removal (10g).",
+                "Recover +" + healAmount + " HP by the fire,\nthen enter Node " + stepInAct + " combat.",
                 "/images/icons/icon_heart.png",
-                "+10 HP",
+                "+" + healAmount + " HP",
                 "/images/icons/icon_attack.png",
-                "Burn Card",
+                "Burn (" + GameBalance.REST_BURN_CARD_COST + "g)",
                 "#9ece6a",
                 () -> {
-                    player.restoreHealth(10);
+                    player.restoreHealth(healAmount);
                     onRest.run();
                 }
         );
 
         VBox shopCard = createPathCard(
                 "MERCHANT SHOP",
-                "OUTPOST",
+                "PREPARE FOR BATTLE",
                 "/images/icons/icon_backpack.png",
                 "🎒",
                 null,
-                "Spend Gold on potions, gear,\ncard upgrades or card removal.",
+                "Buy potions, gear or upgrades,\nthen enter Node " + stepInAct + " combat.",
                 "/images/icons/item_heal_potion.png",
-                "Potions",
+                "Supplies",
                 "/images/icons/tier_2.png",
                 "Upgrades",
                 "#7dcfff",
                 onShop
         );
 
-        if (stepInAct == 2) {
-            pathCardsRow.getChildren().addAll(battleCard, eliteCard, shopCard);
+        if (stepInAct == 1) {
+            pathCardsRow.getChildren().addAll(battleCard);
+        } else if (stepInAct == 2) {
+            pathCardsRow.getChildren().addAll(battleCard, eliteCard);
         } else if (stepInAct == 3) {
-            pathCardsRow.getChildren().addAll(battleCard, restCard, shopCard);
-        } else if (isBossNext) {
-            pathCardsRow.getChildren().addAll(battleCard, shopCard);
+            pathCardsRow.getChildren().addAll(restCard, shopCard);
         } else {
-            pathCardsRow.getChildren().addAll(battleCard, restCard, shopCard);
+            pathCardsRow.getChildren().addAll(battleCard);
         }
 
         mainLayout.getChildren().addAll(topHeaderPanel, pathCardsRow);
         getChildren().addAll(darkBackdrop, atmosphereLayer, mainLayout);
     }
+
     private Label createMiniStatLabel(String text, String colorHex) {
         Label lbl = new Label(text);
         lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
@@ -288,8 +291,8 @@ public class PathChoiceScreen extends StackPane {
         card.setPrefSize(272, 356);
         card.setMinSize(272, 356);
         card.setMaxSize(272, 356);
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.48), rgba(11, 13, 22, 0.68)); ";
-
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.48), rgba(11, 13, 22, 0.68)); "
+                + "-fx-border-color: " + accentColor + "66; -fx-border-width: 1.5; -fx-border-radius: 18; -fx-background-radius: 18; -fx-cursor: hand;";
         String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(36, 42, 68, 0.98), rgba(18, 21, 36, 0.99)); "
                 + "-fx-border-color: #fde047; "
                 + "-fx-border-width: 2.5; -fx-border-radius: 18; -fx-background-radius: 18; -fx-cursor: hand;";
@@ -339,7 +342,6 @@ public class PathChoiceScreen extends StackPane {
         desc.setAlignment(Pos.CENTER);
         desc.setMinHeight(42);
         desc.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-text-fill: #dce3f9;");
-// Belönings-pill med riktiga PNG-ikoner istället för unicode-rutor
         HBox rewardPill = new HBox(7);
         rewardPill.setMaxWidth(Double.MAX_VALUE);
         rewardPill.setAlignment(Pos.CENTER);

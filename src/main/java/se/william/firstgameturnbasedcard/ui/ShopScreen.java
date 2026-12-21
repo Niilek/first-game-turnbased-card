@@ -33,12 +33,17 @@ public class ShopScreen extends Pane {
         floatingTooltipSlot.setMouseTransparent(true);
         floatingTooltipSlot.setVisible(false);
 
-        // 0. SHOPKEEPER DIALOG-RUTA UPPTILL I MITTEN
+        // 0. SHOPKEEPER DIALOG-RUTA + GULD-BADGE UPPTILL I MITTEN
         int estimatedLevel = Math.max(1, (currentAct - 1) * 4 + 2);
         VBox merchantBubble = createMerchantDialogueBox(player, currentAct, estimatedLevel);
         merchantBubble.setLayoutX(455);
         merchantBubble.setLayoutY(74);
         getChildren().add(merchantBubble);
+
+        Node shopGoldBadge = UIUtils.createCoinBadge(player.getCredits());
+        shopGoldBadge.setLayoutX(315);
+        shopGoldBadge.setLayoutY(86);
+        getChildren().add(shopGoldBadge);
 
         // 1. VÄNSTRA BOKHYLLAN — MITTENHYLLAN (Healing Potions)
         double[][] potionCoords = {
@@ -62,11 +67,12 @@ public class ShopScreen extends Pane {
         };
         int combatBuffIdx = 0;
 
-        // 3. HÖGRA VITRINSKÅPET — VÄNSTRA KOLUMNEN VERTIKALT (Unique Gear)
+        // 3. HÖGRA VITRINSKÅPET (Unique Gear)
         double[][] uniqueCabinetCoords = {
-                {1122, 250}, // Översta facket: Chainmail
-                {1122, 348}, // Mellersta facket: Wind cloak
-                {1122, 446}  // Understa facket: Dragon scale
+                {1122, 250}, // Översta facket vänster: Chainmail
+                {1122, 348}, // Mellersta facket vänster: Wind cloak
+                {1122, 446}, // Understa facket vänster: Dragon scale
+                {1225, 250}  // Översta facket höger: Ring of regeneration
         };
         int uniqueIdx = 0;
 
@@ -81,7 +87,8 @@ public class ShopScreen extends Pane {
                 ItemType.SMOKE_BOMB,
                 ItemType.CHAINMAIL,
                 ItemType.WIND_CLOAK,
-                ItemType.DRAGON_SCALE
+                ItemType.DRAGON_SCALE,
+                ItemType.RING_OF_REGEN
         };
 
         for (ItemType item : orderedItems) {
@@ -219,12 +226,12 @@ public class ShopScreen extends Pane {
         double tipX = bounds.getMinX() + (bounds.getWidth() / 2.0) - 140;
         tipX = Math.max(20, Math.min(1580 - 330, tipX));
 
-        double tipY = bounds.getMinY() - 108;if (tipY < 20) {
+        double tipY = bounds.getMinY() - 108;
+        if (tipY < 20) {
             tipY = bounds.getMaxY() + 10;
         }
         floatingTooltipSlot.setLayoutX(tipX);
-        floatingTooltipSlot.setLayoutY(tipY);
-        floatingTooltipSlot.setVisible(true);
+        floatingTooltipSlot.setLayoutY(tipY);floatingTooltipSlot.setVisible(true);
     }
     private void hideFloatingTooltip() {
         floatingTooltipSlot.setVisible(false);
@@ -396,6 +403,8 @@ public class ShopScreen extends Pane {
                 uniquePath = "/images/icons/item_dragonscale.png";
             } else if (nameLower.contains("wind") || nameLower.contains("cloak")) {
                 uniquePath = "/images/icons/item_wind_cloak.png";
+            } else if (nameLower.contains("ring")) {
+                uniquePath = "/images/icons/item_ring_regen.png";
             } else {
                 uniquePath = "/images/icons/item_chainmail.png";
             }
@@ -409,11 +418,12 @@ public class ShopScreen extends Pane {
             case BLOCK -> "/images/icons/item_block_flask.png";
             case ARMOR -> "/images/icons/item_armor_tonic.png";
             case BASE_ARMOR -> "/images/icons/item_chainmail.png";
+            case REGEN_GEAR -> "/images/icons/icon_heart.png";
         };
         ImageView iv = UIUtils.loadImageView(path, 40, 40);
         if (iv == null) {
             String fallbackPath = switch (item.getCategory()) {
-                case POTION -> "/images/icons/icon_heart.png";
+                case POTION, REGEN_GEAR -> "/images/icons/icon_heart.png";
                 case ENERGY -> "/images/icons/icon_energy.png";
                 case DODGE, DODGE_GEAR -> "/images/icons/icon_dodge.png";
                 case BLOCK -> "/images/icons/icon_block.png";

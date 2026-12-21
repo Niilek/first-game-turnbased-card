@@ -15,10 +15,10 @@
 
 * **Fiender (`images/enemies/`):**
   * *Regel i `SpriteLoader`:* Letar automatiskt efter både kompakt namn (`brasssentinel.png`) och snake_case (`brass_sentinel.png`), samt mappar `velociraptor` -> `raptor.png`.
-  * Act 1: `razorcrab.png`, `moray.png`, `lionfish.png`, `anglerfish.png`
-  * Act 2: `primalbear.png`, `raptor.png`, `sabretooth.png`, `ankylosaurus.png`
-  * Act 3: `clockworkscarab.png`, `brasssentinel.png`, `archmechanic.png`, `forgecolossus.png`
-  * Act 4: `starpangolin.png`, `astraloctopus.png`, `nebulamantis.png`, `starfiredragon.png`
+  * Act 1: `razorcrab.png`, `moray.png`, `electriceel.png` *(ny)*, `lionfish.png`, `anglerfish.png`
+  * Act 2: `primalbear.png`, `raptor.png`, `venomviper.png` *(ny)*, `sabretooth.png`, `ankylosaurus.png`
+  * Act 3: `clockworkscarab.png`, `brasssentinel.png`, `steamhound.png` *(ny)*, `archmechanic.png`, `forgecolossus.png`
+  * Act 4: `starpangolin.png`, `astraloctopus.png`, `voidstalker.png` *(ny)*, `nebulamantis.png`, `starfiredragon.png`
 
 * **Kort (`images/cards/`):**
   * `card_back.png`, `cat_attack.jpg`, `cat_block.jpg`, `cat_combo.jpg`, `cat_poison.jpg`, `cat_utility.jpg`, `icon_draw.png`
@@ -29,7 +29,7 @@
 * **Ikoner (`images/icons/`):**
   * Stats & UI: `icon_armor.png`, `icon_attack.png`, `icon_backpack.png`, `icon_block.png`, `icon_dodge.png`, `icon_end_turn.png`, `icon_energy.png`, `icon_gold.png`, `icon_heart.png`, `icon_poison.png`, `icon_poison_res.png`, `icon_shieldbash.png`
   * Tiers: `tier_1.png`, `tier_2.png`, `tier_3.png`, `tier_elite.png`, `tier_elite_plus.png`
-  * Shop & Items: `item_heal_potion.png`, `item_block_flask.png`, `item_armor_tonic.png`, `item_dodge_smoke.png`, `item_energy_stim.png`, `item_chainmail.png`, `item_dragonscale.png`, `item_wind_cloak.png`
+  * Shop & Items: `item_heal_potion.png`, `item_block_flask.png`, `item_armor_tonic.png`, `item_dodge_smoke.png`, `item_energy_stim.png`, `item_chainmail.png`, `item_dragonscale.png`, `item_wind_cloak.png`, `item_ring_regen.png` *(ny — faller automatiskt tillbaka på `icon_heart.png`)*
 
 * **Vägval (`images/paths/`):**
   * `path_battle.png`, `path_elite.png`, `path_boss.png`, `path_rest.png`, `path_shop.png`
@@ -40,5 +40,4 @@
 
 * **Karaktärsporträtt (`images/portraits/` — används i Full-Art Hero & Enemy Intel-korten uppe i stridsvyn):**
   * Hjälte: `hero_act1.png`, `hero_act2.png`, `hero_act3.png`, `hero_act4.png`
-  * Fiender: `<fiendenamn>.png` i kompakt gemener utan mellanslag (t.ex. `razorcrab.png`, `moray.png`, `lionfish.png`, `anglerfish.png`, `primalbear.png`, `velociraptor.png`, `sabretooth.png`, `ankylosaurus.png`, `clockworkscarab.png`, `brasssentinel.png`, `archmechanic.png`, `forgecolossus.png`, `starpangolin.png`, `astraloctopus.png`, `nebulamantis.png`, `starfiredragon.png`). Faller automatiskt tillbaka på frilagd sprite i `images/enemies/` om porträtt saknas.
-
+  * Fiender: `<fiendenamn>.png` i kompakt gemener utan mellanslag (t.ex. `razorcrab.png`, `moray.png`, `electriceel.png`, `lionfish.png`, `anglerfish.png`, `primalbear.png`, `velociraptor.png`, `venomviper.png`, `sabretooth.png`, `ankylosaurus.png`, `clockworkscarab.png`, `brasssentinel.png`, `steamhound.png`, `archmechanic.png`, `forgecolossus.png`, `starpangolin.png`, `astraloctopus.png`, `voidstalker.png`, `nebulamantis.png`, `starfiredragon.png`). Faller automatiskt tillbaka på frilagd sprite i `images/enemies/` om porträtt saknas.

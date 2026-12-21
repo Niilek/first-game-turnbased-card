@@ -13,6 +13,7 @@ import se.william.firstgameturnbasedcard.model.ActTheme;
 import se.william.firstgameturnbasedcard.model.Biome;
 import se.william.firstgameturnbasedcard.model.CardType;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
 
 import java.util.ArrayList;
@@ -61,25 +62,18 @@ public class CardDraftScreen extends VBox {
         HBox cardsBox = new HBox(26);
         cardsBox.setAlignment(Pos.CENTER);
 
-        CardType.CardTier rewardTier = CardType.CardTier.TIER_1;
-        if (!isStartingDraft) {
-            if (isBoss) {
-                rewardTier = (currentAct == 1) ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3;
-            } else if (currentAct >= 3) {
-                rewardTier = CardType.CardTier.TIER_2;
-            }
-        }
-
         List<CardType> options = new ArrayList<>();
-        if (isElite) {
+        if (isStartingDraft) {
+            options.addAll(player.getDeck().offerCardReward(3, CardType.CardTier.TIER_1));
+        } else if (isElite) {
             options.add(encounter.getActEliteCard());
-            options.addAll(player.getDeck().offerCardReward(2, rewardTier));
+            options.addAll(player.getDeck().offerWeightedCardReward(2, currentAct, false));
         } else {
-            options.addAll(player.getDeck().offerCardReward(3, rewardTier));
+            options.addAll(player.getDeck().offerWeightedCardReward(3, currentAct, isBoss));
         }
 
         if (options.isEmpty()) {
-            options = player.getDeck().offerCardReward(3, CardType.CardTier.TIER_1);
+            player.getDeck().offerStartingDraft(3);
         }
 
         for (CardType card : options) {
@@ -101,12 +95,13 @@ public class CardDraftScreen extends VBox {
             cardsBox.getChildren().add(cardVisual);
         }
 
-        String skipText = isStartingDraft ? "Skip Card" : "Skip Card (+5 Gold)";
+        int skipGold = GameBalance.CARD_DRAFT_SKIP_GOLD;
+        String skipText = isStartingDraft ? "Skip Card" : "Skip Card (+" + skipGold + " Gold)";
         Button skipBtn = UIUtils.createStyledButton(skipText, "#565f89");
         skipBtn.setOnAction(_ -> {
             if (!isStartingDraft) {
                 SoundManager.play(SoundManager.SoundEffect.COIN);
-                player.gainCredits(5);
+                player.gainCredits(skipGold);
             }
             onComplete.run();
         });

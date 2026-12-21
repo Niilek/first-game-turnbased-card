@@ -2,23 +2,24 @@ package se.william.firstgameturnbasedcard.model;
 
 public enum ItemType {
     // Potions (helar HP + renar 3 Poison)
-    SMALL_HEALINGPOTION("Small healing potion", 18, 10, ItemCategory.POTION),
-    MEDIUM_HEALINGPOTION("Medium healing potion", 28, 16, ItemCategory.POTION),
-    LARGE_HEALINGPOTION("Large healing potion", 40, 24, ItemCategory.POTION),
+    SMALL_HEALINGPOTION("Small healing potion", 12, 10, ItemCategory.POTION),
+    MEDIUM_HEALINGPOTION("Medium healing potion", 20, 16, ItemCategory.POTION),
+    LARGE_HEALINGPOTION("Large healing potion", 30, 24, ItemCategory.POTION),
 
     // Energy & Tempo
-    ENERGY_STIM("Small energy stim", 22, 2, ItemCategory.ENERGY),
-    ADRENALINE_VIAL("Adrenaline vial", 36, 4, ItemCategory.ENERGY),
+    ENERGY_STIM("Small energy stim", 16, 2, ItemCategory.ENERGY),
+    ADRENALINE_VIAL("Adrenaline vial", 28, 4, ItemCategory.ENERGY),
 
     // Dodge & Block
-    SMOKE_BOMB("Smoke bomb", 26, 15, ItemCategory.DODGE, 3),
-    AEGIS_FLASK("Aegis flask", 24, 15, ItemCategory.BLOCK),
+    SMOKE_BOMB("Smoke bomb", 18, 15, ItemCategory.DODGE, 3),
+    AEGIS_FLASK("Aegis flask", 16, 15, ItemCategory.BLOCK),
 
     // Armor & Unika Passiva Reliker
-    IRON_JUICE("Iron juice", 32, 3, ItemCategory.ARMOR, 3),
-    CHAINMAIL("Chainmail", 40, 1, ItemCategory.BASE_ARMOR, 1, true),
-    DRAGON_SCALE("Dragon scale", 60, 2, ItemCategory.BASE_ARMOR, 1, true),
-    WIND_CLOAK("Wind cloak", 40, 5, ItemCategory.DODGE_GEAR, 1, true);
+    IRON_JUICE("Iron juice", 22, 3, ItemCategory.ARMOR, 3),
+    RING_OF_REGEN("Ring of regeneration", 26, 1, ItemCategory.REGEN_GEAR, 1, true),
+    CHAINMAIL("Chainmail", 38, 1, ItemCategory.BASE_ARMOR, 1, true),
+    DRAGON_SCALE("Dragon scale", 58, 2, ItemCategory.BASE_ARMOR, 1, true),
+    WIND_CLOAK("Wind cloak", 38, 5, ItemCategory.DODGE_GEAR, 1, true);
 
     private final String itemName;
     private final int itemCost;
@@ -34,7 +35,8 @@ public enum ItemType {
         BLOCK,
         ARMOR,
         BASE_ARMOR,
-        DODGE_GEAR
+        DODGE_GEAR,
+        REGEN_GEAR
     }
 
     ItemType(String itemName, int itemCost, int effectPower, ItemCategory category) {
@@ -63,6 +65,7 @@ public enum ItemType {
             case BASE_ARMOR -> "+" + effectPower + " Permanent Base Armor";
             case DODGE_GEAR -> "+" + effectPower + "% Base Dodge & +" + effectPower + "% Max Dodge Cap";
             case BLOCK -> "+" + effectPower + " Block";
+            case REGEN_GEAR -> "Heal +" + effectPower + " HP at the start of your first " + GameBalance.RING_OF_REGEN_TURNS + " turns each battle";
         };
     }
 

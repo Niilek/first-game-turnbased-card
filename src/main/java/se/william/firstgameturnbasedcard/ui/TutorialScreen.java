@@ -43,11 +43,12 @@ public class TutorialScreen extends VBox {
     private Button primaryNextBtn;
 
     public TutorialScreen(String playerName, Runnable onFinish) {
-        super(16);
+        super(14);
         this.onFinish = onFinish;
 
         setAlignment(Pos.CENTER);
-        setPadding(new Insets(20, 36, 22, 36));
+        // 76px topp-padding ger fritt utrymme nedanför toppbaren (50px hög)
+        setPadding(new Insets(76, 36, 22, 36));
         setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1)
                 + " -fx-font-family: " + FONT_STACK + ";");
 
@@ -57,7 +58,7 @@ public class TutorialScreen extends VBox {
                 + "-fx-letter-spacing: 1.2px; -fx-text-fill: #7dcfff;");
 
         Label titleLbl = new Label("How to Play Evolution Ascendant");
-        titleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 29px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
+        titleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
         titleLbl.setEffect(new DropShadow(12, Color.BLACK));
 
         HBox tabBar = buildStepTabBar();
@@ -67,7 +68,7 @@ public class TutorialScreen extends VBox {
 
         // --- INNEHÅLLSYTA ---
         contentSlot.setMaxWidth(CONTENT_MAX_WIDTH);
-        contentSlot.setMinHeight(450);
+        contentSlot.setMinHeight(430);
         VBox.setVgrow(contentSlot, Priority.ALWAYS);
 
         // --- BOTTEN-NAVIGERING ---
@@ -83,8 +84,8 @@ public class TutorialScreen extends VBox {
         bar.setPadding(new Insets(4, 0, 0, 0));
 
         stepIndicatorLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(20, 22, 34, 0.85); "
-                + "-fx-padding: 5 16; -fx-background-radius: 12; -fx-border-color: #414868; -fx-border-radius: 12;");
+                + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(14, 18, 30, 0.56); "
+                + "-fx-padding: 5 16; -fx-background-radius: 12; -fx-border-color: rgba(122, 162, 247, 0.45); -fx-border-radius: 12;");
 
         bar.getChildren().add(stepIndicatorLbl);
         return bar;
@@ -96,7 +97,7 @@ public class TutorialScreen extends VBox {
         nav.setPadding(new Insets(4, 0, 0, 0));
 
         backBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #a9b1d6; -fx-background-color: #1f2335; -fx-border-color: #414868; "
+                + "-fx-text-fill: #a9b1d6; -fx-background-color: rgba(18, 22, 36, 0.68); -fx-border-color: rgba(122, 162, 247, 0.45); "
                 + "-fx-border-width: 1.5; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 20; -fx-cursor: hand;");
         backBtn.setOnAction(_ -> showStep(0));
 
@@ -122,10 +123,10 @@ public class TutorialScreen extends VBox {
 
     private Button createSkipButton() {
         String baseStyle = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #9aa5ce; -fx-background-color: rgba(22, 22, 30, 0.85); -fx-border-color: #565f89; "
+                + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(14, 18, 30, 0.56); -fx-border-color: rgba(148, 163, 184, 0.45); "
                 + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 18; -fx-cursor: hand;";
         String hoverStyle = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #ffffff; -fx-background-color: rgba(31, 35, 53, 0.95); -fx-border-color: #e0af68; "
+                + "-fx-text-fill: #ffffff; -fx-background-color: rgba(28, 34, 54, 0.78); -fx-border-color: #e0af68; "
                 + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 18; -fx-cursor: hand;";
 
         Button skipBtn = new Button("Skip Tutorial ⏭");
@@ -156,20 +157,19 @@ public class TutorialScreen extends VBox {
     }
 
     // =========================================================================
-    // STEG 1: FULLBREDD BANNER + 3 KORT MED IKON-FÖRST PUNKTRADER
+    // STEG 1: FULLBREDD GLAS-BANNER + 3 HALVGENOMSKINLIGA GLASKORT
     // =========================================================================
     private VBox buildJourneyStepView() {
-        VBox wrapper = new VBox(18);
+        VBox wrapper = new VBox(16);
         wrapper.setAlignment(Pos.CENTER);
 
-        // Övre banner lika bred som totalbredden på korten nedanför (1220px)
         HBox actOverviewBanner = new HBox(14);
         actOverviewBanner.setAlignment(Pos.CENTER);
         actOverviewBanner.setPrefWidth(CONTENT_MAX_WIDTH);
         actOverviewBanner.setMaxWidth(CONTENT_MAX_WIDTH);
-        actOverviewBanner.setPadding(new Insets(13, 24, 13, 24));
-        actOverviewBanner.setStyle("-fx-background-color: rgba(20, 22, 34, 0.94); -fx-border-color: #7aa2f788; "
-                + "-fx-border-width: 1.5; -fx-border-radius: 14; -fx-background-radius: 14;");
+        actOverviewBanner.setPadding(new Insets(12, 24, 12, 24));
+        actOverviewBanner.setStyle(UIUtils.getTranslucentPanelCss("rgba(122, 162, 247, 0.55)", 1.5, 14));
+        actOverviewBanner.setEffect(new DropShadow(14, Color.color(0, 0, 0, 0.65)));
 
         ImageView pathIcon = UIUtils.loadImageView("/images/paths/path_battle.png", 24, 24);
         if (pathIcon != null) {
@@ -183,7 +183,6 @@ public class TutorialScreen extends VBox {
         }, 14.5);
         actOverviewBanner.getChildren().add(overviewFlow);
 
-        // 3 Pelare med ikonen först på varje enrads-punkt
         HBox cardsRow = new HBox(18);
         cardsRow.setAlignment(Pos.CENTER);
         cardsRow.setMaxWidth(CONTENT_MAX_WIDTH);
@@ -202,9 +201,9 @@ public class TutorialScreen extends VBox {
                 "/images/icons/icon_dodge.png", "»", "#9ece6a",
                 "Dodge Accumulation & Cash-In",
                 new BulletLine[]{
-                        new BulletLine("/images/icons/icon_dodge.png", "»", "#9ece6a", "Gain +5% Dodge after every battle victory."),
+                        new BulletLine("/images/icons/icon_dodge.png", "»", "#9ece6a", "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Dodge after every battle victory."),
                         new BulletLine("/images/icons/icon_block.png", "🛡", "#7aa2f7", "Stack it up to your cap to evade enemy hits."),
-                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#e0af68", "Spend 15%+ after battle for permanent upgrades.")
+                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#e0af68", "Spend " + GameBalance.CASH_IN_MIN_THRESHOLD + "%+ after battle for permanent upgrades.")
                 }
         );
 
@@ -226,18 +225,18 @@ public class TutorialScreen extends VBox {
         return wrapper;
     }
     private VBox createJourneyCard(String headerIconPath, String fallback, String accentHex, String heading, BulletLine[] lines) {
-        VBox card = new VBox(14);
+        VBox card = new VBox(13);
         card.setAlignment(Pos.TOP_CENTER);
-        card.setPadding(new Insets(20, 18, 20, 18));
+        card.setPadding(new Insets(18, 18, 18, 18));
         card.setPrefWidth(394);
-        card.setMinHeight(275);
-        card.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(26, 29, 46, 0.94), rgba(15, 17, 26, 0.97)); "
+        card.setMinHeight(265);
+        card.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16, 20, 34, 0.54), rgba(10, 13, 22, 0.72)); "
                 + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.8; "
                 + "-fx-border-radius: 16; -fx-background-radius: 16;");
-        card.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.8)));
+        card.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.7)));
         StackPane badge = new StackPane();
         badge.setPrefSize(50, 50);
-        badge.setStyle("-fx-background-color: #1f2335; -fx-border-color: " + accentHex + "; "
+        badge.setStyle("-fx-background-color: rgba(16, 20, 34, 0.75); -fx-border-color: " + accentHex + "; "
                 + "-fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12;");
         ImageView iv = UIUtils.loadImageView(headerIconPath, 30, 30);
         if (iv != null) {
@@ -249,7 +248,8 @@ public class TutorialScreen extends VBox {
         }
         Label title = new Label(heading);
         title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-        VBox listBox = new VBox(10);
+        title.setEffect(new DropShadow(6, Color.BLACK));
+        VBox listBox = new VBox(9);
         listBox.setAlignment(Pos.CENTER_LEFT);
         VBox.setVgrow(listBox, Priority.ALWAYS);
         for (BulletLine line : lines) {
@@ -262,7 +262,7 @@ public class TutorialScreen extends VBox {
         HBox row = new HBox(10);
         row.setAlignment(Pos.CENTER_LEFT);
         row.setPadding(new Insets(8, 12, 8, 12));
-        row.setStyle("-fx-background-color: #16161e; -fx-border-color: " + line.accentHex() + "33; "
+        row.setStyle("-fx-background-color: rgba(12, 15, 26, 0.56); -fx-border-color: " + line.accentHex() + "44; "
                 + "-fx-border-width: 1; -fx-border-radius: 9; -fx-background-radius: 9;");
         StackPane iconMini = new StackPane();
         iconMini.setPrefSize(26, 26);
@@ -277,12 +277,12 @@ public class TutorialScreen extends VBox {
         }
         Label lbl = new Label(line.text());
         lbl.setWrapText(true);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-text-fill: #dce3f9;");
+        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-text-fill: #f1f5f9;");
         row.getChildren().addAll(iconMini, lbl);
         return row;
     }
     // =========================================================================
-// STEG 2: TIP ÖVERST + 5 IKONER + SMALARE & HÖGRE PUNKTLISTA UNDER
+// STEG 2: TIP ÖVERST + 5 HALVGENOMSKINLIGA GLASIKONER + GLASINSPEKTÖR
 // =========================================================================
     private VBox buildCombatMechanicsStepView() {
         VBox wrapper = new VBox(14);
@@ -292,13 +292,12 @@ public class TutorialScreen extends VBox {
         codexHintBar.setPrefWidth(CONTENT_MAX_WIDTH);
         codexHintBar.setMaxWidth(CONTENT_MAX_WIDTH);
         codexHintBar.setPadding(new Insets(8, 18, 8, 18));
-        codexHintBar.setStyle("-fx-background-color: rgba(20, 22, 34, 0.88); -fx-background-radius: 10; "
-                + "-fx-border-color: #414868; -fx-border-radius: 10;");
+        codexHintBar.setStyle(UIUtils.getTranslucentPanelCss("rgba(122, 162, 247, 0.45)", 1.3, 10));
         Label hintLbl = new Label("Tip: During any run, hover over stat icons or click '?' in the top-right corner to open the full Codex.");
-        hintLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-text-fill: #c0caf5;");
+        hintLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-text-fill: #e2e8f0;");
         Button openCodexBtn = new Button("Open Full '?' Codex Now");
         openCodexBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #e0af68; -fx-background-color: #1f2335; -fx-border-color: #e0af6888; "
+                + "-fx-text-fill: #e0af68; -fx-background-color: rgba(16, 20, 34, 0.72); -fx-border-color: #e0af6888; "
                 + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 12; -fx-cursor: hand;");
         openCodexBtn.setOnAction(_ -> MechanicsOverlay.show());
         codexHintBar.getChildren().addAll(hintLbl, openCodexBtn);
@@ -308,8 +307,8 @@ public class TutorialScreen extends VBox {
                         "Dodge", "Dodge, Cash-In & Wind Strike", "#9ece6a",
                         "Evade hits or spend for burst",
                         "Evades hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                        "Wind Strike spends Combat Dodge down to Base Dodge for damage + Armor Shred.",
-                        "Gain +5% Saved Run Dodge per victory — spend 15%+ after battle for upgrades."
+                        "Wind Strike spends Combat Dodge down to Base Dodge for massive damage + Armor Shred.",
+                        "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Run Dodge per victory — spend " + GameBalance.CASH_IN_MIN_THRESHOLD + "%+ after battle for upgrades."
                 ),
                 new StatDetail(
                         "block", "/images/icons/icon_block.png", "◈",
@@ -332,8 +331,8 @@ public class TutorialScreen extends VBox {
                         "Poison", "Poison (True Damage Over Time)", "#9ece6a",
                         "Bypasses Block & Armor",
                         "Ignores Block and Armor, dealing stack damage and ticking down by 1.",
-                        "Enemy Poison caps scale per Act (12 → 16 → 20 → " + GameBalance.ENEMY_MAX_POISON_STACKS + "; Catalyst adds +" + GameBalance.CATALYST_EXTRA_CAP + ").",
-                        "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " via Healing Potions); Bosses purge 2 Poison on Defend."
+                        "Enemy Poison caps scale per Act (12 → 16 → 20 → " + GameBalance.ENEMY_MAX_POISON_STACKS + "; Venom Burst adds +" + GameBalance.CATALYST_EXTRA_CAP + ").",
+                        "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " via Healing Potions)."
                 ),
                 new StatDetail(
                         "shieldbash", "/images/icons/icon_shieldbash.png", "⚔",
@@ -341,18 +340,17 @@ public class TutorialScreen extends VBox {
                         "Turns Defense & Armor into Offense",
                         "Consumes all of your current Block when played.",
                         "Deals heavy damage equal to Block + (2× Armor) + card tier bonus.",
-                        "Landing a Killing Blow refunds 50%–75% of the spent Block!"
+                        "Reckless Assault refunds 50% of spent Block on a Killing Blow!"
                 )
         };
-
         HBox iconCardsRow = new HBox(14);
         iconCardsRow.setAlignment(Pos.CENTER);
         VBox inspectorBox = new VBox(10);
-        inspectorBox.setPadding(new Insets(18, 24, 18, 24));
-        inspectorBox.setPrefWidth(710);
-        inspectorBox.setMaxWidth(710);
-        inspectorBox.setMinHeight(195);
-        inspectorBox.setEffect(new DropShadow(16, Color.BLACK));
+        inspectorBox.setPadding(new Insets(16, 24, 16, 24));
+        inspectorBox.setPrefWidth(730);
+        inspectorBox.setMaxWidth(730);
+        inspectorBox.setMinHeight(185);
+        inspectorBox.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.7)));
         VBox[] cardNodes = new VBox[stats.length];
         for (int i = 0; i < stats.length; i++) {
             final int idx = i;
@@ -365,7 +363,7 @@ public class TutorialScreen extends VBox {
             tile.setStyle(getTileStyle(stat.accentHex(), i == 0));
             StackPane badge = new StackPane();
             badge.setPrefSize(46, 46);
-            badge.setStyle("-fx-background-color: #1f2335; -fx-border-color: " + stat.accentHex() + "; "
+            badge.setStyle("-fx-background-color: rgba(16, 20, 34, 0.75); -fx-border-color: " + stat.accentHex() + "; "
                     + "-fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12;");
             ImageView iv = UIUtils.loadImageView(stat.iconPath(), 28, 28);
             if (iv != null) {
@@ -381,7 +379,7 @@ public class TutorialScreen extends VBox {
             shortLbl.setWrapText(true);
             shortLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-text-fill: " + stat.accentHex() + "; -fx-text-alignment: center;");
             Label clickHint = new Label("Click for details");
-            clickHint.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-text-fill: #787c99;");
+            clickHint.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-text-fill: #94a3b8;");
             tile.getChildren().addAll(badge, nameLbl, shortLbl, clickHint);
             tile.setOnMouseClicked(_ -> {
                 for (int j = 0; j < cardNodes.length; j++) {
@@ -398,15 +396,17 @@ public class TutorialScreen extends VBox {
     }
     private void updateInspector(VBox inspectorBox, StatDetail stat) {
         inspectorBox.getChildren().clear();
-        inspectorBox.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(26, 29, 46, 0.96), rgba(15, 17, 26, 0.98)); "
+        inspectorBox.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 38, 0.62), rgba(11, 14, 24, 0.78)); "
                 + "-fx-border-color: " + stat.accentHex() + "; -fx-border-width: 2; -fx-border-radius: 14; -fx-background-radius: 14;");
         HBox header = new HBox(10);
         header.setAlignment(Pos.CENTER_LEFT);
         ImageView iv = UIUtils.loadImageView(stat.iconPath(), 24, 24);
         if (iv != null) {
             header.getChildren().add(iv);
-        }Label title = new Label(stat.fullTitle());
+        }
+        Label title = new Label(stat.fullTitle());
         title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + stat.accentHex() + ";");
+        title.setEffect(new DropShadow(6, Color.BLACK));
         header.getChildren().add(title);
         VBox bulletsBox = new VBox(8);
         bulletsBox.setPadding(new Insets(4, 0, 0, 2));
@@ -430,18 +430,18 @@ public class TutorialScreen extends VBox {
         }
         Label lbl = new Label(text);
         lbl.setWrapText(true);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #dce3f9;");
+        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #f1f5f9;");
         row.getChildren().add(lbl);
         return row;
     }
     private String getTileStyle(String accentHex, boolean selected) {
         if (selected) {
-            return "-fx-background-color: linear-gradient(to bottom, #24283b, #1a1b26); "
+            return "-fx-background-color: linear-gradient(to bottom, rgba(30, 36, 58, 0.76), rgba(16, 20, 34, 0.86)); "
                     + "-fx-border-color: " + accentHex + "; -fx-border-width: 2.2; "
                     + "-fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand; "
                     + "-fx-effect: dropshadow(gaussian, " + accentHex + "55, 14, 0, 0, 2);";
         }
-        return "-fx-background-color: rgba(22, 22, 30, 0.92); "
+        return "-fx-background-color: rgba(14, 18, 30, 0.54); "
                 + "-fx-border-color: " + accentHex + "44; -fx-border-width: 1.4; "
                 + "-fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
     }
@@ -470,7 +470,7 @@ public class TutorialScreen extends VBox {
                 flow.getChildren().add(kw);
             } else {
                 Text plain = new Text(token);
-                plain.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-fill: #dce3f9;");
+                plain.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-fill: #f1f5f9;");
                 flow.getChildren().add(plain);
             }
         }

@@ -11,6 +11,7 @@ import javafx.scene.paint.Color;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.ActTheme;
 import se.william.firstgameturnbasedcard.model.Biome;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
 
 public class DodgeCashInScreen extends VBox {
@@ -48,54 +49,63 @@ public class DodgeCashInScreen extends VBox {
         optionsBox.setMaxWidth(550);
 
         int dodge = player.getCurrentDodge();
-        if (dodge >= 15 && player.getBaseDodge() < 15) {
+
+        int baseCost = GameBalance.CASH_IN_BASE_DODGE_COST;
+        int baseGain = GameBalance.CASH_IN_BASE_DODGE_GAIN;
+        if (dodge >= baseCost && player.getBaseDodge() < GameBalance.MAX_CASH_IN_BASE_DODGE) {
             optionsBox.getChildren().add(createUpgradeTile(
                     "/images/icons/icon_dodge.png", "»", "#7aa2f7",
-                    "Cost: 15% Dodge",
-                    "+5% Permanent Base Dodge",
-                    "Raises your minimum Dodge floor & Wind Strike recovery floor (Now: " + player.getBaseDodge() + "%).",
+                    "Cost: " + baseCost + "% Dodge",
+                    "+" + baseGain + "% Permanent Base Dodge",
+                    "Raises your minimum Dodge floor & Wind Strike recovery floor (Now: " + player.getBaseDodge() + "% / " + GameBalance.MAX_CASH_IN_BASE_DODGE + "%).",
                     () -> {
-                        player.cashInDodge(15);
-                        player.increaseBaseDodge(5);
-                        nextStep.run();
-                    }
-            ));
-        }
-        if (dodge >= 20 && player.getMaxDodge() < 75) {
-            optionsBox.getChildren().add(createUpgradeTile(
-                    "/images/icons/icon_dodge.png", "»", "#7dcfff",
-                    "Cost: 20% Dodge",
-                    "+10% Max Dodge Cap",
-                    "Raises your maximum Dodge cap for higher evasion & Wind Strike burst (Now: " + player.getMaxDodge() + "%).",
-                    () -> {
-                        player.cashInDodge(20);
-                        player.increaseMaxDodge(10);
+                        player.cashInDodge(baseCost);
+                        player.increaseBaseDodge(baseGain);
                         nextStep.run();
                     }
             ));
         }
 
-        if (dodge >= 25 && !player.isHasDodgeBoost()) {
+        int maxCost = GameBalance.CASH_IN_MAX_DODGE_COST;
+        int maxGain = GameBalance.CASH_IN_MAX_DODGE_GAIN;
+        if (dodge >= maxCost && player.getMaxDodge() < GameBalance.MAX_CASH_IN_MAX_DODGE) {
+            optionsBox.getChildren().add(createUpgradeTile(
+                    "/images/icons/icon_dodge.png", "»", "#7dcfff",
+                    "Cost: " + maxCost + "% Dodge",
+                    "+" + maxGain + "% Max Dodge Cap",
+                    "Raises your maximum Dodge cap to unlock 25% evolutions & stronger Wind Strikes (Now: " + player.getMaxDodge() + "%).",
+                    () -> {
+                        player.cashInDodge(maxCost);
+                        player.increaseMaxDodge(maxGain);
+                        nextStep.run();
+                    }
+            ));
+        }
+
+        int boostCost = GameBalance.CASH_IN_DODGE_BOOST_COST;
+        if (dodge >= boostCost && !player.isHasDodgeBoost()) {
             optionsBox.getChildren().add(createUpgradeTile(
                     "/images/icons/icon_dodge.png", "⚡»", "#bb9af7",
-                    "Cost: 25% Dodge",
+                    "Cost: " + boostCost + "% Dodge",
                     "Unlock 2x Dodge Boost",
                     "Active ability: Double your Dodge for 1 turn (1 use per battle).",
                     () -> {
-                        player.cashInDodge(25);
+                        player.cashInDodge(boostCost);
                         player.learnDodgeBoost();
                         nextStep.run();
                     }
             ));
         }
-        if (dodge >= 25 && player.canUpgradeEnergyWithDodge()) {
+
+        int energyCost = GameBalance.CASH_IN_ENERGY_COST;
+        if (dodge >= energyCost && player.canUpgradeEnergyWithDodge()) {
             optionsBox.getChildren().add(createUpgradeTile(
                     "/images/icons/icon_energy.png", "⚡", "#e0af68",
-                    "Cost: 25% Dodge",
+                    "Cost: " + energyCost + "% Dodge",
                     "+1 Permanent Base Energy",
                     "Start every turn with +1 extra Energy (Now: " + player.getBaseEnergy() + "/" + player.getMaxEnergy() + ").",
                     () -> {
-                        player.cashInDodge(25);
+                        player.cashInDodge(energyCost);
                         player.increaseBaseEnergy(1);
                         player.incrementDodgeEnergyUpgrades();
                         nextStep.run();

@@ -2,6 +2,9 @@ package se.william.firstgameturnbasedcard;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
@@ -13,12 +16,8 @@ public class HelloApplication extends Application {
         double baseHeight = 840;
 
         GameUI gameRoot = new GameUI();
-        gameRoot.setPrefSize(baseWidth, baseHeight);
-        gameRoot.setMinSize(baseWidth, baseHeight);
-        gameRoot.setMaxSize(baseWidth, baseHeight);
-
         Pane letterboxContainer = new Pane(gameRoot);
-        letterboxContainer.setStyle("-fx-background-color: #16161e;");
+        letterboxContainer.setStyle("-fx-background-color: #11131d;");
 
         Scene scene = new Scene(letterboxContainer, 1280, 720);
 
@@ -28,26 +27,53 @@ public class HelloApplication extends Application {
         Runnable updateScale = () -> {
             double sceneW = scene.getWidth();
             double sceneH = scene.getHeight();
-            double uniformScale = Math.min(sceneW / baseWidth, sceneH / baseHeight);
+            if (sceneW <= 0 || sceneH <= 0) return;
 
+            double aspect = sceneW / sceneH;
+            double baseAspect = baseWidth / baseHeight;
+
+            double targetW;
+            double targetH;
+            if (aspect >= baseAspect) {
+                // Bredare skärm (t.ex. 16:9 eller ultrawide): fyll hela bredden kant-i-kant
+                targetH = baseHeight;
+                targetW = Math.round(baseHeight * aspect);
+            } else {
+                // Högre skärm: fyll hela höjden kant-i-kant
+                targetW = baseWidth;
+                targetH = Math.round(baseWidth / aspect);
+            }
+
+            gameRoot.setPrefSize(targetW, targetH);
+            gameRoot.setMinSize(targetW, targetH);
+            gameRoot.setMaxSize(targetW, targetH);
+
+            double uniformScale = sceneW / targetW;
             scale.setX(uniformScale);
             scale.setY(uniformScale);
 
-            // Centrera exakt utifrån den SKALADE bredden och höjden
-            double scaledW = baseWidth * uniformScale;
-            double scaledH = baseHeight * uniformScale;
-            gameRoot.setLayoutX((sceneW - scaledW) / 2.0);
-            gameRoot.setLayoutY((sceneH - scaledH) / 2.0);
+            gameRoot.setLayoutX(0);
+            gameRoot.setLayoutY(0);
         };
 
-        scene.widthProperty().addListener((obs, oldVal, newVal) -> updateScale.run());
-        scene.heightProperty().addListener((obs, oldVal, newVal) -> updateScale.run());
+        scene.widthProperty().addListener((_, _, _) -> updateScale.run());
+        scene.heightProperty().addListener((_, _, _) -> updateScale.run());
 
-        stage.setTitle("Evolution: Card Roguelike");
+        // Växla mellan Fullscreen och Fönsterläge med F11 eller Alt+Enter
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.F11 || (event.getCode() == KeyCode.ENTER && event.isAltDown())) {
+                stage.setFullScreen(!stage.isFullScreen());
+                event.consume();
+            }
+        });
+
+        stage.setTitle("Evolution Ascendant");
         stage.setScene(scene);
         stage.setMinWidth(960);
         stage.setMinHeight(540);
-        stage.setMaximized(true);
+        stage.setFullScreenExitHint("");
+        stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        stage.setFullScreen(true);
         stage.show();
         updateScale.run();
     }

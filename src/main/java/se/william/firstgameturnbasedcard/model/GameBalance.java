@@ -11,8 +11,40 @@ public final class GameBalance {
     public static final int PLAYER_START_ENERGY = 4;
     public static final int PLAYER_MAX_ENERGY = 8;
     public static final int PLAYER_START_MAX_DODGE = 20;
-    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 75;
+    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 60;
     public static final int PLAYER_MAX_ARMOR = 50;
+    public static final int RING_OF_REGEN_TURNS = 3;
+
+    // ==========================================
+    // DODGE CASH-IN (META PROGRESSION)
+    // ==========================================
+    public static final int CASH_IN_MIN_THRESHOLD = 15;
+
+    public static final int CASH_IN_BASE_DODGE_COST = 15;
+    public static final int CASH_IN_BASE_DODGE_GAIN = 5;
+    public static final int MAX_CASH_IN_BASE_DODGE = 15;
+
+    public static final int CASH_IN_MAX_DODGE_COST = 20;
+    public static final int CASH_IN_MAX_DODGE_GAIN = 10;
+    public static final int MAX_CASH_IN_MAX_DODGE = PLAYER_ABSOLUTE_MAX_DODGE;
+
+    public static final int CASH_IN_DODGE_BOOST_COST = 25;
+    public static final int CASH_IN_ENERGY_COST = 25;
+    public static final int MAX_DODGE_ENERGY_UPGRADES = 1;
+
+    // ==========================================
+    // VICTORY & COMBAT REWARDS
+    // ==========================================
+    public static final int BATTLE_VICTORY_DODGE_GAIN = 5;
+    public static final int CARD_DRAFT_SKIP_GOLD = 5;
+    public static final int REST_HEAL_AMOUNT = 10;
+
+    // ==========================================
+    // BOSS REWARDS
+    // ==========================================
+    public static final int BOSS_EVO_HP_BONUS = 5;
+    public static final int BOSS_RELIC_HEAL_GOLD = 25;
+    public static final int BOSS_RELIC_DODGE_BONUS = 8;
 
     // ==========================================
     // POISON SYSTEM

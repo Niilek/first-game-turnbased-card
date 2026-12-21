@@ -9,7 +9,6 @@ public class EncounterLogic {
     public static final int MAX_ACTS = 4;
     public static final int MAX_ENEMIES_IN_COMBAT = 4;
 
-
     private final List<Enemy> livingEnemies;
     private int level;
     private boolean eliteBattle = false;
@@ -26,7 +25,7 @@ public class EncounterLogic {
             this.eliteBattle = false;
         }
 
-        int cpBudget = 3 + (level / 2) + (eliteBattle ? 2 : 0);
+        int cpBudget = 3 + (level / 2);
         generateEncounter(cpBudget);
         player.getHand().clear();
         player.getDeck().shuffleDeck();
@@ -35,7 +34,6 @@ public class EncounterLogic {
     }
 
     public void generateEncounter(int maxCp) {
-
         livingEnemies.clear();
         Random rand = new Random();
         Biome currentBiome = getCurrentBiome();
@@ -63,47 +61,53 @@ public class EncounterLogic {
             return;
         }
 
-        // 2. VANLIGA STRIDER & ELITE-STRIDER
-        int remainingCp = maxCp;
-        int maxEnemies = MAX_ENEMIES_IN_COMBAT;
-
-
-        List<EnemyType> biomePool = new ArrayList<>();
+        // Pool med enbart vanliga fiender (Elites och Bossar exkluderas helt här)
+        List<EnemyType> regularPool = new ArrayList<>();
         for (EnemyType type : EnemyType.values()) {
-            if (type.getBiome() == currentBiome && !type.isBoss()) {
-                biomePool.add(type);
+            if (type.getBiome() == currentBiome && !type.isBoss() && !type.isElite()) {
+                regularPool.add(type);
             }
         }
 
-        // I Elite Battles: lägg alltid till biotopens riktiga Elite-fiende först och prioritera starkare minions
+        // 2. ELITE-STRIDER (Level 2, 6, 10, 14 — Unik Elite + 1 följeslagare)
         if (eliteBattle) {
             EnemyType eliteType = getActEliteEnemy();
             livingEnemies.add(new Enemy(eliteType));
-            remainingCp = Math.max(0, remainingCp - eliteType.getCp());
 
-            List<EnemyType> strongPool = new ArrayList<>();
-            for (EnemyType type : biomePool) {
-                if (type.getCp() >= 2) {
-                    strongPool.add(type);
-                }
+            if (!regularPool.isEmpty()) {
+                regularPool.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
+                List<EnemyType> companionPool = regularPool.subList(0, Math.min(2, regularPool.size()));
+                EnemyType companion = companionPool.get(rand.nextInt(companionPool.size()));
+                livingEnemies.add(new Enemy(companion));
             }
-            if (!strongPool.isEmpty()) {
-                biomePool = strongPool;
-            }
+
+            Collections.shuffle(livingEnemies);
+            return;
         }
 
-        while (remainingCp > maxCp / 5 && !biomePool.isEmpty() && livingEnemies.size() < maxEnemies) {
-            EnemyType randomType = biomePool.get(rand.nextInt(biomePool.size()));
+        // 3. VANLIGA STRIDER
+        int remainingCp = maxCp;
+        int maxEnemies = MAX_ENEMIES_IN_COMBAT;
+
+        while (remainingCp > maxCp / 5 && !regularPool.isEmpty() && livingEnemies.size() < maxEnemies) {
+            EnemyType randomType = regularPool.get(rand.nextInt(regularPool.size()));
             if (randomType.getCp() <= remainingCp) {
                 livingEnemies.add(new Enemy(randomType));
                 remainingCp -= randomType.getCp();
             } else {
-                biomePool.remove(randomType);
+                regularPool.remove(randomType);
             }
         }
 
-        // Blanda ordningen så att Elite-fienden inte alltid står längst fram!
-        Collections.shuffle(livingEnemies);
+        // Säkerhetsnät om CP-budgeten var för låg för kvarvarande pool
+        if (livingEnemies.isEmpty()) {
+            for (EnemyType type : EnemyType.values()) {
+                if (type.getBiome() == currentBiome && !type.isBoss() && !type.isElite()) {
+                    livingEnemies.add(new Enemy(type));
+                    break;
+                }
+            }
+        }
     }
 
     public int getCurrentAct() {
@@ -178,14 +182,14 @@ public class EncounterLogic {
     public int getLevel() {
         return level;
     }
-    
+
     public int getBattleGoldReward() {
         int total = 0;
         for (Enemy enemy : livingEnemies) {
             total += enemy.getCreditReward();
         }
         if (eliteBattle) {
-            total = (int) Math.round(total * 1.6);
+            total = (int) Math.round(total * GameBalance.ELITE_GOLD_MULTIPLIER);
         }
         return total;
     }
@@ -193,5 +197,4 @@ public class EncounterLogic {
     public int getBattleCreditReward() {
         return getBattleGoldReward();
     }
-
 }

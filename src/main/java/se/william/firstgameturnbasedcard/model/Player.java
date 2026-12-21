@@ -1,7 +1,5 @@
 package se.william.firstgameturnbasedcard.model;
 
-import se.william.firstgameturnbasedcard.model.*;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -15,20 +13,22 @@ public class Player {
     private final List<ItemType> uniqueItems = new ArrayList<>();
     private final List<ActiveBuff> activeBuffs = new ArrayList<>();
 
+    private int combatTurnCount = 0;
+    public static final int RING_OF_REGEN_TURNS = 3;
     private int maxHealth;
     private int hp;
     private int energy;
     private int baseEnergy;
     private int maxEnergy;
     private int dodgeEnergyUpgrades = 0;
-    private static final int MAX_DODGE_ENERGY_UPGRADES = 2;
+    private static final int MAX_DODGE_ENERGY_UPGRADES = GameBalance.MAX_DODGE_ENERGY_UPGRADES;
     private int block;
     private int credits;
 
     private int baseDodge;
     private int maxDodge;
-    private int savedRunDodge;   // Sparad meta-dodge mellan strider (för Cash-In)
-    private int combatDodge;     // Aktiv strids-dodge (kan offras med Wind Strike)
+    private int savedRunDodge;
+    private int combatDodge;
     private int tempTurnDodge = 0;
 
     private boolean hasDodgeBoost;
@@ -39,6 +39,9 @@ public class Player {
     private int maxArmor;
     private int poison = 0;
     private boolean usedItemThisBattle = false;
+
+    private int activeCardBlockBonus = 0;
+    private int nextTurnCardBlockBonus = 0;
 
     public Player(String playerName) {
         this.playerName = playerName;
@@ -110,7 +113,6 @@ public class Player {
         return (rand.nextInt(100) < getEffectiveDodge());
     }
 
-    /** Ökar sparad run-dodge (t.ex. +5% efter vunnen strid) och synkar strids-dodge. */
     public int gainDodge(int amount) {
         int startingDodge = savedRunDodge;
         if (savedRunDodge < maxDodge) {
@@ -120,7 +122,6 @@ public class Player {
         return savedRunDodge - startingDodge;
     }
 
-    /** Ökar strids-dodge under pågående strid (upp till maxDodge) för försvar eller Wind Strike. */
     public int gainCombatDodge(int amount) {
         int before = combatDodge;
         combatDodge = Math.min(maxDodge, combatDodge + amount);
@@ -139,7 +140,6 @@ public class Player {
         return Math.min(total, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
     }
 
-    /** Förbrukar strids-dodge ner till baseDodge (t.ex. vid Wind Strike) och returnerar offrad %. */
     public int consumeCombatDodge() {
         int currentTotal = getEffectiveDodge();
         int sacrificed = Math.max(0, currentTotal - baseDodge);
@@ -149,7 +149,6 @@ public class Player {
         return sacrificed;
     }
 
-    /** Spenderar permanent meta-dodge i DodgeCashInScreen efter strid. */
     public int cashInDodge(int amount) {
         savedRunDodge = Math.max(baseDodge, savedRunDodge - amount);
         combatDodge = savedRunDodge;
@@ -170,7 +169,7 @@ public class Player {
     public void activateDodgeBoost() { this.dodgeDoubledActive = true; }
     public void dodgeDoubleUsed() { this.usedDodgeBoost = true; }
 
-    // Armor & Energy methods
+    // Armor, Block Bonus & Energy methods
     public void increaseArmor(int amount) { armor = Math.min(maxArmor, armor + amount); }
     public void increaseBaseArmor(int amount) {
         baseArmor = Math.min(maxArmor, baseArmor + amount);
@@ -178,6 +177,14 @@ public class Player {
     }
     public void increaseCurrentEnergy(int amount) { energy = Math.min(maxEnergy, energy + amount); }
     public void increaseBaseEnergy(int amount) { baseEnergy = Math.min(maxEnergy, baseEnergy + amount); }
+
+    public void addNextTurnCardBlockBonus(int amount) {
+        this.nextTurnCardBlockBonus += amount;
+    }
+
+    public int getActiveCardBlockBonus() {
+        return activeCardBlockBonus;
+    }
 
     public boolean canUpgradeEnergyWithDodge() {
         return dodgeEnergyUpgrades < MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;
@@ -217,14 +224,21 @@ public class Player {
     }
 
     public void startNewTurn() {
+
         deck.discardAll(hand);
         hand.clear();
         energy = baseEnergy;
         block = 0;
         armor = baseArmor;
+        this.activeCardBlockBonus = this.nextTurnCardBlockBonus;
+        this.nextTurnCardBlockBonus = 0;
         drawCards(5);
         this.tempTurnDodge = 0;
         this.dodgeDoubledActive = false;
+        this.combatTurnCount++;
+        if (hasUniqueItem(ItemType.RING_OF_REGEN) && this.combatTurnCount <= GameBalance.RING_OF_REGEN_TURNS) {
+            restoreHealth(ItemType.RING_OF_REGEN.getEffectPower());
+        }
 
         for (ActiveBuff buff : activeBuffs) {
             buff.tickDown();
@@ -251,8 +265,11 @@ public class Player {
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
         this.usedItemThisBattle = false;
-        this.poison = 0;
         this.combatDodge = Math.max(baseDodge, savedRunDodge);
+        this.combatTurnCount = 0;
+        this.poison = 0;
+        this.activeCardBlockBonus = 0;
+        this.nextTurnCardBlockBonus = 0;
         activeBuffs.clear();
     }
 
@@ -270,8 +287,8 @@ public class Player {
     public void consumeAllBlock() { this.block = 0; }
     public void clearHand() { getHand().clear(); }
 
-// Credits & Items
-public void gainCredits(int amount) { this.credits += amount; }
+    // Credits & Items
+    public void gainCredits(int amount) { this.credits += amount; }
     public boolean spendCredits(int amount) {
         if (credits < amount) return false;
         credits -= amount;
@@ -300,7 +317,9 @@ public void gainCredits(int amount) { this.credits += amount; }
             case DODGE_GEAR -> {
                 increaseMaxDodge(item.getEffectPower());
                 increaseBaseDodge(item.getEffectPower());
+
             }
+            case REGEN_GEAR -> {}
         }
         if (item.getDuration() > 1) {
             activeBuffs.add(new ActiveBuff(item.getCategory(), item.getEffectPower(), item.getDuration()));
@@ -321,7 +340,7 @@ public void gainCredits(int amount) { this.credits += amount; }
             }
         }
     }
-    // Gold & Items
+    // Gold & Getters
     public int getGold() { return credits; }
     public void gainGold(int amount) { this.credits += amount; }
     public boolean spendGold(int amount) {
@@ -330,11 +349,10 @@ public void gainCredits(int amount) { this.credits += amount; }
         return true;
     }
     public int getCredits() { return getGold(); }
-    // Getters
     public String getPlayerName() { return playerName; }
     public Deck getDeck() { return deck; }
-    public List< CardType > getHand() { return hand; }
-    public List< ItemType > getInventory() { return inventory; }
+    public List<CardType> getHand() { return hand; }
+    public List<ItemType> getInventory() { return inventory; }
     public int getMaxHealth() { return maxHealth; }
     public int getHp() { return hp; }
     public int getEnergy() { return energy; }
@@ -352,8 +370,7 @@ public void gainCredits(int amount) { this.credits += amount; }
     public int getArmor() { return armor; }
     public int getMaxArmor() { return maxArmor; }
     public int getPoison() { return poison; }
-    public List< ItemType > getUniqueItems() { return uniqueItems; }
-    public List< ActiveBuff > getActiveBuffs() { return activeBuffs; }
+    public List<ItemType> getUniqueItems() { return uniqueItems; }
+    public List<ActiveBuff> getActiveBuffs() { return activeBuffs; }
     public boolean hasUsedItemThisBattle() { return usedItemThisBattle; }
-
 }

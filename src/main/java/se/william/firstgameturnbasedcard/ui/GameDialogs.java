@@ -98,7 +98,7 @@ public class GameDialogs {
 
         Stage[] stageRef = new Stage[1];
 
-        for (ItemType item : new ArrayList<>(player.getInventory())) {
+        for (ItemType item : new ArrayList<ItemType>(player.getInventory())) {
             HBox row = new HBox(14);
             row.setAlignment(Pos.CENTER_LEFT);
             row.setPadding(new Insets(10, 14, 10, 14));
@@ -300,6 +300,7 @@ public class GameDialogs {
             case ARMOR -> "Gain +" + item.getEffectPower() + " Armor for " + item.getDuration() + " turns";
             case BASE_ARMOR -> "Permanently gain +" + item.getEffectPower() + " Base Armor";
             case DODGE_GEAR -> "Permanently gain +" + item.getEffectPower() + "% Base & Max Dodge";
+            case REGEN_GEAR -> "Heal +" + item.getEffectPower() + " HP at the start of your first " + GameBalance.RING_OF_REGEN_TURNS + " turns";
         };
     }
 }

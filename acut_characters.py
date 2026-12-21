@@ -2,12 +2,13 @@ import os
 from collections import deque
 from PIL import Image
 
-INPUT_DIR = "raw_characters"
-OUTPUT_DIR = "src/main/resources/images/characters"
+INPUT_DIR = r"C:\Users\Wille (admin)\Desktop\Projekt Intellij\first-game-turnbased-card\raw_characters"
+OUTPUT_DIR = r"C:\Users\Wille (admin)\Desktop\Projekt Intellij\first-game-turnbased-card\src\main\resources\images\characters"
 TARGET_HEIGHT = 512
 TOLERANCE = 34        # För ytterkanterna
 INNER_TOLERANCE = 22  # Fångar instängda grå fickor mellan armar och kropp
 
+os.makedirs(INPUT_DIR, exist_ok=True)
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 def color_distance(c1, c2):

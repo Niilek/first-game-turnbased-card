@@ -48,7 +48,7 @@ public class RestScreen extends VBox {
             heartMedallion.getChildren().add(heartIv);
         }
 
-        Label title = new Label("Rested! Recovered up to 10 HP.");
+        Label title = new Label("Rested! Recovered up to " + GameBalance.REST_HEAL_AMOUNT + " HP.");
         title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
 
         Label hpSummary = new Label("Current Health: " + player.getHp() + " / " + player.getMaxHealth() + " HP");

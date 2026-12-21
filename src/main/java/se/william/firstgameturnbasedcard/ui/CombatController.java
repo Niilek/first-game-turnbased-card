@@ -1,10 +1,12 @@
 package se.william.firstgameturnbasedcard.ui;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
+import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.*;
 
@@ -67,10 +69,14 @@ public class CombatController {
 
     public void refreshCombatScreen(String statusBannerText) {
         if (!player.isAlive()) {
+            isEnemyTurnRunning = false;
+            isCardAnimationRunning = false;
             onGameOver.run();
             return;
         }
         if (!encounter.hasAliveEnemies()) {
+            isEnemyTurnRunning = false;
+            isCardAnimationRunning = false;
             if (!victoryTriggered) {
                 victoryTriggered = true;
                 onVictory.run();
@@ -100,7 +106,7 @@ public class CombatController {
                 this::openInventoryDialog,
                 this::handleEndTurn,
                 () -> {
-                    if (isCardAnimationRunning) return;
+                    if (isCardAnimationRunning || isEnemyTurnRunning) return;
                     player.activateDodgeBoost();
                     player.dodgeDoubleUsed();
                     refreshCombatScreen("Dodge Boost Active! (" + player.getEffectiveDodge() + "%)");
@@ -117,6 +123,7 @@ public class CombatController {
 
     private void handlePlayCard(int handIndex) {
         if (isEnemyTurnRunning || isCardAnimationRunning) return;
+        if (handIndex < 0 || handIndex >= player.getHand().size()) return;
 
         CardType card = player.getHand().get(handIndex);
         if (!player.canAfford(card)) {
@@ -171,6 +178,16 @@ public class CombatController {
             SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
             setHandDimmed(true);
 
+            // Säkerhetsnät: återställ animationslåset efter max 1.1s även om en VFX-callback avbryts
+            PauseTransition unlockWatchdog = new PauseTransition(Duration.millis(1100));
+            unlockWatchdog.setOnFinished(_ -> {
+                if (isCardAnimationRunning) {
+                    isCardAnimationRunning = false;
+                    setHandDimmed(false);
+                }
+            });
+            unlockWatchdog.play();
+
             int actualBlockGained = Math.max(0, player.getBlock() - playerBlockBefore);
             int actualArmorGained = Math.max(0, player.getArmor() - playerArmorBefore);
             int actualEnergyGained = Math.max(0, player.getEnergy() - playerEnergyBefore);
@@ -189,7 +206,10 @@ public class CombatController {
                     finalHeroSceneX, finalHeroSceneY,
                     finalTargetSceneX, finalTargetSceneY,
                     () -> {
-                        if (card.getMaxDamage() > 0 || card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
+                        if (card.getMaxDamage() > 0
+                                || card == CardType.UTILITY_SHIELD_BASH_1
+                                || card == CardType.UTILITY_SHIELD_BASH_2
+                                || card == CardType.UTILITY_JUGGERNAUT) {
                             CombatAnimator.playHeroLungeAnimation(heroVisualNode);
                         }
                     },
@@ -218,8 +238,8 @@ public class CombatController {
                             if (actualCardsDrawn > 0) {
                                 CombatAnimator.spawnPlayerCenterText(floatingTextLayer, "+" + actualCardsDrawn + " Cards", "#7dcfff");
                             }
-
-                            if (targetBefore != null && newTargetNode != null) {int hpDmgDealt = hpBefore - targetBefore.getHp();
+                            if (targetBefore != null && newTargetNode != null) {
+                                int hpDmgDealt = hpBefore - targetBefore.getHp();
                                 int blockDmgDealt = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
                                 int totalDmgDealt = hpDmgDealt + blockDmgDealt;
                                 int poisonAdded = targetBefore.getPoison() - poisonBefore;
@@ -239,6 +259,7 @@ public class CombatController {
                         });
                     },
                     () -> {
+                        unlockWatchdog.stop();
                         isCardAnimationRunning = false;
                         setHandDimmed(false);
                     }
@@ -251,9 +272,9 @@ public class CombatController {
         }
     }
     private void playCardImpactSound(CardType card) {
-        if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
+        if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2 || card == CardType.UTILITY_JUGGERNAUT) {
             SoundManager.play(SoundManager.SoundEffect.SHIELD_BASH);
-        } else if (card == CardType.POISON_DARTS_1) {
+        } else if (card == CardType.POISON_DARTS_1 || card == CardType.POISON_CATALYST) {
             SoundManager.play(SoundManager.SoundEffect.POISON);
         } else {
             switch (card.getCategory()) {
@@ -277,6 +298,7 @@ public class CombatController {
                 }
             });
             if (!player.isAlive()) {
+                isEnemyTurnRunning = false;
                 return;
             }
         } else {

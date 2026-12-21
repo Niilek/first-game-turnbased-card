@@ -129,7 +129,6 @@ public class CombatViewBuilder {
         heroCardSlot.setPickOnBounds(false);
         attachIntelCardHoverZoom(heroCardSlot, heroIntelCard, "#9ece6a", false);
 
-
         Region topArenaGap = new Region();
         HBox.setHgrow(topArenaGap, Priority.ALWAYS);
 
@@ -159,7 +158,7 @@ public class CombatViewBuilder {
         topHudStack.getChildren().add(alignedCardsRow);
         arenaContent.setTop(topHudStack);
 
-        // 3. LUFTIG HALVGENOMSKINLIG BOTTENPANEL (utan tung sidobox runt Energy/Deck)
+        // 3. LUFTIG HALVGENOMSKINLIG BOTTENPANEL
         BorderPane bottomBar = new BorderPane();
         bottomBar.setPrefHeight(168);
         bottomBar.setMaxHeight(168);
@@ -234,32 +233,18 @@ public class CombatViewBuilder {
                     "#bb9af7",
                     isEnemyTurnRunning,
                     onActivateDodgeBoost
-            );
-            rightSection.getChildren().add(dodgeNode);
+            );rightSection.getChildren().add(dodgeNode);
         }
-
         rightSection.getChildren().add(goldColumn);
         bottomBar.setRight(rightSection);
         arenaContent.setBottom(bottomBar);
-
         Pane floatingTextLayer = new Pane();
         floatingTextLayer.setMouseTransparent(true);
-
         arenaStack.getChildren().addAll(arenaContent, floatingTextLayer);
         contentPane.setCenter(arenaStack);
         contentPane.setBottom(null);
-
         return new CombatViewRefs(heroVisualNode, floatingTextLayer, bannerLabel, enemyVisualMap);
     }
-
-/**
- * Full-Art Hero Intel-kort: Base Dodge & Base Armor i övre hörnen,
- * öppet porträtt i mitten, Poison Res & Reliker som fria glaspiller i botten.
- */
-    /**
-     * Full-Art Hero Intel-kort: Fullbredds-namn i topp, Base Dodge & Base Armor i övre hörnen under namnet,
-     * öppet porträtt i mitten, Poison Res & Reliker som luftiga glaspiller i botten.
-     */
     private static StackPane createHeroIntelCard(Player player, int currentAct) {
         String accentHex = "#9ece6a";
         StackPane card = new StackPane();
@@ -269,8 +254,6 @@ public class CombatViewBuilder {
         card.setStyle("-fx-background-color: #16161e; -fx-border-color: " + accentHex + "; "
                 + "-fx-border-width: 2.2; -fx-border-radius: 10; -fx-background-radius: 10;");
         card.setEffect(new DropShadow(12, Color.BLACK));
-
-        // 1. Full-Art Porträtt
         double innerW = INTEL_CARD_W - 4;
         double innerH = INTEL_CARD_H - 4;
         StackPane portraitHolder = buildCoverPortrait(
@@ -279,25 +262,19 @@ public class CombatViewBuilder {
                 innerH
         );
         card.getChildren().add(portraitHolder);
-
-        // 2. Mjuk vinjett som lämnar hela mitten klar
         Region vignette = new Region();
         vignette.setPrefSize(innerW, innerH);
         vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(12,16,28,0.58) 0%, rgba(12,16,28,0.02) 38%, rgba(12,16,28,0.06) 64%, rgba(10,13,22,0.78) 100%); -fx-background-radius: 8;");
         card.getChildren().add(vignette);
-
-        // 3. Fullbredds-namn överst -> Hörn-piller direkt under -> Fria bottenpiller
         VBox content = new VBox(4);
         content.setAlignment(Pos.TOP_CENTER);
         content.setPadding(new Insets(5, 5, 6, 5));
-
         Label nameLbl = new Label(player.getPlayerName());
         nameLbl.setMaxWidth(Double.MAX_VALUE);
         nameLbl.setAlignment(Pos.CENTER);
         nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; "
                 + "-fx-text-fill: #f8fafc; -fx-background-color: rgba(12, 16, 28, 0.44); "
                 + "-fx-padding: 2.5 5; -fx-background-radius: 6; -fx-border-color: " + accentHex + "55; -fx-border-radius: 6;");
-
         HBox subCornerRow = new HBox(4);
         subCornerRow.setAlignment(Pos.CENTER);
         HBox dodgeCorner = createMiniCornerPill("/images/icons/icon_dodge.png", "»", player.getBaseDodge() + "%", "#9ece6a");
@@ -305,32 +282,26 @@ public class CombatViewBuilder {
         HBox.setHgrow(cornerGap, Priority.ALWAYS);
         HBox armorCorner = createMiniCornerPill("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getBaseArmor()), "#7dcfff");
         subCornerRow.getChildren().addAll(dodgeCorner, cornerGap, armorCorner);
-
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
-
         VBox bottomPills = new VBox(3);
         bottomPills.setAlignment(Pos.CENTER);
-
         if (player.getPoisonResistancePercent() > 0) {
             HBox resPill = createTranslucentStatPill("/images/icons/icon_poison_res.png", "🛡☠", player.getPoisonResistancePercent() + "%", "#bb9af7");
             bottomPills.getChildren().add(resPill);
         }
-
         if (!player.getUniqueItems().isEmpty()) {
             for (ItemType unique : player.getUniqueItems()) {
-                Label uLbl = new Label("★ " + unique.getItemName() + " (+" + unique.getEffectPower() + ")");
+                String shortUniqueName = (unique == ItemType.RING_OF_REGEN) ? "Regen Ring" : unique.getItemName();
+                Label uLbl = new Label("★ " + shortUniqueName + " (+" + unique.getEffectPower() + ")");
                 uLbl.setStyle("-fx-font-size: 9px; -fx-text-fill: #fde047; -fx-font-weight: bold; "
                         + "-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 1.5 5; "
                         + "-fx-background-radius: 5; -fx-border-color: #e0af6855; -fx-border-radius: 5;");
                 bottomPills.getChildren().add(uLbl);
             }
         }
-
         content.getChildren().addAll(nameLbl, subCornerRow, spacer, bottomPills);
         card.getChildren().add(content);
-
-        // 4. Evolutions-badge (Act-tier) i nedre högra hörnet
         String actTierIcon = switch (currentAct) {
             case 1 -> "/images/icons/tier_1.png";
             case 2 -> "/images/icons/tier_2.png";
@@ -344,7 +315,6 @@ public class CombatViewBuilder {
             StackPane.setMargin(tierBadge, new Insets(0, -6, -6, 0));
             card.getChildren().add(tierBadge);
         }
-
         StringBuilder tooltipBody = new StringBuilder();
         tooltipBody.append("Base Dodge Floor: ").append(player.getBaseDodge()).append("% (Max: ").append(player.getMaxDodge()).append("%)\n");
         tooltipBody.append("Base Armor: ").append(player.getBaseArmor()).append("\n");
@@ -356,19 +326,12 @@ public class CombatViewBuilder {
             }
         }
         UIUtils.attachRichTooltip(card, player.getPlayerName() + " — Base Profile", "PERMANENT STATS & RELICS", tooltipBody.toString(), accentHex);
-
         return card;
     }
-
-    /**
-     * Full-Art Enemy Intel-kort: Fullbredds-namn i topp, Attack & Block i övre hörnen under namnet,
-     * fritt porträtt i mitten, Armor & Poison Resistance som luftiga piller i botten + Tier-badge.
-     */
-    private static StackPane createEnemyIntelCard(Enemy enemy, boolean isSelected, boolean isEnemyTurnRunning, Consumer<Enemy> onSelectTarget) {
+    private static StackPane createEnemyIntelCard(Enemy enemy, boolean isSelected, boolean isEnemyTurnRunning, Consumer onSelectTarget) {
         boolean isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
         String accentHex = isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#7aa2f7"));
-
         StackPane card = new StackPane();
         card.setPrefSize(INTEL_CARD_W, INTEL_CARD_H);
         card.setMinSize(INTEL_CARD_W, INTEL_CARD_H);
@@ -381,8 +344,6 @@ public class CombatViewBuilder {
                 : new DropShadow(12, Color.BLACK);
         if (isSelected) shadow.setSpread(0.22);
         card.setEffect(shadow);
-
-        // 1. Full-Art Porträtt
         double innerW = INTEL_CARD_W - 4;
         double innerH = INTEL_CARD_H - 4;
         StackPane portraitHolder = buildCoverPortrait(
@@ -391,54 +352,40 @@ public class CombatViewBuilder {
                 innerH
         );
         card.getChildren().add(portraitHolder);
-
-        // 2. Mjuk vinjett i topp & botten
         Region vignette = new Region();
         vignette.setPrefSize(innerW, innerH);
         vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(12,16,28,0.58) 0%, rgba(12,16,28,0.02) 38%, rgba(12,16,28,0.06) 64%, rgba(10,13,22,0.78) 100%); -fx-background-radius: 8;");
         card.getChildren().add(vignette);
-
-        // 3. Fullbredds-namn överst -> Attack/Block-hörn direkt under -> Fria bottenpiller
         VBox content = new VBox(4);
         content.setAlignment(Pos.TOP_CENTER);
         content.setPadding(new Insets(5, 5, 6, 5));
-
         Label nameLbl = new Label(enemy.getEnemyName());
         nameLbl.setMaxWidth(Double.MAX_VALUE);
         nameLbl.setAlignment(Pos.CENTER);
         nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; "
                 + "-fx-text-fill: #f8fafc; -fx-text-alignment: center; -fx-background-color: rgba(12, 16, 28, 0.44); "
                 + "-fx-padding: 2.5 5; -fx-background-radius: 6; -fx-border-color: " + accentHex + "55; -fx-border-radius: 6;");
-
         String dmgRange = (enemy.getType().getMinDamage() == enemy.getType().getMaxDamage())
                 ? String.valueOf(enemy.getType().getMinDamage())
                 : enemy.getType().getMinDamage() + "-" + enemy.getType().getMaxDamage();
-
         HBox subCornerRow = new HBox(4);
         subCornerRow.setAlignment(Pos.CENTER);
-
         HBox atkCorner = createMiniCornerPill("/images/icons/icon_attack.png", "⚔", dmgRange, "#f7768e");
         subCornerRow.getChildren().add(atkCorner);
-
         Region cornerGap = new Region();
         HBox.setHgrow(cornerGap, Priority.ALWAYS);
         subCornerRow.getChildren().add(cornerGap);
-
         int baseBlock = enemy.getType().getBlock();
         if (baseBlock > 0) {
             HBox blockCorner = createMiniCornerPill("/images/icons/icon_block.png", "◈", String.valueOf(baseBlock), "#7aa2f7");
             subCornerRow.getChildren().add(blockCorner);
         }
-
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
-
         int baseArmor = enemy.getType().getArmor();
         int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
-
         HBox bottomPills = new HBox(4);
         bottomPills.setAlignment(Pos.CENTER);
-
         if (baseArmor > 0) {
             bottomPills.getChildren().add(
                     createTranslucentStatPill("/images/icons/icon_armor.png", "⛨", String.valueOf(baseArmor), "#7dcfff")
@@ -449,10 +396,8 @@ public class CombatViewBuilder {
                     createTranslucentStatPill("/images/icons/icon_poison_res.png", "🛡☠", resPct + "%", "#bb9af7")
             );
         }
-
         content.getChildren().addAll(nameLbl, subCornerRow, spacer, bottomPills);
         card.getChildren().add(content);
-// 4. Tier-badge i nedre högra hörnet (matchar CardView)
         String tierFile = isBoss ? "tier_elite_plus.png"
                 : (isElite ? "tier_elite.png"
                 : (enemy.getType().getCp() > enemy.getType().getAct() ? "tier_2.png" : "tier_1.png"));
@@ -477,9 +422,7 @@ public class CombatViewBuilder {
                 onSelectTarget.accept(enemy);
             }
         });
-
         return card;
-
     }
     private static HBox createMiniCornerPill(String iconPath, String fallback, String valueText, String accentHex) {
         HBox pill = new HBox(3);
@@ -531,7 +474,6 @@ public class CombatViewBuilder {
         tile.setStyle("-fx-background-color: transparent; "
                 + "-fx-opacity: " + (disabled ? "0.42" : "1.0") + "; "
                 + "-fx-cursor: " + (disabled ? "default" : "hand") + ";");
-
         String borderColor = disabled ? "rgba(148, 163, 184, 0.35)" : accentHex;
         String baseCircleStyle = "-fx-background-color: rgba(14, 18, 30, 0.42); "
                 + "-fx-border-color: " + borderColor + "; -fx-border-width: 1.8; "
@@ -539,13 +481,9 @@ public class CombatViewBuilder {
         String hoverCircleStyle = "-fx-background-color: rgba(20, 26, 42, 0.62); "
                 + "-fx-border-color: #fde047; -fx-border-width: 2.2; "
                 + "-fx-border-radius: 34; -fx-background-radius: 34;";
-
         DropShadow baseShadow = new DropShadow(10, Color.color(0, 0, 0, 0.75));
         DropShadow hoverShadow = new DropShadow(18, Color.web(accentHex, 0.72));
-        hoverShadow.setSpread(0.18);
-
-        // Yttre dekorring som speglar Energy-orbens dubbla ring
-        Region outerRing = new Region();
+        hoverShadow.setSpread(0.18);Region outerRing = new Region();
         outerRing.setPrefSize(76, 76);
         outerRing.setMinSize(76, 76);
         outerRing.setMaxSize(76, 76);
@@ -553,18 +491,14 @@ public class CombatViewBuilder {
         outerRing.setStyle("-fx-background-color: transparent; "
                 + "-fx-border-color: " + (disabled ? "rgba(148, 163, 184, 0.18)" : accentHex + "55") + "; "
                 + "-fx-border-width: 1.3; -fx-border-radius: 38;");
-
         StackPane iconCircle = new StackPane();
         iconCircle.setPrefSize(66, 66);
         iconCircle.setMinSize(66, 66);
         iconCircle.setMaxSize(66, 66);
         iconCircle.setStyle(baseCircleStyle);
         iconCircle.setEffect(baseShadow);
-
-        // Cirkulär clip så att de större ikonerna (52x52) fyller ut snyggt utan att sticka utanför
         Circle innerClip = new Circle(31, 31, 31);
         iconCircle.setClip(innerClip);
-
         ImageView iconView = UIUtils.loadImageView(iconPath, 52, 52);
         if (iconView != null) {
             iconView.setEffect(new DropShadow(6, Color.BLACK));
@@ -574,16 +508,12 @@ public class CombatViewBuilder {
             glyph.setStyle("-fx-font-size: 32px; -fx-text-fill: " + accentHex + ";");
             iconCircle.getChildren().add(glyph);
         }
-
         StackPane orbHolder = new StackPane(outerRing, iconCircle);
-
         Label lbl = new Label(labelText);
         lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; "
                 + "-fx-text-fill: " + (disabled ? "#94a3b8" : accentHex) + "; -fx-letter-spacing: 0.6px;");
         lbl.setEffect(new DropShadow(6, Color.BLACK));
-
         tile.getChildren().addAll(orbHolder, lbl);
-
         if (!disabled) {
             tile.setOnMouseEntered(_ -> {
                 iconCircle.setStyle(hoverCircleStyle);
@@ -603,7 +533,6 @@ public class CombatViewBuilder {
         }
         return tile;
     }
-
     private static StackPane buildCoverPortrait(Node portrait, double innerW, double innerH) {
         StackPane holder = new StackPane();
         holder.setPrefSize(innerW, innerH);
@@ -632,35 +561,27 @@ public class CombatViewBuilder {
         holder.getChildren().add(portrait);
         return holder;
     }
-    // Ersätt attachIntelCardHoverZoom i CombatViewBuilder.java med denna:
     private static void attachIntelCardHoverZoom(StackPane slot, StackPane card, String accentHex, boolean isSelected) {
         card.setMouseTransparent(true);
-
         Region hitZone = new Region();
         hitZone.setPrefSize(INTEL_CARD_W, INTEL_CARD_H);
         hitZone.setMinSize(INTEL_CARD_W, INTEL_CARD_H);
         hitZone.setMaxSize(INTEL_CARD_W, INTEL_CARD_H);
         hitZone.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
         slot.getChildren().add(hitZone);
-
         javafx.animation.ScaleTransition scaleIn = new javafx.animation.ScaleTransition(javafx.util.Duration.millis(140), card);
         scaleIn.setToX(1.45);
         scaleIn.setToY(1.45);
-
         javafx.animation.TranslateTransition moveDown = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(140), card);
         moveDown.setToY(38);
-
         javafx.animation.ScaleTransition scaleOut = new javafx.animation.ScaleTransition(javafx.util.Duration.millis(140), card);
         scaleOut.setToX(1.0);
         scaleOut.setToY(1.0);
-
         javafx.animation.TranslateTransition moveUp = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(140), card);
         moveUp.setToY(0);
-
         DropShadow hoverGlow = new DropShadow(22, Color.web(isSelected ? "#f7768e" : "#fde047", 0.85));
         hoverGlow.setSpread(0.24);
         javafx.scene.effect.Effect originalEffect = card.getEffect();
-
         hitZone.setOnMouseEntered(_ -> {
             slot.setViewOrder(-10);
             card.setEffect(hoverGlow);
@@ -669,7 +590,6 @@ public class CombatViewBuilder {
             scaleIn.playFromStart();
             moveDown.playFromStart();
         });
-
         hitZone.setOnMouseExited(_ -> {
             slot.setViewOrder(0);
             card.setEffect(originalEffect);
@@ -680,12 +600,8 @@ public class CombatViewBuilder {
             scaleOut.playFromStart();
             moveUp.playFromStart();
         });
-
-        // Flytta klick-hanteraren från card till hitZone så att fiender går att klicka via kortet
         if (card.getOnMouseClicked() != null) {
             hitZone.setOnMouseClicked(card.getOnMouseClicked());
         }
     }
-
-
 }

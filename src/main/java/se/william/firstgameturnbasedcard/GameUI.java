@@ -9,7 +9,9 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import se.william.firstgameturnbasedcard.model.ActTheme;
+import se.william.firstgameturnbasedcard.model.Biome;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
 import se.william.firstgameturnbasedcard.ui.*;
 
@@ -18,7 +20,8 @@ public class GameUI extends StackPane {
     private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
     private final BorderPane contentPane = new BorderPane();
     private StackPane topBarContainer;
-    private boolean inCombatScreen = false;
+    private boolean inPathChoiceScreen = false;
+    private boolean inTutorialScreen = false;
 
     private Player player;
     private EncounterLogic encounter;
@@ -77,7 +80,8 @@ public class GameUI extends StackPane {
 
     // ==================== 1. START SCREEN ====================
     private void showStartScreen() {
-        inCombatScreen = false;
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
         player = null;
         encounter = null;
         combatController = null;
@@ -89,7 +93,8 @@ public class GameUI extends StackPane {
     }
 
     private void showTutorialScreen(String playerName) {
-        inCombatScreen = false;
+        inPathChoiceScreen = false;
+        inTutorialScreen = true;
         updateTopBar();
         contentPane.setBottom(null);
         contentPane.setCenter(new TutorialScreen(playerName, () -> showCardDraftScreen(true)));
@@ -97,7 +102,8 @@ public class GameUI extends StackPane {
 
     // ==================== 2. CARD DRAFT / BATTLE CARD REWARD ====================
     private void showCardDraftScreen(boolean isStartingDraft) {
-        inCombatScreen = false;
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
         SoundManager.playTitleMusic();
         updateTopBar();
 
@@ -121,35 +127,57 @@ public class GameUI extends StackPane {
 
     // ==================== 2B. BOSS EVOLUTION REWARD ====================
     private void showBossRelicRewardScreen() {
-        inCombatScreen = false;
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
         updateTopBar();
         int currentAct = getCurrentAct();
-        contentPane.setCenter(new BossRelicRewardScreen(player, currentAct, currentAct + 1, this::showPathChoiceScreen));
+        boolean campaignFinished = encounter.getLevel() >= EncounterLogic.MAX_ACTS * 4;
+        Runnable afterBossRelic = campaignFinished
+                ? this::showPathChoiceScreen
+                : () -> showPostBossShopScreen(currentAct);
+
+        contentPane.setCenter(new BossRelicRewardScreen(player, currentAct, currentAct + 1, afterBossRelic));
+        contentPane.setBottom(null);
+    }
+
+    private void showPostBossShopScreen(int completedAct) {
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
+        SoundManager.playBgm("shop.wav");
+        updateTopBar();
+        contentPane.setCenter(new ShopScreen(
+                player,
+                completedAct,
+                this::openRemoveCardDialog,
+                this::openUpgradeCardDialog,
+                () -> showPostBossShopScreen(completedAct),
+                this::showPathChoiceScreen
+        ));
         contentPane.setBottom(null);
     }
 
     // ==================== 3. COMBAT SCREEN ====================
     private void startNextBattle() {
-        inCombatScreen = true;
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
         updateTopBar();
         combatController.startNextBattle();
     }
-
 
     // ==================== BETWEEN BATTLES ====================
     private void handleBattleVictory() {
         SoundManager.play(SoundManager.SoundEffect.VICTORY);
         SoundManager.playActMusic(getCurrentAct(), false);
         if (encounter.getLevel() % 4 == 0) {
-            player.increaseMaxHealth(5);
+            player.increaseMaxHealth(GameBalance.BOSS_EVO_HP_BONUS);
         }
         int earnedGold = encounter.getBattleCreditReward();
-        int gainedDodge = player.gainDodge(5);
+        int gainedDodge = player.gainDodge(GameBalance.BATTLE_VICTORY_DODGE_GAIN);
         player.gainCredits(earnedGold);
         player.prepareBattleFlags();
         updateTopBar();
         VictoryOverlay overlay = new VictoryOverlay(player, encounter, earnedGold, gainedDodge, () -> {
-            if (player.getCurrentDodge() >= 15) {
+            if (player.getCurrentDodge() >= GameBalance.CASH_IN_MIN_THRESHOLD) {
                 showDodgeCashInScreen(earnedGold, gainedDodge);
             } else {
                 showCardDraftScreen(false);
@@ -163,7 +191,8 @@ public class GameUI extends StackPane {
     }
 
     private void showDodgeCashInScreen(int earnedCredits, int gainedDodge) {
-        inCombatScreen = false;
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
         Runnable nextStep = () -> showCardDraftScreen(false);
         updateTopBar();
         contentPane.setCenter(new DodgeCashInScreen(player, getCurrentAct(), earnedCredits, gainedDodge, nextStep));
@@ -171,7 +200,8 @@ public class GameUI extends StackPane {
     }
 
     private void showPathChoiceScreen() {
-        inCombatScreen = false;
+        inPathChoiceScreen = true;
+        inTutorialScreen = false;
         SoundManager.playTitleMusic();
         updateTopBar();
         contentPane.setCenter(new PathChoiceScreen(
@@ -186,13 +216,15 @@ public class GameUI extends StackPane {
     }
 
     private void showRestScreen() {
-        inCombatScreen = false;
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
         updateTopBar();
         contentPane.setCenter(new RestScreen(
                 player,
                 getCurrentAct(),
                 this::openRemoveCardDialog,
                 () -> {
+                    encounter.setEliteBattle(false);
                     encounter.lvlIncrease();
                     startNextBattle();
                 }
@@ -201,7 +233,8 @@ public class GameUI extends StackPane {
     }
 
     private void showShopScreen() {
-        inCombatScreen = false;
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
         SoundManager.playBgm("shop.wav");
         updateTopBar();
         contentPane.setCenter(new ShopScreen(
@@ -211,6 +244,7 @@ public class GameUI extends StackPane {
                 this::openUpgradeCardDialog,
                 this::showShopScreen,
                 () -> {
+                    encounter.setEliteBattle(false);
                     encounter.lvlIncrease();
                     startNextBattle();
                 }
@@ -223,6 +257,8 @@ public class GameUI extends StackPane {
     }
 
     private void showGameOverScreen() {
+        inPathChoiceScreen = false;
+        inTutorialScreen = false;
         updateTopBar();
         contentPane.setCenter(new GameOverScreen(player.getPlayerName(), encounter.getLevel(), this::showStartScreen));
         contentPane.setBottom(null);
@@ -232,136 +268,110 @@ public class GameUI extends StackPane {
         GameDialogs.openRemoveCardDialog(player, cost, onComplete);
     }
 
-    // ==================== TOP STATUS BAR ====================
-    private StackPane createTopStatusBar() {
-        StackPane topBar = new StackPane();
-        topBar.setPadding(Insets.EMPTY);
-        topBar.setMinHeight(50);
-        topBar.setPrefHeight(50);
-        topBar.setMaxHeight(50);
-        topBar.setMaxWidth(Double.MAX_VALUE);
-
-        se.william.firstgameturnbasedcard.model.Biome topBiome = (encounter != null)
-                ? encounter.getCurrentBiome()
-                : se.william.firstgameturnbasedcard.model.Biome.SPACE;
-
-        String actAccentHex = switch (topBiome) {
-            case OCEAN -> "#38bdf8";
-            case FOREST -> "#4ade80";
-            case FORGE -> "#fb923c";
-            case TEMPLE -> "#facc15";
-            case MOUNTAIN -> "#94a3b8";
-            default -> "#bb9af7";
-        };
-
-        topBar.setStyle(UIUtils.getBiomePanelCss(topBiome, false));
-
-        // Vänster: Akt-namn i luftig biomanpassad glaskapsel
-        HBox leftStats = new HBox(10);
-        leftStats.setAlignment(Pos.CENTER_LEFT);
-        leftStats.setMaxWidth(Region.USE_PREF_SIZE);
-
-        // Mitten: Exakt centrerad Level- & Progress-kapsel
-        HBox centerStats = new HBox(12);
-        centerStats.setAlignment(Pos.CENTER);
-        centerStats.setMaxWidth(Region.USE_PREF_SIZE);
-
-        if (encounter != null) {
-            String actName = ActTheme.forBiome(encounter.getCurrentBiome()).getDisplayName();
-            int level = encounter.getLevel();
-            int stepInAct = ((Math.max(1, level) - 1) % 4) + 1;
-
-            Label actLbl = new Label("✦ " + actName);
-            actLbl.setMinHeight(34);
-            actLbl.setPrefHeight(34);
-            actLbl.setMaxHeight(34);
-            actLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
-                    + "-fx-text-fill: " + actAccentHex + "; -fx-background-color: rgba(14, 18, 30, 0.36); "
-                    + "-fx-border-color: " + actAccentHex + "55; -fx-border-width: 1.2; -fx-padding: 0 14; "
-                    + "-fx-background-radius: 9; -fx-border-radius: 9;");
-
-            actLbl.setEffect(new DropShadow(6, Color.color(0, 0, 0, 0.55)));
-            leftStats.getChildren().add(actLbl);
-
-            HBox levelPill = buildLevelProgressPill(level, stepInAct, actAccentHex);
-            centerStats.getChildren().add(levelPill);
-
-            // Visa guld i toppbaren endast när vi INTE är inne i stridsarenan
-            if (player != null && !inCombatScreen) {
-                centerStats.getChildren().add(UIUtils.createCoinBadge(player.getCredits()));
-            }
-        } else {
-            Label brandLbl = new Label("✦  EVOLUTION ASCENDANT  ✦");
-            brandLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 15px; -fx-font-weight: bold; "
-                    + "-fx-text-fill: #e0af68; -fx-letter-spacing: 1.5px;");
-            centerStats.getChildren().add(brandLbl);
-        }
-
-        // Högerkontroll: Hjälp-knapp (?) längre in + Ljudkapsel längst ut till höger
-        String glassBtnBase = "-fx-font-family: " + FONT_STACK + "; -fx-font-weight: bold; "
-                + "-fx-background-color: rgba(14, 18, 30, 0.38); -fx-border-width: 1.2; "
-                + "-fx-border-radius: 9; -fx-background-radius: 9; -fx-cursor: hand;";
-
-        Button helpBtn = new Button("?");
-        helpBtn.setStyle(glassBtnBase + " -fx-text-fill: #e0af68; -fx-border-color: rgba(224, 175, 104, 0.45); "
-                + "-fx-padding: 4 12; -fx-font-size: 13.5px;");
-        helpBtn.setOnMouseEntered(_ -> helpBtn.setStyle(glassBtnBase + " -fx-background-color: rgba(224, 175, 104, 0.22); "
-                + "-fx-text-fill: #fde047; -fx-border-color: #fde047; -fx-padding: 4 12; -fx-font-size: 13.5px;"));
-        helpBtn.setOnMouseExited(_ -> helpBtn.setStyle(glassBtnBase + " -fx-text-fill: #e0af68; "
-                + "-fx-border-color: rgba(224, 175, 104, 0.45); -fx-padding: 4 12; -fx-font-size: 13.5px;"));
-        helpBtn.setOnAction(_ -> MechanicsOverlay.show());
-
-        HBox audioCapsule = new HBox(8);
-        audioCapsule.setAlignment(Pos.CENTER);
-        audioCapsule.setMinHeight(34);
-        audioCapsule.setPrefHeight(34);
-        audioCapsule.setMaxHeight(34);
-        audioCapsule.setPadding(new Insets(0, 10, 0, 10));
-        audioCapsule.setStyle("-fx-background-color: rgba(14, 18, 30, 0.36); -fx-border-color: " + actAccentHex + "55; "
-                + "-fx-border-width: 1.2; -fx-border-radius: 9; -fx-background-radius: 9;");
-
-        Label musicLbl = new Label("🎵");
-        musicLbl.setStyle("-fx-text-fill: " + actAccentHex + "; -fx-font-size: 13px;");
-        Slider musicSlider = createBiomeStyledSlider(SoundManager.getMusicVolume(), actAccentHex);
-        musicSlider.valueProperty().addListener((_, _, newVal) -> SoundManager.setMusicVolume(newVal.doubleValue()));
-
-        Label sfxLbl = new Label("⚔");
-        sfxLbl.setStyle("-fx-text-fill: " + actAccentHex + "; -fx-font-size: 13px;");
-        Slider sfxSlider = createBiomeStyledSlider(SoundManager.getSfxVolume(), actAccentHex);
-        sfxSlider.valueProperty().addListener((_, _, newVal) -> SoundManager.setSfxVolume(newVal.doubleValue()));
-        sfxSlider.setOnMouseReleased(_ -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK));
-
-        Button muteBtn = new Button(SoundManager.isMuted() ? "🔇" : "🔊");
-        String muteColor = SoundManager.isMuted() ? "#f7768e" : actAccentHex;
-        muteBtn.setStyle(glassBtnBase + " -fx-text-fill: " + muteColor + "; -fx-border-color: " + muteColor + "55; "
-                + "-fx-padding: 2 8; -fx-font-size: 12.5px;");
-        muteBtn.setOnAction(_ -> {
-            boolean newMuted = !SoundManager.isMuted();
-            SoundManager.setMuted(newMuted);
-            String c = newMuted ? "#f7768e" : actAccentHex;
-            muteBtn.setText(newMuted ? "🔇" : "🔊");
-            muteBtn.setStyle(glassBtnBase + " -fx-text-fill: " + c + "; -fx-border-color: " + c + "55; "
-                    + "-fx-padding: 2 8; -fx-font-size: 12.5px;");
-        });
-
-        audioCapsule.getChildren().addAll(musicLbl, musicSlider, sfxLbl, sfxSlider, muteBtn);
-
-        // Ordning: ?-knappen längre in, ljudreglagen längst ut till höger
-        HBox rightTopControls = new HBox(10, helpBtn, audioCapsule);
-        rightTopControls.setAlignment(Pos.CENTER_RIGHT);
-        rightTopControls.setMaxWidth(Region.USE_PREF_SIZE);
-
-        StackPane.setAlignment(leftStats, Pos.CENTER_LEFT);
-        StackPane.setMargin(leftStats, new Insets(0, 0, 0, 20));
-
-        StackPane.setAlignment(centerStats, Pos.CENTER);
-
-        StackPane.setAlignment(rightTopControls, Pos.CENTER_RIGHT);
-        StackPane.setMargin(rightTopControls, new Insets(0, 20, 0, 0));
-
-        topBar.getChildren().addAll(leftStats, centerStats, rightTopControls);
-        return topBar;
+// ==================== TOP STATUS BAR ====================
+private StackPane createTopStatusBar() {
+    StackPane topBar = new StackPane();
+    topBar.setPadding(Insets.EMPTY);
+    topBar.setMinHeight(50);
+    topBar.setPrefHeight(50);
+    topBar.setMaxHeight(50);
+    topBar.setMaxWidth(Double.MAX_VALUE);
+    int displayLevel = (encounter != null) ? encounter.getLevel() : 1;
+    if (encounter != null && inPathChoiceScreen) {
+        displayLevel = Math.min(EncounterLogic.MAX_ACTS * 4, encounter.getLevel() + 1);
     }
+    int displayAct = Math.min(EncounterLogic.MAX_ACTS, ((Math.max(1, displayLevel) - 1) / 4) + 1);
+    Biome topBiome = (encounter != null && !inTutorialScreen)
+            ? Biome.getStandardBiomeForAct(displayAct)
+            : Biome.SPACE;
+    String actAccentHex = switch (topBiome) {
+        case OCEAN -> "#38bdf8";
+        case FOREST -> "#4ade80";
+        case FORGE -> "#fb923c";
+        case TEMPLE -> "#facc15";
+        case MOUNTAIN -> "#94a3b8";
+        default -> "#bb9af7";
+    };
+    topBar.setStyle(UIUtils.getBiomePanelCss(topBiome, false));
+    HBox leftStats = new HBox(10);
+    leftStats.setAlignment(Pos.CENTER_LEFT);
+    leftStats.setMaxWidth(Region.USE_PREF_SIZE);
+    HBox centerStats = new HBox(12);
+    centerStats.setAlignment(Pos.CENTER);
+    centerStats.setMaxWidth(Region.USE_PREF_SIZE);
+    if (encounter != null && !inTutorialScreen) {
+        String actName = ActTheme.forBiome(topBiome).getDisplayName();
+        int stepInAct = ((Math.max(1, displayLevel) - 1) % 4) + 1;
+        Label actLbl = new Label("✦ " + actName);
+        actLbl.setMinHeight(34);
+        actLbl.setPrefHeight(34);
+        actLbl.setMaxHeight(34);
+        actLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-text-fill: " + actAccentHex + "; -fx-background-color: rgba(14, 18, 30, 0.36); "
+                + "-fx-border-color: " + actAccentHex + "55; -fx-border-width: 1.2; -fx-padding: 0 14; "
+                + "-fx-background-radius: 9; -fx-border-radius: 9;");
+        actLbl.setEffect(new DropShadow(6, Color.color(0, 0, 0, 0.55)));
+        leftStats.getChildren().add(actLbl);
+        HBox levelPill = buildLevelProgressPill(displayLevel, stepInAct, actAccentHex);
+        centerStats.getChildren().add(levelPill);
+    } else {
+        Label brandLbl = new Label("✦  EVOLUTION ASCENDANT  ✦");
+        brandLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 15px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #e0af68; -fx-letter-spacing: 1.5px;");
+        centerStats.getChildren().add(brandLbl);
+    }
+    String glassBtnBase = "-fx-font-family: " + FONT_STACK + "; -fx-font-weight: bold; "
+            + "-fx-background-color: rgba(14, 18, 30, 0.38); -fx-border-width: 1.2; "
+            + "-fx-border-radius: 9; -fx-background-radius: 9; -fx-cursor: hand;";
+    Button helpBtn = new Button("?");
+    helpBtn.setStyle(glassBtnBase + " -fx-text-fill: #e0af68; -fx-border-color: rgba(224, 175, 104, 0.45); "
+            + "-fx-padding: 4 12; -fx-font-size: 13.5px;");
+    helpBtn.setOnMouseEntered(_ -> helpBtn.setStyle(glassBtnBase + " -fx-background-color: rgba(224, 175, 104, 0.22); "
+            + "-fx-text-fill: #fde047; -fx-border-color: #fde047; -fx-padding: 4 12; -fx-font-size: 13.5px;"));
+    helpBtn.setOnMouseExited(_ -> helpBtn.setStyle(glassBtnBase + " -fx-text-fill: #e0af68; "
+            + "-fx-border-color: rgba(224, 175, 104, 0.45); -fx-padding: 4 12; -fx-font-size: 13.5px;"));
+    helpBtn.setOnAction(_ -> MechanicsOverlay.show());
+    HBox audioCapsule = new HBox(8);
+    audioCapsule.setAlignment(Pos.CENTER);
+    audioCapsule.setMinHeight(34);
+    audioCapsule.setPrefHeight(34);
+    audioCapsule.setMaxHeight(34);
+    audioCapsule.setPadding(new Insets(0, 10, 0, 10));
+    audioCapsule.setStyle("-fx-background-color: rgba(14, 18, 30, 0.36); -fx-border-color: " + actAccentHex + "55; "
+            + "-fx-border-width: 1.2; -fx-border-radius: 9; -fx-background-radius: 9;");
+    Label musicLbl = new Label("🎵");
+    musicLbl.setStyle("-fx-text-fill: " + actAccentHex + "; -fx-font-size: 13px;");
+    Slider musicSlider = createBiomeStyledSlider(SoundManager.getMusicVolume(), actAccentHex);
+    musicSlider.valueProperty().addListener((_, _, newVal) -> SoundManager.setMusicVolume(newVal.doubleValue()));
+    Label sfxLbl = new Label("⚔");
+    sfxLbl.setStyle("-fx-text-fill: " + actAccentHex + "; -fx-font-size: 13px;");
+    Slider sfxSlider = createBiomeStyledSlider(SoundManager.getSfxVolume(), actAccentHex);
+    sfxSlider.valueProperty().addListener((_, _, newVal) -> SoundManager.setSfxVolume(newVal.doubleValue()));
+    sfxSlider.setOnMouseReleased(_ -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK));
+    Button muteBtn = new Button(SoundManager.isMuted() ? "🔇" : "🔊");
+    String muteColor = SoundManager.isMuted() ? "#f7768e" : actAccentHex;
+    muteBtn.setStyle(glassBtnBase + " -fx-text-fill: " + muteColor + "; -fx-border-color: " + muteColor + "55; "
+            + "-fx-padding: 2 8; -fx-font-size: 12.5px;");
+    muteBtn.setOnAction(_ -> {
+        boolean newMuted = !SoundManager.isMuted();
+        SoundManager.setMuted(newMuted);
+        String c = newMuted ? "#f7768e" : actAccentHex;
+        muteBtn.setText(newMuted ? "🔇" : "🔊");
+        muteBtn.setStyle(glassBtnBase + " -fx-text-fill: " + c + "; -fx-border-color: " + c + "55; "
+                + "-fx-padding: 2 8; -fx-font-size: 12.5px;");
+    });
+    audioCapsule.getChildren().addAll(musicLbl, musicSlider, sfxLbl, sfxSlider, muteBtn);
+    HBox rightTopControls = new HBox(10, helpBtn, audioCapsule);
+    rightTopControls.setAlignment(Pos.CENTER_RIGHT);
+    rightTopControls.setMaxWidth(Region.USE_PREF_SIZE);
+    StackPane.setAlignment(leftStats, Pos.CENTER_LEFT);
+    StackPane.setMargin(leftStats, new Insets(0, 0, 0, 20));
+    StackPane.setAlignment(centerStats, Pos.CENTER);
+    StackPane.setAlignment(rightTopControls, Pos.CENTER_RIGHT);
+    StackPane.setMargin(rightTopControls, new Insets(0, 20, 0, 0));
+    topBar.getChildren().addAll(leftStats, centerStats, rightTopControls);
+    return topBar;
+}
     private Slider createBiomeStyledSlider(double initialValue, String accentHex) {
         Slider slider = new Slider(0, 1, initialValue);
         slider.setPrefWidth(72);
@@ -382,7 +392,6 @@ public class GameUI extends StackPane {
         });
         return slider;
     }
-
     private HBox buildLevelProgressPill(int level, int stepInAct, String actAccentHex) {
         HBox pill = new HBox(8);
         pill.setAlignment(Pos.CENTER);
@@ -392,48 +401,38 @@ public class GameUI extends StackPane {
         pill.setPadding(new Insets(0, 12, 0, 12));
         pill.setStyle("-fx-background-color: rgba(14, 18, 30, 0.36); -fx-border-color: " + actAccentHex + "55; "
                 + "-fx-border-width: 1.2; -fx-border-radius: 9; -fx-background-radius: 9;");
-
         Label lvlLbl = new Label("LEVEL " + level);
         lvlLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
                 + "-fx-text-fill: #bb9af7; -fx-letter-spacing: 0.6px;");
-
         HBox dotsBox = new HBox(5);
         dotsBox.setAlignment(Pos.CENTER);
         for (int step = 1; step <= 4; step++) {
             boolean isBoss = (step == 4);
             boolean isDone = (step < stepInAct);
             boolean isCurrent = (step == stepInAct);
-
             Label nodeChip = new Label(isBoss ? "★" : String.valueOf(step));
             nodeChip.setAlignment(Pos.CENTER);
             nodeChip.setMinSize(20, 20);
             nodeChip.setPrefSize(20, 20);
-
             String bg = isCurrent
                     ? (isBoss ? "#f7768e" : "#bb9af7")
                     : (isDone ? "rgba(158, 206, 106, 0.25)" : "rgba(20, 22, 34, 0.65)");
             String fg = isCurrent ? "#11131d" : (isDone ? "#9ece6a" : "#94a3b8");
             String border = isCurrent ? "#fde047" : (isDone ? "#9ece6a88" : "rgba(148, 163, 184, 0.25)");
-
             nodeChip.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; "
                     + "-fx-text-fill: " + fg + "; -fx-background-color: " + bg + "; "
                     + "-fx-border-color: " + border + "; -fx-border-width: 1.2; "
                     + "-fx-background-radius: 6; -fx-border-radius: 6;");
-
             if (isCurrent) {
                 nodeChip.setEffect(new DropShadow(8, Color.web(isBoss ? "#f7768e" : "#bb9af7")));
             }
             dotsBox.getChildren().add(nodeChip);
         }
-
         pill.getChildren().addAll(lvlLbl, dotsBox);
         return pill;
     }
-
     private int getCurrentAct() {
         if (encounter == null) return 1;
         return encounter.getCurrentAct();
     }
-
-
 }

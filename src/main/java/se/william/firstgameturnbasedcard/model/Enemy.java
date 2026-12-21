@@ -56,73 +56,76 @@ public class Enemy {
         turnCount++;
         int roll = ThreadLocalRandom.current().nextInt(100);
 
+        // ==========================================
+        // 1. BOSS-MÖNSTER (Unika taktiska cykler)
+        // ==========================================
         if (type.isBoss()) {
             switch (type) {
                 case ANGLERFISH -> {
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
                         nextIntent = IntentType.POISON_ATTACK;
-                        intentValue = 3;
+                        intentValue = 4;
                         intentSecondary = 3;
                     } else if (phase == 1) {
                         nextIntent = IntentType.DEFEND;
-                        intentValue = 6;
-                        intentSecondary = (armor < 3) ? 1 : 0;
+                        intentValue = 8;
+                        intentSecondary = (armor < 2) ? 1 : 0;
                     } else {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = 9;
-                        intentSecondary = 3;
+                        intentValue = 10;
+                        intentSecondary = 6; // +6 bonusdmg (totalt 16) om spelaren är förgiftad!
                     }
                 }
                 case ANKYLOSAURUS -> {
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
                         nextIntent = IntentType.DEFEND;
-                        intentValue = 10;
+                        intentValue = 14;
                         intentSecondary = (armor < 4) ? 1 : 0;
                     } else if (phase == 1) {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = (this.block > 0) ? 13 : 6;
+                        intentValue = (this.block > 0) ? 15 : 6;
                         intentSecondary = 0;
                     } else {
-                        nextIntent = IntentType.ATTACK;
-                        intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
-                        intentSecondary = 0;
+                        nextIntent = IntentType.MULTI_STRIKE;
+                        intentValue = 5;
+                        intentSecondary = 2;
                     }
                 }
                 case FORGE_COLOSSUS -> {
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
-                        nextIntent = IntentType.ATTACK;
-                        intentValue = 8;
-                        intentSecondary = (armor < 5) ? 1 : 0;
-                    } else if (phase == 1) {
                         nextIntent = IntentType.DEFEND;
-                        intentValue = 12;
-                        intentSecondary = 0;
-                    } else {
+                        intentValue = 8;
+                        intentSecondary = (armor < 6) ? 2 : 0;
+                    } else if (phase == 1) {
                         nextIntent = IntentType.MULTI_STRIKE;
                         intentValue = 8;
                         intentSecondary = 2;
+                    } else {
+                        nextIntent = IntentType.HEAVY_STRIKE;
+                        intentValue = 18;
+                        intentSecondary = 2; // Vent Steam: tappar 2 Armor efter smällen
                     }
                 }
                 case STARFIRE_DRAGON -> {
                     int phase = (turnCount - 1) % 4;
                     if (phase == 0) {
                         nextIntent = IntentType.POISON_ATTACK;
-                        intentValue = 8;
+                        intentValue = 9;
                         intentSecondary = 4;
                     } else if (phase == 1) {
                         nextIntent = IntentType.MULTI_STRIKE;
-                        intentValue = 9;
-                        intentSecondary = 2;
+                        intentValue = 5;
+                        intentSecondary = 3;
                     } else if (phase == 2) {
                         nextIntent = IntentType.DEFEND;
-                        intentValue = 14;
-                        intentSecondary = (armor < 6) ? 1 : 0;
+                        intentValue = 16;
+                        intentSecondary = (armor < 5) ? 1 : 0;
                     } else {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = 24;
+                        intentValue = 26;
                         intentSecondary = 0;
                     }
                 }
@@ -146,27 +149,110 @@ public class Enemy {
             return;
         }
 
-        boolean canPoison = (type == EnemyType.MORAY || type == EnemyType.LIONFISH
-                || type == EnemyType.SABRE_TOOTH || type == EnemyType.TEMPLE_BASILISK
+        // ==========================================
+        // 2. ELITE-MÖNSTER (Speglar Elite-kortet)
+        // ==========================================
+        if (type.isElite()) {
+            switch (type) {
+                case LIONFISH -> {
+                    // Växlar mellan giftspjut och vassa tagg-salvor (inget passivt fri-varv!)
+                    if (turnCount % 2 == 1) {
+                        nextIntent = IntentType.POISON_ATTACK;
+                        intentValue = 5;
+                        intentSecondary = 3;
+                    } else {
+                        nextIntent = IntentType.MULTI_STRIKE;
+                        intentValue = 4;
+                        intentSecondary = 2; // 2x4 = 8 skada!
+                    }
+                }
+                case SABRE_TOOTH -> {
+                    // Snabba, hårda rovdjursattacker med sköldtempo (speglar Sabre Fang)
+                    int phase = (turnCount - 1) % 3;
+                    if (phase == 0) {
+                        nextIntent = IntentType.ATTACK;
+                        intentValue = ThreadLocalRandom.current().nextInt(7, 10);
+                        intentSecondary = 0;
+                    } else if (phase == 1) {
+                        nextIntent = IntentType.POISON_ATTACK;
+                        intentValue = 5;
+                        intentSecondary = 4;
+                    } else {
+                        nextIntent = IntentType.DEFEND;
+                        intentValue = 8;
+                        intentSecondary = 0;
+                    }
+                }
+                case ARCH_MECHANIC -> {
+                    // Bygger pansar och slår tungt (speglar Clockwork Wrench)
+                    int phase = (turnCount - 1) % 3;
+                    if (phase == 0 && armor < 5) {
+                        nextIntent = IntentType.BUFF_ARMOR;
+                        intentValue = 1;
+                        intentSecondary = 0;
+                    } else if (phase == 1) {
+                        nextIntent = IntentType.HEAVY_STRIKE;
+                        intentValue = 12;
+                        intentSecondary = 0;
+                    } else {
+                        nextIntent = IntentType.DEFEND;
+                        intentValue = 10;
+                        intentSecondary = 0;
+                    }
+                }
+                case NEBULA_MANTIS -> {
+                    // Hög tempo-burst och dubbelslag (speglar Mantis Scythe)
+                    int phase = (turnCount - 1) % 3;
+                    if (phase == 0) {
+                        nextIntent = IntentType.MULTI_STRIKE;
+                        intentValue = 8;
+                        intentSecondary = 2;
+                    } else if (phase == 1) {
+                        nextIntent = IntentType.DEFEND;
+                        intentValue = 11;
+                        intentSecondary = 0;
+                    } else {
+                        nextIntent = IntentType.HEAVY_STRIKE;
+                        intentValue = 19;
+                        intentSecondary = 0;
+                    }
+                }
+                default -> {
+                    nextIntent = IntentType.ATTACK;
+                    intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
+                    intentSecondary = 0;
+                }
+            }
+            return;
+        }
+
+        // ==========================================
+        // 3. VANLIGA FIENDER
+        // ==========================================
+        boolean canPoison = (type == EnemyType.MORAY
+                || type == EnemyType.VENOM_VIPER
+                || type == EnemyType.TEMPLE_BASILISK
                 || type == EnemyType.ASTRAL_OCTOPUS);
 
-        boolean canArmorBuff = (type == EnemyType.RAZOR_CRAB || type == EnemyType.CLOCKWORK_SCARAB
-                || type == EnemyType.BRASS_SENTINEL || type == EnemyType.ARCH_MECHANIC
-                || type == EnemyType.STAR_PANGOLIN || type == EnemyType.TEMPLE_GOLEM);
+        boolean canArmorBuff = (type == EnemyType.RAZOR_CRAB
+                || type == EnemyType.CLOCKWORK_SCARAB
+                || type == EnemyType.BRASS_SENTINEL
+                || type == EnemyType.STAR_PANGOLIN
+                || type == EnemyType.TEMPLE_GOLEM);
 
-        int maxArmorCap = type.isElite() ? 4 : 3;
+        int maxArmorCap = 3;
 
-        if (canPoison && roll < 34) {
+        if (canPoison && roll < 36) {
             nextIntent = IntentType.POISON_ATTACK;
             intentValue = Math.max(1, minDamage / 2);
             intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
-        } else if (canArmorBuff && armor < maxArmorCap && roll < 22) {
+        } else if (canArmorBuff && armor < maxArmorCap && roll < 24) {
             nextIntent = IntentType.BUFF_ARMOR;
             intentValue = 1;
             intentSecondary = 0;
-        } else if (turnCount > 1 && roll < 28) {
+        } else if (turnCount > 1 && roll < 26) {
             nextIntent = IntentType.DEFEND;
-            int scaledBlock = Math.max(3, baseBlock + type.getAct() + (type.isElite() ? 2 : 0));
+            int scaledBlock = Math.max(3, baseBlock + type.getAct());
             intentValue = scaledBlock;
             intentSecondary = 0;
         } else {
@@ -176,13 +262,11 @@ public class Enemy {
             intentSecondary = 0;
         }
     }
-
     public void performTurn(Player player) {
         if (!isAlive()) return;
         if (nextIntent == null) {
             rollNextIntent();
         }
-
         switch (nextIntent) {
             case ATTACK -> {
                 player.takeDamage(intentValue);
@@ -195,9 +279,12 @@ public class Enemy {
                 if (type == EnemyType.ANGLERFISH && player.getPoison() > 0) {
                     totalDmg += intentSecondary;
                 } else if (type == EnemyType.ANKYLOSAURUS) {
-                    totalDmg = (this.block > 0) ? 13 : 6;
+                    totalDmg = (this.block > 0) ? 15 : 6;
                 }
                 player.takeDamage(totalDmg);
+                if (type == EnemyType.FORGE_COLOSSUS && intentSecondary > 0) {
+                    this.armor = Math.max(0, this.armor - intentSecondary);
+                }
             }
             case MULTI_STRIKE -> {
                 int hits = Math.max(1, intentSecondary);
@@ -219,37 +306,27 @@ public class Enemy {
             }
             case DEFEND -> {
                 this.block = Math.max(this.block, intentValue);
-                if (isBoss) {
-                    if (intentSecondary > 0) {
-                        this.armor += intentSecondary;
-                    }
-                    if (this.poison > 0) {
-                        this.poison = Math.max(0, this.poison - 2);
-                    }
+                if (isBoss && intentSecondary > 0) {
+                    this.armor += intentSecondary;
                 }
             }
             case BUFF_ARMOR -> this.armor += Math.max(1, intentValue);
         }
-
         if (armorShredTurns > 0) {
             armorShredTurns--;
             if (armorShredTurns == 0) {
                 armorShred = 0;
             }
         }
-
         rollNextIntent();
     }
-
     public void applyArmorShred(int amount, int turns) {
         this.armorShred = Math.max(this.armorShred, amount);
         this.armorShredTurns = Math.max(this.armorShredTurns, turns);
     }
-
     public int getEffectiveArmor() {
         return Math.max(0, this.armor - this.armorShred);
     }
-
     public void takeDamage(int damage) {
         int damageAfterArmor = Math.max(0, damage - getEffectiveArmor());
         int remainingDamage = Math.max(0, damageAfterArmor - block);
@@ -260,11 +337,9 @@ public class Enemy {
             hp = Math.max(0, hp - remainingDamage);
         }
     }
-
     public boolean isAlive() {
         return hp > 0;
     }
-
     public int getCreditReward() {
         int base = (cp * 2) + rand.nextInt(cp + 1);
         return isBoss ? base + GameBalance.BOSS_BONUS_GOLD : base;
@@ -299,7 +374,6 @@ public class Enemy {
             this.poison = Math.max(0, clampedTarget);
         }
     }
-    // Getters
     public EnemyType getType() { return type; }
     public String getEnemyName() { return enemyName; }
     public int getAttackDamage() { return intentValue; }
