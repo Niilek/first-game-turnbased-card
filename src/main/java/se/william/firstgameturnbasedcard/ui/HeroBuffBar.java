@@ -29,13 +29,15 @@ public final class HeroBuffBar {
                     : buff.getTurnsRemaining();
 
             switch (buff.getType()) {
+                // 1. Multi-turn buffs
                 case BLOCK -> {
                     HBox pill = createBuffPill(
                             "/images/icons/icon_block.png",
                             "⛨",
-                            "+" + buff.getPower() + " (" + displayTurns + "t)",
+                            "+" + buff.getPower(),
                             "#7aa2f7",
-                            true
+                            true,
+                            displayTurns
                     );
                     UIUtils.attachRichTooltip(
                             pill,
@@ -50,9 +52,10 @@ public final class HeroBuffBar {
                     HBox pill = createBuffPill(
                             "/images/icons/icon_armor.png",
                             "◈",
-                            "+" + buff.getPower() + " (" + displayTurns + "t)",
+                            "+" + buff.getPower(),
                             "#7dcfff",
-                            true
+                            true,
+                            displayTurns
                     );
                     UIUtils.attachRichTooltip(
                             pill,
@@ -67,9 +70,10 @@ public final class HeroBuffBar {
                     HBox pill = createBuffPill(
                             "/images/icons/icon_dodge.png",
                             "»",
-                            "+" + buff.getPower() + "% (" + displayTurns + "t)",
+                            "+" + buff.getPower() + "%",
                             "#9ece6a",
-                            true
+                            true,
+                            displayTurns
                     );
                     UIUtils.attachRichTooltip(
                             pill,
@@ -84,9 +88,10 @@ public final class HeroBuffBar {
                     HBox pill = createBuffPill(
                             "/images/icons/icon_energy.png",
                             "⚡",
-                            "+" + buff.getPower() + " (" + displayTurns + "t)",
+                            "+" + buff.getPower(),
                             "#e0af68",
-                            true
+                            true,
+                            displayTurns
                     );
                     UIUtils.attachRichTooltip(
                             pill,
@@ -109,7 +114,8 @@ public final class HeroBuffBar {
                     "⛨",
                     "+" + bonus + " Next",
                     "#7dcfff",
-                    true
+                    true,
+                    0
             );
             UIUtils.attachRichTooltip(
                     pill,
@@ -124,13 +130,15 @@ public final class HeroBuffBar {
         // 3. Aktiv kort-Block-bonus denna tur (från föregående turs Bulwark Stance)
         if (player.getActiveCardBlockBonus() > 0) {
             int bonus = player.getActiveCardBlockBonus();
-            HBox pill = createBuffPill(
-                    "/images/icons/icon_block.png",
-                    "⛨",
-                    "+" + bonus + " Cards (1t)",
-                    "#38bdf8",
-                    true
-            );
+        // 3. Aktiv kort-Block-bonus denna tur
+        HBox pill = createBuffPill(
+                "/images/icons/icon_block.png",
+                "⛨",
+                "+" + bonus + " Cards",
+                "#38bdf8",
+                true,
+                1
+        );
             UIUtils.attachRichTooltip(
                     pill,
                     "Bulwark Active (+" + bonus + " Block)",
@@ -144,13 +152,15 @@ public final class HeroBuffBar {
         // 4. Temp Turn Dodge (1-turs Dodge-bonus från t.ex. Shadow Step / Phantom Veil)
         if (player.getTempTurnDodge() > 0) {
             int tempDodge = player.getTempTurnDodge();
-            HBox pill = createBuffPill(
-                    "/images/icons/icon_dodge.png",
-                    "»",
-                    "+" + tempDodge + "% (1t)",
-                    "#9ece6a",
-                    true
-            );
+        // 4. Temp Turn Dodge
+        HBox pill = createBuffPill(
+                "/images/icons/icon_dodge.png",
+                "»",
+                "+" + tempDodge + "%",
+                "#9ece6a",
+                true,
+                1
+        );
             UIUtils.attachRichTooltip(
                     pill,
                     "Fleet Footwork (+" + tempDodge + "% Dodge)",
@@ -163,13 +173,15 @@ public final class HeroBuffBar {
 
         // 5. 2x Dodge Boost (aktiv denna tur)
         if (player.isDodgeDoubledActive()) {
-            HBox pill = createBuffPill(
-                    "/images/icons/icon_dodge.png",
-                    "»",
-                    "2x (1t)",
-                    "#bb9af7",
-                    true
-            );
+        // 5. 2x Dodge Boost
+        HBox pill = createBuffPill(
+                "/images/icons/icon_dodge.png",
+                "»",
+                "2x",
+                "#bb9af7",
+                true,
+                1
+        );
             UIUtils.attachRichTooltip(
                     pill,
                     "2x Dodge Boost Active",
@@ -185,12 +197,14 @@ public final class HeroBuffBar {
             int regenTurnsLeft = Math.max(0, GameBalance.RING_OF_REGEN_TURNS - player.getCombatTurnCount());
             if (regenTurnsLeft > 0) {
                 int healAmt = ItemType.RING_OF_REGEN.getEffectPower();
+                // 6. Ring of Regeneration
                 HBox pill = createBuffPill(
                         "/images/icons/icon_heal.png",
                         "♥",
-                        "+" + healAmt + " (" + regenTurnsLeft + "t)",
+                        "+" + healAmt,
                         "#9ece6a",
-                        true
+                        true,
+                        regenTurnsLeft
                 );
                 UIUtils.attachRichTooltip(
                         pill,
@@ -206,7 +220,7 @@ public final class HeroBuffBar {
         return bar;
     }
 
-    private static HBox createBuffPill(String iconPath, String fallback, String text, String accentHex, boolean showUpArrow) {
+    private static HBox createBuffPill(String iconPath, String fallback, String text, String accentHex, boolean showUpArrow, int turnsLeft) {
         HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
         pill.setMinWidth(Region.USE_PREF_SIZE);
@@ -233,6 +247,16 @@ public final class HeroBuffBar {
         Label valLbl = new Label(text);
         valLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
         pill.getChildren().add(valLbl);
+
+        if (turnsLeft > 0) {
+            ImageView clock = UIUtils.loadImageView("/images/icons/turns_hourglass.png", 12, 12);
+            if (clock != null) {
+                pill.getChildren().add(clock);
+            }
+            Label turnLbl = new Label(String.valueOf(turnsLeft));
+            turnLbl.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
+            pill.getChildren().add(turnLbl);
+        }
         return pill;
     }
 }

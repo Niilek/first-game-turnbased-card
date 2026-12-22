@@ -181,7 +181,7 @@ public class Deck {
             default -> (roll < 15) ? CardType.CardTier.TIER_1 : (roll < 55 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
         };
     }
-
+    public int size() { return playerDeck.size(); }
     public List<CardType> getPlayerDeck() { return playerDeck; }
     public List<CardType> getCombatDeck() { return combatDeck; }
     public List<CardType> getDiscardPile() { return discardPile; }

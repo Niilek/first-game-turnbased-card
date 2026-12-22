@@ -132,10 +132,18 @@ public class GameUI extends StackPane {
         updateTopBar();
         int currentAct = getCurrentAct();
         boolean campaignFinished = encounter.getLevel() >= EncounterLogic.MAX_ACTS * 4;
-        Runnable afterBossRelic = campaignFinished
-                ? this::showPathChoiceScreen
-                : () -> showPostBossShopScreen(currentAct);
 
+        if (campaignFinished) {
+            contentPane.setCenter(new CampaignVictoryScreen(
+                    player,
+                    () -> beginRun(player.getPlayerName()), // Starta ny run direkt med samma namn
+                    this::showStartScreen                    // Tillbaka till huvudmenyn
+            ));
+            contentPane.setBottom(null);
+            return;
+        }
+
+        Runnable afterBossRelic = () -> showPostBossShopScreen(currentAct);
         contentPane.setCenter(new BossRelicRewardScreen(player, currentAct, currentAct + 1, afterBossRelic));
         contentPane.setBottom(null);
     }

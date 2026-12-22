@@ -136,6 +136,9 @@ public class Enemy {
         if (type == EnemyType.ANGLERFISH && submerged) {
             return "anglerfish_submerged";
         }
+        if (type == EnemyType.ANKYLOSAURUS && submerged) {
+            return "ankylosaurus_submerged";
+        }
         return enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
     }
 
@@ -612,8 +615,6 @@ public class Enemy {
         this.poison = Math.max(0, Math.min(cap, newPoison));
     }
 
-
-
     public int getPermanentDamageBonus() {
         return permanentDamageBonus;
     }
@@ -628,6 +629,7 @@ public class Enemy {
             this.intentValue += amount;
         }
     }
+
     public EnemyType getType() { return type; }
     public String getEnemyName() { return enemyName; }
     public int getAttackDamage() { return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue; }

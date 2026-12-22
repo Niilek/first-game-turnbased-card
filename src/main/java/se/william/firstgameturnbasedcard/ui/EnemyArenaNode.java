@@ -9,7 +9,11 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.animation.Animation;
+import javafx.animation.TranslateTransition;
+import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.model.Enemy;
+import se.william.firstgameturnbasedcard.model.EnemyType;
 import se.william.firstgameturnbasedcard.model.GameBalance;
 
 import java.util.Map;
@@ -31,6 +35,7 @@ public class EnemyArenaNode {
         boolean isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
         boolean isSubmerged = enemy.isSubmerged();
+        boolean isAnkylosaurus = (enemy.getType() == EnemyType.ANKYLOSAURUS);
         boolean isSelected = (enemy == selectedTarget);
 
         VBox box = new VBox(5);
@@ -49,27 +54,41 @@ public class EnemyArenaNode {
         }
 
         StackPane spriteContainer = new StackPane(sprite);
+        // Mjuk flytanimation (guppar upp och ner) med fasförskjutning per fiende
+        double bobHeight = isSubmerged ? -8 : (isBoss ? -5 : -6);
+        double bobSeconds = isSubmerged ? 1.8 : 2.1 + (Math.abs(enemy.getDisplayName().hashCode()) % 5) * 0.12;
+        TranslateTransition floatAnim = new TranslateTransition(Duration.seconds(bobSeconds), sprite);
+        floatAnim.setByY(bobHeight);
+        floatAnim.setCycleCount(Animation.INDEFINITE);
+        floatAnim.setAutoReverse(true);
+        floatAnim.play();
         spriteContainer.setAlignment(Pos.BOTTOM_CENTER);
         spriteContainer.setPickOnBounds(true);
 
-        // 1. INTENT-BRICKA (med aura-bonus & Lure-laddning)
+        // 1. INTENT-BRICKA (med aura-bonus & Lure-laddning — mouseTransparent av så Tooltip fungerar!)
         HBox intentBadge = buildEnemyIntentBadge(enemy, auraDamageBonus);
-        intentBadge.setMouseTransparent(true);
+        intentBadge.setMouseTransparent(false);
         intentBadge.setMaxWidth(Region.USE_PREF_SIZE);
+        intentBadge.setOnMouseClicked(ev -> {
+            ev.consume();
+            if (!isEnemyTurnRunning) {
+                onSelectTarget.accept(enemy);
+            }
+        });
 
         // 2. DEBUFF- & AURA-RAD UNDER INTENT (Weakened, Armor Shred & Damage Aura)
         HBox statusIconRow = new HBox(4);
         statusIconRow.setAlignment(Pos.CENTER);
         statusIconRow.setMouseTransparent(true);
 
-        if (enemy.getWeakenedTurns() > 0 && enemy.getWeakenedPercent() > 0) {
-            HBox weakenPill = createSmallDebuffPill(
-                    "/images/icons/icon_attack.png",
-                    "⚔",
-                    "▼ -" + enemy.getWeakenedPercent() + "% (" + enemy.getWeakenedTurns() + "t)",
-                    "#f7768e"
+        if (enemy.getArmorShredTurns() > 0 && enemy.getArmorShred() > 0) {
+            HBox shredPill = createSmallDebuffPill(
+                    "/images/icons/armor_break.png",
+                    "⛨",
+                    "▼ -" + enemy.getArmorShred() + " (" + enemy.getArmorShredTurns() + "t)",
+                    "#c084fc"
             );
-            statusIconRow.getChildren().add(weakenPill);
+            statusIconRow.getChildren().add(shredPill);
         }
 
         if (enemy.getArmorShredTurns() > 0 && enemy.getArmorShred() > 0) {
@@ -108,7 +127,7 @@ public class EnemyArenaNode {
                 + "-fx-text-fill: " + nameColor + ";");
         nameLbl.setEffect(new DropShadow(4, Color.BLACK));
 
-        // HP-MÄTARE (Visar Lure HP när Anglerfish är nersänkt)
+        // HP-MÄTARE (Visar Shell/Lure HP när bossen är i Fas 2)
         int curHp = isSubmerged ? enemy.getLureHp() : enemy.getHp();
         int maxHp = isSubmerged ? Math.max(1, enemy.getLureMaxHp()) : Math.max(curHp, enemyMaxHpMap.getOrDefault(enemy, curHp));
         double hpPct = Math.max(0.0, Math.min(1.0, (double) curHp / maxHp));
@@ -127,7 +146,9 @@ public class EnemyArenaNode {
         hpFill.setArcHeight(6);
         hpFill.setFill(Color.web(barColor));
 
-        String hpStr = isSubmerged ? ("LURE: " + curHp + "/" + maxHp) : (curHp + "/" + maxHp);
+        String hpStr = isSubmerged
+                ? ((isAnkylosaurus ? "SHELL: " : "LURE: ") + curHp + "/" + maxHp)
+                : (curHp + "/" + maxHp);
         Label hpText = new Label(hpStr);
         hpText.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
         hpText.setEffect(new DropShadow(3, Color.BLACK));
@@ -174,7 +195,9 @@ public class EnemyArenaNode {
                 + "-fx-border-width: " + borderWidth + "; "
                 + "-fx-border-radius: 9; -fx-background-radius: 9;");
 
-        String roleTag = isSubmerged ? "ABYSSAL LURE (PHASE 2)" : (isBoss ? "ACT BOSS" : (isElite ? "ELITE FOE" : "ENEMY INTENT"));
+        String roleTag = isSubmerged
+                ? (isAnkylosaurus ? "SHELL LOCK (PHASE 2)" : "ABYSSAL LURE (PHASE 2)")
+                : (isBoss ? "ACT BOSS" : (isElite ? "ELITE FOE" : "ENEMY INTENT"));
         String accent = isSubmerged ? "#38bdf8" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#f7768e"));
         UIUtils.attachRichTooltip(intentBadge, enemy.getDisplayName(), roleTag, buildEnemyIntentDetails(enemy, auraDamageBonus), accent);
         UIUtils.attachRichTooltip(pedestalPlate, enemy.getDisplayName(), roleTag, buildEnemyStatusDetails(enemy), accent);
@@ -235,6 +258,7 @@ public class EnemyArenaNode {
         pill.getChildren().add(val);
         return pill;
     }
+
     public static HBox buildEnemyIntentBadge(Enemy enemy, int auraDamageBonus) {
         Enemy.IntentType intent = enemy.getNextIntent();
         if (intent == null) intent = Enemy.IntentType.ATTACK;
@@ -313,14 +337,19 @@ public class EnemyArenaNode {
     public static String buildEnemyIntentDetails(Enemy enemy) {
         return buildEnemyIntentDetails(enemy, 0);
     }
+
     public static String buildEnemyIntentDetails(Enemy enemy, int auraDamageBonus) {
         Enemy.IntentType intent = enemy.getNextIntent();
         if (intent == null) intent = Enemy.IntentType.ATTACK;
+        boolean isAnkylosaurus = (enemy.getType() == EnemyType.ANKYLOSAURUS);
         int effectiveAura = (enemy.getDamageAuraBonus() > 0) ? 0 : auraDamageBonus;
         int val = enemy.getIntentValue();
         int sec = enemy.getIntentSecondary();
         String baseDesc = switch (intent) {
-            case LURE_CHARGE -> "Submerged in the abyss!\nDestroy the Lure (" + enemy.getLureHp() + "/" + enemy.getLureMaxHp()
+            case LURE_CHARGE -> isAnkylosaurus
+                    ? "Locked inside its armored shell!\nBreak the Shell (" + enemy.getLureHp() + "/" + enemy.getLureMaxHp()
+                    + " HP) to force Ankylosaurus open.\nEach turn locked adds +" + val + " charge damage (current bonus: +" + enemy.getLureChargeStacks() + ")."
+                    : "Submerged in the abyss!\nDestroy the Lure (" + enemy.getLureHp() + "/" + enemy.getLureMaxHp()
                     + " HP) to force Anglerfish to surface.\nEach turn submerged adds +" + val + " Eruption damage (current bonus: +" + enemy.getLureChargeStacks() + ").";
             case DEFEND -> "Next Action: Gain " + val + " Block" + (sec > 0 ? " and +" + sec + " Armor." : ".");
             case BUFF_ARMOR -> "Next Action: Gain +" + val + " permanent Armor.";
@@ -337,14 +366,24 @@ public class EnemyArenaNode {
         }
         return baseDesc;
     }
+
     public static String buildEnemyStatusDetails(Enemy enemy) {
         StringBuilder sb = new StringBuilder();
+        boolean isAnkylosaurus = (enemy.getType() == EnemyType.ANKYLOSAURUS);
         if (enemy.isSubmerged()) {
-            sb.append("Submerged Boss Phase:\n");
-            sb.append("• Lure HP: ").append(enemy.getLureHp()).append("/").append(enemy.getLureMaxHp()).append("\n");
-            sb.append("• Real Boss HP: ").append(enemy.getHp()).append("/").append(enemy.getType().getMaxHp()).append("\n");
-            sb.append("• Charged Eruption Bonus: +").append(enemy.getLureChargeStacks()).append(" dmg\n");
-            sb.append("• Defeat the Lure to bring Anglerfish back to the surface!");
+            if (isAnkylosaurus) {
+                sb.append("Shell Lock Boss Phase:\n");
+                sb.append("• Shell HP: ").append(enemy.getLureHp()).append("/").append(enemy.getLureMaxHp()).append("\n");
+                sb.append("• Real Boss HP: ").append(enemy.getHp()).append("/").append(enemy.getType().getMaxHp()).append("\n");
+                sb.append("• Charged Bonus: +").append(enemy.getLureChargeStacks()).append(" dmg\n");
+                sb.append("• Break the shell to force Ankylosaurus open!");
+            } else {
+                sb.append("Submerged Boss Phase:\n");
+                sb.append("• Lure HP: ").append(enemy.getLureHp()).append("/").append(enemy.getLureMaxHp()).append("\n");
+                sb.append("• Real Boss HP: ").append(enemy.getHp()).append("/").append(enemy.getType().getMaxHp()).append("\n");
+                sb.append("• Charged Eruption Bonus: +").append(enemy.getLureChargeStacks()).append(" dmg\n");
+                sb.append("• Defeat the Lure to bring Anglerfish back to the surface!");
+            }
             return sb.toString();
         }
         sb.append("Current Block: ").append(enemy.getBlock()).append("\n");

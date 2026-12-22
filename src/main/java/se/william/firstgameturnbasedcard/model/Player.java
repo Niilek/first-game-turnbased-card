@@ -30,6 +30,7 @@ public class Player {
     private int savedRunDodge;
     private int combatDodge;
     private int tempTurnDodge = 0;
+    private int dodgeCashIns = 0;
 
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
@@ -152,6 +153,7 @@ public class Player {
     public int cashInDodge(int amount) {
         savedRunDodge = Math.max(baseDodge, savedRunDodge - amount);
         combatDodge = savedRunDodge;
+        dodgeCashIns++;
         return amount;
     }
 
@@ -369,9 +371,11 @@ public class Player {
     public int getHp() { return hp; }
     public int getEnergy() { return energy; }
     public int getBlock() { return block; }
+
     public int getBaseDodge() { return baseDodge; }
     public int getMaxDodge() { return maxDodge; }
     public int getCurrentDodge() { return savedRunDodge; }
+    public int getDodgeCashIns() { return dodgeCashIns; }
     public int getCombatDodge() { return combatDodge; }
     public boolean isHasDodgeBoost() { return hasDodgeBoost; }
     public boolean isUsedDodgeBoost() { return usedDodgeBoost; }
@@ -389,5 +393,4 @@ public class Player {
     public int getTempTurnDodge() { return tempTurnDodge; }
     public int getCombatTurnCount() { return combatTurnCount; }
     public boolean canBeTargeted() {return isAlive();}
-
 }

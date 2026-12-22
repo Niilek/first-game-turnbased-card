@@ -189,25 +189,26 @@ public class CardView extends StackPane {
         String iconPath;
         String fallback;
 
-        if (card.isShieldBashChainCard() || card == CardType.UTILITY_JUGGERNAUT) {
-            StackPane bashStack = new StackPane();
-            bashStack.setAlignment(Pos.CENTER);
-
-            Node shield = loadLargeIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7", 42);
-            Node sword = loadLargeIcon("/images/icons/icon_attack.png", "⚔", "#f7768e", 28);
-
-            bashStack.getChildren().addAll(shield, sword);
-            holder.getChildren().add(bashStack);
+        if (card.isShieldBashChainCard()) {
+            int maxShred = (card == CardType.UTILITY_SHIELD_BASH_1)
+                    ? GameBalance.SHIELD_BASH_T1_HIGH_SHRED
+                    : GameBalance.SHIELD_BASH_T2_HIGH_SHRED;
+            holder.getChildren().add(buildCenterIconWithBadge(
+                    "/images/icons/armor_break.png", "⛨", "#c084fc",
+                    "-1–" + maxShred
+            ));
             return holder;
+        } else if (card == CardType.UTILITY_JUGGERNAUT) {
+            iconPath = "/images/icons/armor_break.png";
+            fallback = "⛨";
         } else if (card.isWindStrikeChainCard()) {
-            StackPane windStack = new StackPane();
-            windStack.setAlignment(Pos.CENTER);
-
-            Node dodge = loadLargeIcon("/images/icons/icon_dodge.png", "»", "#9ece6a", 40);
-            Node sword = loadLargeIcon("/images/icons/icon_attack.png", "⚔", "#f7768e", 28);
-
-            windStack.getChildren().addAll(dodge, sword);
-            holder.getChildren().add(windStack);
+            int maxWeaken = (card == CardType.UTILITY_WIND_STRIKE_1)
+                    ? GameBalance.WIND_STRIKE_T1_HIGH_WEAKEN_PCT
+                    : GameBalance.WIND_STRIKE_T2_HIGH_WEAKEN_PCT;
+            holder.getChildren().add(buildCenterIconWithBadge(
+                    "/images/icons/wind_swirl.png", "▼", "#38bdf8",
+                    "-" + GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT + "–" + maxWeaken + "%"
+            ));
             return holder;
         } else if (card.isBlockDrawChainCard()) {
             iconPath = "/images/icons/icon_block.png";
@@ -247,6 +248,24 @@ public class CardView extends StackPane {
         return holder;
     }
 
+    private Node buildCenterIconWithBadge(String iconPath, String fallback, String accentHex, String badgeText) {
+        StackPane stack = new StackPane();
+        stack.setAlignment(Pos.CENTER);
+
+        Node bigIcon = loadLargeIcon(iconPath, fallback, accentHex, 44);
+        Label badge = new Label(badgeText);
+        badge.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #f8fafc; "
+                + "-fx-background-color: rgba(12, 16, 28, 0.88); "
+                + "-fx-border-color: " + accentHex + "; -fx-border-width: 1.2; "
+                + "-fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 1 5;");
+        badge.setEffect(new DropShadow(6, Color.BLACK));
+        StackPane.setAlignment(badge, Pos.BOTTOM_CENTER);
+        StackPane.setMargin(badge, new Insets(0, 0, -2, 0));
+
+        stack.getChildren().addAll(bigIcon, badge);
+        return stack;
+    }
+
     private Node loadLargeIcon(String path, String fallback, String hex, double size) {
         ImageView iv = UIUtils.loadImageView(path, size, size);
         if (iv != null) {
@@ -280,10 +299,14 @@ public class CardView extends StackPane {
             int perTurn = (card == CardType.UTILITY_FORTIFY_1)
                     ? GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN
                     : GameBalance.FORTIFICATION_T2_BLOCK_PER_TURN;
-            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", "+" + perTurn + " block / turn", "#7aa2f7"));
-            Label sub = new Label("(For " + GameBalance.FORTIFICATION_TURNS + "t, max " + GameBalance.MAX_FORTIFICATION_TURNS + "t)");
-            sub.setStyle("-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
-            lines.add(sub);
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", "+" + perTurn + " / turn", "#7aa2f7"));
+            HBox turnRow = new HBox(3);
+            turnRow.setAlignment(Pos.CENTER);
+            turnRow.getChildren().addAll(
+                    makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
+                    makeText(GameBalance.FORTIFICATION_TURNS + "t (max " + GameBalance.MAX_FORTIFICATION_TURNS + "t)")
+            );
+            lines.add(turnRow);
             return lines;
         }
         if (card == CardType.UTILITY_BULWARK_PREP) {
@@ -333,41 +356,47 @@ public class CardView extends StackPane {
             int blockPct = (int) Math.round((card == CardType.UTILITY_SHIELD_BASH_1
                     ? GameBalance.SHIELD_BASH_T1_BLOCK_RATIO
                     : GameBalance.SHIELD_BASH_T2_BLOCK_RATIO) * 100);
-            int maxShred = (card == CardType.UTILITY_SHIELD_BASH_1)
-                    ? GameBalance.SHIELD_BASH_T1_HIGH_SHRED
-                    : GameBalance.SHIELD_BASH_T2_HIGH_SHRED;
             HBox formulaRow = new HBox(2);
             formulaRow.setAlignment(Pos.CENTER);
             formulaRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText(blockPct + "% "),
+                    makeText(blockPct + "%"),
                     makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
-                    makeText(" + "),
+                    makeText("+"),
                     makeInlineIcon("/images/icons/icon_armor.png", "◈", "#7dcfff")
             );
             lines.add(formulaRow);
-            lines.add(makeIconValueRow("/images/icons/icon_armor.png", "⛨", "▼ -1..-" + maxShred + " (1-3t)", "#ff9e64"));
+
+            HBox turnRow = new HBox(3);
+            turnRow.setAlignment(Pos.CENTER);
+            turnRow.getChildren().addAll(
+                    makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
+                    makeText("1-3t")
+            );
+            lines.add(turnRow);
             return lines;
         }
         if (card.isWindStrikeChainCard()) {
             int baseDmg = (card == CardType.UTILITY_WIND_STRIKE_1)
                     ? GameBalance.WIND_STRIKE_T1_BASE_DMG
                     : GameBalance.WIND_STRIKE_T2_BASE_DMG;
-            int dodgePct = (int) Math.round((card == CardType.UTILITY_WIND_STRIKE_1)
-                    ? GameBalance.WIND_STRIKE_T1_DODGE_RATIO * 100
-                    : GameBalance.WIND_STRIKE_T2_DODGE_RATIO * 100);
-            int maxWeaken = (card == CardType.UTILITY_WIND_STRIKE_1)
-                    ? GameBalance.WIND_STRIKE_T1_HIGH_WEAKEN_PCT
-                    : GameBalance.WIND_STRIKE_T2_HIGH_WEAKEN_PCT;
+            int dmgPerCashIn = GameBalance.WIND_STRIKE_DMG_PER_CASH_IN;
+
             HBox dmgRow = new HBox(2);
             dmgRow.setAlignment(Pos.CENTER);
             dmgRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText(baseDmg + " + " + dodgePct + "% "),
-                    makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a")
+                    makeText(baseDmg + " (+" + dmgPerCashIn + "/CI)")
             );
             lines.add(dmgRow);
-            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", "▼ -" + GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT + "..-" + maxWeaken + "% (1-3t)", "#f7768e"));
+
+            HBox turnRow = new HBox(3);
+            turnRow.setAlignment(Pos.CENTER);
+            turnRow.getChildren().addAll(
+                    makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
+                    makeText("1-3t")
+            );
+            lines.add(turnRow);
             return lines;
         }
         if (card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2) {

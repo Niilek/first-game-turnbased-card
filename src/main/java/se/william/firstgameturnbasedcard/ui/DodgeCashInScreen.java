@@ -44,7 +44,16 @@ public class DodgeCashInScreen extends VBox {
         Label sub = new Label("Saved Dodge: " + player.getCurrentDodge() + "% / " + player.getMaxDodge() + "% — Trade Dodge for permanent evolution?");
         sub.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #c0caf5;");
 
+        Label cashInNote = new Label(
+                "Trade safety for power: Cash-ins completed: " + player.getDodgeCashIns()
+                        + "  •  Each Cash-In permanently empowers Wind Strike (+2 dmg, +5% Weaken)!"
+        );
+        cashInNote.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; "
+                + "-fx-font-weight: bold; -fx-text-fill: #38bdf8; "
+                + "-fx-background-color: rgba(56, 189, 248, 0.12); -fx-padding: 5 14; "
+                + "-fx-background-radius: 10; -fx-border-color: rgba(56, 189, 248, 0.4); -fx-border-radius: 10;");
         VBox optionsBox = new VBox(12);
+
         optionsBox.setAlignment(Pos.CENTER);
         optionsBox.setMaxWidth(550);
 
@@ -116,7 +125,7 @@ public class DodgeCashInScreen extends VBox {
         Button keepBtn = UIUtils.createStyledButton("Keep Dodge & Continue ->", "#565f89");
         keepBtn.setOnAction(_ -> nextStep.run());
 
-        panel.getChildren().addAll(title, sub, optionsBox, keepBtn);
+        panel.getChildren().addAll(title, sub, cashInNote, optionsBox, keepBtn);
         getChildren().add(panel);
     }
 

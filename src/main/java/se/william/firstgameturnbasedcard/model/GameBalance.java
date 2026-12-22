@@ -62,6 +62,10 @@ public final class GameBalance {
     // FINISHER, DEFENSE & UTILITY CARD BALANCE
     // ==========================================
     // Wind Strike / Gale Tempest -> Weakened (sänker fiendens attackskada i steg)
+    public static final int WIND_STRIKE_DMG_PER_CASH_IN = 2;      // +2 skada per cash-in
+    public static final int WIND_STRIKE_WEAKEN_PER_CASH_IN = 5;   // +5% Weaken per cash-in
+    public static final int WIND_STRIKE_MAX_WEAKEN_PCT = 35;      // Tak på 35%
+
     public static final int WIND_STRIKE_T1_BASE_DMG = 3;
     public static final double WIND_STRIKE_T1_DODGE_RATIO = 0.50;
 
@@ -152,7 +156,7 @@ public final class GameBalance {
     // ==========================================
     public static final int PLAYER_MAX_POISON_STACKS = 20;
     public static final int ENEMY_MAX_POISON_STACKS = 20;
-    public static final int ENEMY_POISON_DECAY_PER_TURN = 2;
+    public static final int ENEMY_POISON_DECAY_PER_TURN = 1;
     public static final int CATALYST_EXTRA_CAP = 5;
     public static final int ARMOR_POISON_RESIST_PER_POINT = 20; // 20% per Armor (Player)
     public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.10; // +10% per effektiv Armor (Enemy)
@@ -162,10 +166,10 @@ public final class GameBalance {
 
     public static int getEnemyPoisonCapForAct(int act) {
         return switch (act) {
-            case 1 -> 8;
-            case 2 -> 11;
-            case 3 -> 14;
-            default -> 18;
+            case 1 -> 6;  // Sänkt från 8
+            case 2 -> 8;  // Sänkt från 11
+            case 3 -> 11; // Sänkt från 14
+            default -> 14; // Sänkt från 18
         };
     }
 

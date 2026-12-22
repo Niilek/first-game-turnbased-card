@@ -23,6 +23,15 @@ public class SpriteLoader {
         String file = isBoss ? theme.getBossBgFileName() : theme.getBgFileName();
         return UIUtils.loadImageView("/images/backgrounds/" + file, 0, 0);
     }
+    public static ImageView loadTransitionBackground(int completedAct) {
+        String path = switch (completedAct) {
+            case 1 -> "/images/backgrounds/transition_ocean_to_forest.png";
+            case 2 -> "/images/backgrounds/transition_forest_to_forge.png";
+            case 3 -> "/images/backgrounds/transition_forge_to_space.png";
+            default -> "/images/backgrounds/bg_victory.png";
+        };
+        return UIUtils.loadImageView(path, 0, 0);
+    }
 
     public static Node roundCorners(Node node, double size) {
         Rectangle clip = new Rectangle(size, size);

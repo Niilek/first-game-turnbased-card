@@ -157,19 +157,18 @@ public class CardEffectResolver {
     }
 
     private static void resolveWindStrike(Player player, Enemy target, int baseDamage, double dodgeRatio, int highWeakenPercent) {
-        int sacrificedDodge = player.consumeCombatDodge();
-        int totalDamage = baseDamage + (int) Math.round(sacrificedDodge * dodgeRatio);
+        int cashIns = player.getDodgeCashIns();
+        int totalDamage = baseDamage + (cashIns * GameBalance.WIND_STRIKE_DMG_PER_CASH_IN);
 
-        int weakenPercent;
+        int rawWeaken = GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT + (cashIns * GameBalance.WIND_STRIKE_WEAKEN_PER_CASH_IN);
+        int weakenPercent = Math.min(GameBalance.WIND_STRIKE_MAX_WEAKEN_PCT, Math.min(highWeakenPercent, rawWeaken));
+
         int weakenTurns;
-        if (sacrificedDodge >= GameBalance.WIND_STRIKE_HIGH_DODGE_THRESHOLD) {
-            weakenPercent = highWeakenPercent;
+        if (cashIns >= 3) {
             weakenTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
-        } else if (sacrificedDodge >= GameBalance.WIND_STRIKE_MID_DODGE_THRESHOLD) {
-            weakenPercent = GameBalance.WIND_STRIKE_MID_WEAKEN_PCT;
+        } else if (cashIns >= 1) {
             weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
         } else {
-            weakenPercent = GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT;
             weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
         }
 
@@ -208,12 +207,7 @@ public class CardEffectResolver {
 
     private static void resolveTargetedCombatCard(CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
-            int maxCap = target.getMaxPoisonCap();
-            int rolledPoison = card.rollDamage();
-            int newPoison = Math.min(maxCap, target.getPoison() + rolledPoison);
-            if (newPoison > target.getPoison()) {
-                target.setPoison(newPoison, maxCap);
-            }
+            target.applyPoison(card.rollDamage());
         } else {
             target.takeDamage(card.rollDamage());
         }
@@ -234,11 +228,7 @@ public class CardEffectResolver {
             Enemy randomTarget = validTargets.get(RAND.nextInt(validTargets.size()));
             hitsPerEnemy.put(randomTarget, hitsPerEnemy.getOrDefault(randomTarget, 0) + 1);
 
-            int maxCap = randomTarget.getMaxPoisonCap();
-            int newPoison = Math.min(maxCap, randomTarget.getPoison() + card.getDamage());
-            if (newPoison > randomTarget.getPoison()) {
-                randomTarget.setPoison(newPoison, maxCap);
-            }
+            randomTarget.applyPoison(card.getDamage());
         }
     }
 }

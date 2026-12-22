@@ -56,8 +56,11 @@ public class EncounterLogic {
             }
 
             // Bossar med dedikerad Fas 2 startar solo så att plats finns för deras adds
-            if (bossInstance != null && (bossInstance.getType() == EnemyType.ANGLERFISH
-                    || bossInstance.getType() == EnemyType.ANKYLOSAURUS)) {
+            if (bossInstance != null && bossInstance.getType() == EnemyType.ANGLERFISH) {
+                return;
+            }
+            if (bossInstance != null && bossInstance.getType() == EnemyType.ANKYLOSAURUS) {
+                livingEnemies.add(0, new Enemy(EnemyType.VELOCIRAPTOR));
                 return;
             }
 
@@ -131,7 +134,7 @@ public class EncounterLogic {
         if (boss == null) return Collections.emptyList();
         return switch (boss.getType()) {
             case ANGLERFISH -> spawnAddTypes(EnemyType.ABYSSAL_JELLY, EnemyType.LUMINOUS_MINNOW);
-            case ANKYLOSAURUS -> spawnAddTypes(EnemyType.THORNBACK_BEETLE, EnemyType.SPORE_PUFF);
+            case ANKYLOSAURUS -> spawnAddTypes(EnemyType.THORNBACK_BEETLE, EnemyType.VELOCIRAPTOR);
             default -> Collections.emptyList();
         };
     }

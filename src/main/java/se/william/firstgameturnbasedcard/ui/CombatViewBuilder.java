@@ -76,15 +76,18 @@ public class CombatViewBuilder {
 
         // 1. BYGG STRIDSFÄLTETS NODER FÖRST
         HBox battlefield = new HBox(20);
-        battlefield.setAlignment(Pos.BOTTOM_CENTER);
+        battlefield.setAlignment(Pos.BOTTOM_LEFT);
         battlefield.setPadding(new Insets(0, 75, 0, 175));
 
         VBox heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct);
-        Region arenaGap = new Region();
-        HBox.setHgrow(arenaGap, Priority.ALWAYS);
+
+        // Fast lucka mellan hjälte och främsta fiende
+        Region heroEnemyGap = new Region();
+        heroEnemyGap.setMinWidth(140);
+        heroEnemyGap.setPrefWidth(140);
 
         HBox enemiesRow = new HBox(14);
-        enemiesRow.setAlignment(Pos.BOTTOM_CENTER);
+        enemiesRow.setAlignment(Pos.BOTTOM_LEFT);
         enemiesRow.setMaxHeight(Region.USE_PREF_SIZE);
 
         Map<Enemy, Node> enemyVisualMap = new HashMap<>();
@@ -106,7 +109,12 @@ public class CombatViewBuilder {
                 aliveEnemies.add(enemy);
             }
         }
-        battlefield.getChildren().addAll(heroVisualNode, arenaGap, enemiesRow);
+
+        // Spacer EFTER fienderna så att de fylls på bakåt (åt höger)
+        Region rightArenaSpacer = new Region();
+        HBox.setHgrow(rightArenaSpacer, Priority.ALWAYS);
+
+        battlefield.getChildren().addAll(heroVisualNode, heroEnemyGap, enemiesRow, rightArenaSpacer);
         arenaContent.setCenter(battlefield);
 
         // 2. TOPP-SEKTOR: Korten bundna 1:1 till varje figurs exakta bredd på arenan
@@ -119,7 +127,7 @@ public class CombatViewBuilder {
         bannerLabel.setManaged(false);
 
         HBox alignedCardsRow = new HBox(20);
-        alignedCardsRow.setAlignment(Pos.TOP_CENTER);
+        alignedCardsRow.setAlignment(Pos.TOP_LEFT);
         alignedCardsRow.setPickOnBounds(false);
 
         StackPane heroIntelCard = createHeroIntelCard(player, currentAct);
@@ -131,11 +139,12 @@ public class CombatViewBuilder {
         heroCardSlot.setPickOnBounds(false);
         attachIntelCardHoverZoom(heroCardSlot, heroIntelCard, "#9ece6a", false);
 
-        Region topArenaGap = new Region();
-        HBox.setHgrow(topArenaGap, Priority.ALWAYS);
+        Region topHeroEnemyGap = new Region();
+        topHeroEnemyGap.setMinWidth(140);
+        topHeroEnemyGap.setPrefWidth(140);
 
         HBox enemyCardsRow = new HBox(14);
-        enemyCardsRow.setAlignment(Pos.TOP_CENTER);
+        enemyCardsRow.setAlignment(Pos.TOP_LEFT);
         enemyCardsRow.setPickOnBounds(false);
 
         for (Enemy enemy : aliveEnemies) {
@@ -157,9 +166,10 @@ public class CombatViewBuilder {
             enemyCardsRow.getChildren().add(enemyCardSlot);
         }
 
-        alignedCardsRow.getChildren().addAll(heroCardSlot, topArenaGap, enemyCardsRow);
-        topHudStack.getChildren().add(alignedCardsRow);
-        arenaContent.setTop(topHudStack);
+        Region topRightSpacer = new Region();
+        HBox.setHgrow(topRightSpacer, Priority.ALWAYS);
+
+        alignedCardsRow.getChildren().addAll(heroCardSlot, topHeroEnemyGap, enemyCardsRow, topRightSpacer);
 
         // 3. LUFTIG HALVGENOMSKINLIG BOTTENPANEL
         BorderPane bottomBar = new BorderPane();

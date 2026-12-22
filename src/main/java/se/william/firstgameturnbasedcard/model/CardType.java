@@ -25,7 +25,7 @@ public enum CardType {
     UTILITY_DODGE_1("Shadow step", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "+8% Combat Dodge & +4% Turn Dodge"),
     UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 3 + 50% Dodge dmg & Weaken enemy (-10% to -25% dmg, 1-3t)"),
     ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "Gain +1 Armor for this battle (+2 Block if armored)"),
-    POISON_1("Venom Blade", 2, 5, 7, 0, 0, CardTier.TIER_1, CardCategory.POISON),
+    POISON_1("Venom Blade", 2, 3, 4, 0, 0, CardTier.TIER_1, CardCategory.POISON),
     ATTACK_3("Heavy blows", 3, 10, 13, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
     BLOCK_3("Heavy block", 3, 0, 0, 11, 14, CardTier.TIER_1, CardCategory.BLOCK),
     COMBO_3("Heavy combo", 3, 6, 8, 5, 7, CardTier.TIER_1, CardCategory.COMBO),
@@ -42,8 +42,8 @@ public enum CardType {
     UTILITY_DODGE_2("Phantom veil", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "+12% Combat Dodge, +8% Turn Dodge & Draw 1"),
     UTILITY_WIND_STRIKE_2("Gale tempest", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 5 + 75% Dodge dmg & Weaken enemy (-10% to -30% dmg, 1-3t)"),
     ARMOR_2("Iron carapace", 2, 0, 0, 8, 10, CardTier.TIER_2, CardCategory.BLOCK, "Gain +2 Armor for this battle (+3 Block if armored)"),
-    POISON_2("Toxic fangs", 2, 7, 9, 0, 0, CardTier.TIER_2, CardCategory.POISON),
-    POISON_DARTS_1("Poison darts", 2, 3, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets (max 2 per enemy)"),
+    POISON_2("Toxic fangs", 2, 4, 6, 0, 0, CardTier.TIER_2, CardCategory.POISON),
+    POISON_DARTS_1("Poison darts", 2, 2, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets (max 2 per enemy)"),
     ATTACK_4("Crushing strike", 4, 14, 18, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
     BLOCK_4("Fortress wall", 4, 0, 0, 15, 19, CardTier.TIER_2, CardCategory.BLOCK),
     COMBO_4("Apex assault", 4, 10, 12, 9, 11, CardTier.TIER_2, CardCategory.COMBO),
@@ -64,7 +64,7 @@ public enum CardType {
     // ==========================================
     // ELITE CARDS (Trophies from Act 1–4 Elites)
     // ==========================================
-    ELITE_LIONFISH("Lionfish Spine", 2, 6, 8, 5, 5, CardTier.ELITE, CardCategory.POISON, "Apply 6-8 Poison & gain 5 Block", EnemyType.LIONFISH),
+    ELITE_LIONFISH("Lionfish Spine", 2, 4, 5, 5, 5, CardTier.ELITE, CardCategory.POISON, "Apply 4-5 Poison & gain 5 Block", EnemyType.LIONFISH),
     ELITE_SABRE_TOOTH("Sabre Fang", 2, 9, 12, 6, 6, CardTier.ELITE, CardCategory.COMBO, "+6% Combat Dodge", EnemyType.SABRE_TOOTH),
     ELITE_ARCH_MECHANIC("Clockwork Wrench", 2, 11, 14, 7, 7, CardTier.ELITE, CardCategory.COMBO, "Apply -2 Enemy Armor (3t)", EnemyType.ARCH_MECHANIC),
     ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 18, 23, 8, 8, CardTier.ELITE, CardCategory.COMBO, "Draw 1 card", EnemyType.NEBULA_MANTIS),
@@ -74,7 +74,7 @@ public enum CardType {
     ELITE_OGRE_CHIEF("Ogre Cleaver", 2, 11, 14, 5, 5, CardTier.ELITE, CardCategory.COMBO, "Next turn +3 Block on cards", EnemyType.OGRE_CHIEF),
 
     // Evolved Elite cards
-    ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 8, 10, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.POISON, "Apply 8-10 Poison & gain 7 Block", EnemyType.LIONFISH),
+    ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 5, 7, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.POISON, "Apply 5-7 Poison & gain 7 Block", EnemyType.LIONFISH),
     ELITE_SABRE_TOOTH_PLUS("Sabre Fang+", 2, 12, 16, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+9% Combat Dodge", EnemyType.SABRE_TOOTH),
     ELITE_ARCH_MECHANIC_PLUS("Clockwork Wrench+", 2, 15, 19, 9, 9, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply -3 Enemy Armor (3t)", EnemyType.ARCH_MECHANIC),
     ELITE_NEBULA_MANTIS_PLUS("Mantis Scythe+", 3, 23, 29, 10, 10, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Draw 2 cards", EnemyType.NEBULA_MANTIS),
@@ -158,13 +158,13 @@ public enum CardType {
     public EnemyType getSourceEnemy() { return sourceEnemy; }
 
     public enum CardCategory {
-        ATTACK("[38;5;167m"),
-        BLOCK("[34m"),
-        COMBO("[35m"),
-        POISON("[96m"),
-        UTILITY("[93m"),
-        UTILITY_TARGET("[93m");
-        public static final String RESET = "[0m";
+        ATTACK(" [38;5;167m"),
+        BLOCK(" [34m"),
+        COMBO(" [35m"),
+        POISON(" [96m"),
+        UTILITY(" [93m"),
+        UTILITY_TARGET(" [93m");
+        public static final String RESET = " [0m";
         private final String color;
         CardCategory(String color) { this.color = color; }
         public String getColor() { return color; }

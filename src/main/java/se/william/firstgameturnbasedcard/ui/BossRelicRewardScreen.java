@@ -9,7 +9,6 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import se.william.firstgameturnbasedcard.SoundManager;
-import se.william.firstgameturnbasedcard.model.ActTheme;
 import se.william.firstgameturnbasedcard.model.Biome;
 import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
@@ -26,8 +25,14 @@ public class BossRelicRewardScreen extends VBox {
         setPadding(new Insets(30));
         SoundManager.playTitleMusic();
 
-        ActTheme theme = ActTheme.forBiome(biome);
-        setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/" + theme.getBossBgFileName(), currentAct));
+        // Återanvänder SpriteLoader som central källa för övergångsbilder
+        ImageView transitionBg = SpriteLoader.loadTransitionBackground(currentAct);
+        if (transitionBg != null && transitionBg.getImage() != null && transitionBg.getImage().getUrl() != null) {
+            setStyle("-fx-background-image: url('" + transitionBg.getImage().getUrl() + "'); "
+                    + "-fx-background-size: cover; -fx-background-position: center center;");
+        } else {
+            setStyle(UIUtils.getBackgroundImageStyle("", currentAct));
+        }
 
         VBox panel = new VBox(20);
         panel.setAlignment(Pos.CENTER);

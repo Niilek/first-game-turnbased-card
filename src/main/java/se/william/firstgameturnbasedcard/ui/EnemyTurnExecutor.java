@@ -107,6 +107,21 @@ public class EnemyTurnExecutor {
                         }
                     }
 
+                    // 4. Spore Puff Giftmoln: applicerar +2 Poison per runda oavsett Block
+                    if (enemy.getType() == EnemyType.SPORE_PUFF && player.isAlive()) {
+                        int beforeCloud = player.getPoison();
+                        player.addPoison(2);
+                        int cloudAdded = player.getPoison() - beforeCloud;
+                        Node heroForCloud = heroNodeSupplier.get();
+                        if (cloudAdded > 0 && heroForCloud != null && floatingTextLayer != null) {
+                            SoundManager.play(SoundManager.SoundEffect.POISON);
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, heroForCloud, "+" + cloudAdded + " Spore Cloud", "#9ece6a");
+                            if (bannerLabel != null) {
+                                bannerLabel.setText("Spore puff releases a toxic cloud (+" + cloudAdded + " Poison)!");
+                            }
+                        }
+                    }
+
                     Node heroVisualNode = heroNodeSupplier.get();
                     int hpLost = hpBefore - player.getHp();
                     int blockLost = blockBefore - player.getBlock();
