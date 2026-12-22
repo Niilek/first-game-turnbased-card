@@ -21,7 +21,6 @@ public class Player {
     private int baseEnergy;
     private int maxEnergy;
     private int dodgeEnergyUpgrades = 0;
-    private static final int MAX_DODGE_ENERGY_UPGRADES = GameBalance.MAX_DODGE_ENERGY_UPGRADES;
     private int block;
     private int credits;
 
@@ -199,8 +198,19 @@ public class Player {
         activeBuffs.add(new ActiveBuff(ItemType.ItemCategory.BLOCK, blockPerTurn, Math.min(maxStoredDuration, turns + 1)));
     }
 
+    public void addMultiTurnDodgeBuff(int dodgePerTurn, int turns) {
+        int maxStoredDuration = GameBalance.MAX_UPWIND_TURNS + 1;
+        for (ActiveBuff buff : activeBuffs) {
+            if (buff.getType() == ItemType.ItemCategory.DODGE && !buff.isExpired()) {
+                buff.stackWith(dodgePerTurn, turns, maxStoredDuration);
+                return;
+            }
+        }
+        activeBuffs.add(new ActiveBuff(ItemType.ItemCategory.DODGE, dodgePerTurn, Math.min(maxStoredDuration, turns + 1)));
+    }
+
     public boolean canUpgradeEnergyWithDodge() {
-        return dodgeEnergyUpgrades < MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;
+        return dodgeEnergyUpgrades < GameBalance.MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;
     }
 
     public void incrementDodgeEnergyUpgrades() {
@@ -261,9 +271,9 @@ public class Player {
                     increaseCurrentEnergy(buff.getPower());
                 } else if (buff.getType() == ItemType.ItemCategory.BLOCK) {
                     addBlock(buff.getPower());
+                } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
+                    gainCombatDodge(buff.getPower());
                 }
-            } else if (buff.getType() == ItemType.ItemCategory.DODGE) {
-                combatDodge = Math.max(baseDodge, combatDodge - buff.getPower());
             }
         }
         activeBuffs.removeIf(ActiveBuff::isExpired);
@@ -392,5 +402,5 @@ public class Player {
     public int getNextTurnCardBlockBonus() { return nextTurnCardBlockBonus; }
     public int getTempTurnDodge() { return tempTurnDodge; }
     public int getCombatTurnCount() { return combatTurnCount; }
-    public boolean canBeTargeted() {return isAlive();}
+    public boolean canBeTargeted() { return isAlive(); }
 }

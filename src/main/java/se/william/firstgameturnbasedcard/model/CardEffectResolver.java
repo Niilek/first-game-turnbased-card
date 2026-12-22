@@ -97,15 +97,9 @@ public class CardEffectResolver {
                 player.drawCards(3);
             }
 
-            case UTILITY_DODGE_1 -> {
-                player.gainCombatDodge(GameBalance.SHADOW_STEP_COMBAT_DODGE);
-                player.addTempTurnDodge(GameBalance.SHADOW_STEP_TURN_DODGE);
-            }
-            case UTILITY_DODGE_2 -> {
-                player.gainCombatDodge(GameBalance.PHANTOM_VEIL_COMBAT_DODGE);
-                player.addTempTurnDodge(GameBalance.PHANTOM_VEIL_TURN_DODGE);
-                player.drawCards(GameBalance.PHANTOM_VEIL_DRAW);
-            }
+            case UTILITY_UPWIND_1 -> player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T1_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
+            case UTILITY_UPWIND_2 -> player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T2_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
+
             case UTILITY_ZEPHYR_DANCE -> {
                 player.gainCombatDodge(GameBalance.ZEPHYR_DANCE_COMBAT_DODGE);
                 player.activateDodgeBoost();
@@ -113,14 +107,14 @@ public class CardEffectResolver {
             case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(
                     player, target,
                     GameBalance.WIND_STRIKE_T1_BASE_DMG,
-                    GameBalance.WIND_STRIKE_T1_DODGE_RATIO,
-                    GameBalance.WIND_STRIKE_T1_HIGH_WEAKEN_PCT
+                    GameBalance.WIND_STRIKE_T1_HIGH_WEAKEN_PCT,
+                    GameBalance.WIND_STRIKE_T1_MAX_CASH_INS
             );
             case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(
                     player, target,
                     GameBalance.WIND_STRIKE_T2_BASE_DMG,
-                    GameBalance.WIND_STRIKE_T2_DODGE_RATIO,
-                    GameBalance.WIND_STRIKE_T2_HIGH_WEAKEN_PCT
+                    GameBalance.WIND_STRIKE_T2_HIGH_WEAKEN_PCT,
+                    GameBalance.WIND_STRIKE_T2_MAX_CASH_INS
             );
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
@@ -156,17 +150,17 @@ public class CardEffectResolver {
         }
     }
 
-    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, double dodgeRatio, int highWeakenPercent) {
-        int cashIns = player.getDodgeCashIns();
-        int totalDamage = baseDamage + (cashIns * GameBalance.WIND_STRIKE_DMG_PER_CASH_IN);
+    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, int highWeakenPercent, int maxCashIns) {
+        int effectiveCashIns = Math.min(player.getDodgeCashIns(), maxCashIns);
+        int totalDamage = baseDamage + (effectiveCashIns * GameBalance.WIND_STRIKE_DMG_PER_CASH_IN);
 
-        int rawWeaken = GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT + (cashIns * GameBalance.WIND_STRIKE_WEAKEN_PER_CASH_IN);
+        int rawWeaken = GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT + (effectiveCashIns * GameBalance.WIND_STRIKE_WEAKEN_PER_CASH_IN);
         int weakenPercent = Math.min(GameBalance.WIND_STRIKE_MAX_WEAKEN_PCT, Math.min(highWeakenPercent, rawWeaken));
 
         int weakenTurns;
-        if (cashIns >= 3) {
+        if (effectiveCashIns >= 3) {
             weakenTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
-        } else if (cashIns >= 1) {
+        } else if (effectiveCashIns >= 1) {
             weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
         } else {
             weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;

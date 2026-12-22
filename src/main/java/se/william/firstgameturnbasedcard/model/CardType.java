@@ -22,8 +22,8 @@ public enum CardType {
     UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Energy +1 & Draw 1 card"),
     UTILITY_SHIELD_BASH_1("Shield bash", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume Block: 50% Block + Armor dmg, -1 to -3 Enemy Armor (1-3t), 40% refund on kill"),
     UTILITY_FORTIFY_1("Iron fortification", 1, 0, 0, CardTier.TIER_1, CardCategory.BLOCK, "Gain +4 Block at the start of your next 3 turns (stacks up to 6t)"),
-    UTILITY_DODGE_1("Shadow step", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "+8% Combat Dodge & +4% Turn Dodge"),
-    UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 3 + 50% Dodge dmg & Weaken enemy (-10% to -25% dmg, 1-3t)"),
+    UTILITY_UPWIND_1("Upwind", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Gain +4% Combat Dodge at the start of your next 3 turns (stacks up to 6t)"),
+    UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Deal 3 (+2/CI, max 2) dmg & Weaken (-10% to -20% dmg, 1-2t)"),
     ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "Gain +1 Armor for this battle (+2 Block if armored)"),
     POISON_1("Venom Blade", 2, 3, 4, 0, 0, CardTier.TIER_1, CardCategory.POISON),
     ATTACK_3("Heavy blows", 3, 10, 13, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
@@ -39,8 +39,8 @@ public enum CardType {
     UTILITY_SHIELD_BASH_2("Reckless assault", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume Block: 65% Block + Armor dmg, -1 to -4 Enemy Armor (1-3t), 50% refund on kill"),
     UTILITY_FORTIFY_2("Aegis fortification", 1, 0, 0, CardTier.TIER_2, CardCategory.BLOCK, "Gain +6 Block at the start of your next 3 turns (stacks up to 6t)"),
     UTILITY_BULWARK_PREP("Bulwark stance", 1, 0, 0, 4, 4, CardTier.TIER_2, CardCategory.BLOCK, "Next turn, your Block & Combo cards grant +4 extra Block"),
-    UTILITY_DODGE_2("Phantom veil", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "+12% Combat Dodge, +8% Turn Dodge & Draw 1"),
-    UTILITY_WIND_STRIKE_2("Gale tempest", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 5 + 75% Dodge dmg & Weaken enemy (-10% to -30% dmg, 1-3t)"),
+    UTILITY_UPWIND_2("Upwind+", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Gain +6% Combat Dodge at the start of your next 3 turns (stacks up to 6t)"),
+    UTILITY_WIND_STRIKE_2("Gale tempest", 2, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Deal 5 (+2/CI, max 5) dmg & Weaken (-10% to -35% dmg, 1-3t)"),
     ARMOR_2("Iron carapace", 2, 0, 0, 8, 10, CardTier.TIER_2, CardCategory.BLOCK, "Gain +2 Armor for this battle (+3 Block if armored)"),
     POISON_2("Toxic fangs", 2, 4, 6, 0, 0, CardTier.TIER_2, CardCategory.POISON),
     POISON_DARTS_1("Poison darts", 2, 2, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets (max 2 per enemy)"),
@@ -236,8 +236,8 @@ public enum CardType {
             case UTILITY_ENERGY_1 -> UTILITY_OVERDRIVE;
             case UTILITY_OVERDRIVE -> UTILITY_ASTRAL_SURGE;
             case UTILITY_SHIELD_BASH_1 -> UTILITY_SHIELD_BASH_2;
-            case UTILITY_DODGE_1 -> UTILITY_DODGE_2;
-            case UTILITY_DODGE_2 -> UTILITY_ZEPHYR_DANCE;
+            case UTILITY_UPWIND_1 -> UTILITY_UPWIND_2;
+            case UTILITY_UPWIND_2 -> UTILITY_ZEPHYR_DANCE;
             case UTILITY_WIND_STRIKE_1 -> UTILITY_WIND_STRIKE_2;
             case POISON_1 -> POISON_2;
             case POISON_2 -> POISON_CATALYST;

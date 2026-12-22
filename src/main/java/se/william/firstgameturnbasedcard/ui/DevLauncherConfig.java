@@ -136,11 +136,11 @@ public class DevLauncherConfig {
             }
             case WIND_DODGE -> {
                 player.addUniqueItem(ItemType.WIND_CLOAK);
-                player.getDeck().addCard(CardType.UTILITY_DODGE_1);
+                player.getDeck().addCard(CardType.UTILITY_UPWIND_1);
                 player.getDeck().addCard(CardType.UTILITY_WIND_STRIKE_1);
                 player.getDeck().addCard(CardType.UTILITY_DRAW_1);
                 if (act >= 2) {
-                    player.getDeck().addCard(CardType.UTILITY_DODGE_2);
+                    player.getDeck().addCard(CardType.UTILITY_UPWIND_2);
                     player.getDeck().addCard(CardType.ELITE_SABRE_TOOTH);
                 }
                 if (act >= 3) {
@@ -148,13 +148,13 @@ public class DevLauncherConfig {
                     player.getDeck().addCard(CardType.UTILITY_ENERGY_1);
                 }
                 if (act >= 4) {
-                    player.getDeck().addCard(CardType.UTILITY_DODGE_2);
+                    player.getDeck().addCard(CardType.UTILITY_UPWIND_2);
                     player.getDeck().addCard(CardType.ELITE_NEBULA_MANTIS_PLUS);
                 }
             }
             case TEMPO_COMBO -> {
                 player.gainDodge(10);
-                player.getDeck().addCard(CardType.UTILITY_DODGE_1);
+                player.getDeck().addCard(CardType.UTILITY_UPWIND_1);
                 player.getDeck().addCard(CardType.UTILITY_ENERGY_1);
                 player.getDeck().addCard(CardType.COMBO_3);
                 if (act >= 2) {
@@ -162,7 +162,7 @@ public class DevLauncherConfig {
                     player.getDeck().addCard(CardType.ELITE_SABRE_TOOTH);
                 }
                 if (act >= 3) {
-                    player.getDeck().addCard(CardType.UTILITY_DODGE_2);
+                    player.getDeck().addCard(CardType.UTILITY_UPWIND_2);
                     player.getDeck().addCard(CardType.COMBO_4);
                 }
                 if (act >= 4) {

@@ -213,7 +213,10 @@ public class CardView extends StackPane {
         } else if (card.isBlockDrawChainCard()) {
             iconPath = "/images/icons/icon_block.png";
             fallback = "⛨";
-        } else if (card.isDodgeDrawChainCard() || card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2 || card == CardType.UTILITY_ZEPHYR_DANCE) {
+        } else if (card.isDodgeDrawChainCard()
+                || card == CardType.UTILITY_UPWIND_1
+                || card == CardType.UTILITY_UPWIND_2
+                || card == CardType.UTILITY_ZEPHYR_DANCE) {
             iconPath = "/images/icons/icon_dodge.png";
             fallback = "»";
         } else if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2) {
@@ -300,13 +303,15 @@ public class CardView extends StackPane {
                     ? GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN
                     : GameBalance.FORTIFICATION_T2_BLOCK_PER_TURN;
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", "+" + perTurn + " / turn", "#7aa2f7"));
-            HBox turnRow = new HBox(3);
-            turnRow.setAlignment(Pos.CENTER);
-            turnRow.getChildren().addAll(
-                    makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
-                    makeText(GameBalance.FORTIFICATION_TURNS + "t (max " + GameBalance.MAX_FORTIFICATION_TURNS + "t)")
-            );
-            lines.add(turnRow);
+            lines.add(makeDurationRow(GameBalance.FORTIFICATION_TURNS, GameBalance.MAX_FORTIFICATION_TURNS));
+            return lines;
+        }
+        if (card == CardType.UTILITY_UPWIND_1 || card == CardType.UTILITY_UPWIND_2) {
+            int perTurn = (card == CardType.UTILITY_UPWIND_1)
+                    ? GameBalance.UPWIND_T1_DODGE_PER_TURN
+                    : GameBalance.UPWIND_T2_DODGE_PER_TURN;
+            lines.add(makeIconValueRow("/images/icons/icon_dodge.png", "»", "+" + perTurn + "% / turn", "#9ece6a"));
+            lines.add(makeDurationRow(GameBalance.UPWIND_TURNS, GameBalance.MAX_UPWIND_TURNS));
             return lines;
         }
         if (card == CardType.UTILITY_BULWARK_PREP) {
@@ -371,7 +376,7 @@ public class CardView extends StackPane {
             turnRow.setAlignment(Pos.CENTER);
             turnRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
-                    makeText("1-3t")
+                    makeText("1-3")
             );
             lines.add(turnRow);
             return lines;
@@ -382,11 +387,15 @@ public class CardView extends StackPane {
                     : GameBalance.WIND_STRIKE_T2_BASE_DMG;
             int dmgPerCashIn = GameBalance.WIND_STRIKE_DMG_PER_CASH_IN;
 
+            int maxCi = (card == CardType.UTILITY_WIND_STRIKE_1)
+                    ? GameBalance.WIND_STRIKE_T1_MAX_CASH_INS
+                    : GameBalance.WIND_STRIKE_T2_MAX_CASH_INS;
+
             HBox dmgRow = new HBox(2);
             dmgRow.setAlignment(Pos.CENTER);
             dmgRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText(baseDmg + " (+" + dmgPerCashIn + "/CI)")
+                    makeText(baseDmg + " (+" + dmgPerCashIn + "/CI, max " + maxCi + ")")
             );
             lines.add(dmgRow);
 
@@ -394,27 +403,9 @@ public class CardView extends StackPane {
             turnRow.setAlignment(Pos.CENTER);
             turnRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
-                    makeText("1-3t")
+                    makeText("1-3")
             );
             lines.add(turnRow);
-            return lines;
-        }
-        if (card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2) {
-            int combatDodge = (card == CardType.UTILITY_DODGE_1) ? 8 : 12;
-            int turnDodge = (card == CardType.UTILITY_DODGE_1) ? 4 : 8;
-            int draw = (card == CardType.UTILITY_DODGE_1) ? 0 : 1;
-            HBox dodgeRow = new HBox(3);
-            dodgeRow.setAlignment(Pos.CENTER);
-            Label dodgeLbl = new Label("+" + combatDodge + "% (+" + turnDodge + "% 1t)");
-            dodgeLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
-            dodgeRow.getChildren().addAll(
-                    makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a"),
-                    dodgeLbl
-            );
-            lines.add(dodgeRow);
-            if (draw > 0) {
-                lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", "Draw " + draw + " card", "#7dcfff"));
-            }
             return lines;
         }
         if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
@@ -439,6 +430,19 @@ public class CardView extends StackPane {
         descLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0; -fx-text-alignment: center;");
         lines.add(descLbl);
         return lines;
+    }
+
+    private HBox makeDurationRow(int turns, int maxTurns) {
+        HBox row = new HBox(2);
+        row.setAlignment(Pos.CENTER);
+        row.getChildren().addAll(
+                makeText(String.valueOf(turns)),
+                makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
+                makeText("(max " + maxTurns),
+                makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
+                makeText(")")
+        );
+        return row;
     }
 
     private HBox makeIconValueRow(String iconPath, String fallback, String text, String hex) {

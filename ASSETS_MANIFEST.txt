@@ -53,19 +53,22 @@ GAME_BALANCE.txt - Evolution Ascendant
 
 Forsvarslager & Offermekaniker:
 - Dodge: Slumpchans att undvika fysiska attacker och gift-applicering. Sparad meta-dodge (savedRunDodge) okar +5% per vunnen strid upp till maxDodge.
-- Wind strike (1E) / Gale tempest (1E): Offrar strids-dodge ner till baseDodge for 3 + 50% (Tier 2: 5 + 75%) skada + Weakened (-10% i 1t, -20% i 2t, -25%/-30% i 3t).
+- Upwind (1E) / Upwind+ (1E) [ersatter Shadow step & Phantom veil]:
+  - Ger +4% / +6% Combat Dodge i borjan av dina nasta 3 turer (stackar varaktighet upp till 6 turer).
+  - Inget eget tak pa Upwind just nu; spelarens maxDodge styr taket naturligt.
+- Wind strike (1E, Tier 1) / Gale tempest (2E, Tier 2):
+  - Konsumerar INTE langre Combat Dodge — du behaller din dodge.
+  - Skalar permanent med genomforda Dodge Cash-Ins (CI), med ett tak per tier:
+    * Wind strike (Tier 1, 1E): 3 (+2/CI, max 2 CI) skada + Weaken (-10% till -20% dmg, 1-2t).
+    * Gale tempest (Tier 2, 2E): 5 (+2/CI, max 5 CI) skada + Weaken (-10% till -35% dmg, 1-3t).
 - Dodge Cash-In:
   - 15% Dodge: +5% Permanent Base Dodge (tak 15%).
   - 20% Dodge: +10% Max Dodge Cap (upp till 60%).
   - 25% Dodge: Las upp 2x Dodge Boost (1 gang/strid).
   - 25% Dodge: +1 Permanent Base Energy (max 1 uppgradering/run).
+  - Varje genomford Cash-In okar player.dodgeCashIns och ar ett permanent steg mot maxtaket pa Wind strike / Gale tempest.
 - Block: Nollstalls varje tur. Absorberar direkt skada och forbrukas av Shield bash / Reckless assault.
 - Armor: Langvarig skadereduktion, ger 20% Poison Resistance per poang (max 75%). Negativ Armor pa fiender (min -5) ger +1 extra skada och -10% Poison Res per minuspoang.
-- Poison-mekanik:
-  - Pa spelaren: Tickar i slutet av spelarens tur (Player.endTurn()) och minskar med 1 (max 20 stacks). Dodge stoppar gift-applicering, full Block halverar stacksen.
-  - Pa fiender: Varje ny stack rullas individuellt mot (basresistans + effektiv Armor * 10%), klamd 0%-75%. Armor Shred sanker bade skadereduktion och Poison Resistance.
-  - Akt-skalat Poison-tak (uppdaterat): Act 1: 6, Act 2: 8, Act 3: 11, Act 4: 14.
-  - Garanterad true damage vid turstart och -1 decay per tur (ENEMY_POISON_DECAY_PER_TURN = 1).
 
 2. Kortmatris & Lek-tak (CardType.java / Deck.java)
 - Startlek: 12 rena baskort (2x av varje Attack/Block/Combo i STARTER). Handstorlek: 5 kort.
@@ -126,12 +129,15 @@ Root & Ljud:
 - GameUI.java: StackPane-rot, toppbar, scenbyten.
 - SoundManager.java: MediaPlayer for BGM (playActMusic med stopBgm()-rensning) och AudioClip SFX.
 
+
 model/ (Ren spellogik, fri fran JavaFX):
 - GameBalance.java: Central sanningskalla for balanskonstanter, lek-tak, akt-skalat poison-tak (6/8/11/14), poison decay (-1).
 - NarrativeManager.java: Datadriven merchant-dialog.
-- Player.java: Stats, combatDodge vs savedRunDodge, poison, buffs, guld, inventory.
-- CardEffectResolver.java: Korteffekter, Shield Bash, Wind Strike, Draw-kedjor, Armor Shred, Poison via applyPoison() (dubbletten i ui/ borttagen).
-- CardType.java: Kortmatris (STARTER -> TIER_3, ELITE, ELITE_EVOLVED).
+- GameBalance.java: Central sanningskalla for balanskonstanter, lek-tak, akt-skalat poison-tak (6/8/11/14), poison decay (-1), UPWIND_* samt WIND_STRIKE_* cash-in-skalning (inkl. T1/T2 max cash-ins).
+- Player.java: Stats, combatDodge vs savedRunDodge, dodgeCashIns-raknare, addMultiTurnDodgeBuff() (Upwind, ateranvander activeBuffs), poison, buffs, guld, inventory.
+- CardEffectResolver.java: Korteffekter, Shield Bash, Wind Strike (skalar pa dodgeCashIns med tier-tak istallet for combatDodge), Upwind (multi-turn dodge), Draw-kedjor, Armor Shred, Poison via applyPoison().
+- CardType.java: Kortmatris (STARTER -> TIER_3, ELITE, ELITE_EVOLVED). Shadow step / Phantom veil borttagna och ersatta av UTILITY_UPWIND_1 / UTILITY_UPWIND_2.
+- CardView.java: Kortgrafik, 3D-energikula, tier-badges, center-emblem (Armor Shred / Weaken / Upwind), timglas-rader (turns_hourglass.png) for Fortification och Upwind.
 - Enemy.java: HP, fasovergangar, Shell Lock / Lure-matare, ankylosaurus_submerged spriteKey, permanentDamageBonus (enrage), Velociraptor glass cannon-cykel, armorShred, weakened, applyPoison, triggerPoison.
 - EncounterLogic.java: Encounter-generering per Biome, Ankylosaurus Fas 1 med Velociraptor, spawnBossPhase2Adds(), getAllyDamageAuraBonus().
 - EnemyType.java: Fiendedefinitioner.
