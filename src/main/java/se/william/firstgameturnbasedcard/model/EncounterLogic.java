@@ -23,7 +23,6 @@ public class EncounterLogic {
 
     public List<Enemy> prepareNextBattle(Player player) {
         boolean isBossNext = (level % 4 == 0);
-        // Säkerställer att eliteBattle bara är aktivt på level 2, 6, 10, 14 och aldrig på en boss
         if (!isEliteChoiceAvailable() || isBossNext) {
             this.eliteBattle = false;
         }
@@ -44,14 +43,22 @@ public class EncounterLogic {
         // 1. BOSSFIGHT (Level 4, 8, 12, 16)
         if (level % 4 == 0) {
             List<EnemyType> biomeNonBosses = new ArrayList<>();
+            Enemy bossInstance = null;
             for (EnemyType type : EnemyType.values()) {
                 if (type.getBiome() == currentBiome) {
                     if (type.isBoss()) {
-                        livingEnemies.add(new Enemy(type));
-                    } else if (!type.isElite()) {
+                        bossInstance = new Enemy(type);
+                        livingEnemies.add(bossInstance);
+                    } else if (!type.isElite() && !type.isSpawnOnly()) {
                         biomeNonBosses.add(type);
                     }
                 }
+            }
+
+            // Bossar med dedikerad Fas 2 startar solo så att plats finns för deras adds
+            if (bossInstance != null && (bossInstance.getType() == EnemyType.ANGLERFISH
+                    || bossInstance.getType() == EnemyType.ANKYLOSAURUS)) {
+                return;
             }
 
             biomeNonBosses.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
@@ -64,10 +71,10 @@ public class EncounterLogic {
             return;
         }
 
-        // Pool med enbart vanliga fiender (Elites och Bossar exkluderas helt här)
+        // Pool med enbart vanliga fiender (Elites, Bossar och spawnOnly exkluderas)
         List<EnemyType> regularPool = new ArrayList<>();
         for (EnemyType type : EnemyType.values()) {
-            if (type.getBiome() == currentBiome && !type.isBoss() && !type.isElite()) {
+            if (type.getBiome() == currentBiome && !type.isBoss() && !type.isElite() && !type.isSpawnOnly()) {
                 regularPool.add(type);
             }
         }
@@ -110,15 +117,50 @@ public class EncounterLogic {
             }
         }
 
-        // Säkerhetsnät om CP-budgeten var för låg för kvarvarande pool
         if (livingEnemies.isEmpty()) {
             for (EnemyType type : EnemyType.values()) {
-                if (type.getBiome() == currentBiome && !type.isBoss() && !type.isElite()) {
+                if (type.getBiome() == currentBiome && !type.isBoss() && !type.isElite() && !type.isSpawnOnly()) {
                     livingEnemies.add(new Enemy(type));
                     break;
                 }
             }
         }
+    }
+
+    public List<Enemy> spawnBossPhase2Adds(Enemy boss) {
+        if (boss == null) return Collections.emptyList();
+        return switch (boss.getType()) {
+            case ANGLERFISH -> spawnAddTypes(EnemyType.ABYSSAL_JELLY, EnemyType.LUMINOUS_MINNOW);
+            case ANKYLOSAURUS -> spawnAddTypes(EnemyType.THORNBACK_BEETLE, EnemyType.SPORE_PUFF);
+            default -> Collections.emptyList();
+        };
+    }
+
+    // Behålls för bakåtkompatibilitet med nuvarande CombatController-anrop
+    public List<Enemy> spawnAnglerfishLureAdds() {
+        return spawnAddTypes(EnemyType.ABYSSAL_JELLY, EnemyType.LUMINOUS_MINNOW);
+    }
+
+    private List<Enemy> spawnAddTypes(EnemyType... addTypes) {
+        List<Enemy> spawned = new ArrayList<>();
+        for (EnemyType addType : addTypes) {
+            long aliveCount = livingEnemies.stream().filter(Enemy::isAlive).count();
+            if (aliveCount >= MAX_ENEMIES_IN_COMBAT) break;
+            Enemy add = new Enemy(addType);
+            livingEnemies.add(add);
+            spawned.add(add);
+        }
+        return spawned;
+    }
+
+    public int getAllyDamageAuraBonus(Enemy actingEnemy) {
+        int bonus = 0;
+        for (Enemy other : livingEnemies) {
+            if (other != actingEnemy && other.isAlive()) {
+                bonus += other.getDamageAuraBonus();
+            }
+        }
+        return bonus;
     }
 
     public int getCurrentAct() {
@@ -134,7 +176,7 @@ public class EncounterLogic {
     }
 
     public boolean isEliteChoiceAvailable() {
-        return level % 4 == 2; // Andra fighten i varje akt (level 2, 6, 10, 14)
+        return level % 4 == 2;
     }
 
     public EnemyType getActEliteEnemy() {

@@ -187,8 +187,6 @@ public class Player {
     }
 
     public void addMultiTurnBlockBuff(int blockPerTurn, int turns) {
-        // Stackar varaktighet upp till MAX_FORTIFICATION_TURNS (6 turer).
-        // (+1 i intern duration eftersom startNewTurn() tickar ner aktiva buffar vid turstart)
         int maxStoredDuration = GameBalance.MAX_FORTIFICATION_TURNS + 1;
         for (ActiveBuff buff : activeBuffs) {
             if (buff.getType() == ItemType.ItemCategory.BLOCK && !buff.isExpired()) {
@@ -286,17 +284,21 @@ public class Player {
         this.nextTurnCardBlockBonus = 0;
         activeBuffs.clear();
     }
+
     public boolean isAlive() { return hp > 0; }
     public void restoreHealth(int healing) { hp = Math.min(maxHealth, hp + healing); }
+
     public void increaseMaxHealth(int amount) {
         this.maxHealth += amount;
         this.hp += amount;
     }
+
     public boolean canAfford(CardType card) { return energy >= card.getEnergyCost(); }
     public void spendEnergy(int amount) { energy -= amount; }
     public void addBlock(int amount) { block += amount; }
     public void consumeAllBlock() { this.block = 0; }
     public void clearHand() { getHand().clear(); }
+
     // Credits & Items
     public void gainCredits(int amount) { this.credits += amount; }
     public boolean spendCredits(int amount) {
@@ -349,6 +351,7 @@ public class Player {
             }
         }
     }
+
     // Gold & Getters
     public int getGold() { return credits; }
     public void gainGold(int amount) { this.credits += amount; }
@@ -360,8 +363,8 @@ public class Player {
     public int getCredits() { return getGold(); }
     public String getPlayerName() { return playerName; }
     public Deck getDeck() { return deck; }
-    public List getHand() { return hand; }
-    public List getInventory() { return inventory; }
+    public List<CardType> getHand() { return hand; }
+    public List<ItemType> getInventory() { return inventory; }
     public int getMaxHealth() { return maxHealth; }
     public int getHp() { return hp; }
     public int getEnergy() { return energy; }
@@ -379,7 +382,12 @@ public class Player {
     public int getArmor() { return armor; }
     public int getMaxArmor() { return maxArmor; }
     public int getPoison() { return poison; }
-    public List getUniqueItems() { return uniqueItems; }
-    public List getActiveBuffs() { return activeBuffs; }
+    public List<ItemType> getUniqueItems() { return uniqueItems; }
+    public List<ActiveBuff> getActiveBuffs() { return activeBuffs; }
     public boolean hasUsedItemThisBattle() { return usedItemThisBattle; }
+    public int getNextTurnCardBlockBonus() { return nextTurnCardBlockBonus; }
+    public int getTempTurnDodge() { return tempTurnDodge; }
+    public int getCombatTurnCount() { return combatTurnCount; }
+    public boolean canBeTargeted() {return isAlive();}
+
 }

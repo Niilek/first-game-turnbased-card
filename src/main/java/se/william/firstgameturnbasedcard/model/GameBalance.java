@@ -76,7 +76,7 @@ public final class GameBalance {
     public static final int WIND_STRIKE_T1_HIGH_WEAKEN_PCT = 25;
     public static final int WIND_STRIKE_T2_HIGH_WEAKEN_PCT = 30;
 
-    // Shield Bash / Reckless Assault -> Armor Shred (sänker fiendens Armor i steg)
+    // Shield Bash / Reckless Assault -> Armor Shred (sänker fiendens Armor & Poison Resistance i steg)
     public static final double SHIELD_BASH_T1_BLOCK_RATIO = 0.50;
     public static final double SHIELD_BASH_T1_ARMOR_MULT = 1.0;
     public static final double SHIELD_BASH_T1_KILL_REFUND = 0.40;
@@ -151,7 +151,8 @@ public final class GameBalance {
     // POISON SYSTEM
     // ==========================================
     public static final int PLAYER_MAX_POISON_STACKS = 20;
-    public static final int ENEMY_MAX_POISON_STACKS = 25;
+    public static final int ENEMY_MAX_POISON_STACKS = 20;
+    public static final int ENEMY_POISON_DECAY_PER_TURN = 2;
     public static final int CATALYST_EXTRA_CAP = 5;
     public static final int ARMOR_POISON_RESIST_PER_POINT = 20; // 20% per Armor (Player)
     public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.10; // +10% per effektiv Armor (Enemy)
@@ -161,10 +162,10 @@ public final class GameBalance {
 
     public static int getEnemyPoisonCapForAct(int act) {
         return switch (act) {
-            case 1 -> 12;
-            case 2 -> 16;
-            case 3 -> 20;
-            default -> ENEMY_MAX_POISON_STACKS; // Act 4 = 25
+            case 1 -> 8;
+            case 2 -> 11;
+            case 3 -> 14;
+            default -> 18;
         };
     }
 

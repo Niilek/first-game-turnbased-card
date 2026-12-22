@@ -19,7 +19,6 @@ import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -122,7 +121,7 @@ public class CombatArenaComponents {
             }
         }
 
-        // 4. Inre kristallglöd & glasreflexer (inspirerat av gyllene potion-flaskan)
+        // 4. Inre kristallglöd & glasreflexer
         Circle innerGlow = new Circle(innerR);
         innerGlow.setFill(new RadialGradient(
                 0, 0, 0.5, 0.55, 0.75, true, CycleMethod.NO_CYCLE,
@@ -131,7 +130,6 @@ public class CombatArenaComponents {
                 new Stop(1.0, Color.rgb(0, 0, 0, 0.48))
         ));
 
-        // Skarp spegelreflex uppe till vänster + mjukare fasettreflex
         Ellipse mainHighlight = new Ellipse(11, 6);
         mainHighlight.setFill(Color.rgb(255, 255, 255, 0.58));
         mainHighlight.setRotate(-32);
@@ -148,7 +146,6 @@ public class CombatArenaComponents {
         bottomRimHighlight.setTranslateY(21);
         bottomRimHighlight.setEffect(new GaussianBlur(2.5));
 
-        // Brons-/guldinfattad glaskant
         Circle crystalRim = new Circle(innerR);
         crystalRim.setFill(Color.TRANSPARENT);
         crystalRim.setStroke(hasEnergy ? Color.web("#fde047", 0.92) : Color.web("#64748b", 0.65));
@@ -195,7 +192,6 @@ public class CombatArenaComponents {
         return box;
     }
 
-
     public static VBox createHeroArenaNode(Player player, int currentAct) {
         double spriteHeight = 276;
         double barWidth = 196;
@@ -204,26 +200,12 @@ public class CombatArenaComponents {
         wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
 
-        // 1. SLIMMAD TOPP: Endast aktiva stridsbuffar (namnet visas i Hero Intel-kortet rakt ovanför)
+        // 1. TOPP: HeroBuffBar med aktiva stridsbuffar (ikoner, grön pil upp och antal rundor)
         VBox topHeader = new VBox(2);
         topHeader.setAlignment(Pos.CENTER);
 
-        List<ActiveBuff> buffs = player.getActiveBuffs();
-        if (!buffs.isEmpty()) {
-            HBox buffRow = new HBox(4);
-            buffRow.setAlignment(Pos.CENTER);
-            for (ActiveBuff buff : buffs) {
-                String buffText = switch (buff.getType()) {
-                    case DODGE -> "+" + buff.getPower() + "% Dodge (" + buff.getTurnsRemaining() + "t)";
-                    case ARMOR -> "+" + buff.getPower() + " Armor (" + buff.getTurnsRemaining() + "t)";
-                    case ENERGY -> "+" + buff.getPower() + " Energy (" + buff.getTurnsRemaining() + "t)";
-                    default -> "+" + buff.getPower() + " " + buff.getType() + " (" + buff.getTurnsRemaining() + "t)";
-                };
-                Label bLbl = new Label(buffText);
-                bLbl.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #7dcfff; "
-                        + "-fx-background-color: rgba(11, 14, 24, 0.75); -fx-padding: 1 5; -fx-background-radius: 5;");
-                buffRow.getChildren().add(bLbl);
-            }
+        HBox buffRow = HeroBuffBar.create(player);
+        if (!buffRow.getChildren().isEmpty()) {
             topHeader.getChildren().add(buffRow);
         }
 
@@ -246,7 +228,7 @@ public class CombatArenaComponents {
         figureStage.getChildren().addAll(groundShadow, heroSprite);
         wrapper.setUserData(heroSprite);
 
-        // 3. SUPER-KOMPAKT FOTPLATTA: HP-bar + EN ENDA RAD med live-stridsvärden (Dodge, Armor, Block, Poison)
+        // 3. SUPER-KOMPAKT FOTPLATTA: HP-bar + live-stridsvärden (Dodge, Armor, Block, Poison)
         VBox statsFooter = new VBox(4);
         statsFooter.setAlignment(Pos.CENTER);
         statsFooter.setPadding(new Insets(4, 7, 4, 7));
@@ -276,7 +258,7 @@ public class CombatArenaComponents {
                 armorBadge,
                 "Active Armor: " + player.getArmor() + "  (Base: " + player.getBaseArmor() + ")",
                 "COMBAT DEFENSE",
-                "Reduces every incoming hit after Block.\nAdds 2× Armor damage to Shield Bash.",
+                "Reduces every incoming hit after Block.\nAdds 1× Armor damage to Shield Bash.",
                 "#7dcfff"
         );
 
@@ -343,7 +325,7 @@ public class CombatArenaComponents {
     public static VBox createEnemyArenaNode(Enemy enemy, boolean isBoss, Enemy selectedTarget,
                                             Map<Enemy, Integer> enemyMaxHpMap, boolean isEnemyTurnRunning,
                                             Consumer<Enemy> onSelectTarget) {
-        return EnemyArenaNode.create(enemy, selectedTarget, enemyMaxHpMap, isEnemyTurnRunning, onSelectTarget);
+        return EnemyArenaNode.create(enemy, isBoss, selectedTarget, enemyMaxHpMap, isEnemyTurnRunning, 0, onSelectTarget);
     }
 
     public static Pane createFanHandNode(Player player, boolean isEnemyTurnRunning, IntConsumer onPlayCard) {
@@ -385,7 +367,6 @@ public class CombatArenaComponents {
             cardNode.setScaleY(baseScale);
             cardNode.setViewOrder(count - i);
 
-            // Fast, osynlig träffzon som ALDRIG flyttas eller skalas -> 0% hover-flimmer
             Region hitZone = new Region();
             hitZone.setPrefSize(cardWidth, cardHeight);
             hitZone.setLayoutX(baseX);
@@ -423,7 +404,6 @@ public class CombatArenaComponents {
         }
         return handPane;
     }
-
 
     public static VBox createDrawPileNode(Player player, Runnable onShowDeckViewer) {
         int remaining = player.getDeck().getCombatDeck().size();
@@ -469,6 +449,7 @@ public class CombatArenaComponents {
         wrap.setAlignment(Pos.CENTER);
         return wrap;
     }
+
     private static Node createCardLayer(double cardW, double cardH) {
         ImageView iv = UIUtils.loadImageView("/images/cards/card_back.png", cardW, cardH);
         if (iv != null) {

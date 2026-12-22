@@ -26,9 +26,9 @@ public enum CardType {
     UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 3 + 50% Dodge dmg & Weaken enemy (-10% to -25% dmg, 1-3t)"),
     ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "Gain +1 Armor for this battle (+2 Block if armored)"),
     POISON_1("Venom Blade", 2, 5, 7, 0, 0, CardTier.TIER_1, CardCategory.POISON),
-    ATTACK_3("Heavy blows", 3, 11, 15, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
-    BLOCK_3("Heavy block", 3, 0, 0, 12, 15, CardTier.TIER_1, CardCategory.BLOCK),
-    COMBO_3("Heavy combo", 3, 7, 9, 6, 8, CardTier.TIER_1, CardCategory.COMBO),
+    ATTACK_3("Heavy blows", 3, 10, 13, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
+    BLOCK_3("Heavy block", 3, 0, 0, 11, 14, CardTier.TIER_1, CardCategory.BLOCK),
+    COMBO_3("Heavy combo", 3, 6, 8, 5, 7, CardTier.TIER_1, CardCategory.COMBO),
 
     // ==========================================
     // TIER 2 (Mid Campaign: Act 2–3)
@@ -44,12 +44,12 @@ public enum CardType {
     ARMOR_2("Iron carapace", 2, 0, 0, 8, 10, CardTier.TIER_2, CardCategory.BLOCK, "Gain +2 Armor for this battle (+3 Block if armored)"),
     POISON_2("Toxic fangs", 2, 7, 9, 0, 0, CardTier.TIER_2, CardCategory.POISON),
     POISON_DARTS_1("Poison darts", 2, 3, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets (max 2 per enemy)"),
-    ATTACK_4("Crushing strike", 3, 14, 18, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
-    BLOCK_4("Fortress wall", 3, 0, 0, 15, 19, CardTier.TIER_2, CardCategory.BLOCK),
-    COMBO_4("Apex assault", 3, 9, 11, 8, 10, CardTier.TIER_2, CardCategory.COMBO),
+    ATTACK_4("Crushing strike", 4, 14, 18, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
+    BLOCK_4("Fortress wall", 4, 0, 0, 15, 19, CardTier.TIER_2, CardCategory.BLOCK),
+    COMBO_4("Apex assault", 4, 10, 12, 9, 11, CardTier.TIER_2, CardCategory.COMBO),
 
     // ==========================================
-    // TIER 3 (Late Campaign & Boss Rewards: Act 3–4)
+    // TIER 3 (Shop Upgrade Exclusive — Uppgraderas med guld i butiken)
     // ==========================================
     UTILITY_DRAW_3("Deep draw", 1, 0, 0, 7, 7, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain 7 Block"),
     UTILITY_DODGE_DRAW_3("Phantom draw", 1, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain +8% Combat Dodge"),
@@ -59,7 +59,7 @@ public enum CardType {
     POISON_CATALYST("Venom burst", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Double target's Poison (up to Act cap +5) & trigger it"),
     ATTACK_5("Cosmic annihilation", 4, 18, 22, 0, 0, CardTier.TIER_3, CardCategory.ATTACK),
     BLOCK_5("Aegis barrier", 4, 0, 0, 20, 24, CardTier.TIER_3, CardCategory.BLOCK),
-    COMBO_5("Transcendent fury", 4, 12, 14, 11, 13, CardTier.TIER_3, CardCategory.COMBO),
+    COMBO_5("Transcendent fury", 4, 13, 15, 12, 14, CardTier.TIER_3, CardCategory.COMBO),
 
     // ==========================================
     // ELITE CARDS (Trophies from Act 1–4 Elites)
@@ -135,12 +135,15 @@ public enum CardType {
         if (maxBlock <= minBlock) return minBlock;
         return minBlock + RAND.nextInt(maxBlock - minBlock + 1);
     }
+
     public String getDamageText() {
         return (minDamage == maxDamage) ? String.valueOf(minDamage) : minDamage + "-" + maxDamage;
     }
+
     public String getBlockText() {
         return (minBlock == maxBlock) ? String.valueOf(minBlock) : minBlock + "-" + maxBlock;
     }
+
     public String getCardName() { return cardName; }
     public int getEnergyCost() { return energyCost; }
     public int getMinDamage() { return minDamage; }
@@ -153,18 +156,20 @@ public enum CardType {
     public CardTier getTier() { return tier; }
     public String getDescription() { return description; }
     public EnemyType getSourceEnemy() { return sourceEnemy; }
+
     public enum CardCategory {
-        ATTACK("\u001B[38;5;167m"),
-        BLOCK("\u001B[34m"),
-        COMBO("\u001B[35m"),
-        POISON("\u001B[96m"),
-        UTILITY("\u001B[93m"),
-        UTILITY_TARGET("\u001B[93m");
-        public static final String RESET = "\u001B[0m";
+        ATTACK("[38;5;167m"),
+        BLOCK("[34m"),
+        COMBO("[35m"),
+        POISON("[96m"),
+        UTILITY("[93m"),
+        UTILITY_TARGET("[93m");
+        public static final String RESET = "[0m";
         private final String color;
         CardCategory(String color) { this.color = color; }
         public String getColor() { return color; }
     }
+
     public enum CardTier {
         STARTER(0),
         TIER_1(1),
@@ -177,27 +182,35 @@ public enum CardType {
         CardTier(int tierLevel) { this.tierLevel = tierLevel; }
         public int getTierLevel() { return tierLevel; }
     }
+
     public boolean requiresTarget() {
         return maxDamage > 0 || this.category == CardCategory.UTILITY_TARGET;
     }
+
     public boolean isEnergyChainCard() {
         return this == UTILITY_ENERGY_1 || this == UTILITY_OVERDRIVE || this == UTILITY_ASTRAL_SURGE;
     }
+
     public boolean isBlockDrawChainCard() {
         return this == UTILITY_DRAW_1 || this == UTILITY_DRAW_2 || this == UTILITY_DRAW_3;
     }
+
     public boolean isDodgeDrawChainCard() {
         return this == UTILITY_DODGE_DRAW_1 || this == UTILITY_DODGE_DRAW_2 || this == UTILITY_DODGE_DRAW_3;
     }
+
     public boolean isShieldBashChainCard() {
         return this == UTILITY_SHIELD_BASH_1 || this == UTILITY_SHIELD_BASH_2;
     }
+
     public boolean isWindStrikeChainCard() {
         return this == UTILITY_WIND_STRIKE_1 || this == UTILITY_WIND_STRIKE_2;
     }
+
     public boolean isDraftUtilityCard() {
         return isEnergyChainCard() || isBlockDrawChainCard() || isDodgeDrawChainCard();
     }
+
     public CardType getUpgradedCard() {
         return switch (this) {
             case ATTACK_1 -> ATTACK_2;
@@ -237,6 +250,7 @@ public enum CardType {
             default -> null;
         };
     }
+
     public boolean canUpgrade() {
         return getUpgradedCard() != null;
     }

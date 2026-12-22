@@ -2,8 +2,8 @@ import os
 from collections import deque
 from PIL import Image
 
-INPUT_DIR = r"C:\Users\Wille (admin)\Desktop\Projekt Intellij\first-game-turnbased-card\raw_characters"
-OUTPUT_DIR = r"C:\Users\Wille (admin)\Desktop\Projekt Intellij\first-game-turnbased-card\src\main\resources\images\characters"
+INPUT_DIR = r"C:\Users\Wille (admin)\Desktop\Projekt Intellij\first-game-turnbased-card\raw_enemies"
+OUTPUT_DIR = r"C:\Users\Wille (admin)\Desktop\Projekt Intellij\first-game-turnbased-card\src\main\resources\images\enemies"
 TARGET_HEIGHT = 512
 TOLERANCE = 34        # För ytterkanterna
 INNER_TOLERANCE = 22  # Fångar instängda grå fickor mellan armar och kropp

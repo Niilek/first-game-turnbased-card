@@ -74,7 +74,7 @@ public class CombatViewBuilder {
 
         BorderPane arenaContent = new BorderPane();
 
-        // 1. BYGG STRIDSFÄLTETS NODER FÖRST (så att toppkorten kan binda exakt bredd till varje figur)
+        // 1. BYGG STRIDSFÄLTETS NODER FÖRST
         HBox battlefield = new HBox(20);
         battlefield.setAlignment(Pos.BOTTOM_CENTER);
         battlefield.setPadding(new Insets(0, 75, 0, 175));
@@ -91,12 +91,14 @@ public class CombatViewBuilder {
         List<Enemy> aliveEnemies = new ArrayList<>();
         for (Enemy enemy : encounter.getEnemies()) {
             if (enemy.isAlive()) {
-                VBox enemyNode = CombatArenaComponents.createEnemyArenaNode(
+                int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
+                VBox enemyNode = EnemyArenaNode.create(
                         enemy,
                         isBossFight,
                         selectedTarget,
                         enemyMaxHpMap,
                         isEnemyTurnRunning,
+                        auraBonus,
                         onSelectTarget
                 );
                 enemyVisualMap.put(enemy, enemyNode);
@@ -141,9 +143,10 @@ public class CombatViewBuilder {
             boolean isSel = (enemy == selectedTarget);
             boolean isBoss = enemy.isBoss();
             boolean isElite = !isBoss && enemy.getType().isElite();
-            String accentHex = isSel ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#7aa2f7"));
+            String accentHex = enemy.isSubmerged() ? "#38bdf8" : (isSel ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#7aa2f7")));
 
-            StackPane enemyIntelCard = createEnemyIntelCard(enemy, isSel, isEnemyTurnRunning, onSelectTarget);
+            int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
+            StackPane enemyIntelCard = createEnemyIntelCard(enemy, isSel, isEnemyTurnRunning, auraBonus, onSelectTarget);
             StackPane enemyCardSlot = new StackPane(enemyIntelCard);
             enemyCardSlot.prefWidthProperty().bind(enemyNode.widthProperty());
             enemyCardSlot.minWidthProperty().bind(enemyNode.widthProperty());
@@ -229,11 +232,11 @@ public class CombatViewBuilder {
             VBox dodgeNode = createHudActionTile(
                     "/images/icons/icon_dodge.png",
                     "»",
-                    "2X DODGE",
-                    "#bb9af7",
+                    "2X DODGE","#bb9af7",
                     isEnemyTurnRunning,
                     onActivateDodgeBoost
-            );rightSection.getChildren().add(dodgeNode);
+            );
+            rightSection.getChildren().add(dodgeNode);
         }
         rightSection.getChildren().add(goldColumn);
         bottomBar.setRight(rightSection);
@@ -328,10 +331,17 @@ public class CombatViewBuilder {
         UIUtils.attachRichTooltip(card, player.getPlayerName() + " — Base Profile", "PERMANENT STATS & RELICS", tooltipBody.toString(), accentHex);
         return card;
     }
-    private static StackPane createEnemyIntelCard(Enemy enemy, boolean isSelected, boolean isEnemyTurnRunning, Consumer onSelectTarget) {
+    private static StackPane createEnemyIntelCard(
+            Enemy enemy,
+            boolean isSelected,
+            boolean isEnemyTurnRunning,
+            int auraDamageBonus,
+            Consumer onSelectTarget
+    ) {
         boolean isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
-        String accentHex = isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#7aa2f7"));
+        boolean isSubmerged = enemy.isSubmerged();
+        String accentHex = isSubmerged ? "#38bdf8" : (isSelected ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#7aa2f7")));
         StackPane card = new StackPane();
         card.setPrefSize(INTEL_CARD_W, INTEL_CARD_H);
         card.setMinSize(INTEL_CARD_W, INTEL_CARD_H);
@@ -359,7 +369,7 @@ public class CombatViewBuilder {
         VBox content = new VBox(4);
         content.setAlignment(Pos.TOP_CENTER);
         content.setPadding(new Insets(5, 5, 6, 5));
-        Label nameLbl = new Label(enemy.getEnemyName());
+        Label nameLbl = new Label(enemy.getDisplayName());
         nameLbl.setMaxWidth(Double.MAX_VALUE);
         nameLbl.setAlignment(Pos.CENTER);
         nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; "
@@ -408,15 +418,15 @@ public class CombatViewBuilder {
             StackPane.setMargin(tierBadge, new Insets(0, -6, -6, 0));
             card.getChildren().add(tierBadge);
         }
-        String roleTag = isBoss ? "ACT BOSS" : (isElite ? "ELITE FOE" : "ENEMY INTEL");
+        String roleTag = isSubmerged ? "ABYSSAL LURE (PHASE 2)" : (isBoss ? "ACT BOSS" : (isElite ? "ELITE FOE" : "ENEMY INTEL"));
         StringBuilder details = new StringBuilder();
         details.append("Base Damage Range: ").append(dmgRange).append("\n");
         details.append("Base Armor: ").append(baseArmor).append("\n");
         details.append("Base Block: ").append(baseBlock).append("\n");
-        details.append("Base Poison Resistance: ").append(resPct).append("%\n");
+        details.append("Poison Resistance: ").append(resPct).append("%\n");
         details.append("Max Poison Cap: ").append(enemy.getMaxPoisonCap()).append("\n\n");
-        details.append(EnemyArenaNode.buildEnemyIntentDetails(enemy));
-        UIUtils.attachRichTooltip(card, enemy.getEnemyName(), roleTag, details.toString(), accentHex);
+        details.append(EnemyArenaNode.buildEnemyIntentDetails(enemy, auraDamageBonus));
+        UIUtils.attachRichTooltip(card, enemy.getDisplayName(), roleTag, details.toString(), accentHex);
         card.setOnMouseClicked(_ -> {
             if (!isEnemyTurnRunning) {
                 onSelectTarget.accept(enemy);
@@ -483,7 +493,8 @@ public class CombatViewBuilder {
                 + "-fx-border-radius: 34; -fx-background-radius: 34;";
         DropShadow baseShadow = new DropShadow(10, Color.color(0, 0, 0, 0.75));
         DropShadow hoverShadow = new DropShadow(18, Color.web(accentHex, 0.72));
-        hoverShadow.setSpread(0.18);Region outerRing = new Region();
+        hoverShadow.setSpread(0.18);
+        Region outerRing = new Region();
         outerRing.setPrefSize(76, 76);
         outerRing.setMinSize(76, 76);
         outerRing.setMaxSize(76, 76);

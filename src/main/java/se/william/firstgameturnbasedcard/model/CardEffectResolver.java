@@ -67,12 +67,10 @@ public class CardEffectResolver {
 
     private static void resolveUtilityCard(Player player, CardType card, Enemy target, List<Enemy> allEnemies) {
         switch (card) {
-            // Block + Draw-kedjan (Block läggs på automatiskt ovan via getMaxBlock() > 0)
             case UTILITY_DRAW_1 -> player.drawCards(GameBalance.BLOCK_DRAW_T1_CARDS);
             case UTILITY_DRAW_2 -> player.drawCards(GameBalance.BLOCK_DRAW_T2_CARDS);
             case UTILITY_DRAW_3 -> player.drawCards(GameBalance.BLOCK_DRAW_T3_CARDS);
 
-            // Dodge + Draw-kedjan
             case UTILITY_DODGE_DRAW_1 -> {
                 player.gainCombatDodge(GameBalance.DODGE_DRAW_T1_DODGE);
                 player.drawCards(GameBalance.DODGE_DRAW_T1_CARDS);
@@ -86,7 +84,6 @@ public class CardEffectResolver {
                 player.drawCards(GameBalance.DODGE_DRAW_T3_CARDS);
             }
 
-            // Energy-kedjan (max +1 Energy per kort)
             case UTILITY_ENERGY_1 -> {
                 player.increaseCurrentEnergy(1);
                 player.drawCards(1);
@@ -203,10 +200,12 @@ public class CardEffectResolver {
         if (target != null) {
             target.applyArmorShred(armorShred, shredTurns);
             target.takeDamage(dmg);
-            if (!target.isAlive() && savedBlock > 0 && refundRatioOnKill > 0) {player.addBlock((int) Math.ceil(savedBlock * refundRatioOnKill));
+            if (!target.isAlive() && savedBlock > 0 && refundRatioOnKill > 0) {
+                player.addBlock((int) Math.ceil(savedBlock * refundRatioOnKill));
             }
         }
     }
+
     private static void resolveTargetedCombatCard(CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
             int maxCap = target.getMaxPoisonCap();
@@ -219,16 +218,22 @@ public class CardEffectResolver {
             target.takeDamage(card.rollDamage());
         }
     }
-    private static void applyPoisonDarts(CardType card, List allEnemies) {
+
+    private static void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {
         if (allEnemies == null || allEnemies.isEmpty()) return;
+
         Map<Enemy, Integer> hitsPerEnemy = new HashMap<>();
+
         for (int i = 0; i < 3; i++) {
-            List validTargets = allEnemies.stream()
+            List<Enemy> validTargets = allEnemies.stream()
                     .filter(e -> e.isAlive() && hitsPerEnemy.getOrDefault(e, 0) < 2)
                     .toList();
+
             if (validTargets.isEmpty()) break;
+
             Enemy randomTarget = validTargets.get(RAND.nextInt(validTargets.size()));
             hitsPerEnemy.put(randomTarget, hitsPerEnemy.getOrDefault(randomTarget, 0) + 1);
+
             int maxCap = randomTarget.getMaxPoisonCap();
             int newPoison = Math.min(maxCap, randomTarget.getPoison() + card.getDamage());
             if (newPoison > randomTarget.getPoison()) {

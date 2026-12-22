@@ -4,13 +4,12 @@ import javafx.animation.PauseTransition;
 import javafx.animation.SequentialTransition;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
 import se.william.firstgameturnbasedcard.model.Enemy;
+import se.william.firstgameturnbasedcard.model.EnemyType;
 import se.william.firstgameturnbasedcard.model.Player;
 
 import java.util.ArrayList;
@@ -24,134 +23,149 @@ public class EnemyTurnExecutor {
     public static void executeEnemyTurn(
             Player player,
             EncounterLogic encounter,
-            Supplier<Map<Enemy, Node>> enemyVisualMapSupplier,
-            Supplier<Node> heroVisualSupplier,
+            Supplier<Node> heroNodeSupplier,
             Supplier<Pane> floatingLayerSupplier,
+            Supplier<Map<Enemy,Node>> enemyMapSupplier,
             Supplier<Label> bannerLabelSupplier,
             Consumer<String> onRefreshScreen,
-            Runnable onSequenceFinished
+            Runnable onEnemyTurnComplete
     ) {
         List<Enemy> livingEnemies = new ArrayList<>();
         for (Enemy e : encounter.getEnemies()) {
-            if (e.isAlive()) livingEnemies.add(e);
-        }
-
-        if (livingEnemies.isEmpty()) {
-            onSequenceFinished.run();
-            onRefreshScreen.accept("");
-            return;
+            if (e.isAlive()) {
+                livingEnemies.add(e);
+            }
         }
 
         SequentialTransition turnSequence = new SequentialTransition();
+
         for (Enemy enemy : livingEnemies) {
-            PauseTransition preDelay = new PauseTransition(Duration.millis(350));
+            PauseTransition preDelay = new PauseTransition(Duration.millis(420));
             preDelay.setOnFinished(_ -> {
                 try {
-                    if (!player.isAlive() || !enemy.isAlive()) return;
+                    if (!enemy.isAlive() || !player.isAlive()) return;
 
-                    Node enemyNode = enemyVisualMapSupplier.get().get(enemy);
-                    Node enemySprite = getSpriteOrNode(enemyNode);
-                    Node heroVisualNode = heroVisualSupplier.get();
-                    Node heroSprite = getSpriteOrNode(heroVisualNode);
                     Pane floatingTextLayer = floatingLayerSupplier.get();
+                    Map<Enemy, Node> enemyMap = enemyMapSupplier.get();
+                    Node enemyNode = enemyMap != null ? enemyMap.get(enemy) : null;
                     Label bannerLabel = bannerLabelSupplier.get();
 
-                    if (enemySprite != null) {
-                        DropShadow attackGlow = new DropShadow(26, Color.web("#f7768e"));
-                        attackGlow.setSpread(0.35);
-                        enemySprite.setEffect(attackGlow);
-                    }
-
+                    // 1. Gift-tick i början av fiendens tur
                     if (enemy.getPoison() > 0) {
+                        boolean wasSubmerged = enemy.isSubmerged();
                         int pDmg = enemy.triggerPoison();
-                        int resisted = enemy.getLastPoisonResistedCount();
                         SoundManager.play(SoundManager.SoundEffect.POISON);
 
-                        String resistSuffix = (resisted > 0) ? " (" + resisted + " resisted)" : "";
                         if (bannerLabel != null) {
-                            if (pDmg > 0) {
-                                bannerLabel.setText(enemy.getEnemyName() + " suffers " + pDmg + " poison damage" + resistSuffix + "!");
-                            } else {
-                                bannerLabel.setText(enemy.getEnemyName() + " resists all poison damage" + resistSuffix + "!");
-                            }
+                            bannerLabel.setText(enemy.getDisplayName() + " suffers " + pDmg + " poison damage!");
                         }
-                        if (enemyNode != null && floatingTextLayer != null) {
-                            if (pDmg > 0) {
-                                CombatAnimator.playShakeAnimation(enemySprite);
-                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "-" + pDmg + " Poison" + resistSuffix, "#9ece6a");
+                        if (enemyNode != null && floatingTextLayer != null && pDmg > 0) {
+                            CombatAnimator.playShakeAnimation(enemyNode);
+                            String pTag;
+                            if (wasSubmerged) {
+                                pTag = (enemy.getType() == EnemyType.ANKYLOSAURUS)
+                                        ? "-" + pDmg + " Shell Poison"
+                                        : "-" + pDmg + " Lure Poison";
                             } else {
-                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "POISON RESISTED!", "#7dcfff");
+                                pTag = "-" + pDmg + " Poison";
+                            }
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, pTag, "#9ece6a");
+                        }
+                        if (wasSubmerged && !enemy.isSubmerged() && enemyNode != null && floatingTextLayer != null) {
+                            String breakTag = (enemy.getType() == EnemyType.ANKYLOSAURUS)
+                                    ? "SHELL BROKEN! ENRAGE READY!"
+                                    : "LURE BROKEN! SURFACING!";
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, breakTag, "#fde047");
+                        }
+                    }
+
+                    if (!enemy.isAlive() || !player.isAlive()) return;
+
+                    // 2. Utför fiendens intent (inkl. aura-bonus från allierade & Lure/Shell-laddning)
+                    Enemy.IntentType currentIntent = enemy.getNextIntent();
+                    int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
+                    int hpBefore = player.getHp();
+                    int blockBefore = player.getBlock();
+                    int poisonBefore = player.getPoison();
+
+                    enemy.performTurn(player, auraBonus);
+
+                    // 3. Thornback Beetle Enrage: buffar Ankylosaurus med +1 permanent skada varje runda den lever
+                    if (enemy.getType() == EnemyType.THORNBACK_BEETLE) {
+                        for (Enemy ally : encounter.getEnemies()) {
+                            if (ally.isAlive() && ally.getType() == EnemyType.ANKYLOSAURUS) {
+                                ally.addPermanentDamageBonus(1);
+                                Node bossNode = enemyMap != null ? enemyMap.get(ally) : null;
+                                if (bossNode != null && floatingTextLayer != null) {
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, bossNode, "+1 Enrage Dmg!", "#ff9e64");
+                                }
+                                if (bannerLabel != null) {
+                                    bannerLabel.setText("Thornback beetle empowers Ankylosaurus (+1 permanent damage)!");
+                                }
+                                break;
                             }
                         }
                     }
 
-                    if (enemy.isAlive()) {
-                        Enemy.IntentType currentIntent = enemy.getNextIntent();
-                        if (currentIntent == Enemy.IntentType.DEFEND) {
-                            enemy.performTurn(player);
-                            SoundManager.play(SoundManager.SoundEffect.BLOCK);
-                            if (bannerLabel != null) {
-                                bannerLabel.setText(enemy.getEnemyName() + " raises its guard (+Block)!");
-                            }
-                            if (enemyNode != null && floatingTextLayer != null) {
-                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+" + enemy.getBlock() + " Block", "#7aa2f7");
-                            }
-                        } else if (currentIntent == Enemy.IntentType.BUFF_ARMOR) {
-                            enemy.performTurn(player);
-                            SoundManager.play(SoundManager.SoundEffect.BLOCK);
-                            if (bannerLabel != null) {
-                                bannerLabel.setText(enemy.getEnemyName() + " hardens its armor (+1 Armor)!");
-                            }
-                            if (enemyNode != null && floatingTextLayer != null) {
-                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+1 Armor", "#7dcfff");
-                            }
-                        } else {
-                            if (enemyNode != null) {
-                                CombatAnimator.playLungeAnimation(enemyNode);
-                            }
-                            int hpBeforeHit = player.getHp();
-                            int blockBeforeHit = player.getBlock();
-                            int poisonBeforeHit = player.getPoison();
+                    Node heroVisualNode = heroNodeSupplier.get();
+                    int hpLost = hpBefore - player.getHp();
+                    int blockLost = blockBefore - player.getBlock();
+                    int poisonGained = player.getPoison() - poisonBefore;
 
-                            enemy.performTurn(player);
+                    if (currentIntent == Enemy.IntentType.LURE_CHARGE) {
+                        SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                        if (enemyNode != null && floatingTextLayer != null) {
+                            if (enemy.isSubmerged()) {
+                                String chargeTag = (enemy.getType() == EnemyType.ANKYLOSAURUS)
+                                        ? "+4 Shell Charge!"
+                                        : "+3 Eruption Charge!";
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, chargeTag, "#38bdf8");
+                            } else {
+                                String surfaceTag = (enemy.getType() == EnemyType.ANKYLOSAURUS)
+                                        ? "SHELL OPEN! MULTI-STRIKE!"
+                                        : "SURFACING! ERUPTION READY!";
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, surfaceTag, "#fde047");
+                            }
+                        }
+                    } else if (currentIntent == Enemy.IntentType.DEFEND || currentIntent == Enemy.IntentType.BUFF_ARMOR) {
+                        SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                        if (enemyNode != null && floatingTextLayer != null) {
+                            String buffMsg = (currentIntent == Enemy.IntentType.BUFF_ARMOR) ? "+Armor" : "+Block";
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, buffMsg, "#7aa2f7");
+                        }
+                    } else {
+                        boolean isAttack = (currentIntent == Enemy.IntentType.ATTACK
+                                || currentIntent == Enemy.IntentType.HEAVY_STRIKE
+                                || currentIntent == Enemy.IntentType.MULTI_STRIKE
+                                || currentIntent == Enemy.IntentType.POISON_ATTACK);
 
-                            int hpLost = hpBeforeHit - player.getHp();
-                            int poisonGained = player.getPoison() - poisonBeforeHit;
-                            boolean wasDodged = (hpLost == 0 && player.getBlock() == blockBeforeHit && enemy.getIntentValue() > 0);
-
+                        if (isAttack) {
+                            boolean wasDodged = (hpLost == 0 && blockLost == 0 && poisonGained == 0);
                             if (wasDodged) {
                                 SoundManager.play(SoundManager.SoundEffect.DODGE);
-                                if (bannerLabel != null) {
-                                    bannerLabel.setText(enemy.getEnemyName() + " attacks — YOU DODGED!");
-                                }
                                 if (heroVisualNode != null && floatingTextLayer != null) {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "DODGE!", "#9ece6a");
-                                }
-                            } else if (hpLost == 0) {
-                                SoundManager.play(SoundManager.SoundEffect.BLOCK);
-                                if (bannerLabel != null) {
-                                    bannerLabel.setText(enemy.getEnemyName() + " attacks — BLOCKED / ARMORED!");
-                                }
-                                if (heroVisualNode != null && floatingTextLayer != null) {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "BLOCKED!", "#7aa2f7");
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "DODGED!", "#9ece6a");
                                 }
                             } else {
-                                SoundManager.play(SoundManager.SoundEffect.HIT_TAKEN);
-                                if (bannerLabel != null) {
-                                    bannerLabel.setText(enemy.getEnemyName() + " hits you for " + hpLost + " HP!");
-                                }
-                                CombatAnimator.playShakeAnimation(heroSprite);
+                                SoundManager.play(SoundManager.SoundEffect.ATTACK);
                                 if (heroVisualNode != null && floatingTextLayer != null) {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + hpLost + " HP", "#f7768e");
+                                    CombatAnimator.playShakeAnimation(heroVisualNode);
+                                    if (hpLost > 0) {
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + hpLost + " HP", "#f7768e");
+                                    } else if (blockLost > 0) {
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + blockLost + " Block", "#7aa2f7");
+                                    }
                                 }
                             }
 
                             if (!wasDodged && currentIntent == Enemy.IntentType.POISON_ATTACK && heroVisualNode != null && floatingTextLayer != null) {
-                                if (poisonGained > 0) {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "+" + poisonGained + " Poison", "#9ece6a");
-                                } else {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "POISON RESISTED!", "#7dcfff");
-                                }
+                                final String poisonMsg = (poisonGained > 0)
+                                        ? "+" + poisonGained + " Poison"
+                                        : "POISON RESISTED!";
+                                final String poisonColor = (poisonGained > 0) ? "#9ece6a" : "#7dcfff";
+                                PauseTransition staggerPoison = new PauseTransition(Duration.millis(160));
+                                staggerPoison.setOnFinished(_ -> CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, poisonMsg, poisonColor));
+                                staggerPoison.play();
                             }
                         }
                     }
@@ -160,7 +174,7 @@ public class EnemyTurnExecutor {
                 }
             });
 
-            PauseTransition postDelay = new PauseTransition(Duration.millis(450));
+            PauseTransition postDelay = new PauseTransition(Duration.millis(750));
             postDelay.setOnFinished(_ -> {
                 try {
                     if (!player.isAlive() || !encounter.hasAliveEnemies()) return;
@@ -173,26 +187,7 @@ public class EnemyTurnExecutor {
             turnSequence.getChildren().addAll(preDelay, postDelay);
         }
 
-        turnSequence.setOnFinished(_ -> {
-            try {
-                onSequenceFinished.run();
-                if (player.isAlive() && encounter.hasAliveEnemies()) {
-                    player.startNewTurn();
-                    onRefreshScreen.accept("Your Turn!");
-                } else {
-                    onRefreshScreen.accept("");
-                }
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                onSequenceFinished.run();
-            }
-        });
+        turnSequence.setOnFinished(_ -> onEnemyTurnComplete.run());
         turnSequence.play();
-    }
-    private static Node getSpriteOrNode(Node container) {
-        if (container != null && container.getUserData() instanceof Node sprite) {
-            return sprite;
-        }
-        return container;
     }
 }

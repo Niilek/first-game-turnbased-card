@@ -1,0 +1,238 @@
+package se.william.firstgameturnbasedcard.ui;
+
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+import se.william.firstgameturnbasedcard.model.ActiveBuff;
+import se.william.firstgameturnbasedcard.model.GameBalance;
+import se.william.firstgameturnbasedcard.model.ItemType;
+import se.william.firstgameturnbasedcard.model.Player;
+
+public final class HeroBuffBar {
+
+    private HeroBuffBar() {}
+
+    public static HBox create(Player player) {
+        HBox bar = new HBox(5);
+        bar.setAlignment(Pos.CENTER);
+
+        // 1. Multi-turn buffs (Fortification, Armor Juice, Smoke Bomb, Energy Stim)
+        for (ActiveBuff buff : player.getActiveBuffs()) {
+            if (buff.isExpired()) continue;
+            int displayTurns = (buff.getType() == ItemType.ItemCategory.BLOCK)
+                    ? Math.max(1, buff.getTurnsRemaining() - 1)
+                    : buff.getTurnsRemaining();
+
+            switch (buff.getType()) {
+                case BLOCK -> {
+                    HBox pill = createBuffPill(
+                            "/images/icons/icon_block.png",
+                            "⛨",
+                            "+" + buff.getPower() + " (" + displayTurns + "t)",
+                            "#7aa2f7",
+                            true
+                    );
+                    UIUtils.attachRichTooltip(
+                            pill,
+                            "Fortification (+" + buff.getPower() + " Block/turn)",
+                            "ACTIVE BUFF  •  " + displayTurns + " TURN(S) LEFT",
+                            "Grants +" + buff.getPower() + " Block automatically at the start of your next " + displayTurns + " turn(s) (stacks up to " + GameBalance.MAX_FORTIFICATION_TURNS + "t).",
+                            "#7aa2f7"
+                    );
+                    bar.getChildren().add(pill);
+                }
+                case ARMOR -> {
+                    HBox pill = createBuffPill(
+                            "/images/icons/icon_armor.png",
+                            "◈",
+                            "+" + buff.getPower() + " (" + displayTurns + "t)",
+                            "#7dcfff",
+                            true
+                    );
+                    UIUtils.attachRichTooltip(
+                            pill,
+                            "Reinforced Armor (+" + buff.getPower() + ")",
+                            "ACTIVE BUFF  •  " + displayTurns + " TURN(S) LEFT",
+                            "Reduces all incoming physical damage by " + buff.getPower() + " for " + displayTurns + " more turn(s).",
+                            "#7dcfff"
+                    );
+                    bar.getChildren().add(pill);
+                }
+                case DODGE -> {
+                    HBox pill = createBuffPill(
+                            "/images/icons/icon_dodge.png",
+                            "»",
+                            "+" + buff.getPower() + "% (" + displayTurns + "t)",
+                            "#9ece6a",
+                            true
+                    );
+                    UIUtils.attachRichTooltip(
+                            pill,
+                            "Evasion Boost (+" + buff.getPower() + "% Dodge)",
+                            "ACTIVE BUFF  •  " + displayTurns + " TURN(S) LEFT",
+                            "Increases your active Dodge chance by +" + buff.getPower() + "% for " + displayTurns + " more turn(s).",
+                            "#9ece6a"
+                    );
+                    bar.getChildren().add(pill);
+                }
+                case ENERGY -> {
+                    HBox pill = createBuffPill(
+                            "/images/icons/icon_energy.png",
+                            "⚡",
+                            "+" + buff.getPower() + " (" + displayTurns + "t)",
+                            "#e0af68",
+                            true
+                    );
+                    UIUtils.attachRichTooltip(
+                            pill,
+                            "Surge Energy (+" + buff.getPower() + ")",
+                            "ACTIVE BUFF  •  " + displayTurns + " TURN(S) LEFT",
+                            "Grants +" + buff.getPower() + " extra Energy at the start of your next " + displayTurns + " turn(s).",
+                            "#e0af68"
+                    );
+                    bar.getChildren().add(pill);
+                }
+                default -> {}
+            }
+        }
+
+        // 2. Bulwark Stance (nästa turs kort-Block-bonus)
+        if (player.getNextTurnCardBlockBonus() > 0) {
+            int bonus = player.getNextTurnCardBlockBonus();
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_block.png",
+                    "⛨",
+                    "+" + bonus + " Next",
+                    "#7dcfff",
+                    true
+            );
+            UIUtils.attachRichTooltip(
+                    pill,
+                    "Bulwark Stance (+" + bonus + " Block)",
+                    "PREPARED FOR NEXT TURN",
+                    "Your Block and Combo cards played next turn will grant +" + bonus + " extra Block.",
+                    "#7dcfff"
+            );
+            bar.getChildren().add(pill);
+        }
+
+        // 3. Aktiv kort-Block-bonus denna tur (från föregående turs Bulwark Stance)
+        if (player.getActiveCardBlockBonus() > 0) {
+            int bonus = player.getActiveCardBlockBonus();
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_block.png",
+                    "⛨",
+                    "+" + bonus + " Cards (1t)",
+                    "#38bdf8",
+                    true
+            );
+            UIUtils.attachRichTooltip(
+                    pill,
+                    "Bulwark Active (+" + bonus + " Block)",
+                    "ACTIVE THIS TURN",
+                    "Every Block and Combo card you play this turn gains +" + bonus + " extra Block.",
+                    "#38bdf8"
+            );
+            bar.getChildren().add(pill);
+        }
+
+        // 4. Temp Turn Dodge (1-turs Dodge-bonus från t.ex. Shadow Step / Phantom Veil)
+        if (player.getTempTurnDodge() > 0) {
+            int tempDodge = player.getTempTurnDodge();
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_dodge.png",
+                    "»",
+                    "+" + tempDodge + "% (1t)",
+                    "#9ece6a",
+                    true
+            );
+            UIUtils.attachRichTooltip(
+                    pill,
+                    "Fleet Footwork (+" + tempDodge + "% Dodge)",
+                    "ACTIVE THIS TURN (1t)",
+                    "Grants +" + tempDodge + "% temporary Dodge until the end of this enemy turn.",
+                    "#9ece6a"
+            );
+            bar.getChildren().add(pill);
+        }
+
+        // 5. 2x Dodge Boost (aktiv denna tur)
+        if (player.isDodgeDoubledActive()) {
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_dodge.png",
+                    "»",
+                    "2x (1t)",
+                    "#bb9af7",
+                    true
+            );
+            UIUtils.attachRichTooltip(
+                    pill,
+                    "2x Dodge Boost Active",
+                    "ACTIVE THIS TURN (1t)",
+                    "Your total Dodge is doubled (up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%) for this turn!",
+                    "#bb9af7"
+            );
+            bar.getChildren().add(pill);
+        }
+
+        // 6. Ring of Regeneration (aktiva återstående rundor i striden)
+        if (player.hasUniqueItem(ItemType.RING_OF_REGEN)) {
+            int regenTurnsLeft = Math.max(0, GameBalance.RING_OF_REGEN_TURNS - player.getCombatTurnCount());
+            if (regenTurnsLeft > 0) {
+                int healAmt = ItemType.RING_OF_REGEN.getEffectPower();
+                HBox pill = createBuffPill(
+                        "/images/icons/icon_heal.png",
+                        "♥",
+                        "+" + healAmt + " (" + regenTurnsLeft + "t)",
+                        "#9ece6a",
+                        true
+                );
+                UIUtils.attachRichTooltip(
+                        pill,
+                        "Ring of Regeneration (+" + healAmt + " HP)",
+                        "RELIC BUFF  •  " + regenTurnsLeft + " TURN(S) LEFT",
+                        "Restores +" + healAmt + " HP at the start of your next " + regenTurnsLeft + " turn(s) in this battle.",
+                        "#9ece6a"
+                );
+                bar.getChildren().add(pill);
+            }
+        }
+
+        return bar;
+    }
+
+    private static HBox createBuffPill(String iconPath, String fallback, String text, String accentHex, boolean showUpArrow) {
+        HBox pill = new HBox(3);
+        pill.setAlignment(Pos.CENTER);
+        pill.setMinWidth(Region.USE_PREF_SIZE);
+        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.72); "
+                + "-fx-border-color: " + accentHex + "cc; -fx-border-width: 1.2; "
+                + "-fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 2 6;");
+        pill.setEffect(new DropShadow(5, Color.BLACK));
+
+        ImageView icon = UIUtils.loadImageView(iconPath, 13, 13);
+        if (icon != null) {
+            pill.getChildren().add(icon);
+        } else {
+            Label fb = new Label(fallback);
+            fb.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            pill.getChildren().add(fb);
+        }
+
+        if (showUpArrow) {
+            Label arrow = new Label("▲");
+            arrow.setStyle("-fx-font-size: 8.5px; -fx-font-weight: bold; -fx-text-fill: #4ade80;");
+            pill.getChildren().add(arrow);
+        }
+
+        Label valLbl = new Label(text);
+        valLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        pill.getChildren().add(valLbl);
+        return pill;
+    }
+}

@@ -156,9 +156,10 @@ public class CombatAnimator {
         double h = floatingTextLayer.getHeight() > 10 ? floatingTextLayer.getHeight() : 620;
 
         double estimatedWidth = Math.max(130, text.length() * 9.5 + 48);
+        double staggerX = (existing % 2 == 0) ? 0 : 18;
 
-        badge.setLayoutX((w * 0.40) - (estimatedWidth / 2.0));
-        badge.setLayoutY((h * 0.46) - (existing * 42));
+        badge.setLayoutX((w * 0.40) - (estimatedWidth / 2.0) + staggerX);
+        badge.setLayoutY((h * 0.46) - (existing * 44));
 
         floatingTextLayer.getChildren().add(badge);
         animateBadgeFloat(floatingTextLayer, badge);
@@ -197,10 +198,11 @@ public class CombatAnimator {
                 .count();
 
         double estimatedWidth = 210.0;
+        double staggerX = (existingForTarget % 2 == 0) ? 0 : 16;
 
         var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
-        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0);
-        double startY = bounds.getMinY() - 28 - (existingForTarget * 38);
+        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0) + staggerX;
+        double startY = bounds.getMinY() - 28 - (existingForTarget * 42);
 
         var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
         badge.setLayoutX(Math.max(12, localPos.getX()));
@@ -221,10 +223,11 @@ public class CombatAnimator {
                 .count();
 
         double estimatedWidth = Math.max(115, text.length() * 9.5 + 44);
+        double staggerX = (existingForTarget == 0) ? 0 : ((existingForTarget % 2 == 1) ? -22 : 22);
 
         var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
-        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0);
-        double startY = bounds.getMinY() - 28 - (existingForTarget * 38);
+        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0) + staggerX;
+        double startY = bounds.getMinY() - 28 - (existingForTarget * 42);
 
         var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
         badge.setLayoutX(Math.max(12, localPos.getX()));
@@ -264,19 +267,20 @@ public class CombatAnimator {
         return badge;
     }
     private static void animateBadgeFloat(Pane floatingTextLayer, HBox badge) {
-        badge.setScaleX(0.82);
-        badge.setScaleY(0.82);
-        ScaleTransition popIn = new ScaleTransition(Duration.millis(130), badge);
+        badge.setScaleX(0.84);
+        badge.setScaleY(0.84);
+        ScaleTransition popIn = new ScaleTransition(Duration.millis(140), badge);
         popIn.setToX(1.0);
         popIn.setToY(1.0);
-        TranslateTransition floatUp = new TranslateTransition(Duration.millis(1650), badge);
-        floatUp.setByY(-44);
-        PauseTransition holdVisible = new PauseTransition(Duration.millis(900));
-        FadeTransition fade = new FadeTransition(Duration.millis(750), badge);
+        TranslateTransition floatUp = new TranslateTransition(Duration.millis(2450), badge);
+        floatUp.setByY(-42);
+        PauseTransition holdVisible = new PauseTransition(Duration.millis(1550));
+        FadeTransition fade = new FadeTransition(Duration.millis(900), badge);
         fade.setFromValue(1.0);
         fade.setToValue(0.0);
         ParallelTransition anim = new ParallelTransition(popIn, floatUp, new SequentialTransition(holdVisible, fade));
-        anim.setOnFinished(e -> floatingTextLayer.getChildren().remove(badge));
+        anim.setOnFinished(_ -> floatingTextLayer.getChildren().remove(badge));
         anim.play();
     }
+
 }

@@ -12,7 +12,8 @@ public class Enemy {
         DEFEND,
         BUFF_ARMOR,
         MULTI_STRIKE,
-        HEAVY_STRIKE
+        HEAVY_STRIKE,
+        LURE_CHARGE
     }
 
     private final Random rand = new Random();
@@ -34,6 +35,14 @@ public class Enemy {
     private final boolean isBoss;
     private final double poisonResistance;
     private int turnCount = 0;
+    private int permanentDamageBonus = 0;
+    // Boss Fas 2 — Anglerfish (Abyssal Lure) & Ankylosaurus (Shell Lock)
+    private int bossPhase = 1;
+    private boolean submerged = false;
+    private int lureHp = 0;
+    private int lureMaxHp = 0;
+    private int lureChargeStacks = 0;
+    private int submergedTurns = 0;
 
     private IntentType nextIntent;
     private int intentValue;
@@ -55,6 +64,91 @@ public class Enemy {
         rollNextIntent();
     }
 
+    // ==========================================
+    // BOSS FAS 2 — ABYSSAL LURE & SHELL LOCK
+    // ==========================================
+    public boolean shouldTriggerSubmergePhase() {
+        return (type == EnemyType.ANGLERFISH || type == EnemyType.ANKYLOSAURUS)
+                && bossPhase == 1
+                && isAlive()
+                && hp <= (type.getMaxHp() / 2);
+    }
+
+    public void enterSubmergePhase() {
+        this.bossPhase = 2;
+        this.submerged = true;
+        this.lureChargeStacks = 0;
+        this.submergedTurns = 0;
+        this.nextIntent = IntentType.LURE_CHARGE;
+        this.intentSecondary = 0;
+
+        if (type == EnemyType.ANKYLOSAURUS) {
+            this.lureMaxHp = 18; // Shell Lock-sköldmätare
+            this.lureHp = lureMaxHp;
+            this.block += 6;
+            this.intentValue = 4; // +4 Tail Quake-skada per runda
+        } else {
+            this.lureMaxHp = 13;
+            this.lureHp = lureMaxHp;
+            this.block += 4;
+            this.intentValue = 3; // +3 Eruption-skada per runda
+        }
+    }
+
+    public void surfaceFromAbyss() {
+        if (!submerged) return;
+        this.submerged = false;
+        this.bossPhase = 3;
+        this.lureHp = 0;
+
+        if (type == EnemyType.ANKYLOSAURUS) {
+            this.nextIntent = IntentType.MULTI_STRIKE;
+            this.intentValue = 5 + permanentDamageBonus;
+            this.intentSecondary = 2;
+        } else {
+            this.nextIntent = IntentType.HEAVY_STRIKE;
+            this.intentValue = 5 + lureChargeStacks; // Abyssal Eruption
+            this.intentSecondary = 0;
+        }
+    }
+
+    public boolean isSubmerged() {
+        return submerged;
+    }
+
+    public int getLureHp() {
+        return lureHp;
+    }
+
+    public int getLureMaxHp() {
+        return lureMaxHp;
+    }
+
+    public int getLureChargeStacks() {
+        return lureChargeStacks;
+    }
+
+    public int getDamageAuraBonus() {
+        return (type == EnemyType.LUMINOUS_MINNOW && isAlive()) ? 1 : 0;
+    }
+
+    public String getSpriteKey() {
+        if (type == EnemyType.ANGLERFISH && submerged) {
+            return "anglerfish_submerged";
+        }
+        return enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
+    }
+
+    public String getDisplayName() {
+        if (type == EnemyType.ANGLERFISH && submerged) {
+            return "Anglerfish Lure";
+        }
+        if (type == EnemyType.ANKYLOSAURUS && submerged) {
+            return "Ankylosaurus (Shell Lock)";
+        }
+        return enemyName;
+    }
+
     public void rollNextIntent() {
         turnCount++;
         int roll = ThreadLocalRandom.current().nextInt(100);
@@ -65,6 +159,12 @@ public class Enemy {
         if (type.isBoss()) {
             switch (type) {
                 case ANGLERFISH -> {
+                    if (submerged) {
+                        nextIntent = IntentType.LURE_CHARGE;
+                        intentValue = 3;
+                        intentSecondary = 0;
+                        return;
+                    }
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
                         nextIntent = IntentType.POISON_ATTACK;
@@ -77,22 +177,28 @@ public class Enemy {
                     } else {
                         nextIntent = IntentType.HEAVY_STRIKE;
                         intentValue = 10;
-                        intentSecondary = 6; // +6 bonusdmg (totalt 16) om spelaren är förgiftad!
+                        intentSecondary = 5; // +5 bonusdmg (totalt 15) om spelaren är förgiftad!
                     }
                 }
                 case ANKYLOSAURUS -> {
+                    if (submerged) {
+                        nextIntent = IntentType.LURE_CHARGE;
+                        intentValue = 4;
+                        intentSecondary = 0;
+                        return;
+                    }
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
                         nextIntent = IntentType.DEFEND;
-                        intentValue = 14;
-                        intentSecondary = (armor < 4) ? 1 : 0;
+                        intentValue = 10; // Sänkt från 14
+                        intentSecondary = (armor < 3) ? 1 : 0; // Max 3 Armor i Fas 1 (sänkt från 4)
                     } else if (phase == 1) {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = (this.block > 0) ? 15 : 6;
+                        intentValue = ((this.block > 0) ? 12 : 6) + permanentDamageBonus; // Sänkt från 15 till 12
                         intentSecondary = 0;
                     } else {
                         nextIntent = IntentType.MULTI_STRIKE;
-                        intentValue = 5;
+                        intentValue = 5 + permanentDamageBonus;
                         intentSecondary = 2;
                     }
                 }
@@ -153,7 +259,7 @@ public class Enemy {
         }
 
         // ==========================================
-        // 2. ELITE-MÖNSTER (Speglar Elite-kortet)
+        // 2. ELITE-MÖNSTER
         // ==========================================
         if (type.isElite()) {
             switch (type) {
@@ -165,7 +271,7 @@ public class Enemy {
                     } else {
                         nextIntent = IntentType.MULTI_STRIKE;
                         intentValue = 4;
-                        intentSecondary = 2; // 2x4 = 8 skada!
+                        intentSecondary = 2;
                     }
                 }
                 case SABRE_TOOTH -> {
@@ -226,8 +332,48 @@ public class Enemy {
         }
 
         // ==========================================
-        // 3. VANLIGA FIENDER
+        // 3. SPAWN-ONLY ADDS & VANLIGA FIENDER
         // ==========================================
+        if (type == EnemyType.ABYSSAL_JELLY) {
+            if (turnCount % 2 == 1) {
+                nextIntent = IntentType.POISON_ATTACK;
+                intentValue = 3;
+                intentSecondary = 2;
+            } else {
+                nextIntent = IntentType.DEFEND;
+                intentValue = 6;
+                intentSecondary = 0;
+            }
+            return;
+        }
+
+        if (type == EnemyType.LUMINOUS_MINNOW) {
+            nextIntent = IntentType.ATTACK;
+            intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
+            intentSecondary = 0;
+            return;
+        }
+
+        if (type == EnemyType.THORNBACK_BEETLE) {
+            if (turnCount % 2 == 1) {
+                nextIntent = IntentType.DEFEND;
+                intentValue = 5;
+                intentSecondary = 0;
+            } else {
+                nextIntent = IntentType.ATTACK;
+                intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
+                intentSecondary = 0;
+            }
+            return;
+        }
+
+        if (type == EnemyType.SPORE_PUFF) {
+            nextIntent = IntentType.POISON_ATTACK;
+            intentValue = 2;
+            intentSecondary = 2;
+            return;
+        }
+
         boolean canPoison = (type == EnemyType.MORAY
                 || type == EnemyType.VENOM_VIPER
                 || type == EnemyType.TEMPLE_BASILISK
@@ -243,7 +389,8 @@ public class Enemy {
 
         if (canPoison && roll < 36) {
             nextIntent = IntentType.POISON_ATTACK;
-            intentValue = Math.max(1, minDamage / 2);intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
+            intentValue = Math.max(1, minDamage / 2);
+            intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
         } else if (canArmorBuff && armor < maxArmorCap && roll < 24) {
             nextIntent = IntentType.BUFF_ARMOR;
             intentValue = 1;
@@ -260,24 +407,41 @@ public class Enemy {
             intentSecondary = 0;
         }
     }
+
     public void performTurn(Player player) {
+        performTurn(player, 0);
+    }
+
+    public void performTurn(Player player, int auraDamageBonus) {
         if (!isAlive()) return;
         if (nextIntent == null) {
             rollNextIntent();
         }
+        int effectiveAura = (type == EnemyType.LUMINOUS_MINNOW) ? 0 : auraDamageBonus;
+
         switch (nextIntent) {
+            case LURE_CHARGE -> {
+                this.lureChargeStacks += Math.max(1, intentValue);
+                this.block += (type == EnemyType.ANKYLOSAURUS) ? 4 : 3;
+                this.submergedTurns++;
+                if (this.submergedTurns >= 3) {
+                    surfaceFromAbyss();
+                    tickDownDebuffs();
+                    return;
+                }
+            }
             case ATTACK -> {
-                player.takeDamage(applyWeakenedModifier(intentValue));
+                player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura));
                 if (isBoss && intentSecondary > 0) {
                     this.armor += intentSecondary;
                 }
             }
             case HEAVY_STRIKE -> {
-                int totalDmg = intentValue;
-                if (type == EnemyType.ANGLERFISH && player.getPoison() > 0) {
+                int totalDmg = intentValue + effectiveAura;
+                if (type == EnemyType.ANGLERFISH && player.getPoison() > 0 && intentSecondary > 0) {
                     totalDmg += intentSecondary;
-                } else if (type == EnemyType.ANKYLOSAURUS) {
-                    totalDmg = (this.block > 0) ? 15 : 6;
+                } else if (type == EnemyType.ANKYLOSAURUS && bossPhase != 3) {
+                    totalDmg = ((this.block > 0) ? 12 : 6) + permanentDamageBonus + effectiveAura;
                 }
                 player.takeDamage(applyWeakenedModifier(totalDmg));
                 if (type == EnemyType.FORGE_COLOSSUS && intentSecondary > 0) {
@@ -286,14 +450,14 @@ public class Enemy {
             }
             case MULTI_STRIKE -> {
                 int hits = Math.max(1, intentSecondary);
-                int perHitDmg = applyWeakenedModifier(intentValue);
+                int perHitDmg = applyWeakenedModifier(intentValue + effectiveAura);
                 for (int i = 0; i < hits; i++) {
                     if (!player.isAlive()) break;
                     player.takeDamage(perHitDmg);
                 }
             }
             case POISON_ATTACK -> {
-                int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue));
+                int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura));
                 if (dmgTaken > 0) {
                     player.addPoison(intentSecondary);
                 } else if (dmgTaken == 0) {
@@ -311,6 +475,11 @@ public class Enemy {
             }
             case BUFF_ARMOR -> this.armor += Math.max(1, intentValue);
         }
+        tickDownDebuffs();
+        rollNextIntent();
+    }
+
+    private void tickDownDebuffs() {
         if (armorShredTurns > 0) {
             armorShredTurns--;
             if (armorShredTurns == 0) {
@@ -323,82 +492,141 @@ public class Enemy {
                 weakenedPercent = 0;
             }
         }
-        rollNextIntent();
     }
+
     public void applyArmorShred(int amount, int turns) {
         this.armorShred = Math.max(this.armorShred, amount);
         this.armorShredTurns = Math.max(this.armorShredTurns, turns);
     }
+
     public void applyWeakened(int percent, int turns) {
         this.weakenedPercent = Math.max(this.weakenedPercent, percent);
         this.weakenedTurns = Math.max(this.weakenedTurns, turns);
     }
+
     private int applyWeakenedModifier(int rawDamage) {
         if (weakenedPercent <= 0 || rawDamage <= 0) return rawDamage;
         double mult = Math.max(0.0, 1.0 - (weakenedPercent / 100.0));
         return Math.max(1, (int) Math.round(rawDamage * mult));
     }
+
     private boolean isAttackIntent() {
         return nextIntent == IntentType.ATTACK
                 || nextIntent == IntentType.HEAVY_STRIKE
                 || nextIntent == IntentType.MULTI_STRIKE
                 || nextIntent == IntentType.POISON_ATTACK;
     }
+
     public int getEffectiveArmor() {
         return Math.max(-5, this.armor - this.armorShred);
     }
+
     public double getEffectivePoisonResistance() {
         double dynamicBonus = getEffectiveArmor() * GameBalance.ENEMY_ARMOR_POISON_RESIST_PER_POINT;
-        return Math.min(GameBalance.MAX_ENEMY_POISON_RESIST, poisonResistance + dynamicBonus);
+        return Math.max(0.0, Math.min(GameBalance.MAX_ENEMY_POISON_RESIST, poisonResistance + dynamicBonus));
     }
+
     public void takeDamage(int damage) {
-        int damageAfterArmor = Math.max(0, damage - getEffectiveArmor());
+        int effectiveArmor = submerged ? 0 : getEffectiveArmor();
+        int damageAfterArmor = Math.max(0, damage - effectiveArmor);
         int remainingDamage = Math.max(0, damageAfterArmor - block);
         if (block >= damageAfterArmor) {
             block -= damageAfterArmor;
         } else {
             block = 0;
-            hp = Math.max(0, hp - remainingDamage);
+            if (submerged) {
+                lureHp = Math.max(0, lureHp - remainingDamage);
+                if (lureHp <= 0) {
+                    surfaceFromAbyss();
+                }
+            } else {
+                hp = Math.max(0, hp - remainingDamage);
+            }
         }
     }
+
     public boolean isAlive() {
         return hp > 0;
     }
+
     public int getCreditReward() {
         int base = (cp * 2) + rand.nextInt(cp + 1);
         return isBoss ? base + GameBalance.BOSS_BONUS_GOLD : base;
     }
-    public int triggerPoison() {
-        if (poison <= 0) {
+
+    public int applyPoison(int stacks) {
+        if (stacks <= 0) {
             lastPoisonResistedCount = 0;
             return 0;
         }
+        int cap = getMaxPoisonCap();
         double effectiveResist = getEffectivePoisonResistance();
-        int dmg = 0;
+        int landed = 0;
         int resisted = 0;
-        for (int i = 0; i < poison; i++) {
+
+        for (int i = 0; i < stacks; i++) {
+            if (this.poison + landed >= cap) {
+                break;
+            }
             if (rand.nextDouble() >= effectiveResist) {
-                dmg++;
+                landed++;
             } else {
                 resisted++;
             }
         }
         this.lastPoisonResistedCount = resisted;
-        hp = Math.max(0, hp - dmg);
-        poison--;
+        this.poison += landed;
+        return landed;
+    }
+
+    public int triggerPoison() {
+        if (poison <= 0) {
+            return 0;
+        }
+        int dmg = poison;
+        if (submerged) {
+            lureHp = Math.max(0, lureHp - dmg);
+            if (lureHp <= 0) {
+                surfaceFromAbyss();
+            }
+        } else {
+            hp = Math.max(0, hp - dmg);
+        }
+        poison = Math.max(0, poison - GameBalance.ENEMY_POISON_DECAY_PER_TURN);
         return dmg;
     }
+
     public int getLastPoisonResistedCount() {
         return lastPoisonResistedCount;
     }
+
     public int getMaxPoisonCap() {
         return GameBalance.getEnemyPoisonCapForAct(type.getAct());
     }
+
     public void setPoison(int newPoison) {
         setPoison(newPoison, getMaxPoisonCap());
     }
+
     public void setPoison(int newPoison, int cap) {
         this.poison = Math.max(0, Math.min(cap, newPoison));
+    }
+
+
+
+    public int getPermanentDamageBonus() {
+        return permanentDamageBonus;
+    }
+
+    public void addPermanentDamageBonus(int amount) {
+        if (amount <= 0) return;
+        this.permanentDamageBonus += amount;
+        if (nextIntent == IntentType.ATTACK
+                || nextIntent == IntentType.HEAVY_STRIKE
+                || nextIntent == IntentType.MULTI_STRIKE
+                || nextIntent == IntentType.POISON_ATTACK) {
+            this.intentValue += amount;
+        }
     }
     public EnemyType getType() { return type; }
     public String getEnemyName() { return enemyName; }
