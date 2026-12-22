@@ -17,13 +17,17 @@ public class Deck {
         this.combatDeck = new ArrayList<>();
         this.discardPile = new ArrayList<>();
 
-        // 12 rena startkort (2x av varje STARTER-kort, 0 utility)
+        // 12 rena startkort (2x av varje STARTER-kort)
         for (CardType card : CardType.values()) {
             if (card.getTier() == CardType.CardTier.STARTER) {
                 playerDeck.add(card);
                 playerDeck.add(card);
             }
         }
+
+        // Startstöd för att minska early-game RNG (1x vardera)
+        playerDeck.add(CardType.UTILITY_FORTIFY_1);
+        playerDeck.add(CardType.UTILITY_UPWIND_1);
     }
 
     public List<CardType> shuffleDeck() {

@@ -37,6 +37,7 @@ public class Player {
     private int baseArmor;
     private int armor;
     private int maxArmor;
+    private int armorPenetration = 0;
     private int poison = 0;
     private boolean usedItemThisBattle = false;
 
@@ -381,7 +382,6 @@ public class Player {
     public int getHp() { return hp; }
     public int getEnergy() { return energy; }
     public int getBlock() { return block; }
-
     public int getBaseDodge() { return baseDodge; }
     public int getMaxDodge() { return maxDodge; }
     public int getCurrentDodge() { return savedRunDodge; }
@@ -395,6 +395,8 @@ public class Player {
     public int getBaseArmor() { return baseArmor; }
     public int getArmor() { return armor; }
     public int getMaxArmor() { return maxArmor; }
+    public int getArmorPenetration() {return armorPenetration;}
+    public void increaseArmorPenetration(int amount) {this.armorPenetration += amount;}
     public int getPoison() { return poison; }
     public List<ItemType> getUniqueItems() { return uniqueItems; }
     public List<ActiveBuff> getActiveBuffs() { return activeBuffs; }

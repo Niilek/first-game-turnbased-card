@@ -229,7 +229,7 @@ public final class HeroBuffBar {
                 + "-fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 2 6;");
         pill.setEffect(new DropShadow(5, Color.BLACK));
 
-        ImageView icon = UIUtils.loadImageView(iconPath, 13, 13);
+        ImageView icon = UIUtils.loadImageView(iconPath, 15, 13);
         if (icon != null) {
             pill.getChildren().add(icon);
         } else {

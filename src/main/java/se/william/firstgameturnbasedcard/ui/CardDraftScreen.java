@@ -73,7 +73,7 @@ public class CardDraftScreen extends VBox {
         }
 
         if (options.isEmpty()) {
-            player.getDeck().offerStartingDraft(3);
+            options.addAll(player.getDeck().offerStartingDraft(3));
         }
 
         for (CardType card : options) {

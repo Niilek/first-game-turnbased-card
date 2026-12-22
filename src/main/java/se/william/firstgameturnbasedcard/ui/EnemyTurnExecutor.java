@@ -25,7 +25,7 @@ public class EnemyTurnExecutor {
             EncounterLogic encounter,
             Supplier<Node> heroNodeSupplier,
             Supplier<Pane> floatingLayerSupplier,
-            Supplier<Map<Enemy,Node>> enemyMapSupplier,
+            Supplier<Map<Enemy, Node>> enemyMapSupplier,
             Supplier<Label> bannerLabelSupplier,
             Consumer<String> onRefreshScreen,
             Runnable onEnemyTurnComplete
@@ -89,7 +89,22 @@ public class EnemyTurnExecutor {
                     int poisonBefore = player.getPoison();
 
                     enemy.performTurn(player, auraBonus);
-
+                    // 2b. Forge Colossus: självutlöst Steam Vent efter överhettad tur
+                    if (enemy.getType() == EnemyType.FORGE_COLOSSUS && enemy.consumeSteamVentPendingFlag()) {
+                        boolean forced = enemy.consumeSteamVentForcedFlag();
+                        SoundManager.play(SoundManager.SoundEffect.POISON);
+                        if (enemyNode != null && floatingTextLayer != null) {
+                            String ventTag = forced
+                                    ? "EARLY VENT! -2 ARMOR (2t)"
+                                    : "STEAM VENT! -2 ARMOR (2t)";
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, ventTag, "#ff9e64");
+                        }
+                        if (bannerLabel != null) {
+                            bannerLabel.setText(forced
+                                    ? "Forge Colossus vents early — its armor is compromised!"
+                                    : "Forge Colossus vents scalding steam — its armor is compromised!");
+                        }
+                    }
                     // 3. Thornback Beetle Enrage: buffar Ankylosaurus med +1 permanent skada varje runda den lever
                     if (enemy.getType() == EnemyType.THORNBACK_BEETLE) {
                         for (Enemy ally : encounter.getEnemies()) {

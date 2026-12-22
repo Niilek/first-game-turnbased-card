@@ -91,16 +91,6 @@ public class EnemyArenaNode {
             statusIconRow.getChildren().add(shredPill);
         }
 
-        if (enemy.getArmorShredTurns() > 0 && enemy.getArmorShred() > 0) {
-            HBox shredPill = createSmallDebuffPill(
-                    "/images/icons/icon_armor.png",
-                    "⛨",
-                    "▼ -" + enemy.getArmorShred() + " (" + enemy.getArmorShredTurns() + "t)",
-                    "#ff9e64"
-            );
-            statusIconRow.getChildren().add(shredPill);
-        }
-
         if (enemy.getDamageAuraBonus() > 0) {
             HBox auraPill = createSmallDebuffPill(
                     "/images/icons/icon_attack.png",
@@ -110,7 +100,27 @@ public class EnemyArenaNode {
             );
             statusIconRow.getChildren().add(auraPill);
         }
+        if (enemy.getType() == EnemyType.FORGE_COLOSSUS) {
+            boolean isOverheated = enemy.isOverheated();
+            boolean isCritical = enemy.isCriticalHeat();
+            String heatColor = isOverheated ? "#f7768e" : (isCritical ? "#ff9e64" : "#e0af68");
+            String heatText = isOverheated
+                    ? "OVERHEAT! (+" + enemy.getOverheatBonusDamage() + " dmg)"
+                    : "HEAT " + enemy.getHeat() + "/" + enemy.getMaxHeat()
+                    + (isCritical ? " (+" + enemy.getOverheatBonusDamage() + " dmg)" : "");
 
+            HBox heatPill = createSmallDebuffPill(
+                    "/images/icons/icon_heat.png",
+                    "🔥",
+                    heatText,
+                    heatColor
+            );
+            String hTip = "Builds +1 Heat each turn and +1 per hit taken.\n"
+                    + "• At " + Enemy.CRITICAL_HEAT + "+ Heat: Critical (+2 dmg). Break Block to force an early Steam Vent (-2 Armor, 2t)!\n"
+                    + "• At " + enemy.getMaxHeat() + " Heat: OVERHEAT! Unleashes boosted attack before venting.";
+            UIUtils.attachRichTooltip(heatPill, "Furnace Pressure", isOverheated ? "OVERHEATED" : (isCritical ? "CRITICAL" : "BUILDING"), hTip, heatColor);
+            statusIconRow.getChildren().add(heatPill);
+        }
         VBox topHeader = new VBox(3, intentBadge);
         topHeader.setAlignment(Pos.CENTER);
         if (!statusIconRow.getChildren().isEmpty()) {
@@ -400,6 +410,16 @@ public class EnemyArenaNode {
         }
         if (enemy.getDamageAuraBonus() > 0) {
             sb.append("Luminous Aura: Allies deal +1 bonus attack damage while alive.\n");
+        }
+        if (enemy.getType() == EnemyType.FORGE_COLOSSUS) {
+            sb.append("Furnace Pressure: ").append(enemy.getHeat()).append("/").append(enemy.getMaxHeat());
+            if (enemy.isOverheated()) {
+                sb.append(" (OVERHEAT! +").append(enemy.getOverheatBonusDamage()).append(" dmg)\n");
+            } else if (enemy.isCriticalHeat()) {
+                sb.append(" (CRITICAL! +").append(enemy.getOverheatBonusDamage()).append(" dmg — break Block to vent!)\n");
+            } else {
+                sb.append("\n");
+            }
         }
         int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
         sb.append("Poison Resistance: ").append(resPct).append("%\n");

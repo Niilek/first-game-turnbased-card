@@ -27,7 +27,7 @@ VFX-sprites (images/vfx/ - valfria, CombatVfxEngine har automatisk vektor-fallba
 - vfx_sword.png, vfx_dagger.png, vfx_arrow.png, vfx_shield.png, vfx_magic.png
 
 Ikoner (images/icons/):
-- Stats & UI: icon_armor.png, icon_attack.png, icon_backpack.png, icon_block.png, icon_dodge.png, icon_end_turn.png, icon_energy.png, icon_gold.png, icon_heart.png, icon_poison.png, icon_poison_res.png, icon_shieldbash.png
+- Stats & UI: armor_break.png, icon_armor.png, icon_attack.png, icon_backpack.png, icon_block.png, icon_dodge.png, icon_end_turn.png, icon_energy.png, icon_gold.png, icon_heart.png, icon_poison.png, icon_poison_res.png, icon_shieldbash.png, turns_hourglass.png, wind_swirl.png
 - Tiers: tier_1.png, tier_2.png, tier_3.png, tier_elite.png, tier_elite_plus.png
 - Shop & Items: item_heal_potion.png, item_block_flask.png, item_armor_tonic.png, item_dodge_smoke.png, item_energy_stim.png, item_chainmail.png, item_dragonscale.png, item_wind_cloak.png, item_ring_regen.png
 
@@ -96,7 +96,7 @@ Act 2 (Biome.FOREST):
 - Boss: Ankylosaurus (48 HP, 2 Armor, 6 Block, 30% Res):
   - Fas 1: Startar med Velociraptor framfor sig. DEFEND (+10 Block, +1 Armor max 3), HEAVY_STRIKE (12 dmg, 6 om Block spracks), MULTI_STRIKE (5x2 dmg).
   - Fas 2 (Shell Lock, <= 50% HP, triggas infor nasta runda): Laser skalet (ankylosaurus_submerged.png, 18 skoldmatare, +6 Block, +4 Charge/runda). Spawnar:
-    * Thornback beetle (20 HP, 2 Armor, 4 Start-Block): Ger +1 permanent skada per runda till bade Ankylosaurus och Velociraptor sa lange den lever.
+    * Thornback beetle (20 HP, 2 Armor, 4 Start-Block): Ger +1 permanent skada per runda till Ankylosaurus sa lange den lever (i nuvarande kod i EnemyTurnExecutor.java).
     * Velociraptor (16 HP, 0 Armor): Glass cannon som alternerar mellan Attack och Multi-strike (3x2 + permanentDamageBonus).
   - Fas 3 (Skalet brister): MULTI_STRIKE (5 + permanentDamageBonus x 2).
 
@@ -129,15 +129,12 @@ Root & Ljud:
 - GameUI.java: StackPane-rot, toppbar, scenbyten.
 - SoundManager.java: MediaPlayer for BGM (playActMusic med stopBgm()-rensning) och AudioClip SFX.
 
-
 model/ (Ren spellogik, fri fran JavaFX):
-- GameBalance.java: Central sanningskalla for balanskonstanter, lek-tak, akt-skalat poison-tak (6/8/11/14), poison decay (-1).
-- NarrativeManager.java: Datadriven merchant-dialog.
 - GameBalance.java: Central sanningskalla for balanskonstanter, lek-tak, akt-skalat poison-tak (6/8/11/14), poison decay (-1), UPWIND_* samt WIND_STRIKE_* cash-in-skalning (inkl. T1/T2 max cash-ins).
+- NarrativeManager.java: Datadriven merchant-dialog.
 - Player.java: Stats, combatDodge vs savedRunDodge, dodgeCashIns-raknare, addMultiTurnDodgeBuff() (Upwind, ateranvander activeBuffs), poison, buffs, guld, inventory.
 - CardEffectResolver.java: Korteffekter, Shield Bash, Wind Strike (skalar pa dodgeCashIns med tier-tak istallet for combatDodge), Upwind (multi-turn dodge), Draw-kedjor, Armor Shred, Poison via applyPoison().
 - CardType.java: Kortmatris (STARTER -> TIER_3, ELITE, ELITE_EVOLVED). Shadow step / Phantom veil borttagna och ersatta av UTILITY_UPWIND_1 / UTILITY_UPWIND_2.
-- CardView.java: Kortgrafik, 3D-energikula, tier-badges, center-emblem (Armor Shred / Weaken / Upwind), timglas-rader (turns_hourglass.png) for Fortification och Upwind.
 - Enemy.java: HP, fasovergangar, Shell Lock / Lure-matare, ankylosaurus_submerged spriteKey, permanentDamageBonus (enrage), Velociraptor glass cannon-cykel, armorShred, weakened, applyPoison, triggerPoison.
 - EncounterLogic.java: Encounter-generering per Biome, Ankylosaurus Fas 1 med Velociraptor, spawnBossPhase2Adds(), getAllyDamageAuraBonus().
 - EnemyType.java: Fiendedefinitioner.
@@ -145,9 +142,27 @@ model/ (Ren spellogik, fri fran JavaFX):
 
 ui/ (JavaFX-vyer & kontroller):
 - CombatController.java: Stridsloop, fasovergangar, playActMusic, bevarar aktiva combat-texter over refreshScreen, Platform.runLater for korrekta koordinater pa direkta attacker.
-- EnemyTurnExecutor.java: Fiendetur, Gift-tick, Shell/Lure Break, Thornback beetle enrage (+1 permanent skada pa Ankylosaurus & Velociraptor), LURE_CHARGE.
+- EnemyTurnExecutor.java: Fiendetur, Gift-tick, Shell/Lure Break, Thornback beetle enrage (+1 permanent skada pa Ankylosaurus), LURE_CHARGE.
 - CombatAnimator.java: Stridsanimationer och 2.45s flytande badges (1550ms hold + 900ms fade).
 - CombatViewBuilder.java: Vansterjusterade fiender nara spelaren (fylls pa bakat at hoger) + 1:1 linjerade intel-kort.
 - EnemyArenaNode.java: Intent-bricka med aktiv hover/tooltip samt Shell Lock-texter for Ankylosaurus.
-- CombatVfxEngine.java, CombatArenaComponents.java, HeroBuffBar.java, CardView.java.
-- UIUtils.java (bildcache), SpriteLoader.java (compactName + snakeName fallback),
+- CardView.java: Kortgrafik, 3D-energikula, tier-badges, center-emblem (Armor Shred / Weaken / Upwind), timglas-rader (turns_hourglass.png) for Fortification och Upwind.
+- CombatVfxEngine.java, CombatArenaComponents.java, HeroBuffBar.java.
+- UIUtils.java (bildcache), SpriteLoader.java (compactName + snakeName fallback).
+```[cite: 22, 25, 26, 34, 42]
+
+Säg till när du vill ta nästa steg — t.ex. att ge **Forge Colossus (Act 3)** en egen fasbaserad boss-mekanik eller justera någon siffra i balanseringen!
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+Senaste "Sprinten"
+1. Balans & Kortkurva (CardType.java / GameBalance.java)Startleken & passiva skydd: 12 baskort + Iron fortification och Upwind jämnar ut RNG i Act 1–2 utan att göra spelet för lätt.
+Uppdaterade värden & text-synk:UTILITY_FORTIFY_2 & UTILITY_UPWIND_2: beskrivningstexter synkade till +5 och 4t.POISON_2 ("Toxic fangs"): höjd till 5–7 Poison för att tydligt slå
+POISON_1 (3–4).ATTACK_4 / BLOCK_4 (4E, Tier 2): 16–20 dmg / 17–21 Block.ATTACK_5 / BLOCK_5 (4E, Tier 3): 22–26 dmg / 23–27 Block — tänkta som riktiga boss-finishers ihop med Energy Potions och Armor Penetration.
+COMBO_4 (10–12 / 9–11) och COMBO_5 (13–15 / 12–14) är oförändrade och sitter redan rätt.Elite-korten: Lämnas orörda tills vidare. Lionfish Spine+ (5–7 Poison + 7 Block) får vara snäppet bättre än POISON_2 eftersom det både är en Elite-trofé och kräver en uppgradering.
+(Framtida idé: ev. något högre uppgraderingskostnad för Elite-kort i shopen.)2. Speltest-insikter (Act 1–2)Poison som mjuk enrage: Att 1–2 Poison läcker igenom Block hindrar passivt spelande och tvingar fram tempo-beslut.
+Dodge-kurvan: Att nå ~50% Dodge i Act 2 känns starkt och roligt men gör inte spelaren odödlig mot multi-attacker (t.ex. Ankylosaurus + summons), så 60%-taket sitter helt rätt.
+Helhetskänsla: Act 1–2 känns tufft men rättvist — även med stark draft och bra spel tog det stopp mot Ankylosaurus när Armor/multi-hits pressade.3.
+Nästa steg & To-DosWind Finisher-skalning: Bestämma om Wind strike / Gale tempest ska konsumera uppbyggd Combat Dodge (t.ex. 40% / 50% av konsumerad Dodge som skada + Weaken) eller behålla nuvarande dodgeCashIns-skalning.
+Nytt shop-item: Lägga till ett permanent +1 Armor Penetration-item (riktpris ~28–35 guld) som man har råd med direkt efter Act 1-bossen.UI-fixar:Aktivera setWrapText(true) (eller korta ner texten) på info-pillen på Victory-skärmen så den inte klipps med ....
+Byta text/emoji mot riktiga ikoner + minWidth = Region.USE_PREF_SIZE på intent-brickan och ge Consumables-popupen ikoner, mer bredd och wrapText.Clampa attachRichTooltip(...) i UIUtils.java mot skärmens visualBounds så tooltips på fiender längst till höger inte åker utanför bild.
+Säkra att status-badgen ovanför spelaren i battle-vyn visar timglas-ikonen (turns_hourglass.png) istället för "t".   Innehåll framåt: Ge Forge Colossus (Act 3) / Starfire Dragon (Act 4) sina fasbaserade boss-mekaniker.   Vill du hugga in på något av ovanstående direkt, eller lägga upp en ny kodfil?

@@ -1,5 +1,8 @@
 package se.william.firstgameturnbasedcard.model;
 
+import se.william.firstgameturnbasedcard.ui.CombatViewBuilder;
+import se.william.firstgameturnbasedcard.ui.HeroBuffBar;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +64,7 @@ public class CardEffectResolver {
                 || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             resolveUtilityCard(player, card, target, allEnemies);
         } else if (target != null) {
-            resolveTargetedCombatCard(card, target);
+            resolveTargetedCombatCard(player, card, target);
         }
     }
 
@@ -142,7 +145,7 @@ public class CardEffectResolver {
             case UTILITY_JUGGERNAUT -> {
                 player.increaseArmor(GameBalance.JUGGERNAUT_ARMOR_GAIN);
                 if (target != null) {
-                    target.takeDamage(player.getArmor() * GameBalance.JUGGERNAUT_ARMOR_DMG_MULT);
+                    dealPhysicalDamage(player, target, player.getArmor() * GameBalance.JUGGERNAUT_ARMOR_DMG_MULT);
                 }
             }
             case POISON_DARTS_1 -> applyPoisonDarts(card, allEnemies);
@@ -168,7 +171,7 @@ public class CardEffectResolver {
 
         if (target != null) {
             target.applyWeakened(weakenPercent, weakenTurns);
-            target.takeDamage(totalDamage);
+            dealPhysicalDamage(player, target, totalDamage);
         }
     }
 
@@ -192,19 +195,29 @@ public class CardEffectResolver {
         player.consumeAllBlock();
         if (target != null) {
             target.applyArmorShred(armorShred, shredTurns);
-            target.takeDamage(dmg);
+            dealPhysicalDamage(player, target, dmg);
             if (!target.isAlive() && savedBlock > 0 && refundRatioOnKill > 0) {
                 player.addBlock((int) Math.ceil(savedBlock * refundRatioOnKill));
             }
         }
     }
 
-    private static void resolveTargetedCombatCard(CardType card, Enemy target) {
+    private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
             target.applyPoison(card.rollDamage());
         } else {
-            target.takeDamage(card.rollDamage());
+            dealPhysicalDamage(player, target, card.rollDamage());
         }
+    }
+
+    private static void dealPhysicalDamage(Player player, Enemy target, int baseDamage) {
+        if (target == null) return;
+        int pen = player.getArmorPenetration();
+        int bonusFromPen = 0;
+        if (pen > 0 && target.getArmor() > 0) {
+            bonusFromPen = Math.min(pen, target.getArmor());
+        }
+        target.takeDamage(baseDamage + bonusFromPen);
     }
 
     private static void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {

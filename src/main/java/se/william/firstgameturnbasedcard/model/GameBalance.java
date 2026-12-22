@@ -101,17 +101,17 @@ public final class GameBalance {
     public static final int FINISHER_MID_DEBUFF_TURNS = 2;
     public static final int FINISHER_HIGH_DEBUFF_TURNS = 3;
 
-    // Fortification (stackbar varaktighet upp till 6 turer)
-    public static final int FORTIFICATION_T1_BLOCK_PER_TURN = 4;
-    public static final int FORTIFICATION_T2_BLOCK_PER_TURN = 6;
+    // Fortification (stackbar varaktighet upp till 4 turer)
+    public static final int FORTIFICATION_T1_BLOCK_PER_TURN = 3;
+    public static final int FORTIFICATION_T2_BLOCK_PER_TURN = 5;
     public static final int FORTIFICATION_TURNS = 3;
-    public static final int MAX_FORTIFICATION_TURNS = 6;
+    public static final int MAX_FORTIFICATION_TURNS = 4;
 
-    // Upwind (spegling av Fortification fast för Combat Dodge, upp till 6 turer)
-    public static final int UPWIND_T1_DODGE_PER_TURN = 4;
-    public static final int UPWIND_T2_DODGE_PER_TURN = 6;
+    // Upwind (spegling av Fortification fast för Combat Dodge, upp till 4 turer)
+    public static final int UPWIND_T1_DODGE_PER_TURN = 3; // Sänkt från 4
+    public static final int UPWIND_T2_DODGE_PER_TURN = 5;
     public static final int UPWIND_TURNS = 3;
-    public static final int MAX_UPWIND_TURNS = 6;
+    public static final int MAX_UPWIND_TURNS = 4;
 
     public static final int CHITIN_PLATING_ARMOR = 1;
     public static final int CHITIN_PLATING_ARMORED_BONUS_BLOCK = 2;

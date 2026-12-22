@@ -1,5 +1,8 @@
 package se.william.firstgameturnbasedcard.model;
 
+import se.william.firstgameturnbasedcard.ui.EnemyArenaNode;
+import se.william.firstgameturnbasedcard.ui.EnemyTurnExecutor;
+
 import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
@@ -36,6 +39,7 @@ public class Enemy {
     private final double poisonResistance;
     private int turnCount = 0;
     private int permanentDamageBonus = 0;
+
     // Boss Fas 2 — Anglerfish (Abyssal Lure) & Ankylosaurus (Shell Lock)
     private int bossPhase = 1;
     private boolean submerged = false;
@@ -43,6 +47,15 @@ public class Enemy {
     private int lureMaxHp = 0;
     private int lureChargeStacks = 0;
     private int submergedTurns = 0;
+
+    // Boss Act 3 — Forge Colossus (Pressure / Steam Vent)
+    public static final int CRITICAL_HEAT = 4;
+    public static final int MAX_HEAT = 6;
+    private int heat = 0;
+    private boolean overheated = false;
+    private int overheatBonusDamage = 0;
+    private boolean steamVentPending = false;
+    private boolean steamVentForcedByPlayer = false;
 
     private IntentType nextIntent;
     private int intentValue;
@@ -62,6 +75,68 @@ public class Enemy {
         this.poisonResistance = type.getPoisonResistance();
 
         rollNextIntent();
+    }
+
+    // ==========================================
+    // BOSS ACT 3 — FORGE COLOSSUS (PRESSURE / STEAM VENT)
+    // ==========================================
+    public int getHeat() {
+        return heat;
+    }
+
+    public int getMaxHeat() {
+        return MAX_HEAT;
+    }
+
+    public boolean isCriticalHeat() {
+        return type == EnemyType.FORGE_COLOSSUS && heat >= CRITICAL_HEAT && !overheated;
+    }
+
+    public boolean isOverheated() {
+        return overheated;
+    }
+
+    public int getOverheatBonusDamage() {
+        return overheatBonusDamage;
+    }
+
+    public boolean consumeSteamVentForcedFlag() {
+        boolean flag = steamVentForcedByPlayer;
+        steamVentForcedByPlayer = false;
+        return flag;
+    }
+
+    public boolean consumeSteamVentPendingFlag() {
+        boolean flag = steamVentPending;
+        steamVentPending = false;
+        return flag;
+    }
+
+    public void addHeat(int amount) {
+        if (type != EnemyType.FORGE_COLOSSUS || amount <= 0) return;
+        int prevHeat = heat;
+        heat = Math.min(MAX_HEAT, heat + amount);
+
+        if (prevHeat < CRITICAL_HEAT && heat >= CRITICAL_HEAT) {
+            overheatBonusDamage += 2;
+        }
+        if (heat >= MAX_HEAT) {
+            if (!overheated) {
+                overheated = true;
+                overheatBonusDamage += 2;
+            }
+        }
+    }
+
+    public void triggerSteamVent(boolean forcedByPlayer) {
+        if (type != EnemyType.FORGE_COLOSSUS) return;
+        this.heat = 0;
+        this.overheated = false;
+        this.overheatBonusDamage = 0;
+        this.block = 0;
+        applyArmorShred(2, 2);
+        this.steamVentPending = true;
+        this.steamVentForcedByPlayer = forcedByPlayer;
     }
 
     // ==========================================
@@ -139,6 +214,9 @@ public class Enemy {
         if (type == EnemyType.ANKYLOSAURUS && submerged) {
             return "ankylosaurus_submerged";
         }
+        if (type == EnemyType.FORGE_COLOSSUS && (overheated || heat >= CRITICAL_HEAT)) {
+            return "forge_colossus_overheat";
+        }
         return enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
     }
 
@@ -148,6 +226,9 @@ public class Enemy {
         }
         if (type == EnemyType.ANKYLOSAURUS && submerged) {
             return "Ankylosaurus (Shell Lock)";
+        }
+        if (type == EnemyType.FORGE_COLOSSUS && overheated) {
+            return "Forge Colossus (OVERHEAT)";
         }
         return enemyName;
     }
@@ -193,11 +274,11 @@ public class Enemy {
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
                         nextIntent = IntentType.DEFEND;
-                        intentValue = 10; // Sänkt från 14
-                        intentSecondary = (armor < 3) ? 1 : 0; // Max 3 Armor i Fas 1 (sänkt från 4)
+                        intentValue = 10;
+                        intentSecondary = (armor < 3) ? 1 : 0;
                     } else if (phase == 1) {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = ((this.block > 0) ? 12 : 6) + permanentDamageBonus; // Sänkt från 15 till 12
+                        intentValue = ((this.block > 0) ? 12 : 6) + permanentDamageBonus;
                         intentSecondary = 0;
                     } else {
                         nextIntent = IntentType.MULTI_STRIKE;
@@ -209,16 +290,17 @@ public class Enemy {
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
                         nextIntent = IntentType.DEFEND;
-                        intentValue = 8;
-                        intentSecondary = (armor < 6) ? 2 : 0;
+                        intentValue = 10;
+                        intentSecondary = (armor < 5) ? 1 : 0;
                     } else if (phase == 1) {
+                        // 3-hit Flurry — förödande om Heat/overheatBonusDamage hunnit stackas!
                         nextIntent = IntentType.MULTI_STRIKE;
-                        intentValue = 8;
-                        intentSecondary = 2;
+                        intentValue = 5 + overheatBonusDamage;
+                        intentSecondary = 3;
                     } else {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = 18;
-                        intentSecondary = 2; // Vent Steam: tappar 2 Armor efter smällen
+                        intentValue = 16 + overheatBonusDamage;
+                        intentSecondary = 0;
                     }
                 }
                 case STARFIRE_DRAGON -> {
@@ -422,6 +504,11 @@ public class Enemy {
         }
         int effectiveAura = (type == EnemyType.LUMINOUS_MINNOW) ? 0 : auraDamageBonus;
 
+        // Passiv tryckökning varje tur för Forge Colossus
+        if (type == EnemyType.FORGE_COLOSSUS) {
+            addHeat(1);
+        }
+
         switch (nextIntent) {
             case LURE_CHARGE -> {
                 this.lureChargeStacks += Math.max(1, intentValue);
@@ -434,7 +521,8 @@ public class Enemy {
                 }
             }
             case ATTACK -> {
-                player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura));
+                int bonusHeat = (type == EnemyType.FORGE_COLOSSUS) ? overheatBonusDamage : 0;
+                player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
                 if (isBoss && intentSecondary > 0) {
                     this.armor += intentSecondary;
                 }
@@ -445,15 +533,15 @@ public class Enemy {
                     totalDmg += intentSecondary;
                 } else if (type == EnemyType.ANKYLOSAURUS && bossPhase != 3) {
                     totalDmg = ((this.block > 0) ? 12 : 6) + permanentDamageBonus + effectiveAura;
+                } else if (type == EnemyType.FORGE_COLOSSUS) {
+                    totalDmg += overheatBonusDamage;
                 }
                 player.takeDamage(applyWeakenedModifier(totalDmg));
-                if (type == EnemyType.FORGE_COLOSSUS && intentSecondary > 0) {
-                    this.armor = Math.max(0, this.armor - intentSecondary);
-                }
             }
             case MULTI_STRIKE -> {
                 int hits = Math.max(1, intentSecondary);
-                int perHitDmg = applyWeakenedModifier(intentValue + effectiveAura);
+                int bonusHeat = (type == EnemyType.FORGE_COLOSSUS) ? overheatBonusDamage : 0;
+                int perHitDmg = applyWeakenedModifier(intentValue + effectiveAura + bonusHeat);
                 for (int i = 0; i < hits; i++) {
                     if (!player.isAlive()) break;
                     player.takeDamage(perHitDmg);
@@ -478,6 +566,12 @@ public class Enemy {
             }
             case BUFF_ARMOR -> this.armor += Math.max(1, intentValue);
         }
+
+        // Om Forge Colossus var överhettad vid slutet av sin tur -> självutlöst Steam Vent!
+        if (type == EnemyType.FORGE_COLOSSUS && overheated) {
+            triggerSteamVent(false);
+        }
+
         tickDownDebuffs();
         rollNextIntent();
     }
@@ -530,6 +624,7 @@ public class Enemy {
     }
 
     public void takeDamage(int damage) {
+        int prevBlock = this.block;
         int effectiveArmor = submerged ? 0 : getEffectiveArmor();
         int damageAfterArmor = Math.max(0, damage - effectiveArmor);
         int remainingDamage = Math.max(0, damageAfterArmor - block);
@@ -544,6 +639,16 @@ public class Enemy {
                 }
             } else {
                 hp = Math.max(0, hp - remainingDamage);
+            }
+        }
+
+        // Forge Colossus: fysisk skada bygger Heat, och att bryta skölden vid 4+ Heat tvingar fram Steam Vent!
+        if (type == EnemyType.FORGE_COLOSSUS && damage > 0 && isAlive()) {
+            boolean blockBroken = (prevBlock > 0 && this.block == 0);
+            if (blockBroken && this.heat >= CRITICAL_HEAT) {
+                triggerSteamVent(true);
+            } else {
+                addHeat(1);
             }
         }
     }

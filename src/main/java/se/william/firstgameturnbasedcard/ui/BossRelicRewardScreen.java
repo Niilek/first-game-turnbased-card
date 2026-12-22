@@ -84,6 +84,18 @@ public class BossRelicRewardScreen extends VBox {
             ));
         }
 
+        optionsRow.getChildren().add(createRelicCard(
+                "/images/icons/armor_break.png", "⚔", "#f7768e",
+                "PIERCING MUTATION",
+                "+1 Armor Penetration",
+                "Your attacks ignore +1 enemy Armor permanently\n(Current: " + player.getArmorPenetration() + " → " + (player.getArmorPenetration() + 1) + ")",
+                () -> {
+                    SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                    player.increaseArmorPenetration(1);
+                    onComplete.run();
+                }
+        ));
+
         int maxDodgeCap = GameBalance.PLAYER_ABSOLUTE_MAX_DODGE;
         int dodgeBonus = GameBalance.BOSS_RELIC_DODGE_BONUS;
         if (player.getMaxDodge() < maxDodgeCap) {

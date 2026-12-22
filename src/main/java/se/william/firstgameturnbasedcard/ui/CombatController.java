@@ -211,15 +211,6 @@ public class CombatController {
             }
         });
 
-        if (heroNode != null && floatingTextLayer != null) {
-            if (blockGained > 0) {
-                CombatAnimator.spawnFloatingText(floatingTextLayer, heroNode, "+" + blockGained + " Block", "#7aa2f7");
-            }
-            if (dodgeGained > 0) {
-                CombatAnimator.spawnFloatingText(floatingTextLayer, heroNode, "+" + dodgeGained + "% Dodge", "#9ece6a");
-            }
-        }
-
         if (!encounter.hasAliveEnemies()) {
             PauseTransition winPause = new PauseTransition(Duration.millis(550));
             winPause.setOnFinished(_ -> onBattleVictory.run());

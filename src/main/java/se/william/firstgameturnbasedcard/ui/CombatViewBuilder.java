@@ -170,6 +170,8 @@ public class CombatViewBuilder {
         HBox.setHgrow(topRightSpacer, Priority.ALWAYS);
 
         alignedCardsRow.getChildren().addAll(heroCardSlot, topHeroEnemyGap, enemyCardsRow, topRightSpacer);
+        topHudStack.getChildren().add(alignedCardsRow);
+        arenaContent.setTop(topHudStack);
 
         // 3. LUFTIG HALVGENOMSKINLIG BOTTENPANEL
         BorderPane bottomBar = new BorderPane();
