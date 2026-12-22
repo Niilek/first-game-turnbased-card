@@ -5,9 +5,8 @@ import java.util.Random;
 public enum CardType {
 
     // ==========================================
-    // STARTER CARDS (Baslek: 13 kort)
+    // STARTER CARDS (Baslek: 12 rena baskort)
     // ==========================================
-    UTILITY_DRAW("Tactical draw", 1, 0, 0, CardTier.STARTER, CardCategory.UTILITY, "Draw 2 cards"),
     ATTACK_1("Quick blows", 1, 3, 5, 0, 0, CardTier.STARTER, CardCategory.ATTACK),
     ATTACK_2("Solid blows", 2, 6, 9, 0, 0, CardTier.STARTER, CardCategory.ATTACK),
     BLOCK_1("Quick block", 1, 0, 0, 4, 5, CardTier.STARTER, CardCategory.BLOCK),
@@ -18,12 +17,13 @@ public enum CardType {
     // ==========================================
     // TIER 1 (Early Campaign: Act 1–2)
     // ==========================================
-    UTILITY_DRAW_1("Masterful draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Draw 3 cards"),
+    UTILITY_DRAW_1("Tactical draw", 1, 0, 0, 3, 3, CardTier.TIER_1, CardCategory.UTILITY, "Draw 2 cards & gain 3 Block"),
+    UTILITY_DODGE_DRAW_1("Feint draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Draw 2 cards & gain +4% Combat Dodge"),
     UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Energy +1 & Draw 1 card"),
-    UTILITY_SHIELD_BASH_1("Shield bash", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume Block: 50% Block + Armor dmg, -2 Enemy Armor (2-3t), 40% refund on kill"),
-    UTILITY_FORTIFY_1("Iron fortification", 1, 0, 0, CardTier.TIER_1, CardCategory.BLOCK, "Gain +4 Block at the start of your next 3 turns"),
+    UTILITY_SHIELD_BASH_1("Shield bash", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume Block: 50% Block + Armor dmg, -1 to -3 Enemy Armor (1-3t), 40% refund on kill"),
+    UTILITY_FORTIFY_1("Iron fortification", 1, 0, 0, CardTier.TIER_1, CardCategory.BLOCK, "Gain +4 Block at the start of your next 3 turns (stacks up to 6t)"),
     UTILITY_DODGE_1("Shadow step", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "+8% Combat Dodge & +4% Turn Dodge"),
-    UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 3 + 50% Dodge dmg & -2 Enemy Armor (2-3t)"),
+    UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 3 + 50% Dodge dmg & Weaken enemy (-10% to -25% dmg, 1-3t)"),
     ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "Gain +1 Armor for this battle (+2 Block if armored)"),
     POISON_1("Venom Blade", 2, 5, 7, 0, 0, CardTier.TIER_1, CardCategory.POISON),
     ATTACK_3("Heavy blows", 3, 11, 15, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
@@ -33,30 +33,33 @@ public enum CardType {
     // ==========================================
     // TIER 2 (Mid Campaign: Act 2–3)
     // ==========================================
-    UTILITY_DRAW_2("Deep draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Draw 4 cards"),
+    UTILITY_DRAW_2("Masterful draw", 1, 0, 0, 5, 5, CardTier.TIER_2, CardCategory.UTILITY, "Draw 3 cards & gain 5 Block"),
+    UTILITY_DODGE_DRAW_2("Agile draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Draw 3 cards & gain +6% Combat Dodge"),
     UTILITY_OVERDRIVE("Overdrive", 0, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Energy +1 & Draw 2 cards"),
-    UTILITY_SHIELD_BASH_2("Reckless assault", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume Block: 65% Block + Armor dmg, -3 Enemy Armor (3t), 50% refund on kill"),
-    UTILITY_FORTIFY_2("Aegis fortification", 1, 0, 0, CardTier.TIER_2, CardCategory.BLOCK, "Gain +6 Block at the start of your next 3 turns"),
+    UTILITY_SHIELD_BASH_2("Reckless assault", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume Block: 65% Block + Armor dmg, -1 to -4 Enemy Armor (1-3t), 50% refund on kill"),
+    UTILITY_FORTIFY_2("Aegis fortification", 1, 0, 0, CardTier.TIER_2, CardCategory.BLOCK, "Gain +6 Block at the start of your next 3 turns (stacks up to 6t)"),
     UTILITY_BULWARK_PREP("Bulwark stance", 1, 0, 0, 4, 4, CardTier.TIER_2, CardCategory.BLOCK, "Next turn, your Block & Combo cards grant +4 extra Block"),
     UTILITY_DODGE_2("Phantom veil", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "+12% Combat Dodge, +8% Turn Dodge & Draw 1"),
-    UTILITY_WIND_STRIKE_2("Gale tempest", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 5 + 75% Dodge dmg & -3 Enemy Armor (3t)"),
+    UTILITY_WIND_STRIKE_2("Gale tempest", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 5 + 75% Dodge dmg & Weaken enemy (-10% to -30% dmg, 1-3t)"),
     ARMOR_2("Iron carapace", 2, 0, 0, 8, 10, CardTier.TIER_2, CardCategory.BLOCK, "Gain +2 Armor for this battle (+3 Block if armored)"),
     POISON_2("Toxic fangs", 2, 7, 9, 0, 0, CardTier.TIER_2, CardCategory.POISON),
     POISON_DARTS_1("Poison darts", 2, 3, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets (max 2 per enemy)"),
-    ATTACK_4("Crushing strike", 3, 15, 20, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
-    BLOCK_4("Fortress wall", 3, 0, 0, 16, 20, CardTier.TIER_2, CardCategory.BLOCK),
-    COMBO_4("Apex assault", 3, 10, 12, 8, 10, CardTier.TIER_2, CardCategory.COMBO),
+    ATTACK_4("Crushing strike", 3, 14, 18, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
+    BLOCK_4("Fortress wall", 3, 0, 0, 15, 19, CardTier.TIER_2, CardCategory.BLOCK),
+    COMBO_4("Apex assault", 3, 9, 11, 8, 10, CardTier.TIER_2, CardCategory.COMBO),
 
     // ==========================================
     // TIER 3 (Late Campaign & Boss Rewards: Act 3–4)
     // ==========================================
+    UTILITY_DRAW_3("Deep draw", 1, 0, 0, 7, 7, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain 7 Block"),
+    UTILITY_DODGE_DRAW_3("Phantom draw", 1, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain +8% Combat Dodge"),
     UTILITY_ASTRAL_SURGE("Astral surge", 0, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Energy +1 & Draw 3 cards"),
     UTILITY_JUGGERNAUT("Juggernaut slam", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Gain +2 Armor & deal 3x Armor dmg (keeps Block)"),
     UTILITY_ZEPHYR_DANCE("Zephyr dance", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "+20% Combat Dodge & double your Dodge for 1 turn"),
     POISON_CATALYST("Venom burst", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Double target's Poison (up to Act cap +5) & trigger it"),
-    ATTACK_5("Cosmic annihilation", 4, 24, 30, 0, 0, CardTier.TIER_3, CardCategory.ATTACK),
-    BLOCK_5("Aegis barrier", 4, 0, 0, 25, 30, CardTier.TIER_3, CardCategory.BLOCK),
-    COMBO_5("Transcendent fury", 4, 15, 18, 14, 16, CardTier.TIER_3, CardCategory.COMBO),
+    ATTACK_5("Cosmic annihilation", 4, 18, 22, 0, 0, CardTier.TIER_3, CardCategory.ATTACK),
+    BLOCK_5("Aegis barrier", 4, 0, 0, 20, 24, CardTier.TIER_3, CardCategory.BLOCK),
+    COMBO_5("Transcendent fury", 4, 12, 14, 11, 13, CardTier.TIER_3, CardCategory.COMBO),
 
     // ==========================================
     // ELITE CARDS (Trophies from Act 1–4 Elites)
@@ -132,15 +135,12 @@ public enum CardType {
         if (maxBlock <= minBlock) return minBlock;
         return minBlock + RAND.nextInt(maxBlock - minBlock + 1);
     }
-
     public String getDamageText() {
         return (minDamage == maxDamage) ? String.valueOf(minDamage) : minDamage + "-" + maxDamage;
     }
-
     public String getBlockText() {
         return (minBlock == maxBlock) ? String.valueOf(minBlock) : minBlock + "-" + maxBlock;
     }
-
     public String getCardName() { return cardName; }
     public int getEnergyCost() { return energyCost; }
     public int getMinDamage() { return minDamage; }
@@ -180,6 +180,24 @@ public enum CardType {
     public boolean requiresTarget() {
         return maxDamage > 0 || this.category == CardCategory.UTILITY_TARGET;
     }
+    public boolean isEnergyChainCard() {
+        return this == UTILITY_ENERGY_1 || this == UTILITY_OVERDRIVE || this == UTILITY_ASTRAL_SURGE;
+    }
+    public boolean isBlockDrawChainCard() {
+        return this == UTILITY_DRAW_1 || this == UTILITY_DRAW_2 || this == UTILITY_DRAW_3;
+    }
+    public boolean isDodgeDrawChainCard() {
+        return this == UTILITY_DODGE_DRAW_1 || this == UTILITY_DODGE_DRAW_2 || this == UTILITY_DODGE_DRAW_3;
+    }
+    public boolean isShieldBashChainCard() {
+        return this == UTILITY_SHIELD_BASH_1 || this == UTILITY_SHIELD_BASH_2;
+    }
+    public boolean isWindStrikeChainCard() {
+        return this == UTILITY_WIND_STRIKE_1 || this == UTILITY_WIND_STRIKE_2;
+    }
+    public boolean isDraftUtilityCard() {
+        return isEnergyChainCard() || isBlockDrawChainCard() || isDodgeDrawChainCard();
+    }
     public CardType getUpgradedCard() {
         return switch (this) {
             case ATTACK_1 -> ATTACK_2;
@@ -198,8 +216,10 @@ public enum CardType {
             case COMBO_2 -> COMBO_3;
             case COMBO_3 -> COMBO_4;
             case COMBO_4 -> COMBO_5;
-            case UTILITY_DRAW -> UTILITY_DRAW_1;
             case UTILITY_DRAW_1 -> UTILITY_DRAW_2;
+            case UTILITY_DRAW_2 -> UTILITY_DRAW_3;
+            case UTILITY_DODGE_DRAW_1 -> UTILITY_DODGE_DRAW_2;
+            case UTILITY_DODGE_DRAW_2 -> UTILITY_DODGE_DRAW_3;
             case UTILITY_ENERGY_1 -> UTILITY_OVERDRIVE;
             case UTILITY_OVERDRIVE -> UTILITY_ASTRAL_SURGE;
             case UTILITY_SHIELD_BASH_1 -> UTILITY_SHIELD_BASH_2;

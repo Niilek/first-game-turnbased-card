@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Predicate;
 
 public class Deck {
     private static final Random RAND = new Random();
@@ -16,15 +17,11 @@ public class Deck {
         this.combatDeck = new ArrayList<>();
         this.discardPile = new ArrayList<>();
 
+        // 12 rena startkort (2x av varje STARTER-kort, 0 utility)
         for (CardType card : CardType.values()) {
             if (card.getTier() == CardType.CardTier.STARTER) {
-
-                if (card.getCategory() == CardType.CardCategory.UTILITY) {
-                    playerDeck.add(card);
-                } else {
-                    playerDeck.add(card);
-                    playerDeck.add(card);
-                }
+                playerDeck.add(card);
+                playerDeck.add(card);
             }
         }
     }
@@ -69,10 +66,39 @@ public class Deck {
         playerDeck.remove(card);
     }
 
+    public int countCardsMatching(Predicate<CardType> filter) {
+        int count = 0;
+        for (CardType c : playerDeck) {
+            if (filter.test(c)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public boolean isCappedInDeck(CardType card) {
+        if (card.isEnergyChainCard()) {
+            return countCardsMatching(CardType::isEnergyChainCard) >= GameBalance.MAX_ENERGY_CARDS_IN_DECK;
+        }
+        if (card.isBlockDrawChainCard()) {
+            return countCardsMatching(CardType::isBlockDrawChainCard) >= GameBalance.MAX_BLOCK_DRAW_CARDS_IN_DECK;
+        }
+        if (card.isDodgeDrawChainCard()) {
+            return countCardsMatching(CardType::isDodgeDrawChainCard) >= GameBalance.MAX_DODGE_DRAW_CARDS_IN_DECK;
+        }
+        if (card.isShieldBashChainCard()) {
+            return countCardsMatching(CardType::isShieldBashChainCard) >= GameBalance.MAX_SHIELD_BASH_CARDS_IN_DECK;
+        }
+        if (card.isWindStrikeChainCard()) {
+            return countCardsMatching(CardType::isWindStrikeChainCard) >= GameBalance.MAX_WIND_STRIKE_CARDS_IN_DECK;
+        }
+        return false;
+    }
+
     public List<CardType> offerCardReward(int amount, CardType.CardTier tier) {
         List<CardType> rewardOptions = new ArrayList<>();
         for (CardType card : CardType.values()) {
-            if (card.getTier() == tier) {
+            if (card.getTier() == tier && !isCappedInDeck(card)) {
                 rewardOptions.add(card);
             }
         }
@@ -81,42 +107,57 @@ public class Deck {
     }
 
     /**
-     * Startdraften exkluderar rena Draw/Energy-kort så att spelaren väljer en tydlig stridsarketyp
-     * utan att kunna snöbolla kortdragning och energi redan på Level 1.
+     * Startdraften tillåter max 1 tempo-/utility-kort bland de 3 valen
+     * och respekterar samtliga lek-tak.
      */
     public List<CardType> offerStartingDraft(int amount) {
         List<CardType> pool = new ArrayList<>();
         for (CardType card : CardType.values()) {
-            if (card.getTier() == CardType.CardTier.TIER_1
-                    && card != CardType.UTILITY_DRAW_1
-                    && card != CardType.UTILITY_ENERGY_1) {
+            if (card.getTier() == CardType.CardTier.TIER_1 && !isCappedInDeck(card)) {
                 pool.add(card);
             }
         }
         Collections.shuffle(pool);
-        return pool.subList(0, Math.min(amount, pool.size()));
+
+        List<CardType> selected = new ArrayList<>();
+        boolean hasUtilityOption = false;
+        for (CardType candidate : pool) {
+            if (selected.size() >= amount) break;
+            if (candidate.isDraftUtilityCard()) {
+                if (hasUtilityOption) continue;
+                hasUtilityOption = true;
+            }
+            selected.add(candidate);
+        }
+        return selected;
     }
 
     public List<CardType> offerWeightedCardReward(int amount, int currentAct, boolean isBoss) {
         List<CardType> selected = new ArrayList<>();
+        boolean hasUtilityOption = false;
         int safety = 0;
 
-        while (selected.size() < amount && safety < 60) {
+        while (selected.size() < amount && safety < 80) {
             safety++;
             CardType.CardTier rolledTier = rollTierForAct(currentAct, isBoss);
             List<CardType> pool = new ArrayList<>();
             for (CardType card : CardType.values()) {
-                if (card.getTier() == rolledTier && !selected.contains(card)) {
-                    // I Act 1 får rena Draw/Energy-kort något lägre vikt så de inte dominerar
-                    if (currentAct == 1 && (card == CardType.UTILITY_DRAW_1 || card == CardType.UTILITY_ENERGY_1)
-                            && RAND.nextInt(100) < 45) {
+                if (card.getTier() == rolledTier
+                        && !selected.contains(card)
+                        && !isCappedInDeck(card)) {
+                    // Högst 1 tempo-/utility-kort (Energy / Draw) per draft
+                    if (card.isDraftUtilityCard() && hasUtilityOption) {
                         continue;
                     }
                     pool.add(card);
                 }
             }
             if (!pool.isEmpty()) {
-                selected.add(pool.get(RAND.nextInt(pool.size())));
+                CardType picked = pool.get(RAND.nextInt(pool.size()));
+                selected.add(picked);
+                if (picked.isDraftUtilityCard()) {
+                    hasUtilityOption = true;
+                }
             }
         }
         return selected;
@@ -126,7 +167,6 @@ public class Deck {
         int roll = RAND.nextInt(100);
         if (isBoss) {
             if (act == 1) {
-                // Act 1 Boss ger alltid Tier 2 (inga Tier 3-kort redan efter första bossen)
                 return CardType.CardTier.TIER_2;
             }
             if (act == 2) {

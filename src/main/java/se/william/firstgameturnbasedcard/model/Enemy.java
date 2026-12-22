@@ -27,6 +27,8 @@ public class Enemy {
     private int armor;
     private int armorShred = 0;
     private int armorShredTurns = 0;
+    private int weakenedPercent = 0;
+    private int weakenedTurns = 0;
     private int poison = 0;
     private int lastPoisonResistedCount = 0;
     private final boolean isBoss;
@@ -241,14 +243,14 @@ public class Enemy {
 
         if (canPoison && roll < 36) {
             nextIntent = IntentType.POISON_ATTACK;
-            intentValue = Math.max(1, minDamage / 2);
-            intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
+            intentValue = Math.max(1, minDamage / 2);intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
         } else if (canArmorBuff && armor < maxArmorCap && roll < 24) {
             nextIntent = IntentType.BUFF_ARMOR;
             intentValue = 1;
             intentSecondary = 0;
         } else if (turnCount > 1 && roll < 26) {
-            nextIntent = IntentType.DEFEND;int scaledBlock = Math.max(3, baseBlock + type.getAct());
+            nextIntent = IntentType.DEFEND;
+            int scaledBlock = Math.max(3, baseBlock + type.getAct());
             intentValue = scaledBlock;
             intentSecondary = 0;
         } else {
@@ -265,7 +267,7 @@ public class Enemy {
         }
         switch (nextIntent) {
             case ATTACK -> {
-                player.takeDamage(intentValue);
+                player.takeDamage(applyWeakenedModifier(intentValue));
                 if (isBoss && intentSecondary > 0) {
                     this.armor += intentSecondary;
                 }
@@ -277,20 +279,21 @@ public class Enemy {
                 } else if (type == EnemyType.ANKYLOSAURUS) {
                     totalDmg = (this.block > 0) ? 15 : 6;
                 }
-                player.takeDamage(totalDmg);
+                player.takeDamage(applyWeakenedModifier(totalDmg));
                 if (type == EnemyType.FORGE_COLOSSUS && intentSecondary > 0) {
                     this.armor = Math.max(0, this.armor - intentSecondary);
                 }
             }
             case MULTI_STRIKE -> {
                 int hits = Math.max(1, intentSecondary);
+                int perHitDmg = applyWeakenedModifier(intentValue);
                 for (int i = 0; i < hits; i++) {
                     if (!player.isAlive()) break;
-                    player.takeDamage(intentValue);
+                    player.takeDamage(perHitDmg);
                 }
             }
             case POISON_ATTACK -> {
-                int dmgTaken = player.takeDamage(intentValue);
+                int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue));
                 if (dmgTaken > 0) {
                     player.addPoison(intentSecondary);
                 } else if (dmgTaken == 0) {
@@ -314,11 +317,32 @@ public class Enemy {
                 armorShred = 0;
             }
         }
+        if (weakenedTurns > 0) {
+            weakenedTurns--;
+            if (weakenedTurns == 0) {
+                weakenedPercent = 0;
+            }
+        }
         rollNextIntent();
     }
     public void applyArmorShred(int amount, int turns) {
         this.armorShred = Math.max(this.armorShred, amount);
         this.armorShredTurns = Math.max(this.armorShredTurns, turns);
+    }
+    public void applyWeakened(int percent, int turns) {
+        this.weakenedPercent = Math.max(this.weakenedPercent, percent);
+        this.weakenedTurns = Math.max(this.weakenedTurns, turns);
+    }
+    private int applyWeakenedModifier(int rawDamage) {
+        if (weakenedPercent <= 0 || rawDamage <= 0) return rawDamage;
+        double mult = Math.max(0.0, 1.0 - (weakenedPercent / 100.0));
+        return Math.max(1, (int) Math.round(rawDamage * mult));
+    }
+    private boolean isAttackIntent() {
+        return nextIntent == IntentType.ATTACK
+                || nextIntent == IntentType.HEAVY_STRIKE
+                || nextIntent == IntentType.MULTI_STRIKE
+                || nextIntent == IntentType.POISON_ATTACK;
     }
     public int getEffectiveArmor() {
         return Math.max(-5, this.armor - this.armorShred);
@@ -370,11 +394,6 @@ public class Enemy {
     public int getMaxPoisonCap() {
         return GameBalance.getEnemyPoisonCapForAct(type.getAct());
     }
-
-
-
-
-
     public void setPoison(int newPoison) {
         setPoison(newPoison, getMaxPoisonCap());
     }
@@ -383,14 +402,16 @@ public class Enemy {
     }
     public EnemyType getType() { return type; }
     public String getEnemyName() { return enemyName; }
-    public int getAttackDamage() { return intentValue; }
+    public int getAttackDamage() { return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue; }
     public IntentType getNextIntent() { return nextIntent; }
-    public int getIntentValue() { return intentValue; }
+    public int getIntentValue() { return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue; }
     public int getIntentSecondary() { return intentSecondary; }
     public int getHp() { return hp; }
     public int getBlock() { return block; }
     public int getArmor() { return getEffectiveArmor(); }
     public int getArmorShredTurns() { return armorShredTurns; }
+    public int getWeakenedPercent() { return weakenedPercent; }
+    public int getWeakenedTurns() { return weakenedTurns; }
     public int getPoison() { return poison; }
     public double getBasePoisonResistance() { return poisonResistance; }
     public double getPoisonResistance() { return getEffectivePoisonResistance(); }

@@ -67,9 +67,26 @@ public class CardEffectResolver {
 
     private static void resolveUtilityCard(Player player, CardType card, Enemy target, List<Enemy> allEnemies) {
         switch (card) {
-            case UTILITY_DRAW -> player.drawCards(2);
-            case UTILITY_DRAW_1 -> player.drawCards(3);
-            case UTILITY_DRAW_2 -> player.drawCards(4);
+            // Block + Draw-kedjan (Block läggs på automatiskt ovan via getMaxBlock() > 0)
+            case UTILITY_DRAW_1 -> player.drawCards(GameBalance.BLOCK_DRAW_T1_CARDS);
+            case UTILITY_DRAW_2 -> player.drawCards(GameBalance.BLOCK_DRAW_T2_CARDS);
+            case UTILITY_DRAW_3 -> player.drawCards(GameBalance.BLOCK_DRAW_T3_CARDS);
+
+            // Dodge + Draw-kedjan
+            case UTILITY_DODGE_DRAW_1 -> {
+                player.gainCombatDodge(GameBalance.DODGE_DRAW_T1_DODGE);
+                player.drawCards(GameBalance.DODGE_DRAW_T1_CARDS);
+            }
+            case UTILITY_DODGE_DRAW_2 -> {
+                player.gainCombatDodge(GameBalance.DODGE_DRAW_T2_DODGE);
+                player.drawCards(GameBalance.DODGE_DRAW_T2_CARDS);
+            }
+            case UTILITY_DODGE_DRAW_3 -> {
+                player.gainCombatDodge(GameBalance.DODGE_DRAW_T3_DODGE);
+                player.drawCards(GameBalance.DODGE_DRAW_T3_CARDS);
+            }
+
+            // Energy-kedjan (max +1 Energy per kort)
             case UTILITY_ENERGY_1 -> {
                 player.increaseCurrentEnergy(1);
                 player.drawCards(1);
@@ -82,6 +99,7 @@ public class CardEffectResolver {
                 player.increaseCurrentEnergy(1);
                 player.drawCards(3);
             }
+
             case UTILITY_DODGE_1 -> {
                 player.gainCombatDodge(GameBalance.SHADOW_STEP_COMBAT_DODGE);
                 player.addTempTurnDodge(GameBalance.SHADOW_STEP_TURN_DODGE);
@@ -99,15 +117,13 @@ public class CardEffectResolver {
                     player, target,
                     GameBalance.WIND_STRIKE_T1_BASE_DMG,
                     GameBalance.WIND_STRIKE_T1_DODGE_RATIO,
-                    GameBalance.WIND_STRIKE_T1_SHRED,
-                    false
+                    GameBalance.WIND_STRIKE_T1_HIGH_WEAKEN_PCT
             );
             case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(
                     player, target,
                     GameBalance.WIND_STRIKE_T2_BASE_DMG,
                     GameBalance.WIND_STRIKE_T2_DODGE_RATIO,
-                    GameBalance.WIND_STRIKE_T2_SHRED,
-                    true
+                    GameBalance.WIND_STRIKE_T2_HIGH_WEAKEN_PCT
             );
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
@@ -120,17 +136,17 @@ public class CardEffectResolver {
                     player, target,
                     GameBalance.SHIELD_BASH_T1_BLOCK_RATIO,
                     GameBalance.SHIELD_BASH_T1_ARMOR_MULT,
-                    GameBalance.SHIELD_BASH_T1_SHRED,
-                    GameBalance.SHIELD_BASH_T1_KILL_REFUND,
-                    false
+                    GameBalance.SHIELD_BASH_T1_MID_SHRED,
+                    GameBalance.SHIELD_BASH_T1_HIGH_SHRED,
+                    GameBalance.SHIELD_BASH_T1_KILL_REFUND
             );
             case UTILITY_SHIELD_BASH_2 -> resolveShieldBash(
                     player, target,
                     GameBalance.SHIELD_BASH_T2_BLOCK_RATIO,
                     GameBalance.SHIELD_BASH_T2_ARMOR_MULT,
-                    GameBalance.SHIELD_BASH_T2_SHRED,
-                    GameBalance.SHIELD_BASH_T2_KILL_REFUND,
-                    true
+                    GameBalance.SHIELD_BASH_T2_MID_SHRED,
+                    GameBalance.SHIELD_BASH_T2_HIGH_SHRED,
+                    GameBalance.SHIELD_BASH_T2_KILL_REFUND
             );
             case UTILITY_JUGGERNAUT -> {
                 player.increaseArmor(GameBalance.JUGGERNAUT_ARMOR_GAIN);
@@ -143,36 +159,54 @@ public class CardEffectResolver {
         }
     }
 
-    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, double dodgeRatio, int armorShred, boolean alwaysMaxDuration) {
+    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, double dodgeRatio, int highWeakenPercent) {
         int sacrificedDodge = player.consumeCombatDodge();
         int totalDamage = baseDamage + (int) Math.round(sacrificedDodge * dodgeRatio);
-        int shredTurns = (alwaysMaxDuration || sacrificedDodge >= GameBalance.WIND_STRIKE_BONUS_THRESHOLD)
-                ? GameBalance.FINISHER_BONUS_SHRED_TURNS
-                : GameBalance.FINISHER_BASE_SHRED_TURNS;
+
+        int weakenPercent;
+        int weakenTurns;
+        if (sacrificedDodge >= GameBalance.WIND_STRIKE_HIGH_DODGE_THRESHOLD) {
+            weakenPercent = highWeakenPercent;
+            weakenTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
+        } else if (sacrificedDodge >= GameBalance.WIND_STRIKE_MID_DODGE_THRESHOLD) {
+            weakenPercent = GameBalance.WIND_STRIKE_MID_WEAKEN_PCT;
+            weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
+        } else {
+            weakenPercent = GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT;
+            weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
+        }
 
         if (target != null) {
-            target.applyArmorShred(armorShred, shredTurns);
+            target.applyWeakened(weakenPercent, weakenTurns);
             target.takeDamage(totalDamage);
         }
     }
 
-    private static void resolveShieldBash(Player player, Enemy target, double blockRatio, double armorMult, int armorShred, double refundRatioOnKill, boolean alwaysMaxDuration) {
+    private static void resolveShieldBash(Player player, Enemy target, double blockRatio, double armorMult, int midShred, int highShred, double refundRatioOnKill) {
         int savedBlock = player.getBlock();
         int dmg = (int) Math.round(savedBlock * blockRatio) + (int) Math.round(player.getArmor() * armorMult);
-        int shredTurns = (alwaysMaxDuration || savedBlock >= GameBalance.SHIELD_BASH_BONUS_THRESHOLD)
-                ? GameBalance.FINISHER_BONUS_SHRED_TURNS
-                : GameBalance.FINISHER_BASE_SHRED_TURNS;
+
+        int armorShred;
+        int shredTurns;
+        if (savedBlock >= GameBalance.SHIELD_BASH_HIGH_BLOCK_THRESHOLD) {
+            armorShred = highShred;
+            shredTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
+        } else if (savedBlock >= GameBalance.SHIELD_BASH_MID_BLOCK_THRESHOLD) {
+            armorShred = midShred;
+            shredTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
+        } else {
+            armorShred = GameBalance.SHIELD_BASH_LOW_SHRED;
+            shredTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
+        }
 
         player.consumeAllBlock();
         if (target != null) {
             target.applyArmorShred(armorShred, shredTurns);
             target.takeDamage(dmg);
-            if (!target.isAlive() && savedBlock > 0 && refundRatioOnKill > 0) {
-                player.addBlock((int) Math.ceil(savedBlock * refundRatioOnKill));
+            if (!target.isAlive() && savedBlock > 0 && refundRatioOnKill > 0) {player.addBlock((int) Math.ceil(savedBlock * refundRatioOnKill));
             }
         }
     }
-
     private static void resolveTargetedCombatCard(CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
             int maxCap = target.getMaxPoisonCap();
@@ -185,22 +219,16 @@ public class CardEffectResolver {
             target.takeDamage(card.rollDamage());
         }
     }
-
-    private static void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {
+    private static void applyPoisonDarts(CardType card, List allEnemies) {
         if (allEnemies == null || allEnemies.isEmpty()) return;
-
         Map<Enemy, Integer> hitsPerEnemy = new HashMap<>();
-
         for (int i = 0; i < 3; i++) {
-            List<Enemy> validTargets = allEnemies.stream()
+            List validTargets = allEnemies.stream()
                     .filter(e -> e.isAlive() && hitsPerEnemy.getOrDefault(e, 0) < 2)
                     .toList();
-
             if (validTargets.isEmpty()) break;
-
             Enemy randomTarget = validTargets.get(RAND.nextInt(validTargets.size()));
             hitsPerEnemy.put(randomTarget, hitsPerEnemy.getOrDefault(randomTarget, 0) + 1);
-
             int maxCap = randomTarget.getMaxPoisonCap();
             int newPoison = Math.min(maxCap, randomTarget.getPoison() + card.getDamage());
             if (newPoison > randomTarget.getPoison()) {

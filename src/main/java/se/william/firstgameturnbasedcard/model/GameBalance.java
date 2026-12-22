@@ -16,6 +16,15 @@ public final class GameBalance {
     public static final int RING_OF_REGEN_TURNS = 3;
 
     // ==========================================
+    // DECK CAPS (MAX COPIES PER CARD LINE)
+    // ==========================================
+    public static final int MAX_ENERGY_CARDS_IN_DECK = 2;
+    public static final int MAX_BLOCK_DRAW_CARDS_IN_DECK = 2;
+    public static final int MAX_DODGE_DRAW_CARDS_IN_DECK = 2;
+    public static final int MAX_SHIELD_BASH_CARDS_IN_DECK = 2;
+    public static final int MAX_WIND_STRIKE_CARDS_IN_DECK = 2;
+
+    // ==========================================
     // DODGE CASH-IN (META PROGRESSION)
     // ==========================================
     public static final int CASH_IN_MIN_THRESHOLD = 15;
@@ -33,34 +42,67 @@ public final class GameBalance {
     public static final int MAX_DODGE_ENERGY_UPGRADES = 1;
 
     // ==========================================
+    // DEFENSIVE DRAW CHAINS (1 ENERGY)
+    // ==========================================
+    public static final int BLOCK_DRAW_T1_CARDS = 2;
+    public static final int BLOCK_DRAW_T1_BLOCK = 3;
+    public static final int BLOCK_DRAW_T2_CARDS = 3;
+    public static final int BLOCK_DRAW_T2_BLOCK = 5;
+    public static final int BLOCK_DRAW_T3_CARDS = 4;
+    public static final int BLOCK_DRAW_T3_BLOCK = 7;
+
+    public static final int DODGE_DRAW_T1_CARDS = 2;
+    public static final int DODGE_DRAW_T1_DODGE = 4;
+    public static final int DODGE_DRAW_T2_CARDS = 3;
+    public static final int DODGE_DRAW_T2_DODGE = 6;
+    public static final int DODGE_DRAW_T3_CARDS = 4;
+    public static final int DODGE_DRAW_T3_DODGE = 8;
+
+    // ==========================================
     // FINISHER, DEFENSE & UTILITY CARD BALANCE
     // ==========================================
+    // Wind Strike / Gale Tempest -> Weakened (sänker fiendens attackskada i steg)
     public static final int WIND_STRIKE_T1_BASE_DMG = 3;
     public static final double WIND_STRIKE_T1_DODGE_RATIO = 0.50;
-    public static final int WIND_STRIKE_T1_SHRED = 2;
 
     public static final int WIND_STRIKE_T2_BASE_DMG = 5;
     public static final double WIND_STRIKE_T2_DODGE_RATIO = 0.75;
-    public static final int WIND_STRIKE_T2_SHRED = 3;
 
+    public static final int WIND_STRIKE_MID_DODGE_THRESHOLD = 8;
+    public static final int WIND_STRIKE_HIGH_DODGE_THRESHOLD = 15;
+
+    public static final int WIND_STRIKE_LOW_WEAKEN_PCT = 10;
+    public static final int WIND_STRIKE_MID_WEAKEN_PCT = 20;
+    public static final int WIND_STRIKE_T1_HIGH_WEAKEN_PCT = 25;
+    public static final int WIND_STRIKE_T2_HIGH_WEAKEN_PCT = 30;
+
+    // Shield Bash / Reckless Assault -> Armor Shred (sänker fiendens Armor i steg)
     public static final double SHIELD_BASH_T1_BLOCK_RATIO = 0.50;
     public static final double SHIELD_BASH_T1_ARMOR_MULT = 1.0;
-    public static final int SHIELD_BASH_T1_SHRED = 2;
     public static final double SHIELD_BASH_T1_KILL_REFUND = 0.40;
 
     public static final double SHIELD_BASH_T2_BLOCK_RATIO = 0.65;
     public static final double SHIELD_BASH_T2_ARMOR_MULT = 1.0;
-    public static final int SHIELD_BASH_T2_SHRED = 3;
     public static final double SHIELD_BASH_T2_KILL_REFUND = 0.50;
 
-    public static final int FINISHER_BASE_SHRED_TURNS = 2;
-    public static final int FINISHER_BONUS_SHRED_TURNS = 3;
-    public static final int WIND_STRIKE_BONUS_THRESHOLD = 15; // >= 15% offrad Dodge -> 3 turer debuff
-    public static final int SHIELD_BASH_BONUS_THRESHOLD = 12; // >= 12 offrad Block -> 3 turer debuff
+    public static final int SHIELD_BASH_MID_BLOCK_THRESHOLD = 6;
+    public static final int SHIELD_BASH_HIGH_BLOCK_THRESHOLD = 12;
 
+    public static final int SHIELD_BASH_LOW_SHRED = 1;
+    public static final int SHIELD_BASH_T1_MID_SHRED = 2;
+    public static final int SHIELD_BASH_T1_HIGH_SHRED = 3;
+    public static final int SHIELD_BASH_T2_MID_SHRED = 3;
+    public static final int SHIELD_BASH_T2_HIGH_SHRED = 4;
+
+    public static final int FINISHER_LOW_DEBUFF_TURNS = 1;
+    public static final int FINISHER_MID_DEBUFF_TURNS = 2;
+    public static final int FINISHER_HIGH_DEBUFF_TURNS = 3;
+
+    // Fortification (stackbar varaktighet upp till 6 turer)
     public static final int FORTIFICATION_T1_BLOCK_PER_TURN = 4;
     public static final int FORTIFICATION_T2_BLOCK_PER_TURN = 6;
     public static final int FORTIFICATION_TURNS = 3;
+    public static final int MAX_FORTIFICATION_TURNS = 6;
 
     public static final int CHITIN_PLATING_ARMOR = 1;
     public static final int CHITIN_PLATING_ARMORED_BONUS_BLOCK = 2;
