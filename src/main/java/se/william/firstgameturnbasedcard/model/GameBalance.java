@@ -8,7 +8,7 @@ public final class GameBalance {
     // PLAYER BASELINES & CAPS
     // ==========================================
     public static final int PLAYER_START_HP = 30;
-    public static final int PLAYER_START_ENERGY = 4;
+    public static final int PLAYER_START_ENERGY = 3;
     public static final int PLAYER_MAX_ENERGY = 8;
     public static final int PLAYER_START_MAX_DODGE = 20;
     public static final int PLAYER_ABSOLUTE_MAX_DODGE = 60;
@@ -33,7 +33,7 @@ public final class GameBalance {
     public static final int MAX_DODGE_ENERGY_UPGRADES = 1;
 
     // ==========================================
-    // FINISHER & PREPARATION CARD BALANCE
+    // FINISHER, DEFENSE & UTILITY CARD BALANCE
     // ==========================================
     public static final int WIND_STRIKE_T1_BASE_DMG = 3;
     public static final double WIND_STRIKE_T1_DODGE_RATIO = 0.50;
@@ -43,13 +43,13 @@ public final class GameBalance {
     public static final double WIND_STRIKE_T2_DODGE_RATIO = 0.75;
     public static final int WIND_STRIKE_T2_SHRED = 3;
 
-    public static final double SHIELD_BASH_T1_BLOCK_RATIO = 0.65;
+    public static final double SHIELD_BASH_T1_BLOCK_RATIO = 0.50;
     public static final double SHIELD_BASH_T1_ARMOR_MULT = 1.0;
     public static final int SHIELD_BASH_T1_SHRED = 2;
     public static final double SHIELD_BASH_T1_KILL_REFUND = 0.40;
 
-    public static final double SHIELD_BASH_T2_BLOCK_RATIO = 0.80;
-    public static final double SHIELD_BASH_T2_ARMOR_MULT = 1.5;
+    public static final double SHIELD_BASH_T2_BLOCK_RATIO = 0.65;
+    public static final double SHIELD_BASH_T2_ARMOR_MULT = 1.0;
     public static final int SHIELD_BASH_T2_SHRED = 3;
     public static final double SHIELD_BASH_T2_KILL_REFUND = 0.50;
 
@@ -62,16 +62,45 @@ public final class GameBalance {
     public static final int FORTIFICATION_T2_BLOCK_PER_TURN = 6;
     public static final int FORTIFICATION_TURNS = 3;
 
+    public static final int CHITIN_PLATING_ARMOR = 1;
+    public static final int CHITIN_PLATING_ARMORED_BONUS_BLOCK = 2;
+    public static final int IRON_CARAPACE_ARMOR = 2;
+    public static final int IRON_CARAPACE_ARMORED_BONUS_BLOCK = 3;
+
+    public static final int BULWARK_NEXT_TURN_BLOCK_BONUS = 4;
+    public static final int JUGGERNAUT_ARMOR_GAIN = 2;
+    public static final int JUGGERNAUT_ARMOR_DMG_MULT = 3;
+
+    public static final int SHADOW_STEP_COMBAT_DODGE = 8;
+    public static final int SHADOW_STEP_TURN_DODGE = 4;
+    public static final int PHANTOM_VEIL_COMBAT_DODGE = 12;
+    public static final int PHANTOM_VEIL_TURN_DODGE = 8;
+    public static final int PHANTOM_VEIL_DRAW = 1;
+    public static final int ZEPHYR_DANCE_COMBAT_DODGE = 20;
+
     // ==========================================
-    // VICTORY & COMBAT REWARDS
+    // ELITE CARD BONUSES
+    // ==========================================
+    public static final int SABRE_FANG_DODGE = 6;
+    public static final int SABRE_FANG_PLUS_DODGE = 9;
+    public static final int CLOCKWORK_WRENCH_SHRED = 2;
+    public static final int CLOCKWORK_WRENCH_PLUS_SHRED = 3;
+    public static final int CLOCKWORK_WRENCH_SHRED_TURNS = 3;
+    public static final int MANTIS_SCYTHE_DRAW = 1;
+    public static final int MANTIS_SCYTHE_PLUS_DRAW = 2;
+    public static final int RELIC_SENTINEL_ARMOR = 1;
+    public static final int RELIC_SENTINEL_PLUS_ARMOR = 2;
+    public static final int OGRE_CLEAVER_NEXT_TURN_BLOCK = 3;
+    public static final int OGRE_CLEAVER_PLUS_NEXT_TURN_BLOCK = 5;
+
+    // ==========================================
+    // VICTORY, ELITE & BOSS REWARDS
     // ==========================================
     public static final int BATTLE_VICTORY_DODGE_GAIN = 5;
+    public static final int ELITE_VICTORY_HP_BONUS = 5;
     public static final int CARD_DRAFT_SKIP_GOLD = 5;
     public static final int REST_HEAL_AMOUNT = 10;
 
-    // ==========================================
-    // BOSS REWARDS
-    // ==========================================
     public static final int BOSS_EVO_HP_BONUS = 5;
     public static final int BOSS_RELIC_HEAL_GOLD = 25;
     public static final int BOSS_RELIC_DODGE_BONUS = 8;

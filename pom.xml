@@ -14,6 +14,8 @@
         <junit.version>5.12.1</junit.version>
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
+        <game.dir>C:/Users/Wille (admin)/Desktop/spel</game.dir>
+        <release.dir>${game.dir}/EvolutionAscendant</release.dir>
     </properties>
 
     <dependencies>
@@ -57,6 +59,8 @@
                     <target>25</target>
                 </configuration>
             </plugin>
+
+            <!-- 1. Bygger fat-jar i spelmappen -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -68,7 +72,7 @@
                             <goal>shade</goal>
                         </goals>
                         <configuration>
-                            <outputDirectory>C:/Users/Wille (admin)/Desktop/spel</outputDirectory>
+                            <outputDirectory>${game.dir}</outputDirectory>
                             <finalName>EvolutionAscendant</finalName>
                             <transformers>
                                 <transformer
@@ -86,6 +90,30 @@
                                     </excludes>
                                 </filter>
                             </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- 2. Skapar .exe via lokal Launch4j CLI och packar ihop .zip -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>build-exe-and-zip</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-Command</argument>
+                                <argument>&amp; 'C:\Program Files (x86)\Launch4j\launch4jc.exe' '${game.dir}/config.xml'; Compress-Archive -Path '${release.dir}/EvolutionAscendant.exe', '${release.dir}/jre' -DestinationPath '${game.dir}/EvolutionAscendant.zip' -Force</argument>
+                            </arguments>
                         </configuration>
                     </execution>
                 </executions>

@@ -2,12 +2,15 @@ package se.william.firstgameturnbasedcard.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class EncounterLogic {
     public static final int MAX_ACTS = 4;
     public static final int MAX_ENEMIES_IN_COMBAT = 4;
+    public static final int MAX_SAME_ENEMY_TYPE = 2;
 
     private final List<Enemy> livingEnemies;
     private int level;
@@ -85,15 +88,23 @@ public class EncounterLogic {
             return;
         }
 
-        // 3. VANLIGA STRIDER
+        // 3. VANLIGA STRIDER (Max 2 av samma fiendetyp per strid)
         int remainingCp = maxCp;
         int maxEnemies = MAX_ENEMIES_IN_COMBAT;
+        Map<EnemyType, Integer> typeCounts = new HashMap<>();
 
         while (remainingCp > maxCp / 5 && !regularPool.isEmpty() && livingEnemies.size() < maxEnemies) {
             EnemyType randomType = regularPool.get(rand.nextInt(regularPool.size()));
-            if (randomType.getCp() <= remainingCp) {
+            int currentCount = typeCounts.getOrDefault(randomType, 0);
+
+            if (randomType.getCp() <= remainingCp && currentCount < MAX_SAME_ENEMY_TYPE) {
                 livingEnemies.add(new Enemy(randomType));
+                typeCounts.put(randomType, currentCount + 1);
                 remainingCp -= randomType.getCp();
+
+                if (currentCount + 1 >= MAX_SAME_ENEMY_TYPE) {
+                    regularPool.remove(randomType);
+                }
             } else {
                 regularPool.remove(randomType);
             }

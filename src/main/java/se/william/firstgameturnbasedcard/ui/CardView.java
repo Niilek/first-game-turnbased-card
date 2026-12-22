@@ -18,6 +18,7 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import se.william.firstgameturnbasedcard.model.CardType;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -214,7 +215,7 @@ public class CardView extends StackPane {
         } else if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2) {
             iconPath = "/images/icons/icon_armor.png";
             fallback = "◈";
-        } else if (card == CardType.UTILITY_ENERGY || card == CardType.UTILITY_ENERGY_1
+        } else if (card == CardType.UTILITY_ENERGY_1
                 || card == CardType.UTILITY_OVERDRIVE || card == CardType.UTILITY_ASTRAL_SURGE) {
             iconPath = "/images/icons/icon_energy.png";
             fallback = "⚡";
@@ -271,6 +272,16 @@ public class CardView extends StackPane {
             lines.add(makeIconValueRow("/images/icons/icon_armor.png", "◈", "+" + armorGain + " armor", "#7dcfff"));
             return lines;
         }
+        if (card == CardType.UTILITY_FORTIFY_1 || card == CardType.UTILITY_FORTIFY_2) {
+            int perTurn = (card == CardType.UTILITY_FORTIFY_1)
+                    ? GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN
+                    : GameBalance.FORTIFICATION_T2_BLOCK_PER_TURN;
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", "+" + perTurn + " block / turn", "#7aa2f7"));
+            Label sub = new Label("(For " + GameBalance.FORTIFICATION_TURNS + " turns)");
+            sub.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #7dcfff;");
+            lines.add(sub);
+            return lines;
+        }
         if (card == CardType.UTILITY_BULWARK_PREP) {
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             Label sub = new Label("Next turn: +4 block");
@@ -290,37 +301,47 @@ public class CardView extends StackPane {
             return lines;
         }
         if (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2) {
-            HBox formulaRow = new HBox(3);
+            int blockPct = (int) Math.round((card == CardType.UTILITY_SHIELD_BASH_1
+                    ? GameBalance.SHIELD_BASH_T1_BLOCK_RATIO
+                    : GameBalance.SHIELD_BASH_T2_BLOCK_RATIO) * 100);
+            int shred = (card == CardType.UTILITY_SHIELD_BASH_1)
+                    ? GameBalance.SHIELD_BASH_T1_SHRED
+                    : GameBalance.SHIELD_BASH_T2_SHRED;
+            HBox formulaRow = new HBox(2);
             formulaRow.setAlignment(Pos.CENTER);
             formulaRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText("= "),
+                    makeText(blockPct + "% "),
                     makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
-                    makeText("+ 2×"),
+                    makeText(" + "),
                     makeInlineIcon("/images/icons/icon_armor.png", "◈", "#7dcfff")
             );
-            if (card == CardType.UTILITY_SHIELD_BASH_2) {
-                formulaRow.getChildren().add(makeText("+4"));
-            }
             lines.add(formulaRow);
-            Label sub = new Label("(Consumes Block)");
-            sub.setStyle("-fx-font-size: 9.5px; -fx-text-fill: #94a3b8;");
-            lines.add(sub);
+            lines.add(makeIconValueRow("/images/icons/icon_armor.png", "💔", "-" + shred + " armor (Consumes)", "#ff9e64"));
             return lines;
         }
         if (card == CardType.UTILITY_WIND_STRIKE_1 || card == CardType.UTILITY_WIND_STRIKE_2) {
-            int baseDmg = (card == CardType.UTILITY_WIND_STRIKE_1) ? 3 : 6;
-            String ratioText = (card == CardType.UTILITY_WIND_STRIKE_1) ? " + 50% " : " + 100% ";
-            int shred = (card == CardType.UTILITY_WIND_STRIKE_1) ? 2 : 3;
+            int baseDmg = (card == CardType.UTILITY_WIND_STRIKE_1)
+                    ? GameBalance.WIND_STRIKE_T1_BASE_DMG
+                    : GameBalance.WIND_STRIKE_T2_BASE_DMG;
+            int dodgePct = (int) Math.round((card == CardType.UTILITY_WIND_STRIKE_1)
+                    ? GameBalance.WIND_STRIKE_T1_DODGE_RATIO * 100
+                    : GameBalance.WIND_STRIKE_T2_DODGE_RATIO * 100);
+            int shred = (card == CardType.UTILITY_WIND_STRIKE_1)
+                    ? GameBalance.WIND_STRIKE_T1_SHRED
+                    : GameBalance.WIND_STRIKE_T2_SHRED;
+            int turns = (card == CardType.UTILITY_WIND_STRIKE_1)
+                    ? GameBalance.FINISHER_BASE_SHRED_TURNS
+                    : GameBalance.FINISHER_BONUS_SHRED_TURNS;
             HBox dmgRow = new HBox(2);
             dmgRow.setAlignment(Pos.CENTER);
             dmgRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText(baseDmg + ratioText),
+                    makeText(baseDmg + " + " + dodgePct + "% "),
                     makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a")
             );
             lines.add(dmgRow);
-            lines.add(makeIconValueRow("/images/icons/icon_armor.png", "💔", "-" + shred + " armor (2t)", "#ff9e64"));
+            lines.add(makeIconValueRow("/images/icons/icon_armor.png", "💔", "-" + shred + " armor (" + turns + "t)", "#ff9e64"));
             return lines;
         }
         if (card == CardType.UTILITY_DODGE_1 || card == CardType.UTILITY_DODGE_2) {
@@ -356,6 +377,7 @@ public class CardView extends StackPane {
                 return lines;
             }
         }
+
         Label descLbl = new Label(buildCardEffectText(card));
         descLbl.setWrapText(true);
         descLbl.setAlignment(Pos.CENTER);
@@ -406,7 +428,6 @@ public class CardView extends StackPane {
         }
         return null;
     }
-
     private ImageView loadFullCardArt(CardType card, double width, double height) {
         if (card.getSourceEnemy() != null) {
             String cleanEnemyName = card.getSourceEnemy().getName().toLowerCase().replaceAll("[^a-z0-9]", "");

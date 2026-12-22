@@ -13,6 +13,7 @@ import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
+import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
 
 public class VictoryOverlay extends VBox {
@@ -28,7 +29,7 @@ public class VictoryOverlay extends VBox {
 
         setAlignment(Pos.CENTER);
         setPadding(new Insets(26, 36, 26, 36));
-        setMaxSize(490, isElite ? 410 : 300);
+        setMaxSize(490, isElite ? 340 : 300);
         setStyle("-fx-background-color: rgba(14, 17, 29, 0.78); "
                 + "-fx-border-color: " + accentHex + "cc; "
                 + "-fx-border-width: 2.2; -fx-border-radius: 18; -fx-background-radius: 18;");
@@ -60,30 +61,23 @@ public class VictoryOverlay extends VBox {
         getChildren().addAll(victoryTitle, goldLabel, statsPillRow);
 
         if (isElite) {
-            Label chooseLbl = new Label("Choose Your Elite Stat Boost:");
-            chooseLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0; -fx-padding: 4 0 0 0;");
+            int hpBonus = GameBalance.ELITE_VICTORY_HP_BONUS;
+            Label bonusLbl = new Label("Elite Trophy Bonus:");
+            bonusLbl.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0; -fx-padding: 4 0 0 0;");
 
-            Button hpBtn = UIUtils.createCosmicButton("❤ Permanent +5 Max HP", "#1e3a2f", "#13261f", "#9ece6a");
-            hpBtn.setMaxWidth(Double.MAX_VALUE);
-            hpBtn.setOnAction(e -> {
+            Button claimHpBtn = UIUtils.createCosmicButton("❤ Claim +" + hpBonus + " Max HP & Continue ➔", "#1e3a2f", "#13261f", "#9ece6a");
+            claimHpBtn.setMaxWidth(Double.MAX_VALUE);
+            claimHpBtn.setOnAction(_ -> {
                 SoundManager.play(SoundManager.SoundEffect.HEAL);
-                player.increaseMaxHealth(5);
+                player.increaseMaxHealth(hpBonus);
                 onContinue.run();
             });
 
-            Button armorBtn = UIUtils.createCosmicButton("⛨ Permanent +1 Base Armor", "#1e2d47", "#131c2e", "#7dcfff");
-            armorBtn.setMaxWidth(Double.MAX_VALUE);
-            armorBtn.setOnAction(e -> {
-                SoundManager.play(SoundManager.SoundEffect.BLOCK);
-                player.increaseBaseArmor(1);
-                onContinue.run();
-            });
-
-            getChildren().addAll(chooseLbl, hpBtn, armorBtn);
+            getChildren().addAll(bonusLbl, claimHpBtn);
         } else {
             Button continueBtn = UIUtils.createCosmicButton("Continue ➔", "#1e3a2f", "#13261f", "#9ece6a");
             continueBtn.setPrefWidth(190);
-            continueBtn.setOnAction(e -> onContinue.run());
+            continueBtn.setOnAction(_ -> onContinue.run());
             getChildren().add(continueBtn);
         }
 
@@ -97,7 +91,7 @@ public class VictoryOverlay extends VBox {
             final int val = i;
             goldCounter.getKeyFrames().add(new KeyFrame(
                     Duration.millis((700.0 / steps) * i),
-                    ev -> {
+                    _ -> {
                         goldLabel.setText("Gold Earned: +" + val + " Gold (Total: " + totalGold + "g)");
                         if (val % 3 == 0 || val == steps) {
                             SoundManager.play(SoundManager.SoundEffect.COIN);

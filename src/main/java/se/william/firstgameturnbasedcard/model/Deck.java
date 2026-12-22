@@ -18,6 +18,7 @@ public class Deck {
 
         for (CardType card : CardType.values()) {
             if (card.getTier() == CardType.CardTier.STARTER) {
+
                 if (card.getCategory() == CardType.CardCategory.UTILITY) {
                     playerDeck.add(card);
                 } else {

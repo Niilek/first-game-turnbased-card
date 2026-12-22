@@ -5,10 +5,9 @@ import java.util.Random;
 public enum CardType {
 
     // ==========================================
-    // STARTER CARDS (Baslek: 14 kort)
+    // STARTER CARDS (Baslek: 13 kort)
     // ==========================================
     UTILITY_DRAW("Tactical draw", 1, 0, 0, CardTier.STARTER, CardCategory.UTILITY, "Draw 2 cards"),
-    UTILITY_ENERGY("Espresso shot", 0, 0, 0, CardTier.STARTER, CardCategory.UTILITY, "Energy +1"),
     ATTACK_1("Quick blows", 1, 3, 5, 0, 0, CardTier.STARTER, CardCategory.ATTACK),
     ATTACK_2("Solid blows", 2, 6, 9, 0, 0, CardTier.STARTER, CardCategory.ATTACK),
     BLOCK_1("Quick block", 1, 0, 0, 4, 5, CardTier.STARTER, CardCategory.BLOCK),
@@ -20,8 +19,8 @@ public enum CardType {
     // TIER 1 (Early Campaign: Act 1–2)
     // ==========================================
     UTILITY_DRAW_1("Masterful draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Draw 3 cards"),
-    UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Energy +2"),
-    UTILITY_SHIELD_BASH_1("Shield bash", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume Block: 65% Block + Armor dmg, -2 Enemy Armor (2-3t), 40% refund on kill"),
+    UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Energy +1 & Draw 1 card"),
+    UTILITY_SHIELD_BASH_1("Shield bash", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume Block: 50% Block + Armor dmg, -2 Enemy Armor (2-3t), 40% refund on kill"),
     UTILITY_FORTIFY_1("Iron fortification", 1, 0, 0, CardTier.TIER_1, CardCategory.BLOCK, "Gain +4 Block at the start of your next 3 turns"),
     UTILITY_DODGE_1("Shadow step", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "+8% Combat Dodge & +4% Turn Dodge"),
     UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Spend Combat Dodge: 3 + 50% Dodge dmg & -2 Enemy Armor (2-3t)"),
@@ -35,8 +34,8 @@ public enum CardType {
     // TIER 2 (Mid Campaign: Act 2–3)
     // ==========================================
     UTILITY_DRAW_2("Deep draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Draw 4 cards"),
-    UTILITY_OVERDRIVE("Overdrive", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Energy +2 & Draw 1 card"),
-    UTILITY_SHIELD_BASH_2("Reckless assault", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume Block: 80% Block + 1.5x Armor dmg, -3 Enemy Armor (3t), 50% refund on kill"),
+    UTILITY_OVERDRIVE("Overdrive", 0, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Energy +1 & Draw 2 cards"),
+    UTILITY_SHIELD_BASH_2("Reckless assault", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume Block: 65% Block + Armor dmg, -3 Enemy Armor (3t), 50% refund on kill"),
     UTILITY_FORTIFY_2("Aegis fortification", 1, 0, 0, CardTier.TIER_2, CardCategory.BLOCK, "Gain +6 Block at the start of your next 3 turns"),
     UTILITY_BULWARK_PREP("Bulwark stance", 1, 0, 0, 4, 4, CardTier.TIER_2, CardCategory.BLOCK, "Next turn, your Block & Combo cards grant +4 extra Block"),
     UTILITY_DODGE_2("Phantom veil", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "+12% Combat Dodge, +8% Turn Dodge & Draw 1"),
@@ -51,7 +50,7 @@ public enum CardType {
     // ==========================================
     // TIER 3 (Late Campaign & Boss Rewards: Act 3–4)
     // ==========================================
-    UTILITY_ASTRAL_SURGE("Astral surge", 0, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Energy +2 & Draw 2 cards"),
+    UTILITY_ASTRAL_SURGE("Astral surge", 0, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Energy +1 & Draw 3 cards"),
     UTILITY_JUGGERNAUT("Juggernaut slam", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Gain +2 Armor & deal 3x Armor dmg (keeps Block)"),
     UTILITY_ZEPHYR_DANCE("Zephyr dance", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "+20% Combat Dodge & double your Dodge for 1 turn"),
     POISON_CATALYST("Venom burst", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Double target's Poison (up to Act cap +5) & trigger it"),
@@ -62,20 +61,20 @@ public enum CardType {
     // ==========================================
     // ELITE CARDS (Trophies from Act 1–4 Elites)
     // ==========================================
-    ELITE_LIONFISH("Lionfish Spine", 2, 5, 7, 4, 4, CardTier.ELITE, CardCategory.POISON, "Apply 5-7 Poison & gain 4 Block", EnemyType.LIONFISH),
-    ELITE_SABRE_TOOTH("Sabre Fang", 2, 8, 11, 5, 5, CardTier.ELITE, CardCategory.COMBO, "+5% Combat Dodge", EnemyType.SABRE_TOOTH),
-    ELITE_ARCH_MECHANIC("Clockwork Wrench", 2, 10, 13, 6, 6, CardTier.ELITE, CardCategory.COMBO, "Apply -2 Enemy Armor (2t)", EnemyType.ARCH_MECHANIC),
-    ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 16, 21, 6, 6, CardTier.ELITE, CardCategory.COMBO, "Draw 1 card", EnemyType.NEBULA_MANTIS),
+    ELITE_LIONFISH("Lionfish Spine", 2, 6, 8, 5, 5, CardTier.ELITE, CardCategory.POISON, "Apply 6-8 Poison & gain 5 Block", EnemyType.LIONFISH),
+    ELITE_SABRE_TOOTH("Sabre Fang", 2, 9, 12, 6, 6, CardTier.ELITE, CardCategory.COMBO, "+6% Combat Dodge", EnemyType.SABRE_TOOTH),
+    ELITE_ARCH_MECHANIC("Clockwork Wrench", 2, 11, 14, 7, 7, CardTier.ELITE, CardCategory.COMBO, "Apply -2 Enemy Armor (3t)", EnemyType.ARCH_MECHANIC),
+    ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 18, 23, 8, 8, CardTier.ELITE, CardCategory.COMBO, "Draw 1 card", EnemyType.NEBULA_MANTIS),
 
     // Framtida Elite cards (Steg 2 — Alternative Biomes)
     ELITE_RELIC_SENTINEL("Relic Sentinel", 2, 10, 13, 6, 6, CardTier.ELITE, CardCategory.COMBO, "Gain +1 Armor", EnemyType.RELIC_SENTINEL),
     ELITE_OGRE_CHIEF("Ogre Cleaver", 2, 11, 14, 5, 5, CardTier.ELITE, CardCategory.COMBO, "Next turn +3 Block on cards", EnemyType.OGRE_CHIEF),
 
     // Evolved Elite cards
-    ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 7, 9, 6, 6, CardTier.ELITE_EVOLVED, CardCategory.POISON, "Apply 7-9 Poison & gain 6 Block", EnemyType.LIONFISH),
-    ELITE_SABRE_TOOTH_PLUS("Sabre Fang+", 2, 11, 15, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+8% Combat Dodge", EnemyType.SABRE_TOOTH),
-    ELITE_ARCH_MECHANIC_PLUS("Clockwork Wrench+", 2, 14, 18, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply -3 Enemy Armor (2t)", EnemyType.ARCH_MECHANIC),
-    ELITE_NEBULA_MANTIS_PLUS("Mantis Scythe+", 3, 21, 27, 9, 9, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Draw 2 cards", EnemyType.NEBULA_MANTIS),
+    ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 8, 10, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.POISON, "Apply 8-10 Poison & gain 7 Block", EnemyType.LIONFISH),
+    ELITE_SABRE_TOOTH_PLUS("Sabre Fang+", 2, 12, 16, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+9% Combat Dodge", EnemyType.SABRE_TOOTH),
+    ELITE_ARCH_MECHANIC_PLUS("Clockwork Wrench+", 2, 15, 19, 9, 9, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply -3 Enemy Armor (3t)", EnemyType.ARCH_MECHANIC),
+    ELITE_NEBULA_MANTIS_PLUS("Mantis Scythe+", 3, 23, 29, 10, 10, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Draw 2 cards", EnemyType.NEBULA_MANTIS),
     ELITE_RELIC_SENTINEL_PLUS("Relic Sentinel+", 2, 14, 18, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Gain +2 Armor", EnemyType.RELIC_SENTINEL),
     ELITE_OGRE_CHIEF_PLUS("Ogre Cleaver+", 2, 15, 20, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Next turn +5 Block on cards", EnemyType.OGRE_CHIEF);
 
@@ -132,12 +131,16 @@ public enum CardType {
     public int rollBlock() {
         if (maxBlock <= minBlock) return minBlock;
         return minBlock + RAND.nextInt(maxBlock - minBlock + 1);
-    }public String getDamageText() {
+    }
+
+    public String getDamageText() {
         return (minDamage == maxDamage) ? String.valueOf(minDamage) : minDamage + "-" + maxDamage;
     }
+
     public String getBlockText() {
         return (minBlock == maxBlock) ? String.valueOf(minBlock) : minBlock + "-" + maxBlock;
     }
+
     public String getCardName() { return cardName; }
     public int getEnergyCost() { return energyCost; }
     public int getMinDamage() { return minDamage; }
@@ -197,7 +200,6 @@ public enum CardType {
             case COMBO_4 -> COMBO_5;
             case UTILITY_DRAW -> UTILITY_DRAW_1;
             case UTILITY_DRAW_1 -> UTILITY_DRAW_2;
-            case UTILITY_ENERGY -> UTILITY_ENERGY_1;
             case UTILITY_ENERGY_1 -> UTILITY_OVERDRIVE;
             case UTILITY_OVERDRIVE -> UTILITY_ASTRAL_SURGE;
             case UTILITY_SHIELD_BASH_1 -> UTILITY_SHIELD_BASH_2;

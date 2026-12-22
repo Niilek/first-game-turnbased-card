@@ -8,7 +8,7 @@ public enum EnemyType {
     // Act 1 — Deep Ocean
     RAZOR_CRAB("Razor crab", 2, 4, 13, 1, 2, 1, Biome.OCEAN, false, false, 0.0),
     MORAY("Moray", 3, 5, 10, 0, 0, 1, Biome.OCEAN, false, false, 0.15),
-    ELECTRIC_EEL("Electric eel", 4, 6, 11, 0, 0, 1, Biome.OCEAN, false, false, 0.0),
+    ELECTRIC_EEL("Electric eel", 4, 6, 14, 0, 0, 2, Biome.OCEAN, false, false, 0.0),
     LIONFISH("Lionfish", 5, 7, 26, 1, 4, 2, Biome.OCEAN, true, false, 0.25),
     ANGLERFISH("Anglerfish", 5, 8, 34, 1, 0, 4, Biome.OCEAN, false, true, 0.15),
 
@@ -20,18 +20,18 @@ public enum EnemyType {
     ANKYLOSAURUS("Ankylosaurus", 6, 11, 48, 2, 6, 5, Biome.FOREST, false, true, 0.30),
 
     // Act 3 — Clockwork Forge (Standard Main Act 3)
-    CLOCKWORK_SCARAB("Clockwork scarab", 6, 8, 26, 3, 2, 3, Biome.FORGE, false, false, 0.35),
-    BRASS_SENTINEL("Brass sentinel", 8, 11, 24, 1, 4, 3, Biome.FORGE, false, false, 0.35),
-    STEAM_HOUND("Steam hound", 7, 9, 20, 1, 0, 3, Biome.FORGE, false, false, 0.25),
-    ARCH_MECHANIC("Arch mechanic", 8, 12, 38, 2, 6, 4, Biome.FORGE, true, false, 0.35),
-    FORGE_COLOSSUS("Forge colossus", 10, 14, 62, 3, 6, 6, Biome.FORGE, false, true, 0.45),
+    CLOCKWORK_SCARAB("Clockwork scarab", 7, 10, 34, 3, 2, 3, Biome.FORGE, false, false, 0.35),
+    BRASS_SENTINEL("Brass sentinel", 9, 13, 32, 1, 4, 3, Biome.FORGE, false, false, 0.35),
+    STEAM_HOUND("Steam hound", 8, 11, 26, 1, 0, 3, Biome.FORGE, false, false, 0.25),
+    ARCH_MECHANIC("Arch mechanic", 10, 14, 48, 2, 6, 4, Biome.FORGE, true, false, 0.35),
+    FORGE_COLOSSUS("Forge colossus", 12, 16, 80, 3, 6, 6, Biome.FORGE, false, true, 0.45),
 
     // Act 4 — Cosmic Nebula (Space)
-    STAR_PANGOLIN("Star pangolin", 7, 10, 30, 4, 0, 4, Biome.SPACE, false, false, 0.20),
-    ASTRAL_OCTOPUS("Astral octopus", 10, 13, 26, 1, 6, 4, Biome.SPACE, false, false, 0.25),
-    VOID_STALKER("Void stalker", 11, 14, 28, 2, 0, 4, Biome.SPACE, false, false, 0.15),
-    NEBULA_MANTIS("Nebula mantis", 14, 19, 45, 1, 4, 5, Biome.SPACE, true, false, 0.15),
-    STARFIRE_DRAGON("Starfire dragon", 14, 19, 74, 3, 8, 7, Biome.SPACE, false, true, 0.40),
+    STAR_PANGOLIN("Star pangolin", 9, 12, 40, 4, 0, 4, Biome.SPACE, false, false, 0.20),
+    ASTRAL_OCTOPUS("Astral octopus", 12, 15, 35, 1, 6, 4, Biome.SPACE, false, false, 0.25),
+    VOID_STALKER("Void stalker", 13, 17, 38, 2, 0, 4, Biome.SPACE, false, false, 0.15),
+    NEBULA_MANTIS("Nebula mantis", 16, 22, 58, 1, 4, 5, Biome.SPACE, true, false, 0.15),
+    STARFIRE_DRAGON("Starfire dragon", 17, 22, 96, 3, 8, 7, Biome.SPACE, false, true, 0.40),
 
     // ==========================================
     // ALTERNATIVE BIOMES (STEG 2 — SPARADE)
