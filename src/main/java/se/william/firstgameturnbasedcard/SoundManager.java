@@ -314,6 +314,10 @@ public class SoundManager {
                 && bgmPlayer.getStatus() != MediaPlayer.Status.STOPPED
                 && bgmPlayer.getStatus() != MediaPlayer.Status.DISPOSED) {
             bgmPlayer.setMute(muted);
+            bgmPlayer.setVolume(0.35 * musicVolume);
+            if (bgmPlayer.getStatus() != MediaPlayer.Status.PLAYING) {
+                bgmPlayer.play();
+            }
             return;
         }
         try {
@@ -324,15 +328,19 @@ public class SoundManager {
             }
 
             stopBgm();
-
             currentBgmFile = fileName;
-            System.out.println("[SoundManager] Starting BGM: " + fileName);
+
             Media media = new Media(resource.toExternalForm());
             MediaPlayer newPlayer = new MediaPlayer(media);
             bgmPlayer = newPlayer;
             newPlayer.setCycleCount(MediaPlayer.INDEFINITE);
             newPlayer.setVolume(0.35 * musicVolume);
             newPlayer.setMute(muted);
+            newPlayer.setOnReady(() -> {
+                if (bgmPlayer == newPlayer && !muted) {
+                    newPlayer.play();
+                }
+            });
             newPlayer.setOnError(() -> System.err.println("MediaPlayer-fel: " + newPlayer.getError()));
             newPlayer.play();
         } catch (Exception e) {

@@ -25,7 +25,6 @@ public class BossRelicRewardScreen extends VBox {
         setPadding(new Insets(30));
         SoundManager.playTitleMusic();
 
-        // Återanvänder SpriteLoader som central källa för övergångsbilder
         ImageView transitionBg = SpriteLoader.loadTransitionBackground(currentAct);
         if (transitionBg != null && transitionBg.getImage() != null && transitionBg.getImage().getUrl() != null) {
             setStyle("-fx-background-image: url('" + transitionBg.getImage().getUrl() + "'); "
@@ -37,7 +36,7 @@ public class BossRelicRewardScreen extends VBox {
         VBox panel = new VBox(20);
         panel.setAlignment(Pos.CENTER);
         panel.setPadding(new Insets(28, 38, 32, 38));
-        panel.setMaxWidth(840);
+        panel.setMaxWidth(980);
         panel.setStyle(UIUtils.getTranslucentPanelCss("rgba(224, 175, 104, 0.75)", 2.0, 20));
 
         Label header = new Label("★ Act " + currentAct + " Boss Defeated! ★");
@@ -45,7 +44,16 @@ public class BossRelicRewardScreen extends VBox {
         header.setEffect(new DropShadow(10, Color.BLACK));
 
         int hpBonus = GameBalance.BOSS_EVO_HP_BONUS;
-        Label evoBonusBadge = new Label("❤ Evolution Bonus: +" + hpBonus + " Max HP Permanently Gained!");
+        boolean gainsAct1Energy = (currentAct == 1 && player.getBaseEnergy() < player.getMaxEnergy());
+        if (gainsAct1Energy) {
+            player.increaseBaseEnergy(1);
+        }
+
+        String evoText = gainsAct1Energy
+                ? "❤ Evolution Bonus: +" + hpBonus + " Max HP & ⚡ +1 Base Energy Permanently Gained!"
+                : "❤ Evolution Bonus: +" + hpBonus + " Max HP Permanently Gained!";
+
+        Label evoBonusBadge = new Label(evoText);
         evoBonusBadge.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #9ece6a; "
                 + "-fx-background-color: rgba(158, 206, 106, 0.14); -fx-border-color: #9ece6a88; "
                 + "-fx-border-width: 1.5; -fx-padding: 5 16; -fx-background-radius: 12; -fx-border-radius: 12;");
@@ -53,22 +61,8 @@ public class BossRelicRewardScreen extends VBox {
         Label sub = new Label("Choose one permanent evolutionary blessing before entering Act " + nextAct + ":");
         sub.setStyle("-fx-font-size: 14px; -fx-text-fill: #cbd5e1;");
 
-        HBox optionsRow = new HBox(20);
+        HBox optionsRow = new HBox(18);
         optionsRow.setAlignment(Pos.CENTER);
-
-        if (player.getBaseEnergy() < player.getMaxEnergy()) {
-            optionsRow.getChildren().add(createRelicCard(
-                    "/images/icons/icon_energy.png", "⚡", "#e0af68",
-                    "ESSENCE OF TEMPO",
-                    "+1 Base Energy",
-                    "Start every turn with +1 extra Energy\n(Current: " + player.getBaseEnergy() + " → " + (player.getBaseEnergy() + 1) + ")",
-                    () -> {
-                        SoundManager.play(SoundManager.SoundEffect.ENERGY);
-                        player.increaseBaseEnergy(1);
-                        onComplete.run();
-                    }
-            ));
-        }
 
         if (player.getBaseArmor() < player.getMaxArmor()) {
             optionsRow.getChildren().add(createRelicCard(
@@ -136,9 +130,9 @@ public class BossRelicRewardScreen extends VBox {
         VBox card = new VBox(12);
         card.setAlignment(Pos.TOP_CENTER);
         card.setPadding(new Insets(18, 16, 18, 16));
-        card.setPrefSize(236, 250);
-        card.setMinSize(236, 250);
-        card.setMaxSize(236, 250);
+        card.setPrefSize(218, 250);
+        card.setMinSize(218, 250);
+        card.setMaxSize(218, 250);
 
         String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.48), rgba(11, 13, 22, 0.68)); "
                 + "-fx-border-color: " + accentHex + "66; -fx-border-width: 1.5; -fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
@@ -177,7 +171,7 @@ public class BossRelicRewardScreen extends VBox {
         }
 
         Label hLbl = new Label(heading);
-        hLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        hLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
         hLbl.setEffect(new DropShadow(6, Color.BLACK));
 
         Label dLbl = new Label(description);

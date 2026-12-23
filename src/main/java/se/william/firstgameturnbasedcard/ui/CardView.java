@@ -202,12 +202,15 @@ public class CardView extends StackPane {
             iconPath = "/images/icons/armor_break.png";
             fallback = "⛨";
         } else if (card.isWindStrikeChainCard()) {
+            int baseWeaken = (card == CardType.UTILITY_WIND_STRIKE_1)
+                    ? GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT
+                    : GameBalance.WIND_STRIKE_MID_WEAKEN_PCT;
             int maxWeaken = (card == CardType.UTILITY_WIND_STRIKE_1)
-                    ? GameBalance.WIND_STRIKE_T1_HIGH_WEAKEN_PCT
-                    : GameBalance.WIND_STRIKE_T2_HIGH_WEAKEN_PCT;
+                    ? GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT
+                    : GameBalance.WIND_STRIKE_T2_MAX_WEAKEN_PCT;
             holder.getChildren().add(buildCenterIconWithBadge(
                     "/images/icons/wind_swirl.png", "▼", "#38bdf8",
-                    "-" + GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT + "–" + maxWeaken + "%"
+                    "-" + baseWeaken + "–" + maxWeaken + "%"
             ));
             return holder;
         } else if (card.isBlockDrawChainCard()) {
@@ -372,42 +375,46 @@ public class CardView extends StackPane {
             );
             lines.add(formulaRow);
 
-            HBox turnRow = new HBox(3);
-            turnRow.setAlignment(Pos.CENTER);
-            turnRow.getChildren().addAll(
+            HBox subRow = new HBox(3);
+            subRow.setAlignment(Pos.CENTER);
+            subRow.getChildren().addAll(
+                    makeText("Uses"),
+                    makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
+                    makeText("•"),
                     makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
                     makeText("1-3")
             );
-            lines.add(turnRow);
+            lines.add(subRow);
             return lines;
         }
         if (card.isWindStrikeChainCard()) {
             int baseDmg = (card == CardType.UTILITY_WIND_STRIKE_1)
                     ? GameBalance.WIND_STRIKE_T1_BASE_DMG
                     : GameBalance.WIND_STRIKE_T2_BASE_DMG;
-            int dmgPerCashIn = GameBalance.WIND_STRIKE_DMG_PER_CASH_IN;
-
-            int maxCi = (card == CardType.UTILITY_WIND_STRIKE_1)
-                    ? GameBalance.WIND_STRIKE_T1_MAX_CASH_INS
-                    : GameBalance.WIND_STRIKE_T2_MAX_CASH_INS;
+            int maxConsume = (card == CardType.UTILITY_WIND_STRIKE_1)
+                    ? GameBalance.WIND_STRIKE_T1_MAX_CONSUME
+                    : GameBalance.WIND_STRIKE_T2_MAX_CONSUME;
 
             HBox dmgRow = new HBox(2);
             dmgRow.setAlignment(Pos.CENTER);
             dmgRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText(baseDmg + " (+" + dmgPerCashIn + "/CI, max " + maxCi + ")")
+                    makeText(baseDmg + " (+1/3%"),
+                    makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a"),
+                    makeText(")")
             );
             lines.add(dmgRow);
 
-            HBox turnRow = new HBox(3);
-            turnRow.setAlignment(Pos.CENTER);
-            turnRow.getChildren().addAll(
-                    makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
-                    makeText("1-3")
+            HBox consumeRow = new HBox(3);
+            consumeRow.setAlignment(Pos.CENTER);
+            consumeRow.getChildren().addAll(
+                    makeText("Max -" + maxConsume + "%"),
+                    makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a")
             );
-            lines.add(turnRow);
+            lines.add(consumeRow);
             return lines;
         }
+
         if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             String desc = card.getDescription().toLowerCase();
             if (desc.contains("energy")) {

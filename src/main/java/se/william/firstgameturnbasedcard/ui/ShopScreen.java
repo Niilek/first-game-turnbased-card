@@ -3,6 +3,7 @@ package se.william.firstgameturnbasedcard.ui;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
@@ -33,17 +34,23 @@ public class ShopScreen extends Pane {
         floatingTooltipSlot.setMouseTransparent(true);
         floatingTooltipSlot.setVisible(false);
 
-        // 0. SHOPKEEPER DIALOG-RUTA + GULD-BADGE UPPTILL I MITTEN
+        // 0. SHOPKEEPER DIALOG-RUTA UPPTILL I MITTEN
         int estimatedLevel = Math.max(1, (currentAct - 1) * 4 + 2);
         VBox merchantBubble = createMerchantDialogueBox(player, currentAct, estimatedLevel);
         merchantBubble.setLayoutX(455);
         merchantBubble.setLayoutY(74);
         getChildren().add(merchantBubble);
 
-        Node shopGoldBadge = UIUtils.createCoinBadge(player.getCredits());
-        shopGoldBadge.setLayoutX(315);
-        shopGoldBadge.setLayoutY(86);
-        getChildren().add(shopGoldBadge);
+        // Liten träskylt/hint vid potion-hyllan
+        Label potionSign = new Label("🧪 Healing potions can be drunk right here via your Bag!");
+        potionSign.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #9ece6a; -fx-background-color: rgba(14, 17, 29, 0.88); "
+                + "-fx-border-color: #9ece6a66; -fx-border-width: 1.2; -fx-padding: 4 10; "
+                + "-fx-background-radius: 8; -fx-border-radius: 8;");
+        potionSign.setEffect(new DropShadow(8, Color.BLACK));
+        potionSign.setLayoutX(95);
+        potionSign.setLayoutY(282);
+        getChildren().add(potionSign);
 
         // 1. VÄNSTRA BOKHYLLAN — MITTENHYLLAN (Healing Potions)
         double[][] potionCoords = {
@@ -174,7 +181,35 @@ public class ShopScreen extends Pane {
         );
 
         actionCardsRow.getChildren().addAll(burnCard, upgradeCard, leaveCard);
-        getChildren().addAll(actionCardsRow, floatingTooltipSlot);
+
+        // 5. HP, GULD, DECK & BACKPACK NERE I HÖGRA HÖRNET
+        HBox bottomRightHud = new HBox(10);
+        bottomRightHud.setAlignment(Pos.CENTER_RIGHT);
+        bottomRightHud.setLayoutX(1035);
+        bottomRightHud.setLayoutY(765);
+
+        Label hpBadge = new Label("❤ " + player.getHp() + "/" + player.getMaxHealth());
+        hpBadge.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #9ece6a; "
+                + "-fx-background-color: rgba(22, 22, 30, 0.92); -fx-border-color: #9ece6a77; "
+                + "-fx-border-width: 1.3; -fx-padding: 5 12; -fx-background-radius: 9; -fx-border-radius: 9;");
+
+        Node shopGoldBadge = UIUtils.createCoinBadge(player.getCredits());
+
+        Button deckBtn = UIUtils.createStyledButton(
+                "🃏 Deck (" + player.getDeck().getPlayerDeck().size() + ")", "#7aa2f7"
+        );
+        deckBtn.setOnAction(_ -> GameDialogs.showDeckViewerDialog(player));
+
+        Button bagBtn = UIUtils.createCosmicButton(
+                "🎒 Bag (" + player.getInventory().size() + ")", "#1e2235", "#131624", "#e0af68"
+        );
+        bagBtn.setOnAction(_ -> {
+            SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+            GameDialogs.openShopInventoryDialog(player, onRefreshShop);
+        });
+
+        bottomRightHud.getChildren().addAll(hpBadge, shopGoldBadge, deckBtn, bagBtn);
+        getChildren().addAll(actionCardsRow, bottomRightHud, floatingTooltipSlot);
     }
 
     private VBox createMerchantDialogueBox(Player player, int currentAct, int currentLevel) {
@@ -187,45 +222,32 @@ public class ShopScreen extends Pane {
                 + "-fx-border-color: #e0af6888; -fx-border-width: 1.6; "
                 + "-fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;");
         box.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.85)));
-
         HBox topRow = new HBox(8);
         topRow.setAlignment(Pos.CENTER_LEFT);
-
         Label speakerLbl = new Label("✦ MERCHANT'S WHISPER");
         speakerLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #e0af68; -fx-letter-spacing: 0.8px;");
-
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-
         Label hintTag = new Label("Click for another omen");
         hintTag.setStyle("-fx-font-size: 10px; -fx-text-fill: #94a3b8;");
-
         topRow.getChildren().addAll(speakerLbl, spacer, hintTag);
-
         Label quoteLbl = new Label(NarrativeManager.getShopkeeperLine(player, currentAct, currentLevel));
         quoteLbl.setWrapText(true);
         quoteLbl.setStyle("-fx-font-size: 13.5px; -fx-font-style: italic; -fx-text-fill: #f1f5f9;");
-
         box.getChildren().addAll(topRow, quoteLbl);
-
         box.setOnMouseClicked(_ -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
             quoteLbl.setText(NarrativeManager.getShopkeeperLine(player, currentAct, currentLevel));
         });
-
         return box;
     }
-
     private void showFloatingTooltip(Node anchor, String title, String subtitle, String body, String accentHex) {
         VBox card = UIUtils.createRichTooltipCard(title, subtitle, body, accentHex);
         floatingTooltipSlot.getChildren().setAll(card);
-
         var bounds = anchor.localToParent(anchor.getBoundsInLocal());
         if (anchor.getParent() != this && anchor.getParent() != null) {
             bounds = anchor.getParent().localToParent(bounds);
         }
-
-        // Placera tooltipen bredvid föremålet (vänster om den står på högra halvan, höger om den står på vänstra)
         double tipX;
         if (bounds.getMinX() > 850) {
             tipX = bounds.getMinX() - 325;
@@ -233,15 +255,12 @@ public class ShopScreen extends Pane {
             tipX = bounds.getMaxX() + 14;
         }
         tipX = Math.max(20, Math.min(1580 - 330, tipX));
-
         double tipY = bounds.getMinY() - 10;
         tipY = Math.max(20, Math.min(840 - 160, tipY));
-
         floatingTooltipSlot.setLayoutX(tipX);
         floatingTooltipSlot.setLayoutY(tipY);
         floatingTooltipSlot.setVisible(true);
     }
-
     private void hideFloatingTooltip() {
         floatingTooltipSlot.setVisible(false);
     }
@@ -344,15 +363,15 @@ public class ShopScreen extends Pane {
         boolean canAfford = player.getGold() >= item.getItemCost();
         Color glowColor = item.isUnique() ? Color.web("#bb9af7") : Color.web("#fde047");
         String borderHex = item.isUnique() ? "#bb9af7" : "#e0af68";
-        String tagText = item.getItemCost() + " Gold  •  " + (item.isUnique() ? "UNIQUE PASSIVE" : "COMBAT CONSUMABLE");
-
+        String tagText = item.getItemCost() + " Gold  •  "
+                + (item.isUnique() ? "UNIQUE PASSIVE"
+                : (item.getCategory() == ItemType.ItemCategory.POTION ? "POTION (USABLE IN SHOP OR COMBAT)" : "COMBAT CONSUMABLE"));
         VBox box = new VBox(2);
         box.setAlignment(Pos.CENTER);
         box.setPrefWidth(92);
         box.setPadding(new Insets(4));
         box.setPickOnBounds(true);
         box.setStyle("-fx-background-color: rgba(0,0,0,0.004); -fx-cursor: " + (canAfford ? "hand" : "default") + ";");
-
         StackPane iconMedallion = new StackPane();
         iconMedallion.setPrefSize(58, 58);
         iconMedallion.setMaxSize(58, 58);
@@ -360,11 +379,9 @@ public class ShopScreen extends Pane {
         iconMedallion.setStyle("-fx-background-color: #131624; -fx-border-color: " + ringColor + "; "
                 + "-fx-border-width: 2.0; -fx-border-radius: 29; -fx-background-radius: 29;");
         iconMedallion.setEffect(new DropShadow(12, Color.BLACK));
-
         DropShadow baseIconShadow = new DropShadow(12, Color.color(0, 0, 0, 0.95));
         DropShadow hoverIconGlow = new DropShadow(18, glowColor);
         hoverIconGlow.setSpread(0.35);
-
         ImageView icon = getItemIconView(item);
         if (icon != null) {
             icon.setFitWidth(38);
@@ -373,14 +390,12 @@ public class ShopScreen extends Pane {
             iconMedallion.getChildren().add(icon);
         }
         box.getChildren().add(iconMedallion);
-
         Label priceLbl = new Label(item.getItemCost() + "g" + (item.isUnique() ? " ★" : ""));
         priceLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; "
                 + "-fx-text-fill: " + (canAfford ? "#fde047" : "#f7768e") + "; "
                 + "-fx-background-color: rgba(13, 16, 28, 0.85); -fx-padding: 1 8; -fx-background-radius: 8;");
         priceLbl.setEffect(new DropShadow(8, Color.BLACK));
         box.getChildren().add(priceLbl);
-
         box.setOnMouseEntered(_ -> {
             showFloatingTooltip(box, item.getItemName(), tagText, item.getDescription(), borderHex);
             iconMedallion.setScaleX(1.10);
@@ -398,7 +413,6 @@ public class ShopScreen extends Pane {
                 icon.setEffect(baseIconShadow);
             }
         });
-
         if (canAfford) {
             box.setOnMouseClicked(_ -> {
                 if (player.spendGold(item.getItemCost())) {
@@ -412,7 +426,6 @@ public class ShopScreen extends Pane {
         }
         return box;
     }
-
     private ImageView getItemIconView(ItemType item) {
         if (item.isUnique()) {
             String nameLower = item.getItemName().toLowerCase();
@@ -425,7 +438,7 @@ public class ShopScreen extends Pane {
                 uniquePath = "/images/icons/item_ring_regen.png";
             } else if (nameLower.contains("fang") || nameLower.contains("pierc")) {
                 uniquePath = "/images/icons/item_piercing_fang.png";
-            }else {
+            } else {
                 uniquePath = "/images/icons/item_chainmail.png";
             }
             ImageView uIv = UIUtils.loadImageView(uniquePath, 42, 42);
@@ -439,7 +452,7 @@ public class ShopScreen extends Pane {
             case ARMOR -> "/images/icons/item_armor_tonic.png";
             case BASE_ARMOR -> "/images/icons/item_chainmail.png";
             case REGEN_GEAR -> "/images/icons/icon_heart.png";
-            case ARMOR_PEN_GEAR ->  "/images/icons/armor_break.png";
+            case ARMOR_PEN_GEAR -> "/images/icons/armor_break.png";
         };
         ImageView iv = UIUtils.loadImageView(path, 40, 40);
         if (iv == null) {
@@ -449,7 +462,7 @@ public class ShopScreen extends Pane {
                 case DODGE, DODGE_GEAR -> "/images/icons/icon_dodge.png";
                 case BLOCK -> "/images/icons/icon_block.png";
                 case ARMOR, BASE_ARMOR -> "/images/icons/icon_armor.png";
-                case ARMOR_PEN_GEAR ->  "/images/icons/item_armor_tonic.png";
+                case ARMOR_PEN_GEAR -> "/images/icons/item_armor_tonic.png";
             };
             iv = UIUtils.loadImageView(fallbackPath, 38, 38);
         }

@@ -9,7 +9,7 @@ public final class GameBalance {
     // ==========================================
     public static final int PLAYER_START_HP = 30;
     public static final int PLAYER_START_ENERGY = 3;
-    public static final int PLAYER_MAX_ENERGY = 8;
+    public static final int PLAYER_MAX_ENERGY = 5;
     public static final int PLAYER_START_MAX_DODGE = 20;
     public static final int PLAYER_ABSOLUTE_MAX_DODGE = 60;
     public static final int PLAYER_MAX_ARMOR = 50;
@@ -18,7 +18,7 @@ public final class GameBalance {
     // ==========================================
     // DECK CAPS (MAX COPIES PER CARD LINE)
     // ==========================================
-    public static final int MAX_ENERGY_CARDS_IN_DECK = 2;
+    public static final int MAX_ENERGY_CARDS_IN_DECK = 1;
     public static final int MAX_BLOCK_DRAW_CARDS_IN_DECK = 2;
     public static final int MAX_DODGE_DRAW_CARDS_IN_DECK = 2;
     public static final int MAX_SHIELD_BASH_CARDS_IN_DECK = 2;
@@ -27,18 +27,16 @@ public final class GameBalance {
     // ==========================================
     // DODGE CASH-IN (META PROGRESSION)
     // ==========================================
-    public static final int CASH_IN_MIN_THRESHOLD = 15;
+    public static final int CASH_IN_MIN_THRESHOLD = 20;
 
-    public static final int CASH_IN_BASE_DODGE_COST = 15;
+    public static final int CASH_IN_DODGE_EVOLUTION_COST = 20;
     public static final int CASH_IN_BASE_DODGE_GAIN = 5;
-    public static final int MAX_CASH_IN_BASE_DODGE = 15;
-
-    public static final int CASH_IN_MAX_DODGE_COST = 20;
-    public static final int CASH_IN_MAX_DODGE_GAIN = 10;
+    public static final int CASH_IN_MAX_DODGE_GAIN = 8;
+    public static final int MAX_CASH_IN_BASE_DODGE = 25;
     public static final int MAX_CASH_IN_MAX_DODGE = PLAYER_ABSOLUTE_MAX_DODGE;
 
     public static final int CASH_IN_DODGE_BOOST_COST = 25;
-    public static final int CASH_IN_ENERGY_COST = 25;
+    public static final int CASH_IN_ENERGY_COST = 35;
     public static final int MAX_DODGE_ENERGY_UPGRADES = 1;
 
     // ==========================================
@@ -61,23 +59,20 @@ public final class GameBalance {
     // ==========================================
     // FINISHER, DEFENSE & UTILITY CARD BALANCE
     // ==========================================
-    // Wind Strike / Gale Tempest -> Weakened (sänker fiendens attackskada i steg)
-    public static final int WIND_STRIKE_DMG_PER_CASH_IN = 2;      // +2 skada per cash-in
-    public static final int WIND_STRIKE_WEAKEN_PER_CASH_IN = 5;   // +5% Weaken per cash-in
-    public static final int WIND_STRIKE_MAX_WEAKEN_PCT = 35;      // Tak på 35%
-
-    public static final int WIND_STRIKE_T1_MAX_CASH_INS = 2;      // Max 2 CI räknas på Tier 1 (+4 dmg, -20% Weaken)
-    public static final int WIND_STRIKE_T2_MAX_CASH_INS = 5;      // Max 5 CI räknas på Tier 2 (+10 dmg, -35% Weaken)
+    // Wind Strike / Gale Tempest -> Konsumerar intjänad Combat Dodge (nollställs vid användning)
     public static final int WIND_STRIKE_T1_BASE_DMG = 3;
-    public static final double WIND_STRIKE_T1_DODGE_RATIO = 0.50;
+    public static final int WIND_STRIKE_T1_MAX_CONSUME = 12;
+    public static final int WIND_STRIKE_T1_MAX_WEAKEN_PCT = 20;
 
     public static final int WIND_STRIKE_T2_BASE_DMG = 5;
-    public static final double WIND_STRIKE_T2_DODGE_RATIO = 0.75;
+    public static final int WIND_STRIKE_T2_MAX_CONSUME = 24;
+    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 35;
+
+    public static final int WIND_STRIKE_DODGE_PER_BONUS = 3;
+    public static final int WIND_STRIKE_WEAKEN_PER_STEP = 3;
 
     public static final int WIND_STRIKE_LOW_WEAKEN_PCT = 10;
-    public static final int WIND_STRIKE_MID_WEAKEN_PCT = 20;
-    public static final int WIND_STRIKE_T1_HIGH_WEAKEN_PCT = 25;
-    public static final int WIND_STRIKE_T2_HIGH_WEAKEN_PCT = 30;
+    public static final int WIND_STRIKE_MID_WEAKEN_PCT = 15;
 
     // Shield Bash / Reckless Assault -> Armor Shred (sänker fiendens Armor & Poison Resistance i steg)
     public static final double SHIELD_BASH_T1_BLOCK_RATIO = 0.50;
@@ -108,7 +103,7 @@ public final class GameBalance {
     public static final int MAX_FORTIFICATION_TURNS = 4;
 
     // Upwind (spegling av Fortification fast för Combat Dodge, upp till 4 turer)
-    public static final int UPWIND_T1_DODGE_PER_TURN = 3; // Sänkt från 4
+    public static final int UPWIND_T1_DODGE_PER_TURN = 3;
     public static final int UPWIND_T2_DODGE_PER_TURN = 5;
     public static final int UPWIND_TURNS = 3;
     public static final int MAX_UPWIND_TURNS = 4;
@@ -158,18 +153,18 @@ public final class GameBalance {
     public static final int ENEMY_MAX_POISON_STACKS = 20;
     public static final int ENEMY_POISON_DECAY_PER_TURN = 1;
     public static final int CATALYST_EXTRA_CAP = 5;
-    public static final int ARMOR_POISON_RESIST_PER_POINT = 20; // 20% per Armor (Player)
-    public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.10; // +10% per effektiv Armor (Enemy)
-    public static final double MAX_ENEMY_POISON_RESIST = 0.75; // Max 75% total resistans
+    public static final int ARMOR_POISON_RESIST_PER_POINT = 20;
+    public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.10;
+    public static final double MAX_ENEMY_POISON_RESIST = 0.75;
     public static final int MAX_PLAYER_POISON_RESIST = 75;
     public static final int POTION_POISON_CLEANSE = 3;
 
     public static int getEnemyPoisonCapForAct(int act) {
         return switch (act) {
-            case 1 -> 6;  // Sänkt från 8
-            case 2 -> 8;  // Sänkt från 11
-            case 3 -> 11; // Sänkt från 14
-            default -> 14; // Sänkt från 18
+            case 1 -> 6;
+            case 2 -> 8;
+            case 3 -> 11;
+            default -> 14;
         };
     }
 
@@ -177,7 +172,7 @@ public final class GameBalance {
         return switch (act) {
             case 1 -> 3;
             case 2 -> 4;
-            default -> 5; // Act 3–4
+            default -> 5;
         };
     }
 
@@ -189,10 +184,10 @@ public final class GameBalance {
     public static final int REST_BURN_CARD_COST = 10;
 
     public static int getShopBurnCost(int act) {
-        return 14 + (act - 1) * 4; // 14g -> 18g -> 22g -> 26g
+        return 14 + (act - 1) * 4;
     }
 
     public static int getShopUpgradeCost(int act) {
-        return 22 + (act - 1) * 5; // 22g -> 27g -> 32g -> 37g
+        return 22 + (act - 1) * 5;
     }
 }

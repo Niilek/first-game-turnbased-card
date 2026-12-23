@@ -134,6 +134,62 @@ public class GameDialogs {
         stageRef[0].showAndWait();
     }
 
+    public static void openShopInventoryDialog(Player player, Runnable onUpdate) {
+        if (player.getInventory().isEmpty()) {
+            Label emptyLbl = new Label("Your backpack is currently empty.");
+            emptyLbl.setStyle("-fx-font-size: 14px; -fx-text-fill: #c0caf5;");
+            createDarkModalStage("Backpack", "", new StackPane(emptyLbl), 420, 200).showAndWait();
+            return;
+        }
+
+        VBox listBox = new VBox(10);
+        listBox.setAlignment(Pos.TOP_CENTER);
+        listBox.setPadding(new Insets(6));
+
+        Stage[] stageRef = new Stage[1];
+
+        for (ItemType item : new ArrayList<>(player.getInventory())) {
+            HBox row = new HBox(14);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.setPadding(new Insets(10, 14, 10, 14));
+            row.setStyle("-fx-background-color: #16161e; -fx-border-color: #7aa2f766; -fx-border-width: 1.5; -fx-border-radius: 10; -fx-background-radius: 10;");
+
+            VBox info = new VBox(3);
+            Label nameLbl = new Label(item.getItemName());
+            nameLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+            Label descLbl = new Label(buildItemEffectText(item));
+            descLbl.setWrapText(true);
+            descLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #a9b1d6;");
+            info.getChildren().addAll(nameLbl, descLbl);
+            HBox.setHgrow(info, Priority.ALWAYS);
+
+            if (item.getCategory() == ItemType.ItemCategory.POTION) {
+                Button drinkBtn = UIUtils.createCosmicButton("Drink", "#1e3a2f", "#13261f", "#9ece6a");
+                drinkBtn.setOnAction(_ -> {
+                    stageRef[0].close();
+                    player.useItem(item);
+                    onUpdate.run();
+                });
+                row.getChildren().addAll(info, drinkBtn);
+            } else {
+                Label combatTag = new Label("Combat Only");
+                combatTag.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b; "
+                        + "-fx-background-color: #1f2335; -fx-padding: 4 10; -fx-background-radius: 8;");
+                row.getChildren().addAll(info, combatTag);
+            }
+
+            listBox.getChildren().add(row);
+        }
+
+        stageRef[0] = createDarkModalStage(
+                "Backpack (" + player.getInventory().size() + ")",
+                "Healing potions can be consumed now; combat items are saved for battle:",
+                wrapInDarkScrollPane(listBox),
+                500, 380
+        );
+        stageRef[0].showAndWait();
+    }
+
     public static void openRemoveCardDialog(Player player, int cost, Runnable onComplete) {
         List<CardType> deck = new ArrayList<>(player.getDeck().getPlayerDeck());
         if (deck.isEmpty()) return;
@@ -293,14 +349,16 @@ public class GameDialogs {
 
     private static String buildItemEffectText(ItemType item) {
         return switch (item.getCategory()) {
-            case POTION -> "Restore " + item.getEffectPower() + " HP & cure up to " + GameBalance.POTION_POISON_CLEANSE + " Poison";
+            case POTION ->
+                    "Restore " + item.getEffectPower() + " HP & cure up to " + GameBalance.POTION_POISON_CLEANSE + " Poison";
             case ENERGY -> "Gain +" + item.getEffectPower() + " Energy this turn";
             case BLOCK -> "Gain +" + item.getEffectPower() + " Block";
             case DODGE -> "Gain +" + item.getEffectPower() + "% Combat Dodge for " + item.getDuration() + " turns";
             case ARMOR -> "Gain +" + item.getEffectPower() + " Armor for " + item.getDuration() + " turns";
             case BASE_ARMOR -> "Permanently gain +" + item.getEffectPower() + " Base Armor";
             case DODGE_GEAR -> "Permanently gain +" + item.getEffectPower() + "% Base & Max Dodge";
-            case REGEN_GEAR -> "Heal +" + item.getEffectPower() + " HP at the start of your first " + GameBalance.RING_OF_REGEN_TURNS + " turns";
+            case REGEN_GEAR ->
+                    "Heal +" + item.getEffectPower() + " HP at the start of your first " + GameBalance.RING_OF_REGEN_TURNS + " turns";
             case ARMOR_PEN_GEAR -> "Permanently gain +" + item.getEffectPower() + " Armor penetration";
         };
     }

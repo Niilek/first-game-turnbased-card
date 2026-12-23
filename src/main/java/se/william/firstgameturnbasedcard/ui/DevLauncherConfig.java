@@ -28,7 +28,7 @@ public class DevLauncherConfig {
     }
 
     public static final int START_LEVEL = 0;
-    public static final StartScreenTarget START_SCREEN = StartScreenTarget.SHOP;
+    public static final StartScreenTarget START_SCREEN = StartScreenTarget.DODGE_CASH_IN;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
 
     public static final boolean REALISTIC_ACT_GEAR = true;

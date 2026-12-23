@@ -1,8 +1,5 @@
 package se.william.firstgameturnbasedcard.model;
 
-import se.william.firstgameturnbasedcard.ui.CombatViewBuilder;
-import se.william.firstgameturnbasedcard.ui.HeroBuffBar;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,17 +43,20 @@ public class CardEffectResolver {
             case ELITE_SABRE_TOOTH -> player.gainCombatDodge(GameBalance.SABRE_FANG_DODGE);
             case ELITE_SABRE_TOOTH_PLUS -> player.gainCombatDodge(GameBalance.SABRE_FANG_PLUS_DODGE);
             case ELITE_ARCH_MECHANIC -> {
-                if (target != null) target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
+                if (target != null)
+                    target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
             }
             case ELITE_ARCH_MECHANIC_PLUS -> {
-                if (target != null) target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_PLUS_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
+                if (target != null)
+                    target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_PLUS_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
             }
             case ELITE_NEBULA_MANTIS -> player.drawCards(GameBalance.MANTIS_SCYTHE_DRAW);
             case ELITE_NEBULA_MANTIS_PLUS -> player.drawCards(GameBalance.MANTIS_SCYTHE_PLUS_DRAW);
             case ELITE_RELIC_SENTINEL -> player.increaseArmor(GameBalance.RELIC_SENTINEL_ARMOR);
             case ELITE_RELIC_SENTINEL_PLUS -> player.increaseArmor(GameBalance.RELIC_SENTINEL_PLUS_ARMOR);
             case ELITE_OGRE_CHIEF -> player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_NEXT_TURN_BLOCK);
-            case ELITE_OGRE_CHIEF_PLUS -> player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_PLUS_NEXT_TURN_BLOCK);
+            case ELITE_OGRE_CHIEF_PLUS ->
+                    player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_PLUS_NEXT_TURN_BLOCK);
             default -> {}
         }
 
@@ -100,8 +100,10 @@ public class CardEffectResolver {
                 player.drawCards(3);
             }
 
-            case UTILITY_UPWIND_1 -> player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T1_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
-            case UTILITY_UPWIND_2 -> player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T2_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
+            case UTILITY_UPWIND_1 ->
+                    player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T1_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
+            case UTILITY_UPWIND_2 ->
+                    player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T2_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
 
             case UTILITY_ZEPHYR_DANCE -> {
                 player.gainCombatDodge(GameBalance.ZEPHYR_DANCE_COMBAT_DODGE);
@@ -110,15 +112,18 @@ public class CardEffectResolver {
             case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(
                     player, target,
                     GameBalance.WIND_STRIKE_T1_BASE_DMG,
-                    GameBalance.WIND_STRIKE_T1_HIGH_WEAKEN_PCT,
-                    GameBalance.WIND_STRIKE_T1_MAX_CASH_INS
+                    GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT,
+                    GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT,
+                    GameBalance.WIND_STRIKE_T1_MAX_CONSUME
             );
             case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(
                     player, target,
                     GameBalance.WIND_STRIKE_T2_BASE_DMG,
-                    GameBalance.WIND_STRIKE_T2_HIGH_WEAKEN_PCT,
-                    GameBalance.WIND_STRIKE_T2_MAX_CASH_INS
+                    GameBalance.WIND_STRIKE_MID_WEAKEN_PCT,
+                    GameBalance.WIND_STRIKE_T2_MAX_WEAKEN_PCT,
+                    GameBalance.WIND_STRIKE_T2_MAX_CONSUME
             );
+
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
                     int catalystCap = target.getMaxPoisonCap() + GameBalance.CATALYST_EXTRA_CAP;
@@ -153,17 +158,17 @@ public class CardEffectResolver {
         }
     }
 
-    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, int highWeakenPercent, int maxCashIns) {
-        int effectiveCashIns = Math.min(player.getDodgeCashIns(), maxCashIns);
-        int totalDamage = baseDamage + (effectiveCashIns * GameBalance.WIND_STRIKE_DMG_PER_CASH_IN);
+    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, int baseWeakenPercent, int maxWeakenPercent, int maxConsume) {
+        int consumedDodge = player.consumeCombatDodge(maxConsume);
+        int bonusSteps = consumedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
 
-        int rawWeaken = GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT + (effectiveCashIns * GameBalance.WIND_STRIKE_WEAKEN_PER_CASH_IN);
-        int weakenPercent = Math.min(GameBalance.WIND_STRIKE_MAX_WEAKEN_PCT, Math.min(highWeakenPercent, rawWeaken));
+        int totalDamage = baseDamage + bonusSteps;
+        int weakenPercent = Math.min(maxWeakenPercent, baseWeakenPercent + (bonusSteps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP));
 
         int weakenTurns;
-        if (effectiveCashIns >= 3) {
+        if (consumedDodge >= 18) {
             weakenTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
-        } else if (effectiveCashIns >= 1) {
+        } else if (consumedDodge >= 6) {
             weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
         } else {
             weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
@@ -202,6 +207,7 @@ public class CardEffectResolver {
         }
     }
 
+
     private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
             target.applyPoison(card.rollDamage());
@@ -238,4 +244,5 @@ public class CardEffectResolver {
             randomTarget.applyPoison(card.getDamage());
         }
     }
+
 }

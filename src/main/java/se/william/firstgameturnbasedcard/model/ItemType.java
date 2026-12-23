@@ -7,7 +7,7 @@ public enum ItemType {
     LARGE_HEALINGPOTION("Large healing potion", 30, 24, ItemCategory.POTION),
 
     // Energy & Tempo
-    ENERGY_STIM("Small energy stim", 16, 2, ItemCategory.ENERGY),
+    ENERGY_STIM("Small energy stim", 12, 2, ItemCategory.ENERGY),
     ADRENALINE_VIAL("Adrenaline vial", 28, 4, ItemCategory.ENERGY),
 
     // Dodge & Block

@@ -12,9 +12,9 @@ public class Player {
     private final List<ItemType> inventory;
     private final List<ItemType> uniqueItems = new ArrayList<>();
     private final List<ActiveBuff> activeBuffs = new ArrayList<>();
+    public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
 
     private int combatTurnCount = 0;
-    public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
     private int maxHealth;
     private int hp;
     private int energy;
@@ -28,6 +28,7 @@ public class Player {
     private int maxDodge;
     private int savedRunDodge;
     private int combatDodge;
+    private int earnedCombatDodge;
     private int tempTurnDodge = 0;
     private int dodgeCashIns = 0;
 
@@ -68,6 +69,9 @@ public class Player {
         inventory.add(ItemType.SMALL_HEALINGPOTION);
     }
 
+    // ==========================================
+    // HEALTH, DAMAGE & POISON
+    // ==========================================
     public int takeDamage(int damage) {
         if (tryDodge()) {
             return -1;
@@ -82,6 +86,15 @@ public class Player {
             hp = Math.max(0, hp - remainingDamage);
         }
         return remainingDamage;
+    }
+
+    public void restoreHealth(int healing) {
+        hp = Math.min(maxHealth, hp + healing);
+    }
+
+    public void increaseMaxHealth(int amount) {
+        this.maxHealth += amount;
+        this.hp += amount;
     }
 
     public int getPoisonResistancePercent() {
@@ -108,7 +121,7 @@ public class Player {
     }
 
     // ==========================================
-    // DODGE METHODS (COMBAT VS. META RUN DODGE)
+    // DODGE (COMBAT VS. META RUN PROGRESSION)
     // ==========================================
     public boolean tryDodge() {
         return (rand.nextInt(100) < getEffectiveDodge());
@@ -126,7 +139,19 @@ public class Player {
     public int gainCombatDodge(int amount) {
         int before = combatDodge;
         combatDodge = Math.min(maxDodge, combatDodge + amount);
-        return combatDodge - before;
+        int actualGain = Math.max(0, combatDodge - before);
+        this.earnedCombatDodge += actualGain;
+        return actualGain;
+    }
+
+    public int consumeCombatDodge(int maxConsume) {
+        int consumed = Math.min(this.earnedCombatDodge, Math.max(0, maxConsume));
+        if (consumed <= 0) {
+            return 0;
+        }
+        this.earnedCombatDodge -= consumed;
+        this.combatDodge = Math.max(Math.max(baseDodge, savedRunDodge), this.combatDodge - consumed);
+        return consumed;
     }
 
     public void addTempTurnDodge(int amount) {
@@ -139,15 +164,6 @@ public class Player {
             return Math.min(total * 2, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
         }
         return Math.min(total, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
-    }
-
-    public int consumeCombatDodge() {
-        int currentTotal = getEffectiveDodge();
-        int sacrificed = Math.max(0, currentTotal - baseDodge);
-        this.combatDodge = baseDodge;
-        this.tempTurnDodge = 0;
-        this.dodgeDoubledActive = false;
-        return sacrificed;
     }
 
     public int cashInDodge(int amount) {
@@ -167,31 +183,37 @@ public class Player {
         maxDodge = Math.min(GameBalance.PLAYER_ABSOLUTE_MAX_DODGE, maxDodge + amount);
     }
 
-    public void learnDodgeBoost() {this.hasDodgeBoost = true;}
+    public void learnDodgeBoost() { this.hasDodgeBoost = true; }
 
-    public void activateDodgeBoost() {this.dodgeDoubledActive = true;}
+    public void activateDodgeBoost() { this.dodgeDoubledActive = true; }
 
-    public void dodgeDoubleUsed() {this.usedDodgeBoost = true;}
+    public void dodgeDoubleUsed() { this.usedDodgeBoost = true; }
 
-    // Armor, Block Bonus & Energy methods
-    public void increaseArmor(int amount) {armor = Math.min(maxArmor, armor + amount);}
+    // ==========================================
+    // ARMOR, BLOCK, ENERGY & BUFFS
+    // ==========================================
+    public void addBlock(int amount) { block += amount; }
+
+    public void consumeAllBlock() { this.block = 0; }
+
+    public void addNextTurnCardBlockBonus(int amount) { this.nextTurnCardBlockBonus += amount; }
+
+    public void increaseArmor(int amount) { armor = Math.min(maxArmor, armor + amount); }
 
     public void increaseBaseArmor(int amount) {
         baseArmor = Math.min(maxArmor, baseArmor + amount);
         armor = Math.max(armor, baseArmor);
     }
 
-    public void increaseCurrentEnergy(int amount) {energy = Math.min(maxEnergy, energy + amount);}
+    public void increaseArmorPenetration(int amount) { this.armorPenetration += amount; }
 
-    public void increaseBaseEnergy(int amount) {baseEnergy = Math.min(maxEnergy, baseEnergy + amount);}
+    public void spendEnergy(int amount) { energy -= amount; }
 
-    public void addNextTurnCardBlockBonus(int amount) {
-        this.nextTurnCardBlockBonus += amount;
-    }
+    public void increaseCurrentEnergy(int amount) { energy = Math.min(maxEnergy, energy + amount); }
 
-    public int getActiveCardBlockBonus() {
-        return activeCardBlockBonus;
-    }
+    public void increaseBaseEnergy(int amount) { baseEnergy = Math.min(maxEnergy, baseEnergy + amount); }
+
+    public void incrementDodgeEnergyUpgrades() { dodgeEnergyUpgrades++; }
 
     public void addMultiTurnBlockBuff(int blockPerTurn, int turns) {
         int maxStoredDuration = GameBalance.MAX_FORTIFICATION_TURNS + 1;
@@ -215,15 +237,9 @@ public class Player {
         activeBuffs.add(new ActiveBuff(ItemType.ItemCategory.DODGE, dodgePerTurn, Math.min(maxStoredDuration, turns + 1)));
     }
 
-    public boolean canUpgradeEnergyWithDodge() {
-        return dodgeEnergyUpgrades < GameBalance.MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;
-    }
-
-    public void incrementDodgeEnergyUpgrades() {
-        dodgeEnergyUpgrades++;
-    }
-
-    // Card methods
+    // ==========================================
+    // CARDS, HAND & TURN LIFECYCLE
+    // ==========================================
     public boolean playCard(int handIndex, Enemy target) {
         return playCard(handIndex, target, target != null ? List.of(target) : List.of());
     }
@@ -252,6 +268,20 @@ public class Player {
         }
     }
 
+    public void clearHand() { hand.clear(); }
+
+    public void prepareBattleFlags() {
+        this.usedDodgeBoost = false;
+        this.dodgeDoubledActive = false;
+        this.usedItemThisBattle = false;
+        this.combatDodge = Math.max(baseDodge, savedRunDodge);
+        this.earnedCombatDodge = 0;
+        this.combatTurnCount = 0;
+        this.poison = 0;
+        this.activeCardBlockBonus = 0;
+        this.nextTurnCardBlockBonus = 0;
+        activeBuffs.clear();
+    }
     public void startNewTurn() {
         deck.discardAll(hand);
         hand.clear();
@@ -267,7 +297,6 @@ public class Player {
         if (hasUniqueItem(ItemType.RING_OF_REGEN) && this.combatTurnCount <= GameBalance.RING_OF_REGEN_TURNS) {
             restoreHealth(ItemType.RING_OF_REGEN.getEffectPower());
         }
-
         for (ActiveBuff buff : activeBuffs) {
             buff.tickDown();
             if (!buff.isExpired()) {
@@ -284,53 +313,22 @@ public class Player {
         }
         activeBuffs.removeIf(ActiveBuff::isExpired);
     }
-
     public int endTurn() {
         this.tempTurnDodge = 0;
         this.dodgeDoubledActive = false;
         return triggerPoison();
     }
-
-    public void prepareBattleFlags() {
-        this.usedDodgeBoost = false;
-        this.dodgeDoubledActive = false;
-        this.usedItemThisBattle = false;
-        this.combatDodge = Math.max(baseDodge, savedRunDodge);
-        this.combatTurnCount = 0;
-        this.poison = 0;
-        this.activeCardBlockBonus = 0;
-        this.nextTurnCardBlockBonus = 0;
-        activeBuffs.clear();
-    }
-
-    public boolean isAlive() {return hp > 0;}
-
-    public void restoreHealth(int healing) {hp = Math.min(maxHealth, hp + healing);}
-
-    public void increaseMaxHealth(int amount) {
-        this.maxHealth += amount;
-        this.hp += amount;
-    }
-
-    public boolean canAfford(CardType card) {return energy >= card.getEnergyCost();}
-
-    public void spendEnergy(int amount) {energy -= amount;}
-
-    public void addBlock(int amount) {block += amount;}
-
-    public void consumeAllBlock() {this.block = 0;}
-
-    public void clearHand() {getHand().clear();}
-
-    // Credits & Items
-    public void gainCredits(int amount) {this.credits += amount;}
-
-    public boolean spendCredits(int amount) {
+    // ==========================================
+// GOLD, CREDITS & ITEMS
+// ==========================================
+    public void gainGold(int amount) { this.credits += amount; }
+    public boolean spendGold(int amount) {
         if (credits < amount) return false;
         credits -= amount;
         return true;
     }
-
+    public void gainCredits(int amount) { gainGold(amount); }
+    public boolean spendCredits(int amount) { return spendGold(amount); }
     public void addItem(ItemType item) {
         if (item.isUnique()) {
             addUniqueItem(item);
@@ -338,9 +336,6 @@ public class Player {
             inventory.add(item);
         }
     }
-
-    public boolean hasItems() {return !inventory.isEmpty();}
-
     public boolean useItem(ItemType item) {
         if (usedItemThisBattle) return false;
         switch (item.getCategory()) {
@@ -367,9 +362,6 @@ public class Player {
         this.usedItemThisBattle = true;
         return true;
     }
-
-    public boolean hasUniqueItem(ItemType item) {return uniqueItems.contains(item);}
-
     public void addUniqueItem(ItemType item) {
         if (!hasUniqueItem(item)) {
             uniqueItems.add(item);
@@ -383,79 +375,48 @@ public class Player {
             }
         }
     }
-
-    // Gold & Getters
-    public int getGold() {return credits;}
-
-    public void gainGold(int amount) {this.credits += amount;}
-
-    public boolean spendGold(int amount) {
-        if (credits < amount) return false;
-        credits -= amount;
-        return true;
+    // ==========================================
+// ALL GETTERS & BOOLEAN CHECKS
+// ==========================================
+    public String getPlayerName() { return playerName; }
+    public Deck getDeck() { return deck; }
+    public List<CardType> getHand() { return hand; }
+    public List<ItemType> getInventory() { return inventory; }
+    public List<ItemType> getUniqueItems() { return uniqueItems; }
+    public List<ActiveBuff> getActiveBuffs() { return activeBuffs; }
+    public int getMaxHealth() { return maxHealth; }
+    public int getHp() { return hp; }
+    public boolean isAlive() { return hp > 0; }
+    public boolean canBeTargeted() { return isAlive(); }
+    public int getGold() { return credits; }
+    public int getCredits() { return credits; }
+    public int getEnergy() { return energy; }
+    public int getBaseEnergy() { return baseEnergy; }
+    public int getMaxEnergy() { return maxEnergy; }
+    public boolean canAfford(CardType card) { return energy >= card.getEnergyCost(); }
+    public boolean canUpgradeEnergyWithDodge() {
+        return dodgeEnergyUpgrades < GameBalance.MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;
     }
-
-    public int getCredits() {return getGold();}
-
-    public String getPlayerName() {return playerName;}
-
-    public Deck getDeck() {return deck;}
-
-    public List<CardType> getHand() {return hand;}
-
-    public List<ItemType> getInventory() {return inventory;}
-
-    public int getMaxHealth() {return maxHealth;}
-
-    public int getHp() {return hp;}
-
-    public int getEnergy() {return energy;}
-
-    public int getBlock() {return block;}
-
-    public int getBaseDodge() {return baseDodge;}
-
-    public int getMaxDodge() {return maxDodge;}
-
-    public int getCurrentDodge() {return savedRunDodge;}
-
-    public int getDodgeCashIns() {return dodgeCashIns;}
-
-    public int getCombatDodge() {return combatDodge;}
-
-    public boolean isHasDodgeBoost() {return hasDodgeBoost;}
-
-    public boolean isUsedDodgeBoost() {return usedDodgeBoost;}
-
-    public boolean isDodgeDoubledActive() {return dodgeDoubledActive;}
-
-    public int getBaseEnergy() {return baseEnergy;}
-
-    public int getMaxEnergy() {return maxEnergy;}
-
-    public int getBaseArmor() {return baseArmor;}
-
-    public int getArmor() {return armor;}
-
-    public int getMaxArmor() {return maxArmor;}
-
-    public int getArmorPenetration() {return armorPenetration;}
-
-    public void increaseArmorPenetration(int amount) {this.armorPenetration += amount;}
-
-    public int getPoison() {return poison;}
-
-    public List<ItemType> getUniqueItems() {return uniqueItems;}
-
-    public List<ActiveBuff> getActiveBuffs() {return activeBuffs;}
-
-    public boolean hasUsedItemThisBattle() {return usedItemThisBattle;}
-
-    public int getNextTurnCardBlockBonus() {return nextTurnCardBlockBonus;}
-
-    public int getTempTurnDodge() {return tempTurnDodge;}
-
-    public int getCombatTurnCount() {return combatTurnCount;}
-
-    public boolean canBeTargeted() {return isAlive();}
+    public int getEarnedCombatDodge() { return earnedCombatDodge; }
+    public int getBlock() { return block; }
+    public int getActiveCardBlockBonus() { return activeCardBlockBonus; }
+    public int getNextTurnCardBlockBonus() { return nextTurnCardBlockBonus; }
+    public int getBaseArmor() { return baseArmor; }
+    public int getArmor() { return armor; }
+    public int getMaxArmor() { return maxArmor; }
+    public int getArmorPenetration() { return armorPenetration; }
+    public int getPoison() { return poison; }
+    public int getBaseDodge() { return baseDodge; }
+    public int getMaxDodge() { return maxDodge; }
+    public int getCurrentDodge() { return savedRunDodge; }
+    public int getCombatDodge() { return combatDodge; }
+    public int getTempTurnDodge() { return tempTurnDodge; }
+    public int getDodgeCashIns() { return dodgeCashIns; }
+    public boolean isHasDodgeBoost() { return hasDodgeBoost; }
+    public boolean isUsedDodgeBoost() { return usedDodgeBoost; }
+    public boolean isDodgeDoubledActive() { return dodgeDoubledActive; }
+    public boolean hasItems() { return !inventory.isEmpty(); }
+    public boolean hasUniqueItem(ItemType item) { return uniqueItems.contains(item); }
+    public boolean hasUsedItemThisBattle() { return usedItemThisBattle; }
+    public int getCombatTurnCount() { return combatTurnCount; }
 }

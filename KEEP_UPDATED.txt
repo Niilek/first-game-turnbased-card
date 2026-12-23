@@ -8,7 +8,7 @@ Bakgrunder (images/backgrounds/):
 - Act 3 (FORGE): bg_forge.png, bg_forgeboss.png
 - Act 4 (SPACE): bg_space.png, bg_spaceboss.png
 - Framtida biotoper: bg_mountain.png, bg_temple.png, bg_templeboss.png
-- Ovriga skarmar: bg_title.png, bg_shop.jpg, bg_rest.jpg
+- Ovriga skarmar: bg_title.png, bg_shop.jpg (inkl. vaggskylten "Drinking in shop is allowed"), bg_rest.jpg
 
 Hjaltar (images/hero/):
 - hero_act1.png, hero_act2.png, hero_act3.png, hero_act4.png
@@ -47,35 +47,38 @@ Karaktersportratt (images/portraits/):
 GAME_BALANCE.txt - Evolution Ascendant
 
 1. Spelarens Karnsystem & Resurser (GameBalance.java / Player.java)
-- Grundvarden: Start-HP 30, Start-Energi 3 (max 8), Start-Max-Dodge: 20% (absolut tak 60%), Max-Armor 50, Start-Armor Penetration 0.
+- Grundvarden: Start-HP 30, Start-Energi 3 (max 5 via PLAYER_MAX_ENERGY = 5), Start-Max-Dodge: 20% (absolut tak 60%), Max-Armor 50, Start-Armor Penetration 0.
+- Energikurva (3 -> 4 -> 5):
+  - Act 1: 3 Base Energy.
+  - Efter Act 1 Boss (BossRelicRewardScreen): +1 Base Energy ges automatiskt (4 Base Energy fran Act 2 och framat).
+  - Act 3–4 (DodgeCashInScreen): 5:e Base Energy lasas upp via 35% Dodge Cash-In (max 1 uppgradering/run).
 - Stridsparametrar (EncounterLogic.java): Max 4 fiender samtidigt i strid (MAX_ENEMIES_IN_COMBAT = 4), CP-budget 3 + (level / 2).
 - Elite-isolering & Vinstbonus (VictoryOverlay.java): Elite-fiender dyker enbart upp vid Elite-noden (level % 4 == 2). Kombineras med 1 vanlig minion. Ger +60% guld, +5 Max HP permanent samt garanterat Elite-kort.
 
 Forsvarslager & Offermekaniker:
 - Dodge: Slumpchans att undvika fysiska attacker och gift-applicering. Sparad meta-dodge (savedRunDodge) okar +5% per vunnen strid upp till maxDodge.
-- Upwind (1E) / Upwind+ (1E) [ersatter Shadow step & Phantom veil]:
-  - Ger +4% / +6% Combat Dodge i borjan av dina nasta 3 turer (stackar varaktighet upp till 6 turer).
-  - Inget eget tak pa Upwind just nu; spelarens maxDodge styr taket naturligt.
+- Upwind (1E) / Upwind+ (1E):
+  - Ger +3% / +5% Combat Dodge i borjan av dina nasta 3 turer (stackar varaktighet upp till 4 turer).
+  - Fungerar som huvudsakligt bransle for Wind strike / Gale tempest.
 - Wind strike (1E, Tier 1) / Gale tempest (2E, Tier 2):
-  - Konsumerar INTE langre Combat Dodge — du behaller din dodge.
-  - Skalar permanent med genomforda Dodge Cash-Ins (CI), med ett tak per tier:
-    * Wind strike (Tier 1, 1E): 3 (+2/CI, max 2 CI) skada + Weaken (-10% till -20% dmg, 1-2t).
-    * Gale tempest (Tier 2, 2E): 5 (+2/CI, max 5 CI) skada + Weaken (-10% till -35% dmg, 1-3t).
-- Dodge Cash-In:
-  - 15% Dodge: +5% Permanent Base Dodge (tak 15%).
-  - 20% Dodge: +10% Max Dodge Cap (upp till 60%).
+  - Konsumerar ENBART intjanad strids-dodge (earnedCombatDodge) och nollstaller den potten vid anvandning (ror ALDRIG sparad meta-dodge / savedRunDodge eller baseDodge-golvet):
+    * Wind strike (Tier 1, 1E): 3 dmg & 10% Weaken (1t). Konsumerar upp till 12% strids-dodge (+1 dmg & +3% Weaken per 3%, max 7 dmg & 20% Weaken, 1–2t).
+    * Gale tempest (Tier 2, 2E): 5 dmg & 15% Weaken (1t). Konsumerar upp till 24% strids-dodge (+1 dmg & +3% Weaken per 3%, max 13 dmg & 35% Weaken, 1–3t).
+- Dodge Cash-In (alla alternativ visas alltid i DodgeCashInScreen med lasta krav):
+  - 20% Dodge: +5% Permanent Base Dodge & +8% Max Dodge Cap (sammanslagen evolution; starttak 20% -> 28% -> 36%).
   - 25% Dodge: Las upp 2x Dodge Boost (1 gang/strid).
-  - 25% Dodge: +1 Permanent Base Energy (max 1 uppgradering/run).
-  - Varje genomford Cash-In okar player.dodgeCashIns och ar ett permanent steg mot maxtaket pa Wind strike / Gale tempest.
+  - 35% Dodge: +1 Permanent Base Energy (max 1 uppgradering/run, kraver att Max Dodge Cap hojts till minst 35%).
 - Block: Nollstalls varje tur. Absorberar direkt skada och forbrukas av Shield bash / Reckless assault.
 - Armor: Langvarig skadereduktion, ger 20% Poison Resistance per poang (max 75%). Negativ Armor pa fiender (min -5) ger +1 extra skada och -10% Poison Res per minuspoang.
 - Armor Penetration: Ignorerar upp till X poang av fiendens positiva Armor per fysisk traff (sanker INTE Armor under 0).
 
 2. Kortmatris & Lek-tak (CardType.java / Deck.java)
-- Startlek: 12 rena baskort (2x av varje Attack/Block/Combo i STARTER). Handstorlek: 5 kort.
-- Lek-tak (max 2 kopior per kedja): Energy, Block + Draw, Dodge + Draw, Shield Bash, Wind Strike. Max 1 utility-kort per draft.
+- Startlek: 12 rena baskort (2x av varje Attack/Block/Combo i STARTER) + 1x Iron fortification + 1x Upwind (totalt 14 kort). Handstorlek: 5 kort.
+- Lek-tak:
+  - Energy-kedjan: max 1 kopia i leken (MAX_ENERGY_CARDS_IN_DECK = 1).
+  - Block + Draw, Dodge + Draw, Shield Bash, Wind Strike: max 2 kopior per kedja. Max 1 utility-kort per draft.
 - TIER_3 ar exklusiv for Shop Upgrade (UPGRADE TIER).
-- Poison-kort (nedskalade):
+- Poison-kort:
   - Venom Blade (2E): 3-4 Poison
   - Toxic fangs (2E): 5-7 Poison
   - Poison darts (2E): 3x2 Poison (random targets, max 2 per enemy)
@@ -97,7 +100,7 @@ Act 2 (Biome.FOREST):
 - Boss: Ankylosaurus (48 HP, 2 Armor, 6 Block, 30% Res):
   - Fas 1: Startar med Velociraptor framfor sig. DEFEND (+10 Block, +1 Armor max 3), HEAVY_STRIKE (12 dmg, 6 om Block spracks), MULTI_STRIKE (5x2 dmg).
   - Fas 2 (Shell Lock, <= 50% HP, triggas infor nasta runda): Laser skalet (ankylosaurus_submerged.png, 18 skoldmatare, +6 Block, +4 Charge/runda). Spawnar:
-    * Thornback beetle (20 HP, 2 Armor, 4 Start-Block): Ger +1 permanent skada per runda till Ankylosaurus sa lange den lever (i nuvarande kod i EnemyTurnExecutor.java).
+    * Thornback beetle (20 HP, 2 Armor, 4 Start-Block): Ger +1 permanent skada per runda till Ankylosaurus sa lange den lever.
     * Velociraptor (16 HP, 0 Armor): Glass cannon som alternerar mellan Attack och Multi-strike (3x2 + permanentDamageBonus).
   - Fas 3 (Skalet brister): MULTI_STRIKE (5 + permanentDamageBonus x 2).
 
@@ -113,8 +116,9 @@ Act 4 (Biome.SPACE):
 
 4. Ekonomi, Shop & Rest
 - Node 1: Standard | Node 2: Standard/Elite | Node 3: Rest/Shop | Node 4: Boss -> Victory Shop.
-- Boss-beloningar: +5 Max HP + val av 1 relik (Essence of Tempo, Carapace Mutation, Zephyr Swiftness, Vital Regeneration).
+- Boss-beloningar: +5 Max HP (+1 Base Energy efter Act 1 Boss) + val av 1 relik (Carapace Mutation, Piercing Mutation, Zephyr Swiftness, Vital Regeneration).
 - Shop Burn: 14g + (act-1)*4g | Shop Upgrade Tier: 22g + (act-1)*5g | Rest Burn: 10g.
+- Potions i Shop: Healing potions kan drickas direkt i shoppen via Bag-dialogen (GameDialogs.openShopInventoryDialog) for att hela infor bossen.
 - Unika Shop-items (vitrinskapets layout, fran vanster till hoger):
   - Oversta hyllan (Y=250): Piercing fang (32g, +1 permanent Armor Pen, min 0) | Ring of regeneration (26g, +1 HP forsta rundorna)
   - Mellersta hyllan (Y=348): Wind cloak (38g, +5% Base/Max Dodge)
@@ -135,50 +139,49 @@ Root & Ljud:
 - SoundManager.java: MediaPlayer for BGM (playActMusic med stopBgm()-rensning) och AudioClip SFX.
 
 model/ (Ren spellogik, fri fran JavaFX):
-- GameBalance.java: Central sanningskalla for balanskonstanter, lek-tak, akt-skalat poison-tak (6/8/11/14), poison decay (-1), UPWIND_* samt WIND_STRIKE_* cash-in-skalning (inkl. T1/T2 max cash-ins).
-- NarrativeManager.java: Datadriven merchant-dialog.
-- Player.java: Stats, combatDodge vs savedRunDodge, dodgeCashIns-raknare, armorPenetration (+ increaseArmorPenetration), addMultiTurnDodgeBuff() (Upwind, ateranvander activeBuffs), poison, buffs, guld, inventory, uniqueItems.
-- CardEffectResolver.java: Korteffekter, dealPhysicalDamage() med Armor Penetration (clamped vid 0 Armor), Shield Bash, Wind Strike (skalar pa dodgeCashIns med tier-tak), Upwind (multi-turn dodge), Draw-kedjor, Armor Shred, Poison via applyPoison().
-- CardType.java: Kortmatris (STARTER -> TIER_3, ELITE, ELITE_EVOLVED). Shadow step / Phantom veil borttagna och ersatta av UTILITY_UPWIND_1 / UTILITY_UPWIND_2.
-- ItemType.java: Konsumerbara + unika passiva reliker (inkl. PIERCING_FANG med kategori ARMOR_PEN_GEAR).
-- Enemy.java: HP, fasovergangar, Shell Lock / Lure-matare, ankylosaurus_submerged spriteKey, permanentDamageBonus (enrage), Velociraptor glass cannon-cykel, armorShred, weakened, applyPoison, triggerPoison.
-- EncounterLogic.java: Encounter-generering per Biome, Ankylosaurus Fas 1 med Velociraptor, spawnBossPhase2Adds(), getAllyDamageAuraBonus().
-- EnemyType.java: Fiendedefinitioner.
-- Biome.java, ActTheme.java, Deck.java, ActiveBuff.java.
-
+Använd koden med försiktighet.
+• GameBalance.java: Central sanningskalla for balanskonstanter, lek-tak (MAX_ENERGY_CARDS_IN_DECK = 1, PLAYER_MAX_ENERGY = 5), akt-skalat poison-tak (6/8/11/14), poison decay (-1), UPWIND_, WIND_STRIKE_ (T1/T2 max consume & max weaken) samt CASH_IN_DODGE_EVOLUTION_COST (20% -> +5% Base / +8% Max) och CASH_IN_ENERGY_COST (35%).
+• NarrativeManager.java: Datadriven merchant-dialog.
+• Player.java: Stats, combatDodge vs savedRunDodge, earnedCombatDodge (stridspott som fylls via gainCombatDodge och nollstalls av consumeCombatDodge), dodgeCashIns-raknare, armorPenetration (+ increaseArmorPenetration), addMultiTurnDodgeBuff(), poison, buffs, guld/credits, inventory, uniqueItems.
+• CardEffectResolver.java: Korteffekter, dealPhysicalDamage() med Armor Penetration (clamped vid 0 Armor), Shield Bash, Wind Strike (konsumerar earnedCombatDodge med T1/T2 Weaken-tak), Upwind (multi-turn dodge), Draw-kedjor, Armor Shred, Poison via applyPoison().
+• CardType.java: Kortmatris (STARTER -> TIER_3, ELITE, ELITE_EVOLVED).
+• ItemType.java: Konsumerbara + unika passiva reliker (inkl. PIERCING_FANG med kategori ARMOR_PEN_GEAR).
+• Enemy.java: HP, fasovergangar, Shell Lock / Lure-matare, ankylosaurus_submerged spriteKey, permanentDamageBonus (enrage), Velociraptor glass cannon-cykel, armorShred, weakened, applyPoison, triggerPoison.
+• EncounterLogic.java: Encounter-generering per Biome, Ankylosaurus Fas 1 med Velociraptor, spawnBossPhase2Adds(), getAllyDamageAuraBonus().
+• EnemyType.java: Fiendedefinitioner.
+• Biome.java, ActTheme.java, Deck.java, ActiveBuff.java.
 ui/ (JavaFX-vyer & kontroller):
-- CombatController.java: Stridsloop, fasovergangar, playActMusic, bevarar aktiva combat-texter over refreshScreen, Platform.runLater for korrekta koordinater pa direkta attacker.
-- EnemyTurnExecutor.java: Fiendetur, Gift-tick, Shell/Lure Break, Thornback beetle enrage (+1 permanent skada pa Ankylosaurus), LURE_CHARGE.
-- CombatAnimator.java: Stridsanimationer och 2.45s flytande badges (1550ms hold + 900ms fade).
-- CombatViewBuilder.java: Vansterjusterade fiender nara spelaren (fylls pa bakat at hoger) + 1:1 linjerade intel-kort.
-- EnemyArenaNode.java: Intent-bricka med aktiv hover/tooltip samt Shell Lock-texter for Ankylosaurus.
-- CardView.java: Kortgrafik, 3D-energikula, tier-badges, center-emblem (Armor Shred / Weaken / Upwind), timglas-rader (turns_hourglass.png) for Fortification och Upwind.
-- ShopScreen.java: Kategoriserat vitrinskap for unika items (Armor Pen + Regen overst, Dodge i mitten, Armor nederst), ikon-mapping inkl. item_piercing_fang.png (med armor_break.png fallback).
-- CombatVfxEngine.java, CombatArenaComponents.java, HeroBuffBar.java.
-- UIUtils.java (bildcache), SpriteLoader.java (compactName + snakeName fallback).
-
----
-
+• CombatController.java: Stridsloop, fasovergangar, playActMusic, isCardAnimationRunning-las, VFX via CombatVfxEngine.playCardActionVfx(...), bevarar aktiva combat-texter over refreshScreen.
+• EnemyTurnExecutor.java: Fiendetur, Gift-tick, Shell/Lure Break, Thornback beetle enrage (+1 permanent skada pa Ankylosaurus), LURE_CHARGE.
+• CombatAnimator.java: Stridsanimationer, startIdleAnimation med automatisk scene-stadning och 2.45s flytande badges.
+• CombatViewBuilder.java: Vansterjusterade fiender nara spelaren + 1:1 linjerade intel-kort, CacheHint.SPEED.
+• EnemyArenaNode.java: Storleksuppdaterade fiender, fast pedestal-hojd (27px statsRow), intent-bricka med hover/tooltip, Shell Lock-texter, RadialGradient-markskugga, pulserande guldring for valt mal.
+• ArenaAtmosphereEffect.java: Partiklar med BlendMode.ADD och generisk List-stadning.
+• CombatArenaComponents.java: Optimerad Energy Orb, RadialGradient-markskugga for hjalten, CacheHint.SPEED.
+• CardView.java: Kortgrafik, 3D-energikula, tier-badges, center-emblem (Armor Shred / Weaken -10–20% resp. -15–35% / Upwind), ikonrader for Wind Strike (+1/3% Dodge, Max -12%/-24%) och Shield Bash (Uses Block).
+• DodgeCashInScreen.java: Visar samtliga evolutioner som upplasta eller lasta med tydliga krav (20% Base+Max Dodge, 25% 2x Dodge Boost, 35% +1 Base Energy) + wrapText pa info-pillen.
+• BossRelicRewardScreen.java: Ger +1 Base Energy automatiskt efter Act 1 Boss och later spelaren valja 1 relik (Armor, Armor Pen, Dodge eller Heal/Gold).
+• ShopScreen.java: Kategoriserat vitrinskap for unika items, ny vaggskylt i bg_shop.jpg ("Drinking in shop is allowed") samt HUD nere till hoger (HP, Guld, Deck-knapp och Bag-knapp).
+• GameDialogs.java: Modala dialoger inkl. openShopInventoryDialog (later spelaren dricka healing potions i shoppen), openRemoveCardDialog, openUpgradeCardDialog och showDeckViewerDialog.
+• CombatVfxEngine.java, HeroBuffBar.java, UIUtils.java, SpriteLoader.java.
 Senaste "Sprinten"
-1. Nytt Shop-item: Piercing Fang (+1 Armor Penetration, 32g, unikt passivt item)
-- Lagt till ItemCategory.ARMOR_PEN_GEAR och PIERCING_FANG i ItemType.java (inkl. getDescription()).
-- Kopplat i Player.java (useItem / addUniqueItem) och CardEffectResolver.java (dealPhysicalDamage ignorerar 1 positiv Armor, gar ej under 0).
-- Genererat och lagt in ikonerna: item_piercing_fang.png, forgecolossus_overheated.png och icon_pressure_gauge.png.
-- Omstrukturerat vitrinskapet i ShopScreen.java: Armor nederst (Chainmail, Dragon scale), Dodge i mitten (Wind cloak), Armor Pen + Regen overst (Piercing fang, Ring of regeneration).
-
-2. Balans & Speltest-insikter (Act 1-2)
-- Piercing Fang (32g) ar medvetet precis lite dyr fore Act 1-bossen pa en normal run, men narbar via Elite eller framtida talent-poang (+startguld).
-- Ger tydligt offensivt val infor Act 2 (t.ex. Energy + Piercing Fang mot armor/bossar vs Energy + Ring of Regen mot poison).
-- Act 1-2 kanns tufft men rattvist ("lite orattvist svart pa ett bra satt").
-
-3. Nasta steg & To-Dos
-- Forge Colossus (Act 3) Fas 2: Bygga overhettningsmekaniken i Enemy.java / EnemyTurnExecutor.java / EnemyArenaNode.java med forgecolossus_overheated.png och icon_pressure_gauge.png.
-- (Framtida) Starfire Dragon (Act 4): Fasbaserad boss-mekanik.
-- (Framtida) Progression / Talent system: Svarighetsgrader med olika mangd talent points (t.ex. startguld) och ev. Tier 2 Armor Pen.
-- Wind Finisher-skalning: Bestamma om Wind strike / Gale tempest ska konsumera uppbyggd Combat Dodge eller behalla nuvarande dodgeCashIns-skalning.
-- UI-fixar:
-  * Aktivera setWrapText(true) (eller korta ner texten) pa info-pillen pa Victory-skarmen sa den inte klipps med ....
-  * Byta text/emoji mot riktiga ikoner + minWidth = Region.USE_PREF_SIZE pa intent-brickan och ge Consumables-popupen ikoner, mer bredd och wrapText.
-  * Clampa attachRichTooltip(...) i UIUtils.java mot skarmens visualBounds sa tooltips pa fiender langst till hoger inte aker utanfor bild.
-  * Sakra att status-badgen ovanfor spelaren i battle-vyn visar timglas-ikonen (turns_hourglass.png) istallet for "t".
-```[cite: 10, 12]
+1. Energikurva & Arketyp-triangel (3 -> 4 -> 5 Base Energy)
+• Sänkt PLAYER_MAX_ENERGY till 5 och MAX_ENERGY_CARDS_IN_DECK till 1.
+• Flyttat +1 Base Energy fran Boss-relikvalet till automatisk Evolution Bonus efter Act 1 Boss (BossRelicRewardScreen.java), sa att boss-relikerna blir ett rent val mellan Armor, Armor Pen, Dodge och Heal/Gold.
+• Hojt energikostnaden i DodgeCashInScreen till 35% Dodge sa att 5:e energin blir ett strategiskt Act 3–4-mal dar man offrar upparbetad sakerhet.
+2. Omarbetad Dodge Cash-In & Wind Strike-mekanik
+• Slagit ihop Base Dodge och Max Dodge Cap i DodgeCashInScreen till en enda 20%-uppgradering (+5% Base Dodge & +8% Max Dodge Cap, starttak 20% -> 28% -> 36%).
+• Gjort samtliga alternativ i DodgeCashInScreen synliga med tydliga las-krav och fixat wrapText pa info-pillen.
+• Kopplat Wind strike (1E) och Gale tempest (2E) till intjanad strids-dodge (Player.earnedCombatDodge): konsumerar upp till 12% resp. 24% strids-dodge, nollstaller potten vid anvandning och skalar +1 dmg & +3% Weaken per 3% (kapat vid max 20% Weaken pa Tier 1 och 35% pa Tier 2). Rör aldrig sparad meta-dodge (savedRunDodge).
+3. Shop-ekonomi, Ryggsack & Miljodetalj
+• Lagt till HP-badge, Guld, Deck-knapp och Bag-knapp nere till hoger i ShopScreen.java.
+• Skapat GameDialogs.openShopInventoryDialog(...) sa spelaren kan dricka healing potions direkt i butiken infor bossar.
+• Genererat och lagt in skylten "Drinking in shop is allowed" direkt pa stenvaggen i bg_shop.jpg.
+4. Nasta steg & To-Dos
+• Speltesta Act 2 (Ankylosaurus) och Act 3 med den nya 3->4->5 energikurvan och Wind Strike-skalningen.
+• Forge Colossus (Act 3) Fas 2: Bygga overhettningsmekaniken i Enemy.java / EnemyTurnExecutor.java / EnemyArenaNode.java med forgecolossus_overheated.png och icon_pressure_gauge.png.
+• Refaktorering: Dela upp CombatViewBuilder.java i IntelCardFactory.java och CombatHudBar.java.
+• Grafik / Bakgrunder: Skala upp/generera om bakgrundsbilder till 2560x1440 (16:9) for battre skarpa i fullskarm.
+• Juice (framtida): Squash & stretch vid traffar, hitstop (40-60ms paus vid tunga slag) samt markskugga som andas i otakt med figurerna.
+• (Framtida) Starfire Dragon (Act 4): Fasbaserad boss-mekanik.
+• (Framtida) Talent / svårighetsgradssystem.
