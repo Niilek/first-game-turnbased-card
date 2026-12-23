@@ -2,9 +2,7 @@ package se.william.firstgameturnbasedcard;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.Slider;
+import javafx.scene.control.*;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -14,6 +12,8 @@ import se.william.firstgameturnbasedcard.model.EncounterLogic;
 import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
 import se.william.firstgameturnbasedcard.ui.*;
+
+import java.util.List;
 
 public class GameUI extends StackPane {
 
@@ -368,7 +368,36 @@ private StackPane createTopStatusBar() {
         muteBtn.setStyle(glassBtnBase + " -fx-text-fill: " + c + "; -fx-border-color: " + c + "55; "
                 + "-fx-padding: 2 8; -fx-font-size: 12.5px;");
     });
-    audioCapsule.getChildren().addAll(musicLbl, musicSlider, sfxLbl, sfxSlider, muteBtn);
+    Button nextTrackBtn = new Button("⇄");
+    nextTrackBtn.setTooltip(new Tooltip("Byt bakgrundsmusik"));
+    nextTrackBtn.setStyle(
+            "-fx-background-color: transparent;" +
+                    "-fx-text-fill: #e2e8f0;" +
+                    "-fx-font-size: 14px;" +
+                    "-fx-cursor: hand;" +
+                    "-fx-padding: 2 6 2 6;"
+    );
+
+    nextTrackBtn.setOnAction(e -> {
+        List<String> tracks = SoundManager.getCurrentActTracks();
+        if (tracks.isEmpty()) return;
+
+        ContextMenu menu = new ContextMenu();
+        menu.setStyle("-fx-background-color: #1a1b26; -fx-border-color: " + actAccentHex + "55; -fx-border-radius: 6; -fx-background-radius: 6;");
+
+        int activeIdx = SoundManager.getCurrentTrackIndex();
+        for (int i = 0; i < tracks.size(); i++) {
+            final int idx = i;
+            String label = (i == activeIdx ? "▶ " : "   ") + SoundManager.formatTrackName(tracks.get(i));
+            MenuItem item = new MenuItem(label);
+            item.setStyle("-fx-text-fill: " + (i == activeIdx ? actAccentHex : "#e2e8f0") + "; -fx-font-size: 12px;");
+            item.setOnAction(_ -> SoundManager.playTrackByIndex(idx));
+            menu.getItems().add(item);
+        }
+
+        menu.show(nextTrackBtn, javafx.geometry.Side.BOTTOM, 0, 4);
+    });
+    audioCapsule.getChildren().addAll(musicLbl, musicSlider, sfxLbl, sfxSlider, nextTrackBtn, muteBtn);
     HBox rightTopControls = new HBox(10, helpBtn, audioCapsule);
     rightTopControls.setAlignment(Pos.CENTER_RIGHT);
     rightTopControls.setMaxWidth(Region.USE_PREF_SIZE);

@@ -8,9 +8,7 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
 import java.net.URL;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
 
 public class SoundManager {
 
@@ -27,6 +25,9 @@ public class SoundManager {
     private static MediaPlayer bgmPlayer;
     private static MediaPlayer ambientPlayer;
     private static String currentBgmFile = "";
+    private static final List<String> currentActTracks = new ArrayList<>();
+    private static int currentTrackIndex = 0;
+    private static final Random trackRandom = new Random();
 
     public enum SoundEffect {
         CARD_HOVER("card_hover.wav", 1150, 20, true),
@@ -201,15 +202,81 @@ public class SoundManager {
         }).start();
     }
 
-    public static void playActMusic(int act) {
-        String fileName = switch (act) {
-            case 1 -> "bgm_act1.mp3";
-            case 2 -> "bgm_act2.mp3";
-            case 3 -> "bgm_act3.mp3";
-            default -> "bgm_act4.mp3";
-        };
-        playBgm(fileName);
+    private static void addTrackIfExists(List<String> pool, String baseName) {
+        for (String ext : new String[]{".mp3", ".wav"}) {
+            if (SoundManager.class.getResource("/sounds/" + baseName + ext) != null) {
+                pool.add(baseName + ext); // <-- Bara filnamnet, t.ex. "bgm_act1.mp3"
+                return;
+            }
+        }
     }
+
+    private static List<String> buildTrackPool(String baseName) {
+        List<String> pool = new ArrayList<>();
+        addTrackIfExists(pool, baseName);
+        addTrackIfExists(pool, baseName + "_alt");
+        for (int i = 2; i <= 5; i++) {
+            addTrackIfExists(pool, baseName + "_alt" + i);
+        }
+        return pool;
+    }
+
+    public static void playActMusic(int act, boolean isBoss, boolean isElite) {
+        String baseName;
+        if (isBoss) {
+            baseName = "bgm_act" + act + "_boss";
+        } else if (isElite) {
+            baseName = "bgm_act" + act + "_elite";
+        } else {
+            baseName = "bgm_act" + act;
+        }
+
+        List<String> pool = buildTrackPool(baseName);
+
+        // Om elite- eller boss-spår saknas, fall tillbaka på vanliga akt-musiken
+        if (pool.isEmpty() && (isBoss || isElite)) {
+            pool = buildTrackPool("bgm_act" + act);
+        }
+
+        if (pool.isEmpty()) return;
+
+        currentActTracks.clear();
+        currentActTracks.addAll(pool);
+        currentTrackIndex = trackRandom.nextInt(currentActTracks.size());
+        playBgm(currentActTracks.get(currentTrackIndex));
+    }
+
+    public static void cycleNextTrack() {
+        if (currentActTracks.size() <= 1) return;
+        currentTrackIndex = (currentTrackIndex + 1) % currentActTracks.size();
+        playBgm(currentActTracks.get(currentTrackIndex));
+    }
+    public static List<String> getCurrentActTracks() {
+        return new ArrayList<>(currentActTracks);
+    }
+
+    public static int getCurrentTrackIndex() {
+        return currentTrackIndex;
+    }
+
+    public static void playTrackByIndex(int index) {
+        if (index < 0 || index >= currentActTracks.size()) return;
+        currentTrackIndex = index;
+        playBgm(currentActTracks.get(currentTrackIndex));
+    }
+
+    // Gör filnamnet snyggt att visa i menyn, t.ex. "bgm_act1_alt.mp3" -> "Act 1 (Alt)"
+    public static String formatTrackName(String fileName) {
+        String name = fileName.replace(".mp3", "").replace(".wav", "");
+        name = name.replace("bgm_", "").replace("_", " ");
+        // Gör första bokstaven stor
+        return name.substring(0, 1).toUpperCase() + name.substring(1);
+    }
+
+    public static int getCurrentTrackCount() {
+        return currentActTracks.size();
+    }
+
     public static void stopAmbientEffect() {
         if (ambientPlayer != null) {
             ambientPlayer.stop();
@@ -284,19 +351,6 @@ public class SoundManager {
     }
 
     public static void playActMusic(int act, boolean isBoss) {
-        String base = switch (act) {
-            case 1 -> "bgm_act1";
-            case 2 -> "bgm_act2";
-            case 3 -> "bgm_act3";
-            default -> "bgm_act4";
-        };
-        String baseName = isBoss ? base + "_boss" : base;
-        for (String ext : new String[]{".wav", ".mp3"}) {
-            if (SoundManager.class.getResource("/sounds/" + baseName + ext) != null) {
-                playBgm(baseName + ext);
-                return;
-            }
-        }
-        System.err.println("Hittar ingen musikfil för: " + baseName);
+        playActMusic(act, isBoss, false);
     }
 }
