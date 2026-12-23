@@ -1,7 +1,7 @@
 package se.william.firstgameturnbasedcard.ui;
 
 import javafx.animation.*;
-import javafx.scene.effect.DropShadow;
+import javafx.scene.effect.BlendMode;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -100,8 +100,10 @@ public class ArenaAtmosphereEffect {
         String glowHex = isBoss ? "#ff9e64" : "#fde047";
 
         for (int i = 0; i < count; i++) {
-            Circle mote = new Circle(2.5 + RAND.nextDouble() * 3.0, Color.web(glowHex, 0.85));
-            mote.setEffect(new DropShadow(10, Color.web(glowHex)));
+            double r = 2.5 + RAND.nextDouble() * 3.0;
+            Circle mote = new Circle(r, Color.web(glowHex, 0.85));
+            // Lättviktig glöd utan CPU-tung DropShadow
+            mote.setBlendMode(BlendMode.ADD);
             mote.setLayoutX(100 + RAND.nextDouble() * 1380);
             mote.setLayoutY(100 + RAND.nextDouble() * 480);
             layer.getChildren().add(mote);
@@ -130,7 +132,8 @@ public class ArenaAtmosphereEffect {
         for (int i = 0; i < count; i++) {
             String emberColor = (i % 3 == 0) ? "#f97316" : (i % 3 == 1 ? "#fbbf24" : "#ef4444");
             Circle ember = new Circle(1.8 + RAND.nextDouble() * 2.8, Color.web(emberColor, 0.88));
-            ember.setEffect(new DropShadow(9, Color.web(emberColor)));
+            // Lättviktig glöd utan CPU-tung DropShadow
+            ember.setBlendMode(BlendMode.ADD);
 
             ember.setLayoutX(80 + RAND.nextDouble() * 1440);
             ember.setLayoutY(600 + RAND.nextDouble() * 150);
@@ -232,12 +235,14 @@ public class ArenaAtmosphereEffect {
             animations.add(fall);
         }
     }
-    private static void spawnCosmicStars(Pane layer, boolean isBoss, List animations) {
+
+    private static void spawnCosmicStars(Pane layer, boolean isBoss, List<Animation> animations) {
         int count = isBoss ? 32 : 22;
         for (int i = 0; i < count; i++) {
             String color = (i % 3 == 0) ? "#bb9af7" : (i % 3 == 1 ? "#7dcfff" : "#ffffff");
             Circle star = new Circle(1.5 + RAND.nextDouble() * 2.2, Color.web(color, 0.8));
-            star.setEffect(new DropShadow(8, Color.web(color)));
+            // Lättviktig glöd utan CPU-tung DropShadow
+            star.setBlendMode(BlendMode.ADD);
             star.setLayoutX(60 + RAND.nextDouble() * 1460);
             star.setLayoutY(40 + RAND.nextDouble() * 520);
             layer.getChildren().add(star);

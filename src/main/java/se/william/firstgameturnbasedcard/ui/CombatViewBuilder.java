@@ -2,6 +2,7 @@ package se.william.firstgameturnbasedcard.ui;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
@@ -211,6 +212,8 @@ public class CombatViewBuilder {
 
         if (goldIcon != null) {
             goldIcon.setEffect(new DropShadow(10, Color.BLACK));
+            goldIcon.setCache(true);
+            goldIcon.setCacheHint(CacheHint.SPEED);
             goldColumn.getChildren().addAll(goldIcon, goldValLbl);
         } else {
             goldColumn.getChildren().add(goldValLbl);
@@ -244,7 +247,7 @@ public class CombatViewBuilder {
             VBox dodgeNode = createHudActionTile(
                     "/images/icons/icon_dodge.png",
                     "»",
-                    "2X DODGE","#bb9af7",
+                    "2X DODGE", "#bb9af7",
                     isEnemyTurnRunning,
                     onActivateDodgeBoost
             );
@@ -260,6 +263,7 @@ public class CombatViewBuilder {
         contentPane.setBottom(null);
         return new CombatViewRefs(heroVisualNode, floatingTextLayer, bannerLabel, enemyVisualMap);
     }
+
     private static StackPane createHeroIntelCard(Player player, int currentAct) {
         String accentHex = "#9ece6a";
         StackPane card = new StackPane();
@@ -269,6 +273,9 @@ public class CombatViewBuilder {
         card.setStyle("-fx-background-color: #16161e; -fx-border-color: " + accentHex + "; "
                 + "-fx-border-width: 2.2; -fx-border-radius: 10; -fx-background-radius: 10;");
         card.setEffect(new DropShadow(12, Color.BLACK));
+        card.setCache(true);
+        card.setCacheHint(CacheHint.SPEED);
+
         double innerW = INTEL_CARD_W - 4;
         double innerH = INTEL_CARD_H - 4;
         StackPane portraitHolder = buildCoverPortrait(
@@ -343,12 +350,13 @@ public class CombatViewBuilder {
         UIUtils.attachRichTooltip(card, player.getPlayerName() + " — Base Profile", "PERMANENT STATS & RELICS", tooltipBody.toString(), accentHex);
         return card;
     }
+
     private static StackPane createEnemyIntelCard(
             Enemy enemy,
             boolean isSelected,
             boolean isEnemyTurnRunning,
             int auraDamageBonus,
-            Consumer onSelectTarget
+            Consumer<Enemy> onSelectTarget
     ) {
         boolean isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
@@ -366,6 +374,9 @@ public class CombatViewBuilder {
                 : new DropShadow(12, Color.BLACK);
         if (isSelected) shadow.setSpread(0.22);
         card.setEffect(shadow);
+        card.setCache(true);
+        card.setCacheHint(CacheHint.SPEED);
+
         double innerW = INTEL_CARD_W - 4;
         double innerH = INTEL_CARD_H - 4;
         StackPane portraitHolder = buildCoverPortrait(
@@ -446,6 +457,7 @@ public class CombatViewBuilder {
         });
         return card;
     }
+
     private static HBox createMiniCornerPill(String iconPath, String fallback, String valueText, String accentHex) {
         HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
@@ -454,6 +466,8 @@ public class CombatViewBuilder {
                 + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
                 + "-fx-border-width: 1.0; -fx-border-radius: 6;");
         pill.setEffect(new DropShadow(4, Color.BLACK));
+        pill.setCache(true);
+        pill.setCacheHint(CacheHint.SPEED);
         ImageView icon = UIUtils.loadImageView(iconPath, 11, 11);
         if (icon != null) {
             pill.getChildren().add(icon);
@@ -467,6 +481,7 @@ public class CombatViewBuilder {
         pill.getChildren().add(val);
         return pill;
     }
+
     private static HBox createTranslucentStatPill(String iconPath, String fallback, String valueText, String accentHex) {
         HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
@@ -475,6 +490,8 @@ public class CombatViewBuilder {
                 + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "55; "
                 + "-fx-border-width: 1.0; -fx-border-radius: 6;");
         pill.setEffect(new DropShadow(4, Color.BLACK));
+        pill.setCache(true);
+        pill.setCacheHint(CacheHint.SPEED);
         ImageView icon = UIUtils.loadImageView(iconPath, 12, 12);
         if (icon != null) {
             pill.getChildren().add(icon);
@@ -488,6 +505,7 @@ public class CombatViewBuilder {
         pill.getChildren().add(val);
         return pill;
     }
+
     public static VBox createHudActionTile(String iconPath, String fallbackGlyph, String labelText,
                                            String accentHex, boolean disabled, Runnable onClick) {
         VBox tile = new VBox(5);
@@ -520,6 +538,8 @@ public class CombatViewBuilder {
         iconCircle.setMaxSize(66, 66);
         iconCircle.setStyle(baseCircleStyle);
         iconCircle.setEffect(baseShadow);
+        iconCircle.setCache(true);
+        iconCircle.setCacheHint(CacheHint.SPEED);
         Circle innerClip = new Circle(31, 31, 31);
         iconCircle.setClip(innerClip);
         ImageView iconView = UIUtils.loadImageView(iconPath, 52, 52);
@@ -556,6 +576,7 @@ public class CombatViewBuilder {
         }
         return tile;
     }
+
     private static StackPane buildCoverPortrait(Node portrait, double innerW, double innerH) {
         StackPane holder = new StackPane();
         holder.setPrefSize(innerW, innerH);
@@ -584,6 +605,7 @@ public class CombatViewBuilder {
         holder.getChildren().add(portrait);
         return holder;
     }
+
     private static void attachIntelCardHoverZoom(StackPane slot, StackPane card, String accentHex, boolean isSelected) {
         card.setMouseTransparent(true);
         Region hitZone = new Region();

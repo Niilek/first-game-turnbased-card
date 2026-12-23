@@ -1,16 +1,18 @@
 package se.william.firstgameturnbasedcard.ui;
 
+import javafx.animation.Animation;
+import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Rectangle;
-import javafx.animation.Animation;
-import javafx.animation.TranslateTransition;
 import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.model.Enemy;
 import se.william.firstgameturnbasedcard.model.EnemyType;
@@ -43,29 +45,60 @@ public class EnemyArenaNode {
         box.setPickOnBounds(true);
         box.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
 
-        double targetHeight = isSubmerged ? 155 : (isBoss ? 225 : (isElite ? 190 : 165));
+        double targetHeight = isSubmerged ? 180 : (isBoss ? 255 : (isElite ? 220 : 195));
         Node sprite = SpriteLoader.loadEnemySprite(enemy.getSpriteKey(), targetHeight);
         if (isSubmerged) {
-            sprite.setEffect(new DropShadow(18, Color.web("#38bdf8", 0.75)));
-        } else if (isSelected) {
-            DropShadow targetGlow = new DropShadow(18, Color.web("#f7768e", 0.75));
-            targetGlow.setSpread(0.2);
-            sprite.setEffect(targetGlow);
+            // Subtil cyan-glöd bara när bossen faktiskt är i Fas 2 under ytan / i skalet
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.75), 16, 0.18, 2.8, 0.45));
+        } else {
+            // Samma skarpa mörka outline & djup på alla fiender som på hjälten
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(0, 0, 0, 0.78), 16, 0.16, 3.2, 0.42));
         }
+        sprite.setCache(true);
+        sprite.setCacheHint(CacheHint.SPEED);
 
-        StackPane spriteContainer = new StackPane(sprite);
-        // Mjuk flytanimation (guppar upp och ner) med fasförskjutning per fiende
-        double bobHeight = isSubmerged ? -8 : (isBoss ? -5 : -6);
-        double bobSeconds = isSubmerged ? 1.8 : 2.1 + (Math.abs(enemy.getDisplayName().hashCode()) % 5) * 0.12;
-        TranslateTransition floatAnim = new TranslateTransition(Duration.seconds(bobSeconds), sprite);
-        floatAnim.setByY(bobHeight);
-        floatAnim.setCycleCount(Animation.INDEFINITE);
-        floatAnim.setAutoReverse(true);
-        floatAnim.play();
+        double shadowRx = isBoss ? 68 : (isElite ? 56 : 48);
+        double shadowRy = isBoss ? 14 : 11;
+
+        Ellipse groundShadow = new Ellipse(shadowRx, shadowRy);
+        groundShadow.setFill(new javafx.scene.paint.RadialGradient(
+                0, 0, 0.5, 0.5, 0.5, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
+                new javafx.scene.paint.Stop(0.0, Color.rgb(0, 0, 0, 0.65)),
+                new javafx.scene.paint.Stop(0.55, Color.rgb(0, 0, 0, 0.30)),
+                new javafx.scene.paint.Stop(1.0, Color.rgb(0, 0, 0, 0.0))
+        ));
+        groundShadow.setMouseTransparent(true);
+        StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
+
+        StackPane spriteContainer = new StackPane(groundShadow, sprite);
         spriteContainer.setAlignment(Pos.BOTTOM_CENTER);
         spriteContainer.setPickOnBounds(true);
 
-        // 1. INTENT-BRICKA (med aura-bonus & Lure-laddning — mouseTransparent av så Tooltip fungerar!)
+        CombatAnimator.startIdleAnimation(sprite, true);
+
+        if (isSelected) {
+            Ellipse targetRing = new Ellipse(shadowRx + 10, shadowRy + 4);
+            targetRing.setFill(Color.TRANSPARENT);
+            targetRing.setStroke(Color.web("#fde047", 0.85));
+            targetRing.setStrokeWidth(2.2);
+            targetRing.setMouseTransparent(true);
+            StackPane.setMargin(targetRing, new Insets(0, 0, -4, 0));
+
+            javafx.animation.FadeTransition ringPulse = new javafx.animation.FadeTransition(Duration.seconds(0.9), targetRing);
+            ringPulse.setFromValue(0.30);
+            ringPulse.setToValue(0.95);
+            ringPulse.setAutoReverse(true);
+            ringPulse.setCycleCount(Animation.INDEFINITE);
+            ringPulse.play();
+
+            targetRing.sceneProperty().addListener((_, _, newScene) -> {
+                if (newScene == null) ringPulse.stop();
+            });
+
+            spriteContainer.getChildren().add(0, targetRing);
+        }
+
+        // 1. INTENT-BRICKA
         HBox intentBadge = buildEnemyIntentBadge(enemy, auraDamageBonus);
         intentBadge.setMouseTransparent(false);
         intentBadge.setMaxWidth(Region.USE_PREF_SIZE);
@@ -76,7 +109,7 @@ public class EnemyArenaNode {
             }
         });
 
-        // 2. DEBUFF- & AURA-RAD UNDER INTENT (Weakened, Armor Shred & Damage Aura)
+        // 2. DEBUFF- & AURA-RAD UNDER INTENT
         HBox statusIconRow = new HBox(4);
         statusIconRow.setAlignment(Pos.CENTER);
         statusIconRow.setMouseTransparent(true);
@@ -127,17 +160,7 @@ public class EnemyArenaNode {
             topHeader.getChildren().add(statusIconRow);
         }
 
-        String nameColor = isSubmerged ? "#38bdf8" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#f8fafc"));
-        String titlePrefix = isSubmerged ? "✦ " : (isBoss ? "👑 " : (isElite ? "★ " : ""));
-
-        Label nameLbl = new Label(titlePrefix + enemy.getDisplayName());
-        nameLbl.setMaxWidth(Double.MAX_VALUE);
-        nameLbl.setAlignment(Pos.CENTER);
-        nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; "
-                + "-fx-text-fill: " + nameColor + ";");
-        nameLbl.setEffect(new DropShadow(4, Color.BLACK));
-
-        // HP-MÄTARE (Visar Shell/Lure HP när bossen är i Fas 2)
+        // HP-MÄTARE
         int curHp = isSubmerged ? enemy.getLureHp() : enemy.getHp();
         int maxHp = isSubmerged ? Math.max(1, enemy.getLureMaxHp()) : Math.max(curHp, enemyMaxHpMap.getOrDefault(enemy, curHp));
         double hpPct = Math.max(0.0, Math.min(1.0, (double) curHp / maxHp));
@@ -193,10 +216,12 @@ public class EnemyArenaNode {
         String borderColor = isSubmerged ? "#38bdf8" : (isSelected ? "#f7768e" : "rgba(255, 255, 255, 0.16)");
         double borderWidth = (isSelected || isSubmerged) ? 1.8 : 1.0;
 
-        VBox pedestalPlate = new VBox(4, hpTrack);
-        if (!statsRow.getChildren().isEmpty()) {
-            pedestalPlate.getChildren().add(statsRow);
-        }
+        statsRow.setMinHeight(27);
+        statsRow.setPrefHeight(27);
+        statsRow.setMaxHeight(27);
+
+        VBox pedestalPlate = new VBox(4, hpTrack, statsRow);
+        pedestalPlate.setAlignment(Pos.CENTER);
         pedestalPlate.setAlignment(Pos.CENTER);
         pedestalPlate.setPadding(new Insets(4, 8, 5, 8));
         pedestalPlate.setMaxWidth(Region.USE_PREF_SIZE);
@@ -230,6 +255,8 @@ public class EnemyArenaNode {
                 + "-fx-border-color: " + accentHex + "; "
                 + "-fx-border-width: 1.1; -fx-border-radius: 8; -fx-background-radius: 8;");
         pill.setEffect(new DropShadow(4, Color.BLACK));
+        pill.setCache(true);
+        pill.setCacheHint(CacheHint.SPEED);
 
         ImageView iv = UIUtils.loadImageView(iconPath, 11, 11);
         if (iv != null) {
@@ -254,6 +281,8 @@ public class EnemyArenaNode {
                 + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
                 + "-fx-border-width: 1.1; -fx-border-radius: 6;");
         pill.setEffect(new DropShadow(4, Color.BLACK));
+        pill.setCache(true);
+        pill.setCacheHint(CacheHint.SPEED);
         ImageView icon = UIUtils.loadImageView(iconPath, 15, 15);
         if (icon != null) {
             pill.getChildren().add(icon);
@@ -330,6 +359,8 @@ public class EnemyArenaNode {
                 + "-fx-border-color: " + hex + "; -fx-border-width: 1.4; "
                 + "-fx-border-radius: 10; -fx-background-radius: 10;");
         badge.setEffect(new DropShadow(6, Color.BLACK));
+        badge.setCache(true);
+        badge.setCacheHint(CacheHint.SPEED);
         ImageView iv = UIUtils.loadImageView(iconPath, 13, 13);
         if (iv != null) {
             badge.getChildren().add(iv);
@@ -344,6 +375,7 @@ public class EnemyArenaNode {
         badge.setMaxWidth(Region.USE_PREF_SIZE);
         return badge;
     }
+
     public static String buildEnemyIntentDetails(Enemy enemy) {
         return buildEnemyIntentDetails(enemy, 0);
     }

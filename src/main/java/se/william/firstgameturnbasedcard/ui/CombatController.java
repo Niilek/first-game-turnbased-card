@@ -1,6 +1,7 @@
 package se.william.firstgameturnbasedcard.ui;
 
 import javafx.animation.PauseTransition;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
@@ -24,6 +25,7 @@ public class CombatController {
     private Enemy selectedTarget;
     private final Map<Enemy, Integer> enemyMaxHpMap = new HashMap<>();
     private boolean isEnemyTurnRunning = false;
+    private boolean isCardAnimationRunning = false;
     private String statusBannerText = "Your Turn — Select a card to play!";
     private CombatViewBuilder.CombatViewRefs currentRefs;
 
@@ -51,6 +53,7 @@ public class CombatController {
         }
         selectedTarget = enemies.isEmpty() ? null : enemies.get(0);
         isEnemyTurnRunning = false;
+        isCardAnimationRunning = false;
         player.startNewTurn();
         if (onTopBarUpdate != null) onTopBarUpdate.run();
         statusBannerText = "Turn 1 — Choose your action!";
@@ -65,7 +68,9 @@ public class CombatController {
 
         // Spara pågående combat-texter så de inte försvinner när skärmen ritas om
         List<Node> activeFloatingBadges = (currentRefs != null && currentRefs.floatingTextLayer() != null)
-                ? new java.util.ArrayList<>(currentRefs.floatingTextLayer().getChildren())
+                ? currentRefs.floatingTextLayer().getChildren().stream()
+                .filter(n -> !(n instanceof CardView))
+                .toList()
                 : List.of();
 
         currentRefs = CombatViewBuilder.buildCombatLayout(
@@ -74,7 +79,7 @@ public class CombatController {
                 encounter,
                 selectedTarget,
                 enemyMaxHpMap,
-                isEnemyTurnRunning,
+                isEnemyTurnRunning || isCardAnimationRunning,
                 statusBannerText,
                 this::handleSelectTarget,
                 this::handlePlayCard,
@@ -103,14 +108,14 @@ public class CombatController {
     }
 
     private void handleSelectTarget(Enemy enemy) {
-        if (isEnemyTurnRunning || enemy == null || !enemy.isAlive()) return;
+        if (isEnemyTurnRunning || isCardAnimationRunning || enemy == null || !enemy.isAlive()) return;
         this.selectedTarget = enemy;
         SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
         refreshScreen("Targeted " + enemy.getDisplayName());
     }
 
     private void handlePlayCard(int handIndex) {
-        if (isEnemyTurnRunning) return;
+        if (isEnemyTurnRunning || isCardAnimationRunning) return;
         if (handIndex < 0 || handIndex >= player.getHand().size()) return;
 
         CardType card = player.getHand().get(handIndex);
@@ -128,94 +133,131 @@ public class CombatController {
             return;
         }
 
-        int blockBefore = player.getBlock();
-        int dodgeBefore = player.getEffectiveDodge();
-        int enemyHpBefore = (targetBefore != null) ? targetBefore.getHp() : 0;
-        int enemyLureHpBefore = (targetBefore != null) ? targetBefore.getLureHp() : 0;
-        boolean wasSubmergedBefore = (targetBefore != null && targetBefore.isSubmerged());
-        int enemyBlockBefore = (targetBefore != null) ? targetBefore.getBlock() : 0;
-        int poisonBefore = (targetBefore != null) ? targetBefore.getPoison() : 0;
-
-        boolean played = player.playCard(handIndex, targetBefore, encounter.getEnemies());
-        if (!played) return;
-
-        playCardSound(card);
-
-        String msg = "Played " + card.getCardName();
-        refreshScreen(msg);
-
-        Pane floatingTextLayer = (currentRefs != null) ? currentRefs.floatingTextLayer() : null;
+        // Hämta koordinater för hjälte och mål INNAN skärmen ritas om
+        Pane vfxLayer = (currentRefs != null) ? currentRefs.floatingTextLayer() : null;
         Node heroNode = (currentRefs != null) ? currentRefs.heroVisualNode() : null;
         Node targetNode = (currentRefs != null && targetBefore != null) ? currentRefs.enemyVisualMap().get(targetBefore) : null;
 
-        int blockGained = player.getBlock() - blockBefore;
-        int dodgeGained = player.getEffectiveDodge() - dodgeBefore;
-
-        // Vänta in JavaFX layout pass så targetNode har rätt skärmkoordinater
-        final int finalBlockGained = blockGained;
-        javafx.application.Platform.runLater(() -> {
-            Pane fxLayer = (currentRefs != null) ? currentRefs.floatingTextLayer() : null;
-            Node fxHero = (currentRefs != null) ? currentRefs.heroVisualNode() : null;
-            Node fxTarget = (currentRefs != null && targetBefore != null)
-                    ? currentRefs.enemyVisualMap().get(targetBefore)
-                    : null;
-
-            if (targetBefore != null && fxTarget != null && fxLayer != null) {
-                if (card.getCategory() == CardType.CardCategory.POISON) {
-                    int poisonAdded = targetBefore.getPoison() - poisonBefore;
-                    if (poisonAdded > 0) {
-                        int resistedCount = targetBefore.getLastPoisonResistedCount();
-                        String poisonLabel = (resistedCount > 0)
-                                ? "+" + poisonAdded + " Poison (" + resistedCount + " resisted)"
-                                : "+" + poisonAdded + " Poison";
-                        CombatAnimator.spawnFloatingText(fxLayer, fxTarget, poisonLabel, "#9ece6a");
-                    } else {
-                        String failLabel = (poisonBefore >= targetBefore.getMaxPoisonCap())
-                                ? "MAX POISON CAP!"
-                                : "POISON RESISTED!";
-                        CombatAnimator.spawnFloatingText(fxLayer, fxTarget, failLabel, "#bb9af7");
-                    }
-                } else {
-                    int hpLost = wasSubmergedBefore
-                            ? (enemyLureHpBefore - targetBefore.getLureHp())
-                            : (enemyHpBefore - targetBefore.getHp());
-                    int blockLost = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
-                    int totalDmg = hpLost + blockLost;
-
-                    if (totalDmg > 0) {
-                        CombatAnimator.playShakeAnimation(fxTarget);
-                        if (finalBlockGained > 0 && card.getCategory() == CardType.CardCategory.COMBO) {
-                            CombatAnimator.spawnComboText(fxLayer, fxTarget, finalBlockGained, totalDmg);
-                        } else {
-                            String dmgTag = wasSubmergedBefore ? "-" + totalDmg + " Shield" : "-" + totalDmg + " HP";
-                            CombatAnimator.spawnFloatingText(fxLayer, fxTarget, dmgTag, "#f7768e");
-                        }
-                    }
-                }
-
-                if (wasSubmergedBefore && !targetBefore.isSubmerged()) {
-                    String breakTag = (targetBefore.getType() == EnemyType.ANKYLOSAURUS)
-                            ? "SHELL BROKEN!"
-                            : "LURE BROKEN! SURFACING!";
-                    CombatAnimator.spawnFloatingText(fxLayer, fxTarget, breakTag, "#fde047");
-                }
-            }
-
-            if (fxHero != null && fxLayer != null) {
-                if (finalBlockGained > 0 && card.getCategory() != CardType.CardCategory.COMBO) {
-                    CombatAnimator.spawnFloatingText(fxLayer, fxHero, "+" + finalBlockGained + " Block", "#7aa2f7");
-                }
-                if (dodgeGained > 0) {
-                    CombatAnimator.spawnFloatingText(fxLayer, fxHero, "+" + dodgeGained + "% Dodge", "#9ece6a");
-                }
-            }
-        });
-
-        if (!encounter.hasAliveEnemies()) {
-            PauseTransition winPause = new PauseTransition(Duration.millis(550));
-            winPause.setOnFinished(_ -> onBattleVictory.run());
-            winPause.play();
+        Double heroSceneX = null, heroSceneY = null;
+        if (heroNode != null) {
+            Bounds hb = heroNode.localToScene(heroNode.getBoundsInLocal());
+            heroSceneX = hb.getMinX() + hb.getWidth() / 2.0;
+            heroSceneY = hb.getMinY() + hb.getHeight() / 2.0;
         }
+
+        Double targetSceneX = null, targetSceneY = null;
+        if (targetNode != null) {
+            Bounds tb = targetNode.localToScene(targetNode.getBoundsInLocal());
+            targetSceneX = tb.getMinX() + tb.getWidth() / 2.0;
+            targetSceneY = tb.getMinY() + tb.getHeight() / 2.0;
+        }
+
+        isCardAnimationRunning = true;
+
+        CombatVfxEngine.playCardActionVfx(
+                vfxLayer,
+                card,
+                null,
+                null,
+                heroSceneX,
+                heroSceneY,
+                targetSceneX,
+                targetSceneY,
+                // onLaunch: hjälten gör ett litet utfall när attacken avfyras
+                () -> {
+                    if (heroNode != null) {
+                        CombatAnimator.playHeroLungeAnimation(heroNode);
+                    }
+                },
+                // onImpact: själva kortets effekt och siffror triggas när projektilen/svärdet träffar
+                () -> {
+                    int blockBefore = player.getBlock();
+                    int dodgeBefore = player.getEffectiveDodge();
+                    int enemyHpBefore = (targetBefore != null) ? targetBefore.getHp() : 0;
+                    int enemyLureHpBefore = (targetBefore != null) ? targetBefore.getLureHp() : 0;
+                    boolean wasSubmergedBefore = (targetBefore != null && targetBefore.isSubmerged());
+                    int enemyBlockBefore = (targetBefore != null) ? targetBefore.getBlock() : 0;
+                    int poisonBefore = (targetBefore != null) ? targetBefore.getPoison() : 0;
+
+                    boolean played = player.playCard(handIndex, targetBefore, encounter.getEnemies());
+                    if (!played) return;
+
+                    playCardSound(card);
+                    refreshScreen("Played " + card.getCardName());
+
+                    int blockGained = player.getBlock() - blockBefore;
+                    int dodgeGained = player.getEffectiveDodge() - dodgeBefore;
+
+                    javafx.application.Platform.runLater(() -> {
+                        Pane fxLayer = (currentRefs != null) ? currentRefs.floatingTextLayer() : null;
+                        Node fxHero = (currentRefs != null) ? currentRefs.heroVisualNode() : null;
+                        Node fxTarget = (currentRefs != null && targetBefore != null)
+                                ? currentRefs.enemyVisualMap().get(targetBefore)
+                                : null;
+
+                        if (targetBefore != null && fxTarget != null && fxLayer != null) {
+                            if (card.getCategory() == CardType.CardCategory.POISON) {
+                                int poisonAdded = targetBefore.getPoison() - poisonBefore;
+                                if (poisonAdded > 0) {
+                                    int resistedCount = targetBefore.getLastPoisonResistedCount();
+                                    String poisonLabel = (resistedCount > 0)
+                                            ? "+" + poisonAdded + " Poison (" + resistedCount + " resisted)"
+                                            : "+" + poisonAdded + " Poison";
+                                    CombatAnimator.spawnFloatingText(fxLayer, fxTarget, poisonLabel, "#9ece6a");
+                                } else {
+                                    String failLabel = (poisonBefore >= targetBefore.getMaxPoisonCap())
+                                            ? "MAX POISON CAP!"
+                                            : "POISON RESISTED!";
+                                    CombatAnimator.spawnFloatingText(fxLayer, fxTarget, failLabel, "#bb9af7");
+                                }
+                            } else {
+                                int hpLost = wasSubmergedBefore
+                                        ? (enemyLureHpBefore - targetBefore.getLureHp())
+                                        : (enemyHpBefore - targetBefore.getHp());
+                                int blockLost = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
+                                int totalDmg = hpLost + blockLost;
+
+                                if (totalDmg > 0) {
+                                    CombatAnimator.playShakeAnimation(fxTarget);
+                                    if (blockGained > 0 && card.getCategory() == CardType.CardCategory.COMBO) {
+                                        CombatAnimator.spawnComboText(fxLayer, fxTarget, blockGained, totalDmg);
+                                    } else {
+                                        String dmgTag = wasSubmergedBefore ? "-" + totalDmg + " Shield" : "-" + totalDmg + " HP";
+                                        CombatAnimator.spawnFloatingText(fxLayer, fxTarget, dmgTag, "#f7768e");
+                                    }
+                                }
+                            }
+
+                            if (wasSubmergedBefore && !targetBefore.isSubmerged()) {
+                                String breakTag = (targetBefore.getType() == EnemyType.ANKYLOSAURUS)
+                                        ? "SHELL BROKEN!"
+                                        : "LURE BROKEN! SURFACING!";
+                                CombatAnimator.spawnFloatingText(fxLayer, fxTarget, breakTag, "#fde047");
+                            }
+                        }
+
+                        if (fxHero != null && fxLayer != null) {
+                            if (blockGained > 0 && card.getCategory() != CardType.CardCategory.COMBO) {
+                                CombatAnimator.spawnFloatingText(fxLayer, fxHero, "+" + blockGained + " Block", "#7aa2f7");
+                            }
+                            if (dodgeGained > 0) {
+                                CombatAnimator.spawnFloatingText(fxLayer, fxHero, "+" + dodgeGained + "% Dodge", "#9ece6a");
+                            }
+                        }
+                    });
+                },
+                // onSequenceComplete: lås upp kontrollerna eller gå vidare till vinst
+                () -> {
+                    isCardAnimationRunning = false;
+                    if (!encounter.hasAliveEnemies()) {
+                        PauseTransition winPause = new PauseTransition(Duration.millis(400));
+                        winPause.setOnFinished(_ -> onBattleVictory.run());
+                        winPause.play();
+                    } else {
+                        refreshScreen(statusBannerText);
+                    }
+                }
+        );
     }
 
     private void playCardSound(CardType card) {
@@ -228,7 +270,7 @@ public class CombatController {
     }
 
     private void handleOpenInventory() {
-        if (isEnemyTurnRunning || player.hasUsedItemThisBattle() || player.getInventory().isEmpty()) return;
+        if (isEnemyTurnRunning || isCardAnimationRunning || player.hasUsedItemThisBattle() || player.getInventory().isEmpty()) return;
         GameDialogs.openInventoryDialog(
                 player,
                 () -> refreshScreen("Your inventory is empty!"),
@@ -240,7 +282,7 @@ public class CombatController {
     }
 
     private void handleActivateDodgeBoost() {
-        if (isEnemyTurnRunning || !player.isHasDodgeBoost() || player.isUsedDodgeBoost()) return;
+        if (isEnemyTurnRunning || isCardAnimationRunning || !player.isHasDodgeBoost() || player.isUsedDodgeBoost()) return;
         player.activateDodgeBoost();
         player.dodgeDoubleUsed();
         SoundManager.play(SoundManager.SoundEffect.DODGE);
@@ -251,7 +293,7 @@ public class CombatController {
     }
 
     private void handleEndTurn() {
-        if (isEnemyTurnRunning) return;
+        if (isEnemyTurnRunning || isCardAnimationRunning) return;
         isEnemyTurnRunning = true;
         int playerPoisonDmg = player.endTurn();
         if (playerPoisonDmg > 0) {

@@ -5,6 +5,7 @@ import javafx.animation.FadeTransition;
 import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
@@ -80,7 +81,7 @@ public class CombatArenaComponents {
             liquidLayer.getChildren().add(meniscus);
         }
 
-        // Små stigande gyllene energibubblor inuti glaskulan
+        // Små stigande gyllene energibubblor inuti glaskulan (utan CPU-tung GaussianBlur)
         if (hasEnergy) {
             double[][] bubbleSpecs = {
                     {innerR - 11, diameter - 10, 2.6, 2.2},
@@ -93,7 +94,6 @@ public class CombatArenaComponents {
                 double[] spec = bubbleSpecs[i];
                 Circle bubble = new Circle(spec[0], spec[1], spec[2]);
                 bubble.setFill(Color.web("#fef9c3", 0.78));
-                bubble.setEffect(new GaussianBlur(0.8));
                 liquidLayer.getChildren().add(bubble);
 
                 double riseDist = Math.max(14, liquidHeight * 0.72);
@@ -222,6 +222,8 @@ public class CombatArenaComponents {
 
         Node heroSprite = SpriteLoader.loadHeroSprite(currentAct, spriteHeight);
         heroSprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(0, 0, 0, 0.78), 16, 0.16, 3.2, 0.42));
+        heroSprite.setCache(true);
+        heroSprite.setCacheHint(CacheHint.SPEED);
 
         CombatAnimator.startIdleAnimation(heroSprite, currentAct == 1);
 
@@ -304,6 +306,8 @@ public class CombatArenaComponents {
         pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 2 6; "
                 + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
                 + "-fx-border-width: 1.1; -fx-border-radius: 6;");
+        pill.setCache(true);
+        pill.setCacheHint(CacheHint.SPEED);
 
         ImageView icon = UIUtils.loadImageView(iconPath, 15, 15);
         if (icon != null) {
@@ -354,6 +358,8 @@ public class CombatArenaComponents {
             CardType card = hand.get(i);
             CardView cardNode = new CardView(card, player.canAfford(card));
             cardNode.setMouseTransparent(true);
+            cardNode.setCache(true);
+            cardNode.setCacheHint(CacheHint.SPEED);
 
             double offsetFromCenter = i - mid;
             double angle = offsetFromCenter * Math.min(4.2, 22.0 / Math.max(1, count));
@@ -461,6 +467,8 @@ public class CombatArenaComponents {
             clip.setArcHeight(14);
             iv.setClip(clip);
             iv.setEffect(new DropShadow(10, Color.BLACK));
+            iv.setCache(true);
+            iv.setCacheHint(CacheHint.SPEED);
             return iv;
         }
         Region fallback = new Region();
