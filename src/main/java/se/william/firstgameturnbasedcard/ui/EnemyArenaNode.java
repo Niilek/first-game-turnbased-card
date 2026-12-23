@@ -1,7 +1,5 @@
 package se.william.firstgameturnbasedcard.ui;
 
-import javafx.animation.Animation;
-import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.CacheHint;
@@ -13,7 +11,6 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Rectangle;
-import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.model.Enemy;
 import se.william.firstgameturnbasedcard.model.EnemyType;
 import se.william.firstgameturnbasedcard.model.GameBalance;
@@ -45,20 +42,18 @@ public class EnemyArenaNode {
         box.setPickOnBounds(true);
         box.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
 
-        double targetHeight = isSubmerged ? 180 : (isBoss ? 255 : (isElite ? 220 : 195));
-        Node sprite = SpriteLoader.loadEnemySprite(enemy.getSpriteKey(), targetHeight);
+        double targetHeight = isSubmerged ? 210 : (isBoss ? 315 : (isElite ? 220 : 195));
+        Node sprite = SpriteLoader.loadEnemySprite(enemy.getEnemyName(), targetHeight);
         if (isSubmerged) {
-            // Subtil cyan-glöd bara när bossen faktiskt är i Fas 2 under ytan / i skalet
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.75), 16, 0.18, 2.8, 0.45));
         } else {
-            // Samma skarpa mörka outline & djup på alla fiender som på hjälten
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(0, 0, 0, 0.78), 16, 0.16, 3.2, 0.42));
         }
         sprite.setCache(true);
-        sprite.setCacheHint(CacheHint.SPEED);
+        sprite.setCacheHint(CacheHint.QUALITY);
 
-        double shadowRx = isBoss ? 68 : (isElite ? 56 : 48);
-        double shadowRy = isBoss ? 14 : 11;
+        double shadowRx = isBoss ? 86 : (isElite ? 56 : 48);
+        double shadowRy = isBoss ? 17 : 11;
 
         Ellipse groundShadow = new Ellipse(shadowRx, shadowRy);
         groundShadow.setFill(new javafx.scene.paint.RadialGradient(
@@ -72,56 +67,56 @@ public class EnemyArenaNode {
 
         StackPane spriteContainer = new StackPane(groundShadow, sprite);
         spriteContainer.setAlignment(Pos.BOTTOM_CENTER);
-        spriteContainer.setPickOnBounds(true);
+        // Gör så att tomrummet runt/ovanför spriten inte äter muspekaren
+        spriteContainer.setPickOnBounds(false);
 
         CombatAnimator.startIdleAnimation(sprite, true);
+        CombatAnimator.startShadowPulseAnimation(groundShadow);
 
-        if (isSelected) {
-            Ellipse targetRing = new Ellipse(shadowRx + 10, shadowRy + 4);
-            targetRing.setFill(Color.TRANSPARENT);
-            targetRing.setStroke(Color.web("#fde047", 0.85));
-            targetRing.setStrokeWidth(2.2);
-            targetRing.setMouseTransparent(true);
-            StackPane.setMargin(targetRing, new Insets(0, 0, -4, 0));
+        // 1. INTENT-BRICKA (döljs för Astral Portal eftersom den inte attackerar själv)
+        VBox topHeader = new VBox(3);
+        topHeader.setAlignment(Pos.CENTER);
+        // Rita alltid intent & heat FRAMFÖR fiendens svävande sprite
+        topHeader.setViewOrder(-1);
 
-            javafx.animation.FadeTransition ringPulse = new javafx.animation.FadeTransition(Duration.seconds(0.9), targetRing);
-            ringPulse.setFromValue(0.30);
-            ringPulse.setToValue(0.95);
-            ringPulse.setAutoReverse(true);
-            ringPulse.setCycleCount(Animation.INDEFINITE);
-            ringPulse.play();
-
-            targetRing.sceneProperty().addListener((_, _, newScene) -> {
-                if (newScene == null) ringPulse.stop();
+        HBox intentBadge = null;
+        if (enemy.getType() != EnemyType.ASTRAL_PORTAL) {
+            intentBadge = buildEnemyIntentBadge(enemy, auraDamageBonus);
+            intentBadge.setMouseTransparent(false);
+            intentBadge.setMaxWidth(Region.USE_PREF_SIZE);
+            intentBadge.setOnMouseClicked(ev -> {
+                ev.consume();
+                if (!isEnemyTurnRunning) {
+                    onSelectTarget.accept(enemy);
+                }
             });
-
-            spriteContainer.getChildren().add(0, targetRing);
+            topHeader.getChildren().add(intentBadge);
         }
-
-        // 1. INTENT-BRICKA
-        HBox intentBadge = buildEnemyIntentBadge(enemy, auraDamageBonus);
-        intentBadge.setMouseTransparent(false);
-        intentBadge.setMaxWidth(Region.USE_PREF_SIZE);
-        intentBadge.setOnMouseClicked(ev -> {
-            ev.consume();
-            if (!isEnemyTurnRunning) {
-                onSelectTarget.accept(enemy);
-            }
-        });
 
         // 2. DEBUFF- & AURA-RAD UNDER INTENT
         HBox statusIconRow = new HBox(4);
         statusIconRow.setAlignment(Pos.CENTER);
-        statusIconRow.setMouseTransparent(true);
+        statusIconRow.setMouseTransparent(false);
+        statusIconRow.setPickOnBounds(false);
 
         if (enemy.getArmorShredTurns() > 0 && enemy.getArmorShred() > 0) {
             HBox shredPill = createSmallDebuffPill(
                     "/images/icons/armor_break.png",
                     "⛨",
-                    "▼ -" + enemy.getArmorShred() + " (" + enemy.getArmorShredTurns() + "t)",
+                    "-" + enemy.getArmorShred() + " (" + enemy.getArmorShredTurns() + "t)",
                     "#c084fc"
             );
             statusIconRow.getChildren().add(shredPill);
+        }
+
+        if (enemy.getWeakenedTurns() > 0 && enemy.getWeakenedPercent() > 0) {
+            HBox weakenPill = createSmallDebuffPill(
+                    "/images/icons/icon_weaken.png",
+                    "↓",
+                    "-" + enemy.getWeakenedPercent() + "% (" + enemy.getWeakenedTurns() + "t)",
+                    "#f59e0b"
+            );
+            statusIconRow.getChildren().add(weakenPill);
         }
 
         if (enemy.getDamageAuraBonus() > 0) {
@@ -133,6 +128,7 @@ public class EnemyArenaNode {
             );
             statusIconRow.getChildren().add(auraPill);
         }
+
         if (enemy.getType() == EnemyType.FORGE_COLOSSUS) {
             boolean isOverheated = enemy.isOverheated();
             boolean isCritical = enemy.isCriticalHeat();
@@ -143,19 +139,42 @@ public class EnemyArenaNode {
                     + (isCritical ? " (+" + enemy.getOverheatBonusDamage() + " dmg)" : "");
 
             HBox heatPill = createSmallDebuffPill(
-                    "/images/icons/icon_heat.png",
+                    "/images/icons/icon_pressure_gauge.png",
                     "🔥",
                     heatText,
                     heatColor
             );
+            heatPill.setPadding(new Insets(3, 10, 3, 10));
+            heatPill.setMouseTransparent(false);
+            heatPill.setPickOnBounds(true);
+            heatPill.setMaxWidth(Region.USE_PREF_SIZE);
+            heatPill.getChildren().forEach(child -> {
+                child.setMouseTransparent(true);
+                if (child instanceof Label lbl) {
+                    lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: " + heatColor + ";");
+                }
+            });
+            heatPill.setOnMouseClicked(ev -> {
+                ev.consume();
+                if (!isEnemyTurnRunning) {
+                    onSelectTarget.accept(enemy);
+                }
+            });
+
             String hTip = "Builds +1 Heat each turn and +1 per hit taken.\n"
                     + "• At " + Enemy.CRITICAL_HEAT + "+ Heat: Critical (+2 dmg). Break Block to force an early Steam Vent (-2 Armor, 2t)!\n"
                     + "• At " + enemy.getMaxHeat() + " Heat: OVERHEAT! Unleashes boosted attack before venting.";
-            UIUtils.attachRichTooltip(heatPill, "Furnace Pressure", isOverheated ? "OVERHEATED" : (isCritical ? "CRITICAL" : "BUILDING"), hTip, heatColor);
+
+            UIUtils.attachRichTooltip(
+                    heatPill,
+                    "Furnace Pressure",
+                    isOverheated ? "OVERHEATED" : (isCritical ? "CRITICAL" : "BUILDING"),
+                    hTip,
+                    heatColor
+            );
             statusIconRow.getChildren().add(heatPill);
         }
-        VBox topHeader = new VBox(3, intentBadge);
-        topHeader.setAlignment(Pos.CENTER);
+
         if (!statusIconRow.getChildren().isEmpty()) {
             topHeader.getChildren().add(statusIconRow);
         }
@@ -222,7 +241,6 @@ public class EnemyArenaNode {
 
         VBox pedestalPlate = new VBox(4, hpTrack, statsRow);
         pedestalPlate.setAlignment(Pos.CENTER);
-        pedestalPlate.setAlignment(Pos.CENTER);
         pedestalPlate.setPadding(new Insets(4, 8, 5, 8));
         pedestalPlate.setMaxWidth(Region.USE_PREF_SIZE);
         pedestalPlate.setStyle("-fx-background-color: rgba(12, 16, 28, 0.62); "
@@ -234,7 +252,9 @@ public class EnemyArenaNode {
                 ? (isAnkylosaurus ? "SHELL LOCK (PHASE 2)" : "ABYSSAL LURE (PHASE 2)")
                 : (isBoss ? "ACT BOSS" : (isElite ? "ELITE FOE" : "ENEMY INTENT"));
         String accent = isSubmerged ? "#38bdf8" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#f7768e"));
-        UIUtils.attachRichTooltip(intentBadge, enemy.getDisplayName(), roleTag, buildEnemyIntentDetails(enemy, auraDamageBonus), accent);
+        if (intentBadge != null) {
+            UIUtils.attachRichTooltip(intentBadge, enemy.getDisplayName(), roleTag, buildEnemyIntentDetails(enemy, auraDamageBonus), accent);
+        }
         UIUtils.attachRichTooltip(pedestalPlate, enemy.getDisplayName(), roleTag, buildEnemyStatusDetails(enemy), accent);
 
         box.getChildren().addAll(topHeader, spriteContainer, pedestalPlate);
@@ -255,8 +275,6 @@ public class EnemyArenaNode {
                 + "-fx-border-color: " + accentHex + "; "
                 + "-fx-border-width: 1.1; -fx-border-radius: 8; -fx-background-radius: 8;");
         pill.setEffect(new DropShadow(4, Color.BLACK));
-        pill.setCache(true);
-        pill.setCacheHint(CacheHint.SPEED);
 
         ImageView iv = UIUtils.loadImageView(iconPath, 11, 11);
         if (iv != null) {
@@ -274,16 +292,15 @@ public class EnemyArenaNode {
     }
 
     private static HBox createTranslucentStatPill(String iconPath, String fallback, String valueText, String accentHex) {
-        HBox pill = new HBox(4);
+        HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
         pill.setMinWidth(Region.USE_PREF_SIZE);
-        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 2 6; "
+        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 1 5 1 4; "
                 + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
                 + "-fx-border-width: 1.1; -fx-border-radius: 6;");
         pill.setEffect(new DropShadow(4, Color.BLACK));
-        pill.setCache(true);
-        pill.setCacheHint(CacheHint.SPEED);
-        ImageView icon = UIUtils.loadImageView(iconPath, 15, 15);
+
+        ImageView icon = UIUtils.loadImageView(iconPath, 18, 18);
         if (icon != null) {
             pill.getChildren().add(icon);
         } else {
@@ -345,6 +362,13 @@ public class EnemyArenaNode {
                 text = (val + effectiveAura) + " + " + sec + "☠";
                 hex = "#9ece6a";
             }
+            // I buildEnemyIntentBadge(...):
+            case STARFIRE_BLAST -> {
+                iconPath = "/images/icons/armor_break.png";
+                fallback = "🔥";
+                text = (val + effectiveAura) + " + -2/-" + sec + "⛨";
+                hex = "#c084fc";
+            }
             default -> {
                 iconPath = "/images/icons/icon_attack.png";
                 fallback = "⚔";
@@ -359,8 +383,7 @@ public class EnemyArenaNode {
                 + "-fx-border-color: " + hex + "; -fx-border-width: 1.4; "
                 + "-fx-border-radius: 10; -fx-background-radius: 10;");
         badge.setEffect(new DropShadow(6, Color.BLACK));
-        badge.setCache(true);
-        badge.setCacheHint(CacheHint.SPEED);
+
         ImageView iv = UIUtils.loadImageView(iconPath, 13, 13);
         if (iv != null) {
             badge.getChildren().add(iv);
@@ -398,6 +421,11 @@ public class EnemyArenaNode {
             case MULTI_STRIKE -> "Next Action: Strike " + sec + " times for " + (val + effectiveAura) + " damage each.";
             case HEAVY_STRIKE -> "Next Action: Heavy strike for " + (val + effectiveAura) + " damage" + (sec > 0 ? " (with special effect)." : ".");
             case POISON_ATTACK -> "Next Action: Deal " + (val + effectiveAura) + " damage and apply " + sec + " Poison.";
+            // I buildEnemyIntentDetails(...):
+            case STARFIRE_BLAST -> "Next Action: Starfire Blast!\n"
+                    + "• First melts 2 Armor (3t) before impact.\n"
+                    + "• Deals " + (val + effectiveAura) + " damage.\n"
+                    + "• If it breaks through Block, melts " + sec + " Armor (3t) instead.";
             default -> "Next Action: Attack for " + (val + effectiveAura) + " damage.";
         };
         if (effectiveAura > 0 && intent != Enemy.IntentType.LURE_CHARGE && intent != Enemy.IntentType.DEFEND && intent != Enemy.IntentType.BUFF_ARMOR) {

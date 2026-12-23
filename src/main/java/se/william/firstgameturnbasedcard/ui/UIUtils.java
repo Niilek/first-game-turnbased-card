@@ -347,60 +347,113 @@ public class UIUtils {
     }
     public static void attachRichTooltip(javafx.scene.Node target, String title, String subtitle, String body, String accentHex) {
         VBox card = createRichTooltipCard(title, subtitle, body, accentHex);
+        card.setMouseTransparent(true);
 
-        Tooltip tip = new Tooltip();
-        tip.setGraphic(card);
-        tip.setShowDelay(Duration.millis(260));
-        tip.setHideDelay(Duration.millis(60));
-        tip.setShowDuration(Duration.seconds(30));
-        tip.setAutoFix(false);
-        tip.setConsumeAutoHidingEvents(false);
-        tip.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-effect: null;");
+        javafx.stage.Popup popup = new javafx.stage.Popup();
+        popup.setAutoHide(false);
+        popup.setAutoFix(false); // Vi sköter placeringen själva så den aldrig hamnar under musen
+        popup.setConsumeAutoHidingEvents(false);
+        popup.getContent().add(card);
 
-        // Flytta tooltipen efter att den visats så JavaFX aldrig kan dra tillbaka den under muspekaren
-        tip.setOnShown(_ -> {
-            tip.setX(tip.getX() + 18);
-            tip.setY(tip.getY() + 18);
+        final double[] lastScreenPos = {0, 0};
+
+        // Hjälpmetod som håller popupen helt innanför skärmens synliga yta
+        java.util.function.BiConsumer<Double, Double> positionPopup = (screenX, screenY) -> {
+            double offset = 18;
+            double x = screenX + offset;
+            double y = screenY + offset;
+
+            javafx.geometry.Rectangle2D screenBounds = javafx.stage.Screen.getPrimary().getVisualBounds();
+            var screens = javafx.stage.Screen.getScreensForRectangle(screenX, screenY, 1, 1);
+            if (!screens.isEmpty()) {
+                screenBounds = screens.get(0).getVisualBounds();
+            }
+
+            double popupW = popup.getWidth() > 1 ? popup.getWidth() : card.prefWidth(-1);
+            double popupH = popup.getHeight() > 1 ? popup.getHeight() : card.prefHeight(popupW);
+            double margin = 12;
+
+            // Nära högerkant? Visa till vänster om muspekaren i stället
+            if (x + popupW > screenBounds.getMaxX() - margin) {
+                x = screenX - popupW - offset;
+            }
+            // Nära nederkant? Visa ovanför muspekaren i stället
+            if (y + popupH > screenBounds.getMaxY() - margin) {
+                y = screenY - popupH - offset;
+            }
+            // Säkerställ att den aldrig åker utanför vänster- eller överkant
+            x = Math.max(screenBounds.getMinX() + margin, x);
+            y = Math.max(screenBounds.getMinY() + margin, y);
+
+            popup.setX(x);
+            popup.setY(y);
+        };
+
+        javafx.animation.PauseTransition showTimer = new javafx.animation.PauseTransition(Duration.millis(140));
+        showTimer.setOnFinished(_ -> {
+            if (target.getScene() != null && target.getScene().getWindow() != null) {
+                popup.show(target.getScene().getWindow(), lastScreenPos[0] + 18, lastScreenPos[1] + 18);
+                // Kör efter visning när vi vet den exakta bredden/höjden
+                positionPopup.accept(lastScreenPos[0], lastScreenPos[1]);
+            }
         });
 
-        Tooltip.install(target, tip);
+        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_ENTERED, ev -> {
+            lastScreenPos[0] = ev.getScreenX();
+            lastScreenPos[1] = ev.getScreenY();
+            showTimer.playFromStart();
+        });
+
+        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_MOVED, ev -> {
+            lastScreenPos[0] = ev.getScreenX();
+            lastScreenPos[1] = ev.getScreenY();
+            if (popup.isShowing()) {
+                positionPopup.accept(ev.getScreenX(), ev.getScreenY());
+            }
+        });
+
+        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_EXITED, _ -> {
+            showTimer.stop();
+            popup.hide();
+        });
 
         target.sceneProperty().addListener((_, _, newScene) -> {
             if (newScene == null) {
-                tip.hide();
-                Tooltip.uninstall(target, tip);
+                showTimer.stop();
+                popup.hide();
             }
         });
     }
 
-
     public static VBox createRichTooltipCard(String title, String subtitle, String body, String accentHex) {
         String fontStack = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
-        VBox card = new VBox(5);
-        card.setPadding(new Insets(10, 14, 10, 14));
-        card.setMaxWidth(310);
+        VBox card = new VBox(7);
+        card.setPadding(new Insets(14, 18, 14, 18));
+        card.setMaxWidth(380);
         card.setMouseTransparent(true);
         card.setStyle("-fx-font-family: " + fontStack + "; "
                 + "-fx-background-color: linear-gradient(to bottom, rgba(24, 28, 46, 0.98), rgba(13, 15, 25, 0.99)); "
                 + "-fx-border-color: " + accentHex + "; "
-                + "-fx-border-width: 1.6; "
-                + "-fx-border-radius: 12; "
-                + "-fx-background-radius: 12;");
-        card.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.9)));
+                + "-fx-border-width: 1.8; "
+                + "-fx-border-radius: 14; "
+                + "-fx-background-radius: 14;");
+        card.setEffect(new DropShadow(18, Color.color(0, 0, 0, 0.92)));
+
         Label titleLbl = new Label(title);
         titleLbl.setWrapText(true);
-        titleLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 14.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        titleLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
         card.getChildren().add(titleLbl);
+
         if (subtitle != null && !subtitle.isEmpty()) {
             Label subLbl = new Label(subtitle);
             subLbl.setWrapText(true);
-            subLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;");
+            subLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;");
             card.getChildren().add(subLbl);
         }
         if (body != null && !body.isEmpty()) {
             Label bodyLbl = new Label(body);
             bodyLbl.setWrapText(true);
-            bodyLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 13.5px; -fx-line-spacing: 2px; -fx-text-fill: #f1f5f9;");
+            bodyLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 16px; -fx-line-spacing: 3px; -fx-text-fill: #f1f5f9;");
             card.getChildren().add(bodyLbl);
         }
         return card;

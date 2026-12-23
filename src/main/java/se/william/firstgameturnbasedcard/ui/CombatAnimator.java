@@ -33,22 +33,34 @@ public class CombatAnimator {
         double delayMs = RAND.nextInt(700);
         double breathDurationMs = 1550 + RAND.nextInt(450);
 
+        // Mjuk andning (höjd/bredd)
         ScaleTransition breathe = new ScaleTransition(Duration.millis(breathDurationMs), spriteNode);
         breathe.setFromY(1.0);
-        breathe.setToY(1.025);
+        breathe.setToY(1.028);
         breathe.setFromX(1.0);
-        breathe.setToX(0.992);
+        breathe.setToX(0.990);
         breathe.setInterpolator(Interpolator.EASE_BOTH);
         breathe.setAutoReverse(true);
         breathe.setCycleCount(Animation.INDEFINITE);
         breathe.setDelay(Duration.millis(delayMs));
         breathe.play();
 
+        // Lätt sidledsgung så figurerna känns mer levande
+        double swayX = isFloating ? 4.5 : 2.2;
+        TranslateTransition sway = new TranslateTransition(Duration.millis(2100 + RAND.nextInt(600)), spriteNode);
+        sway.setFromX(-swayX);
+        sway.setToX(swayX);
+        sway.setInterpolator(Interpolator.EASE_BOTH);
+        sway.setAutoReverse(true);
+        sway.setCycleCount(Animation.INDEFINITE);
+        sway.setDelay(Duration.millis(delayMs));
+        sway.play();
+
         TranslateTransition hover = null;
         if (isFloating) {
             hover = new TranslateTransition(Duration.millis(1850 + RAND.nextInt(400)), spriteNode);
-            hover.setFromY(-5.0);
-            hover.setToY(5.0);
+            hover.setFromY(-5.5);
+            hover.setToY(5.5);
             hover.setInterpolator(Interpolator.EASE_BOTH);
             hover.setAutoReverse(true);
             hover.setCycleCount(Animation.INDEFINITE);
@@ -60,7 +72,34 @@ public class CombatAnimator {
         spriteNode.sceneProperty().addListener((_, _, newScene) -> {
             if (newScene == null) {
                 breathe.stop();
+                sway.stop();
                 if (finalHover != null) finalHover.stop();
+            }
+        });
+    }
+
+    /**
+     * Låter markskuggan andas mjukt i otakt med figuren.
+     * Anropa i CombatArenaComponents / EnemyArenaNode på skugg-noden.
+     */
+    public static void startShadowPulseAnimation(Node shadowNode) {
+        if (shadowNode == null) return;
+
+        double durationMs = 1750 + RAND.nextInt(500);
+        ScaleTransition pulse = new ScaleTransition(Duration.millis(durationMs), shadowNode);
+        pulse.setFromX(1.0);
+        pulse.setToX(0.92);
+        pulse.setFromY(1.0);
+        pulse.setToY(0.88);
+        pulse.setInterpolator(Interpolator.EASE_BOTH);
+        pulse.setAutoReverse(true);
+        pulse.setCycleCount(Animation.INDEFINITE);
+        pulse.setDelay(Duration.millis(RAND.nextInt(500)));
+        pulse.play();
+
+        shadowNode.sceneProperty().addListener((_, _, newScene) -> {
+            if (newScene == null) {
+                pulse.stop();
             }
         });
     }
@@ -120,11 +159,24 @@ public class CombatAnimator {
     public static void playShakeAnimation(Node node) {
         if (node == null) return;
 
-        TranslateTransition shake = new TranslateTransition(Duration.millis(55), node);
+        TranslateTransition shake = new TranslateTransition(Duration.millis(52), node);
         shake.setFromX(0);
-        shake.setByX(12);
+        shake.setByX(11);
         shake.setCycleCount(4);
         shake.setAutoReverse(true);
+
+        // Squash & stretch: trycks ihop kort och fjädrar tillbaka till normal storlek
+        ScaleTransition squash = new ScaleTransition(Duration.millis(65), node);
+        squash.setToX(1.08);
+        squash.setToY(0.90);
+        squash.setInterpolator(Interpolator.EASE_OUT);
+
+        ScaleTransition rebound = new ScaleTransition(Duration.millis(115), node);
+        rebound.setToX(1.0);
+        rebound.setToY(1.0);
+        rebound.setInterpolator(Interpolator.EASE_IN);
+
+        SequentialTransition squashStretch = new SequentialTransition(squash, rebound);
 
         Effect originalEffect = node.getEffect();
         ColorAdjust hitFlash = new ColorAdjust();
@@ -136,10 +188,10 @@ public class CombatAnimator {
         }
         node.setEffect(hitFlash);
 
-        PauseTransition flashTimer = new PauseTransition(Duration.millis(175));
-        flashTimer.setOnFinished(e -> node.setEffect(originalEffect));
+        PauseTransition flashTimer = new PauseTransition(Duration.millis(180));
+        flashTimer.setOnFinished(_ -> node.setEffect(originalEffect));
 
-        new ParallelTransition(shake, flashTimer).play();
+        new ParallelTransition(shake, squashStretch, flashTimer).play();
     }
 
     public static void spawnPlayerCenterText(Pane floatingTextLayer, String text, String colorHex) {
@@ -266,21 +318,37 @@ public class CombatAnimator {
         badge.setEffect(new DropShadow(8, Color.color(0, 0, 0, 0.75)));
         return badge;
     }
+
     private static void animateBadgeFloat(Pane floatingTextLayer, HBox badge) {
-        badge.setScaleX(0.84);
-        badge.setScaleY(0.84);
-        ScaleTransition popIn = new ScaleTransition(Duration.millis(140), badge);
-        popIn.setToX(1.0);
-        popIn.setToY(1.0);
-        TranslateTransition floatUp = new TranslateTransition(Duration.millis(2450), badge);
-        floatUp.setByY(-42);
-        PauseTransition holdVisible = new PauseTransition(Duration.millis(1550));
+        badge.setScaleX(0.75);
+        badge.setScaleY(0.75);
+
+        // Poppar in lite över 100% för tydligare läsbarhet vid träff
+        ScaleTransition popOver = new ScaleTransition(Duration.millis(95), badge);
+        popOver.setToX(1.12);
+        popOver.setToY(1.12);
+        popOver.setInterpolator(Interpolator.EASE_OUT);
+
+        ScaleTransition settle = new ScaleTransition(Duration.millis(90), badge);
+        settle.setToX(1.0);
+        settle.setToY(1.0);
+        settle.setInterpolator(Interpolator.EASE_IN);
+
+        SequentialTransition popIn = new SequentialTransition(popOver, settle);
+
+        // Glider sakta uppåt under 3.2 sekunder
+        TranslateTransition floatUp = new TranslateTransition(Duration.millis(3200), badge);
+        floatUp.setByY(-46);
+        floatUp.setInterpolator(Interpolator.EASE_OUT);
+
+        // Ligger helt tydlig i 2.3s så du hinner läsa exakta skadan innan den fadar
+        PauseTransition holdVisible = new PauseTransition(Duration.millis(2300));
         FadeTransition fade = new FadeTransition(Duration.millis(900), badge);
         fade.setFromValue(1.0);
         fade.setToValue(0.0);
+
         ParallelTransition anim = new ParallelTransition(popIn, floatUp, new SequentialTransition(holdVisible, fade));
         anim.setOnFinished(_ -> floatingTextLayer.getChildren().remove(badge));
         anim.play();
     }
-
 }

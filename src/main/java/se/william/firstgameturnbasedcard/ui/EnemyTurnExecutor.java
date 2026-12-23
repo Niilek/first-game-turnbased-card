@@ -50,6 +50,41 @@ public class EnemyTurnExecutor {
                     Node enemyNode = enemyMap != null ? enemyMap.get(enemy) : null;
                     Label bannerLabel = bannerLabelSupplier.get();
 
+                    // 0. Astral Portal (Starfire Dragon Fas 2)
+
+                    if (enemy.getType() == EnemyType.ASTRAL_PORTAL) {
+                        long aliveAdds = encounter.getEnemies().stream()
+                                .filter(e -> e.isAlive() && e.getType() != EnemyType.ASTRAL_PORTAL)
+                                .count();
+
+                        if (aliveAdds < 4) {
+                            Enemy wisp = new Enemy(EnemyType.STAR_WISP);
+                            encounter.getEnemies().add(wisp);
+                            SoundManager.play(SoundManager.SoundEffect.POISON);
+                            if (enemyNode != null && floatingTextLayer != null) {
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "SPAWN: Star wisp!", "#bb9af7");
+                            }
+                            if (bannerLabel != null) {
+                                bannerLabel.setText("An Astral Portal summons a Star wisp!");
+                            }
+                        } else {
+                            // Brädet är fullt (4 fiender) -> OVERCHARGE (+1 permanent dmg till alla)
+                            for (Enemy ally : encounter.getEnemies()) {
+                                if (ally.isAlive() && ally.getType() != EnemyType.ASTRAL_PORTAL) {
+                                    ally.addPermanentDamageBonus(1);
+                                    Node allyNode = enemyMap != null ? enemyMap.get(ally) : null;
+                                    if (allyNode != null && floatingTextLayer != null) {
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, allyNode, "OVERCHARGE +1 DMG!", "#ff9e64");
+                                    }
+                                }
+                            }
+                            if (bannerLabel != null) {
+                                bannerLabel.setText("Astral Overcharge! All enemies gain +1 permanent damage!");
+                            }
+                        }
+                        return; // Portaler gör ingen egen attack
+                    }
+
                     // 1. Gift-tick i början av fiendens tur
                     if (enemy.getPoison() > 0) {
                         boolean wasSubmerged = enemy.isSubmerged();
@@ -87,8 +122,10 @@ public class EnemyTurnExecutor {
                     int hpBefore = player.getHp();
                     int blockBefore = player.getBlock();
                     int poisonBefore = player.getPoison();
+                    int shredBefore = player.getArmorShred();
 
                     enemy.performTurn(player, auraBonus);
+
                     // 2b. Forge Colossus: självutlöst Steam Vent efter överhettad tur
                     if (enemy.getType() == EnemyType.FORGE_COLOSSUS && enemy.consumeSteamVentPendingFlag()) {
                         boolean forced = enemy.consumeSteamVentForcedFlag();
@@ -105,6 +142,7 @@ public class EnemyTurnExecutor {
                                     : "Forge Colossus vents scalding steam — its armor is compromised!");
                         }
                     }
+
                     // 3. Thornback Beetle Enrage: buffar Ankylosaurus med +1 permanent skada varje runda den lever
                     if (enemy.getType() == EnemyType.THORNBACK_BEETLE) {
                         for (Enemy ally : encounter.getEnemies()) {
@@ -141,6 +179,7 @@ public class EnemyTurnExecutor {
                     int hpLost = hpBefore - player.getHp();
                     int blockLost = blockBefore - player.getBlock();
                     int poisonGained = player.getPoison() - poisonBefore;
+                    int shredGained = player.getArmorShred() - shredBefore;
 
                     if (currentIntent == Enemy.IntentType.LURE_CHARGE) {
                         SoundManager.play(SoundManager.SoundEffect.BLOCK);
@@ -170,7 +209,7 @@ public class EnemyTurnExecutor {
                                 || currentIntent == Enemy.IntentType.POISON_ATTACK);
 
                         if (isAttack) {
-                            boolean wasDodged = (hpLost == 0 && blockLost == 0 && poisonGained == 0);
+                            boolean wasDodged = (hpLost == 0 && blockLost == 0 && poisonGained == 0 && shredGained == 0);
                             if (wasDodged) {
                                 SoundManager.play(SoundManager.SoundEffect.DODGE);
                                 if (heroVisualNode != null && floatingTextLayer != null) {
@@ -188,7 +227,12 @@ public class EnemyTurnExecutor {
                                 }
                             }
 
-                            if (!wasDodged && currentIntent == Enemy.IntentType.POISON_ATTACK && heroVisualNode != null && floatingTextLayer != null) {
+                            if (!wasDodged && shredGained > 0 && heroVisualNode != null && floatingTextLayer != null) {
+                                final String shredMsg = "-" + player.getArmorShred() + " ARMOR (" + player.getArmorShredTurns() + "t)";
+                                PauseTransition staggerShred = new PauseTransition(Duration.millis(160));
+                                staggerShred.setOnFinished(_ -> CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, shredMsg, "#c084fc"));
+                                staggerShred.play();
+                            } else if (!wasDodged && currentIntent == Enemy.IntentType.POISON_ATTACK && heroVisualNode != null && floatingTextLayer != null) {
                                 final String poisonMsg = (poisonGained > 0)
                                         ? "+" + poisonGained + " Poison"
                                         : "POISON RESISTED!";
@@ -216,8 +260,36 @@ public class EnemyTurnExecutor {
             });
             turnSequence.getChildren().addAll(preDelay, postDelay);
         }
+        if (encounter.isInAstralRift() && player.isAlive()) {
+            int riftTurn = encounter.getAstralRiftTurns();
+            if (riftTurn > 0 && riftTurn % 3 == 0) {
+                PauseTransition riftBlast = new PauseTransition(Duration.millis(450));
+                riftBlast.setOnFinished(_ -> {
+                    if (!player.isAlive()) return;
+                    player.applyArmorShred(1, 2);
+                    SoundManager.play(SoundManager.SoundEffect.POISON);
+
+                    Node heroVisualNode = heroNodeSupplier.get();
+                    Pane floatingTextLayer = floatingLayerSupplier.get();
+                    Label bannerLabel = bannerLabelSupplier.get();
+
+                    if (heroVisualNode != null && floatingTextLayer != null) {
+                        CombatAnimator.playShakeAnimation(heroVisualNode);
+                        CombatAnimator.spawnFloatingText(
+                                floatingTextLayer, heroVisualNode,
+                                "RIFT MELT: -1 ARMOR (2t)", "#c084fc"
+                        );
+                    }
+                    if (bannerLabel != null) {
+                        bannerLabel.setText("Starfire Dragon strikes from the Astral Rift — your armor melts (-1 Armor, 2t)!");
+                    }
+                });
+                turnSequence.getChildren().add(riftBlast);
+            }
+        }
 
         turnSequence.setOnFinished(_ -> onEnemyTurnComplete.run());
         turnSequence.play();
     }
+
 }

@@ -39,6 +39,8 @@ public class Player {
     private int armor;
     private int maxArmor;
     private int armorPenetration = 0;
+    private int armorShred = 0;
+    private int armorShredTurns = 0;
     private int poison = 0;
     private boolean usedItemThisBattle = false;
 
@@ -77,7 +79,7 @@ public class Player {
             return -1;
         }
         int damageAfterBlock = Math.max(0, damage - block);
-        int remainingDamage = Math.max(0, damageAfterBlock - armor);
+        int remainingDamage = Math.max(0, damageAfterBlock - getEffectiveArmor());
 
         if (block >= damage) {
             block -= damage;
@@ -98,7 +100,11 @@ public class Player {
     }
 
     public int getPoisonResistancePercent() {
-        return Math.min(GameBalance.MAX_PLAYER_POISON_RESIST, this.armor * GameBalance.ARMOR_POISON_RESIST_PER_POINT);
+        int effArmor = getEffectiveArmor();
+        if (effArmor < 0) {
+            return Math.max(-50, effArmor * 10);
+        }
+        return Math.min(GameBalance.MAX_PLAYER_POISON_RESIST, effArmor * GameBalance.ARMOR_POISON_RESIST_PER_POINT);
     }
 
     public int addPoison(int amount) {
@@ -118,6 +124,19 @@ public class Player {
         hp = Math.max(0, hp - dmg);
         poison--;
         return dmg;
+    }
+
+    // ==========================================
+    // ARMOR SHRED
+    // ==========================================
+    public void applyArmorShred(int amount, int turns) {
+        if (amount <= 0 || turns <= 0) return;
+        this.armorShred = Math.max(this.armorShred, amount);
+        this.armorShredTurns = Math.max(this.armorShredTurns, turns);
+    }
+
+    public int getEffectiveArmor() {
+        return Math.max(-5, this.armor - this.armorShred);
     }
 
     // ==========================================
@@ -278,10 +297,13 @@ public class Player {
         this.earnedCombatDodge = 0;
         this.combatTurnCount = 0;
         this.poison = 0;
+        this.armorShred = 0;
+        this.armorShredTurns = 0;
         this.activeCardBlockBonus = 0;
         this.nextTurnCardBlockBonus = 0;
         activeBuffs.clear();
     }
+
     public void startNewTurn() {
         deck.discardAll(hand);
         hand.clear();
@@ -313,14 +335,22 @@ public class Player {
         }
         activeBuffs.removeIf(ActiveBuff::isExpired);
     }
+
     public int endTurn() {
         this.tempTurnDodge = 0;
         this.dodgeDoubledActive = false;
+        if (this.armorShredTurns > 0) {
+            this.armorShredTurns--;
+            if (this.armorShredTurns <= 0) {
+                this.armorShred = 0;
+            }
+        }
         return triggerPoison();
     }
+
     // ==========================================
-// GOLD, CREDITS & ITEMS
-// ==========================================
+    // GOLD, CREDITS & ITEMS
+    // ==========================================
     public void gainGold(int amount) { this.credits += amount; }
     public boolean spendGold(int amount) {
         if (credits < amount) return false;
@@ -375,9 +405,10 @@ public class Player {
             }
         }
     }
+
     // ==========================================
-// ALL GETTERS & BOOLEAN CHECKS
-// ==========================================
+    // ALL GETTERS & BOOLEAN CHECKS
+    // ==========================================
     public String getPlayerName() { return playerName; }
     public Deck getDeck() { return deck; }
     public List<CardType> getHand() { return hand; }
@@ -405,6 +436,8 @@ public class Player {
     public int getArmor() { return armor; }
     public int getMaxArmor() { return maxArmor; }
     public int getArmorPenetration() { return armorPenetration; }
+    public int getArmorShred() { return armorShred; }
+    public int getArmorShredTurns() { return armorShredTurns; }
     public int getPoison() { return poison; }
     public int getBaseDodge() { return baseDodge; }
     public int getMaxDodge() { return maxDodge; }

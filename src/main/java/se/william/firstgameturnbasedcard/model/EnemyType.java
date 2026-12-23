@@ -40,6 +40,9 @@ public enum EnemyType {
     VOID_STALKER("Void stalker", 13, 17, 38, 2, 0, 4, Biome.SPACE, false, false, false, 0.15),
     NEBULA_MANTIS("Nebula mantis", 16, 22, 58, 1, 4, 5, Biome.SPACE, true, false, false, 0.15),
     STARFIRE_DRAGON("Starfire dragon", 17, 22, 96, 3, 8, 7, Biome.SPACE, false, true, false, 0.40),
+    // Starfire Dragon Fas 2 — Astral Rift (Portaler & spawnade fiender)
+    ASTRAL_PORTAL("Astral portal", 0, 0, 20, 0, 0, 0, Biome.SPACE, false, false, true, 1.0),
+    STAR_WISP("Star wisp", 5, 7, 10, 0, 0, 1, Biome.SPACE, false, false, true, 0.0),
 
     // ==========================================
     // ALTERNATIVE BIOMES (STEG 2 — SPARADE)

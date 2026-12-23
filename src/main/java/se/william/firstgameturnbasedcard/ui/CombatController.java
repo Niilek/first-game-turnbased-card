@@ -64,6 +64,10 @@ public class CombatController {
 
     public void refreshScreen(String bannerText) {
         this.statusBannerText = bannerText;
+        // Se till att alla ny-spawnade fiender/portaler (t.ex. STAR_WISP) finns i maxHpMap
+        for (Enemy e : encounter.getEnemies()) {
+            enemyMaxHpMap.putIfAbsent(e, e.getHp());
+        }
         ensureValidTarget();
 
         // Spara pågående combat-texter så de inte försvinner när skärmen ritas om
@@ -246,9 +250,15 @@ public class CombatController {
                         }
                     });
                 },
-                // onSequenceComplete: lås upp kontrollerna eller gå vidare till vinst
+                // onSequenceComplete: lås upp kontrollerna, kolla Starfire Dragon återkomst, eller gå vidare till vinst
                 () -> {
                     isCardAnimationRunning = false;
+
+                    if (encounter.checkAndReturnStarfireDragon()) {
+                        statusBannerText = "All portals shattered! Starfire Dragon returns to the battlefield!";
+                        SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                    }
+
                     if (!encounter.hasAliveEnemies()) {
                         PauseTransition winPause = new PauseTransition(Duration.millis(400));
                         winPause.setOnFinished(_ -> onBattleVictory.run());
@@ -328,6 +338,11 @@ public class CombatController {
                         return;
                     }
 
+                    // Räkna rundor i Astral Rift om draken är borta
+                    if (encounter.isInAstralRift()) {
+                        encounter.incrementAstralRiftTurn();
+                    }
+
                     // Trigga Boss Fas 2 inför spelarens nya runda (full energi & ny hand)
                     String phaseBanner = null;
                     for (Enemy enemy : encounter.getEnemies()) {
@@ -342,6 +357,17 @@ public class CombatController {
                             } else {
                                 phaseBanner = "Anglerfish dives into the abyss! Destroy its lure or clear the depths!";
                             }
+                            break;
+                        }
+                        if (enemy.getType() == EnemyType.STARFIRE_DRAGON
+                                && !encounter.isInAstralRift()
+                                && enemy.isAlive()
+                                && enemy.getHp() <= (enemy.getType().getMaxHp() / 2)) {
+                            encounter.enterAstralRift(enemy);
+                            for (Enemy portal : encounter.getEnemies()) {
+                                enemyMaxHpMap.putIfAbsent(portal, portal.getHp());
+                            }
+                            phaseBanner = "Starfire Dragon vanishes into the Astral Rift! Shatter the 3 portals!";
                             break;
                         }
                     }

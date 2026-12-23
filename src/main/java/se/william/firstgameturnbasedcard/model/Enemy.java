@@ -12,6 +12,7 @@ public class Enemy {
     public enum IntentType {
         ATTACK,
         POISON_ATTACK,
+        STARFIRE_BLAST,
         DEFEND,
         BUFF_ARMOR,
         MULTI_STRIKE,
@@ -303,15 +304,16 @@ public class Enemy {
                         intentSecondary = 0;
                     }
                 }
+                // I rollNextIntent() -> case STARFIRE_DRAGON:
                 case STARFIRE_DRAGON -> {
                     int phase = (turnCount - 1) % 4;
                     if (phase == 0) {
-                        nextIntent = IntentType.POISON_ATTACK;
-                        intentValue = 9;
-                        intentSecondary = 4;
+                        nextIntent = IntentType.STARFIRE_BLAST;
+                        intentValue = 18 + permanentDamageBonus;
+                        intentSecondary = 3; // Max Armor Shred (-2 om helt blockad, -3 om den träffar HP)
                     } else if (phase == 1) {
                         nextIntent = IntentType.MULTI_STRIKE;
-                        intentValue = 5;
+                        intentValue = 7 + permanentDamageBonus;
                         intentSecondary = 3;
                     } else if (phase == 2) {
                         nextIntent = IntentType.DEFEND;
@@ -319,7 +321,7 @@ public class Enemy {
                         intentSecondary = (armor < 5) ? 1 : 0;
                     } else {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = 26;
+                        intentValue = 26 + permanentDamageBonus;
                         intentSecondary = 0;
                     }
                 }
@@ -558,6 +560,17 @@ public class Enemy {
                     }
                 }
             }
+            // I performTurn(...) -> case STARFIRE_BLAST:
+            case STARFIRE_BLAST -> {
+                // 1. Smält alltid minst 2 Armor (3t) FÖRE attacken träffar
+                player.applyArmorShred(2, 3);
+                // 2. Gör 14 (+ev. bonus) fysisk skada mot den smälta rustningen
+                int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura));
+                // 3. Om skadan bryter igenom Block (träffar HP) -> förstärk till -3 Armor (3t)
+                if (dmgTaken > 0) {
+                    player.applyArmorShred(Math.max(3, intentSecondary), 3);
+                }
+            }
             case DEFEND -> {
                 this.block = Math.max(this.block, intentValue);
                 if (isBoss && intentSecondary > 0) {
@@ -611,7 +624,8 @@ public class Enemy {
         return nextIntent == IntentType.ATTACK
                 || nextIntent == IntentType.HEAVY_STRIKE
                 || nextIntent == IntentType.MULTI_STRIKE
-                || nextIntent == IntentType.POISON_ATTACK;
+                || nextIntent == IntentType.POISON_ATTACK
+                || nextIntent == IntentType.STARFIRE_BLAST;
     }
 
     public int getEffectiveArmor() {
@@ -730,26 +744,43 @@ public class Enemy {
         if (nextIntent == IntentType.ATTACK
                 || nextIntent == IntentType.HEAVY_STRIKE
                 || nextIntent == IntentType.MULTI_STRIKE
-                || nextIntent == IntentType.POISON_ATTACK) {
+                || nextIntent == IntentType.POISON_ATTACK
+                || nextIntent == IntentType.STARFIRE_BLAST) {
             this.intentValue += amount;
         }
     }
 
-    public EnemyType getType() { return type; }
-    public String getEnemyName() { return enemyName; }
-    public int getAttackDamage() { return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue; }
-    public IntentType getNextIntent() { return nextIntent; }
-    public int getIntentValue() { return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue; }
-    public int getIntentSecondary() { return intentSecondary; }
-    public int getHp() { return hp; }
-    public int getBlock() { return block; }
-    public int getArmor() { return getEffectiveArmor(); }
-    public int getArmorShredTurns() { return armorShredTurns; }
-    public int getWeakenedPercent() { return weakenedPercent; }
-    public int getWeakenedTurns() { return weakenedTurns; }
-    public int getPoison() { return poison; }
-    public double getBasePoisonResistance() { return poisonResistance; }
-    public double getPoisonResistance() { return getEffectivePoisonResistance(); }
-    public boolean isBoss() { return isBoss; }
-    public int getArmorShred() { return armorShred; }
+    public EnemyType getType() {return type;}
+
+    public String getEnemyName() {return enemyName;}
+
+    public int getAttackDamage() {return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue;}
+
+    public IntentType getNextIntent() {return nextIntent;}
+
+    public int getIntentValue() {return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue;}
+
+    public int getIntentSecondary() {return intentSecondary;}
+
+    public int getHp() {return hp;}
+
+    public int getBlock() {return block;}
+
+    public int getArmor() {return getEffectiveArmor();}
+
+    public int getArmorShredTurns() {return armorShredTurns;}
+
+    public int getWeakenedPercent() {return weakenedPercent;}
+
+    public int getWeakenedTurns() {return weakenedTurns;}
+
+    public int getPoison() {return poison;}
+
+    public double getBasePoisonResistance() {return poisonResistance;}
+
+    public double getPoisonResistance() {return getEffectivePoisonResistance();}
+
+    public boolean isBoss() {return isBoss;}
+
+    public int getArmorShred() {return armorShred;}
 }

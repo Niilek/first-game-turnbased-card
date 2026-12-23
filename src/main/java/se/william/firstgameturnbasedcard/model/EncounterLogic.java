@@ -16,6 +16,10 @@ public class EncounterLogic {
     private int level;
     private boolean eliteBattle = false;
 
+    // Starfire Dragon Fas 2 — Astral Rift
+    private Enemy stashedStarfireDragon = null;
+    private int astralRiftTurns = 0;
+
     public EncounterLogic() {
         this.livingEnemies = new ArrayList<>();
         this.level = 1;
@@ -37,6 +41,9 @@ public class EncounterLogic {
 
     public void generateEncounter(int maxCp) {
         livingEnemies.clear();
+        this.stashedStarfireDragon = null;
+        this.astralRiftTurns = 0;
+
         Random rand = new Random();
         Biome currentBiome = getCurrentBiome();
 
@@ -55,8 +62,9 @@ public class EncounterLogic {
                 }
             }
 
-            // Bossar med dedikerad Fas 2 startar solo så att plats finns för deras adds
-            if (bossInstance != null && bossInstance.getType() == EnemyType.ANGLERFISH) {
+            // Bossar med dedikerad Fas 2 startar solo så att plats finns för deras adds / portaler
+            if (bossInstance != null && (bossInstance.getType() == EnemyType.ANGLERFISH
+                    || bossInstance.getType() == EnemyType.STARFIRE_DRAGON)) {
                 return;
             }
             if (bossInstance != null && bossInstance.getType() == EnemyType.ANKYLOSAURUS) {
@@ -130,6 +138,59 @@ public class EncounterLogic {
         }
     }
 
+    // ==========================================
+    // BOSS FAS 2 — STARFIRE DRAGON (ASTRAL RIFT)
+    // ==========================================
+    public void enterAstralRift(Enemy dragon) {
+        if (dragon == null || dragon.getType() != EnemyType.STARFIRE_DRAGON) return;
+        this.stashedStarfireDragon = dragon;
+        this.astralRiftTurns = 0;
+        livingEnemies.remove(dragon);
+
+        // Spawna 3 Astral Portals i bakgrundslagret
+        for (int i = 0; i < 3; i++) {
+            livingEnemies.add(new Enemy(EnemyType.ASTRAL_PORTAL));
+        }
+    }
+
+    public boolean isInAstralRift() {
+        return stashedStarfireDragon != null;
+    }
+
+    public int getAstralRiftTurns() {
+        return astralRiftTurns;
+    }
+
+    public void incrementAstralRiftTurn() {
+        if (stashedStarfireDragon != null) {
+            this.astralRiftTurns++;
+        }
+    }
+
+    public boolean checkAndReturnStarfireDragon() {
+        if (stashedStarfireDragon == null) return false;
+
+        boolean portalsAlive = false;
+        for (Enemy e : livingEnemies) {
+            if (e.isAlive() && e.getType() == EnemyType.ASTRAL_PORTAL) {
+                portalsAlive = true;
+                break;
+            }
+        }
+
+        if (!portalsAlive) {
+            int chargeBonus = Math.min(3, astralRiftTurns / 2);
+            if (chargeBonus > 0) {
+                stashedStarfireDragon.addPermanentDamageBonus(chargeBonus);
+            }
+            livingEnemies.add(stashedStarfireDragon);
+            this.stashedStarfireDragon = null;
+            this.astralRiftTurns = 0;
+            return true;
+        }
+        return false;
+    }
+
     public List<Enemy> spawnBossPhase2Adds(Enemy boss) {
         if (boss == null) return Collections.emptyList();
         return switch (boss.getType()) {
@@ -147,7 +208,9 @@ public class EncounterLogic {
     private List<Enemy> spawnAddTypes(EnemyType... addTypes) {
         List<Enemy> spawned = new ArrayList<>();
         for (EnemyType addType : addTypes) {
-            long aliveCount = livingEnemies.stream().filter(Enemy::isAlive).count();
+            long aliveCount = livingEnemies.stream()
+                    .filter(e -> e.isAlive() && e.getType() != EnemyType.ASTRAL_PORTAL)
+                    .count();
             if (aliveCount >= MAX_ENEMIES_IN_COMBAT) break;
             Enemy add = new Enemy(addType);
             livingEnemies.add(add);
@@ -219,6 +282,9 @@ public class EncounterLogic {
     }
 
     public boolean hasAliveEnemies() {
+        if (stashedStarfireDragon != null && stashedStarfireDragon.isAlive()) {
+            return true;
+        }
         for (Enemy enemy : livingEnemies) {
             if (enemy.isAlive()) {
                 return true;
@@ -243,6 +309,9 @@ public class EncounterLogic {
         int total = 0;
         for (Enemy enemy : livingEnemies) {
             total += enemy.getCreditReward();
+        }
+        if (stashedStarfireDragon != null) {
+            total += stashedStarfireDragon.getCreditReward();
         }
         if (eliteBattle) {
             total = (int) Math.round(total * GameBalance.ELITE_GOLD_MULTIPLIER);

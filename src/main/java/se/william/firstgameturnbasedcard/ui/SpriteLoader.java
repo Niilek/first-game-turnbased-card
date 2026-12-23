@@ -8,7 +8,39 @@ import javafx.scene.shape.Rectangle;
 import se.william.firstgameturnbasedcard.model.ActTheme;
 import se.william.firstgameturnbasedcard.model.Biome;
 
+import java.net.URL;
+
 public class SpriteLoader {
+
+    private static final String[] IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"};
+
+    /**
+     * Letar efter en bildresurs med stöd för .png, .jpg och .jpeg.
+     * Exempel: findImageResource("/images/backgrounds/bg_ocean.png") -> hittar bg_ocean.jpg
+     */
+    private static String findImageResourcePath(String pathWithOrWithoutExtension) {
+        String cleanBase = pathWithOrWithoutExtension.replaceFirst("\\.(png|jpg|jpeg)$", "");
+
+        for (String ext : IMAGE_EXTENSIONS) {
+            String candidate = cleanBase + ext;
+            URL url = SpriteLoader.class.getResource(candidate);
+            if (url != null) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Laddar en ImageView via UIUtils men provar automatiskt .png, .jpg och .jpeg.
+     */
+    private static ImageView loadFlexibleImageView(String path, double width, double height) {
+        String resolvedPath = findImageResourcePath(path);
+        if (resolvedPath != null) {
+            return UIUtils.loadImageView(resolvedPath, width, height);
+        }
+        return null;
+    }
 
     public static ImageView loadActBackgroundImage(int act) {
         return loadActBackgroundImage(act, false);
@@ -21,16 +53,17 @@ public class SpriteLoader {
     public static ImageView loadBiomeBackgroundImage(Biome biome, boolean isBoss) {
         ActTheme theme = ActTheme.forBiome(biome);
         String file = isBoss ? theme.getBossBgFileName() : theme.getBgFileName();
-        return UIUtils.loadImageView("/images/backgrounds/" + file, 0, 0);
+        return loadFlexibleImageView("/images/backgrounds/" + file, 0, 0);
     }
+
     public static ImageView loadTransitionBackground(int completedAct) {
         String path = switch (completedAct) {
-            case 1 -> "/images/backgrounds/transition_ocean_to_forest.png";
-            case 2 -> "/images/backgrounds/transition_forest_to_forge.png";
-            case 3 -> "/images/backgrounds/transition_forge_to_space.png";
-            default -> "/images/backgrounds/bg_victory.png";
+            case 1 -> "/images/backgrounds/transition_ocean_to_forest";
+            case 2 -> "/images/backgrounds/transition_forest_to_forge";
+            case 3 -> "/images/backgrounds/transition_forge_to_space";
+            default -> "/images/backgrounds/bg_victory";
         };
-        return UIUtils.loadImageView(path, 0, 0);
+        return loadFlexibleImageView(path, 0, 0);
     }
 
     public static Node roundCorners(Node node, double size) {
@@ -47,13 +80,13 @@ public class SpriteLoader {
 
     public static Node loadHeroSprite(int act, double targetHeight) {
         String path = switch (act) {
-            case 1 -> "/images/hero/hero_act1.png";
-            case 2 -> "/images/hero/hero_act2.png";
-            case 3 -> "/images/hero/hero_act3.png";
-            default -> "/images/hero/hero_act4.png";
+            case 1 -> "/images/hero/hero_act1";
+            case 2 -> "/images/hero/hero_act2";
+            case 3 -> "/images/hero/hero_act3";
+            default -> "/images/hero/hero_act4";
         };
 
-        ImageView iv = UIUtils.loadImageView(path, 0, targetHeight);
+        ImageView iv = loadFlexibleImageView(path, 0, targetHeight);
         if (iv != null) {
             iv.setPreserveRatio(true);
             iv.setFitHeight(targetHeight);
@@ -72,13 +105,13 @@ public class SpriteLoader {
 
     public static Node loadHeroPortrait(int act, double width, double height) {
         String path = switch (act) {
-            case 1 -> "/images/portraits/hero_act1.png";
-            case 2 -> "/images/portraits/hero_act2.png";
-            case 3 -> "/images/portraits/hero_act3.png";
-            default -> "/images/portraits/hero_act4.png";
+            case 1 -> "/images/portraits/hero_act1";
+            case 2 -> "/images/portraits/hero_act2";
+            case 3 -> "/images/portraits/hero_act3";
+            default -> "/images/portraits/hero_act4";
         };
 
-        ImageView iv = UIUtils.loadImageView(path, width, height);
+        ImageView iv = loadFlexibleImageView(path, width, height);
         if (iv != null) {
             iv.setPreserveRatio(false);
             iv.setFitWidth(width);
@@ -92,15 +125,15 @@ public class SpriteLoader {
     public static Node loadEnemySprite(String enemyName, double targetHeight) {
         String compactName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
         String snakeName = enemyName.toLowerCase().trim().replaceAll("[^a-z0-9]+", "_");
-
+        System.out.println("Laddar fiende-sprite: enemyName='" + enemyName + "' -> compact='" + compactName + "', snake='" + snakeName + "'");
         if (compactName.equals("velociraptor")) {
             compactName = "raptor";
             snakeName = "raptor";
         }
 
-        ImageView img = UIUtils.loadImageView("/images/enemies/" + compactName + ".png", 0, targetHeight);
+        ImageView img = loadFlexibleImageView("/images/enemies/" + compactName, 0, targetHeight);
         if (img == null && !snakeName.equals(compactName)) {
-            img = UIUtils.loadImageView("/images/enemies/" + snakeName + ".png", 0, targetHeight);
+            img = loadFlexibleImageView("/images/enemies/" + snakeName, 0, targetHeight);
         }
 
         if (img != null) {
@@ -123,12 +156,12 @@ public class SpriteLoader {
         String compactName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
         String snakeName = enemyName.toLowerCase().trim().replaceAll("[^a-z0-9]+", "_");
 
-        ImageView img = UIUtils.loadImageView("/images/portraits/" + compactName + ".png", width, height);
+        ImageView img = loadFlexibleImageView("/images/portraits/" + compactName, width, height);
         if (img == null && !snakeName.equals(compactName)) {
-            img = UIUtils.loadImageView("/images/portraits/" + snakeName + ".png", width, height);
+            img = loadFlexibleImageView("/images/portraits/" + snakeName, width, height);
         }
         if (img == null && compactName.equals("velociraptor")) {
-            img = UIUtils.loadImageView("/images/portraits/raptor.png", width, height);
+            img = loadFlexibleImageView("/images/portraits/raptor", width, height);
         }
 
         if (img != null) {

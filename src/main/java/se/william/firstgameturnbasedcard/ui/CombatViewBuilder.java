@@ -67,18 +67,23 @@ public class CombatViewBuilder {
             bgView.fitWidthProperty().bind(arenaStack.widthProperty());
             bgView.fitHeightProperty().bind(arenaStack.heightProperty());
             bgView.setPreserveRatio(false);
-            bgView.setOpacity(0.95);
+            bgView.setSmooth(true);
+            bgView.setOpacity(0.96);
             arenaStack.getChildren().add(bgView);
         }
 
-        arenaStack.getChildren().add(ArenaAtmosphereEffect.createForAct(currentAct, isBossFight));
+        // Partiklar (bubblor, eldflugor, gnistor, stjärnor/svart hål)
+        arenaStack.getChildren().add(ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight));
+
+        // Förgrundsdetaljer (props)
+        arenaStack.getChildren().add(ArenaAtmosphereEffect.createForegroundPropsLayer(currentBiome, isBossFight));
 
         BorderPane arenaContent = new BorderPane();
-
         // 1. BYGG STRIDSFÄLTETS NODER FÖRST
         HBox battlefield = new HBox(20);
         battlefield.setAlignment(Pos.BOTTOM_LEFT);
         battlefield.setPadding(new Insets(0, 75, 0, 175));
+        battlefield.setPickOnBounds(false); // <--- VIKTIGT! Släpper igenom klick till portalerna
 
         VBox heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct);
 
@@ -86,26 +91,41 @@ public class CombatViewBuilder {
         Region heroEnemyGap = new Region();
         heroEnemyGap.setMinWidth(140);
         heroEnemyGap.setPrefWidth(140);
+        heroEnemyGap.setMouseTransparent(true); // <--- Släpper igenom klick
 
         HBox enemiesRow = new HBox(14);
         enemiesRow.setAlignment(Pos.BOTTOM_LEFT);
         enemiesRow.setMaxHeight(Region.USE_PREF_SIZE);
+        enemiesRow.setPickOnBounds(false); // <--- Släpper igenom klick mellan fiender
+
+        // Eget bakgrundslager för Astral Portals (svävar bakom förgrundens fiender)
+        HBox portalsRow = new HBox(26);
+        portalsRow.setAlignment(Pos.BOTTOM_CENTER);
+        portalsRow.setTranslateY(-230);
+        portalsRow.setTranslateX(140);
+        portalsRow.setPickOnBounds(false);
 
         Map<Enemy, Node> enemyVisualMap = new HashMap<>();
         List<Enemy> aliveEnemies = new ArrayList<>();
         for (Enemy enemy : encounter.getEnemies()) {
-            if (enemy.isAlive()) {
-                int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
-                VBox enemyNode = EnemyArenaNode.create(
-                        enemy,
-                        isBossFight,
-                        selectedTarget,
-                        enemyMaxHpMap,
-                        isEnemyTurnRunning,
-                        auraBonus,
-                        onSelectTarget
-                );
-                enemyVisualMap.put(enemy, enemyNode);
+            if (!enemy.isAlive()) continue;
+            int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
+            VBox enemyNode = EnemyArenaNode.create(
+                    enemy,
+                    isBossFight,
+                    selectedTarget,
+                    enemyMaxHpMap,
+                    isEnemyTurnRunning,
+                    auraBonus,
+                    onSelectTarget
+            );
+            enemyVisualMap.put(enemy, enemyNode);
+
+            if (enemy.getType() == EnemyType.ASTRAL_PORTAL) {
+                enemyNode.setScaleX(0.86);
+                enemyNode.setScaleY(0.86);
+                portalsRow.getChildren().add(enemyNode);
+            } else {
                 enemiesRow.getChildren().add(enemyNode);
                 aliveEnemies.add(enemy);
             }
@@ -114,9 +134,40 @@ public class CombatViewBuilder {
         // Spacer EFTER fienderna så att de fylls på bakåt (åt höger)
         Region rightArenaSpacer = new Region();
         HBox.setHgrow(rightArenaSpacer, Priority.ALWAYS);
+        rightArenaSpacer.setMouseTransparent(true); // <--- Släpper igenom klick till portalerna
 
         battlefield.getChildren().addAll(heroVisualNode, heroEnemyGap, enemiesRow, rightArenaSpacer);
-        arenaContent.setCenter(battlefield);
+
+        // Lägg portal-lagret BAKOM battlefield i en StackPane
+        StackPane centerBattleStack = new StackPane(portalsRow, battlefield);
+        centerBattleStack.setAlignment(Pos.BOTTOM_CENTER);
+        centerBattleStack.setPickOnBounds(false);
+
+        // Off-screen intent-badge för Starfire Dragon under Astral Rift (Fas 2)
+        if (encounter.isInAstralRift()) {
+            int turns = encounter.getAstralRiftTurns();
+            boolean meltNext = ((turns + 1) % 3 == 0);
+            int turnsUntilMelt = 3 - ((turns + 1) % 3);
+
+            String riftText = meltNext
+                    ? "Starfire Dragon (Rift): Armor Melt (-1 Arm, 2t) NEXT TURN"
+                    : "Starfire Dragon (Rift): Charging... (Melt in " + turnsUntilMelt + "t)";
+            String riftHex = meltNext ? "#c084fc" : "#94a3b8";
+
+            Label riftLbl = new Label(riftText);
+            riftLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11.5px; -fx-font-weight: bold; "
+                    + "-fx-text-fill: " + riftHex + "; "
+                    + "-fx-background-color: rgba(14, 18, 30, 0.85); -fx-padding: 4 12 4 12; "
+                    + "-fx-background-radius: 10; -fx-border-color: " + riftHex + "; -fx-border-width: 1.3; -fx-border-radius: 10;");
+            riftLbl.setEffect(new DropShadow(6, Color.BLACK));
+            riftLbl.setMouseTransparent(true);
+
+            StackPane.setAlignment(riftLbl, Pos.TOP_CENTER);
+            StackPane.setMargin(riftLbl, new Insets(10, 0, 0, 140));
+            centerBattleStack.getChildren().add(riftLbl);
+        }
+
+        arenaContent.setCenter(centerBattleStack);
 
         // 2. TOPP-SEKTOR: Korten bundna 1:1 till varje figurs exakta bredd på arenan
         StackPane topHudStack = new StackPane();
@@ -212,8 +263,6 @@ public class CombatViewBuilder {
 
         if (goldIcon != null) {
             goldIcon.setEffect(new DropShadow(10, Color.BLACK));
-            goldIcon.setCache(true);
-            goldIcon.setCacheHint(CacheHint.SPEED);
             goldColumn.getChildren().addAll(goldIcon, goldValLbl);
         } else {
             goldColumn.getChildren().add(goldValLbl);
@@ -274,7 +323,7 @@ public class CombatViewBuilder {
                 + "-fx-border-width: 2.2; -fx-border-radius: 10; -fx-background-radius: 10;");
         card.setEffect(new DropShadow(12, Color.BLACK));
         card.setCache(true);
-        card.setCacheHint(CacheHint.SPEED);
+        card.setCacheHint(CacheHint.QUALITY);
 
         double innerW = INTEL_CARD_W - 4;
         double innerH = INTEL_CARD_H - 4;
@@ -375,7 +424,7 @@ public class CombatViewBuilder {
         if (isSelected) shadow.setSpread(0.22);
         card.setEffect(shadow);
         card.setCache(true);
-        card.setCacheHint(CacheHint.SPEED);
+        card.setCacheHint(CacheHint.QUALITY);
 
         double innerW = INTEL_CARD_W - 4;
         double innerH = INTEL_CARD_H - 4;
@@ -466,8 +515,6 @@ public class CombatViewBuilder {
                 + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
                 + "-fx-border-width: 1.0; -fx-border-radius: 6;");
         pill.setEffect(new DropShadow(4, Color.BLACK));
-        pill.setCache(true);
-        pill.setCacheHint(CacheHint.SPEED);
         ImageView icon = UIUtils.loadImageView(iconPath, 11, 11);
         if (icon != null) {
             pill.getChildren().add(icon);
@@ -490,8 +537,6 @@ public class CombatViewBuilder {
                 + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "55; "
                 + "-fx-border-width: 1.0; -fx-border-radius: 6;");
         pill.setEffect(new DropShadow(4, Color.BLACK));
-        pill.setCache(true);
-        pill.setCacheHint(CacheHint.SPEED);
         ImageView icon = UIUtils.loadImageView(iconPath, 12, 12);
         if (icon != null) {
             pill.getChildren().add(icon);
@@ -538,8 +583,6 @@ public class CombatViewBuilder {
         iconCircle.setMaxSize(66, 66);
         iconCircle.setStyle(baseCircleStyle);
         iconCircle.setEffect(baseShadow);
-        iconCircle.setCache(true);
-        iconCircle.setCacheHint(CacheHint.SPEED);
         Circle innerClip = new Circle(31, 31, 31);
         iconCircle.setClip(innerClip);
         ImageView iconView = UIUtils.loadImageView(iconPath, 52, 52);

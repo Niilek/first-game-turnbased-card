@@ -1,0 +1,20 @@
+LATEST_CHANGES.txt - Evolution Ascendant (2026-12-23)
+
+1. Starfire Dragon & Act 4-balans
+- Justerade Starfire Dragons attackcykel i Enemy.java:
+  * STARFIRE_BLAST: 18 dmg (+ev. bonus). Smalter alltid -2 Armor (3t) FORE traff; om skadan bryter igenom Block forstarks den till -3 Armor (3t).
+  * MULTI_STRIKE: Bumpad fran 5x3 till 7x3 dmg.
+- Implementerade off-screen "Rift Melt" (-1 Armor, 2t, 0 dmg) var 3:e runda under Fas 2 (Astral Rift) i EnemyTurnExecutor.java.
+- Lade till getAstralRiftTurns() i EncounterLogic.java.
+- Lade till riftLbl-badgen i CombatViewBuilder.java som visar nedrakningen till nasta Rift Melt.
+
+2. UI, Feedback & Assets
+- Lade till armorBreakBadge (/images/icons/armor_break.png) i spelarens defenseRow i CombatArenaComponents.java, samt uppdaterade armorBadge att visa effektiv armor + fargbyte vid shred.
+- Lade till tydlig text i Armor-tooltipen: "Reduces incoming damage after Block is broken (each hit)."
+- Genererade icon_weaken.png (transparent bakgrund, sprucket bronssvard med orange energi). Redo att sparas i src/main/resources/images/icons/.
+- Speltestade hela Act 4-bossfighten (inkl. Astral Rift, portaler, 4x Star wisps och OVERCHARGE) — svarighetsgrad och tempo kanns helt ratt!
+
+3. Nasta steg (inför ny chatt)
+- Bygga/fardigstalla Narrator-systemet (kryptiska repliker + engangs-hints for bossmekaniker).
+- Korta "OVERCHARGE +1 DMG!" till "+1 DMG!" for battre lasbarhet pa 4 wisps.
+- Framtida: Specialiserade portaler i hogre svarighetsgrad, samt refaktorering av StatusTracker & EnemyAbilityResolver.

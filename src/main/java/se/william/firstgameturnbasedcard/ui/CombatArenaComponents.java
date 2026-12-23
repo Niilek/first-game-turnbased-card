@@ -220,12 +220,13 @@ public class CombatArenaComponents {
         groundShadow.setMouseTransparent(true);
         StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
 
-        Node heroSprite = SpriteLoader.loadHeroSprite(currentAct, spriteHeight);
+        Node heroSprite = SpriteLoader.loadHeroSprite(currentAct, 195); // var 235
         heroSprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(0, 0, 0, 0.78), 16, 0.16, 3.2, 0.42));
         heroSprite.setCache(true);
-        heroSprite.setCacheHint(CacheHint.SPEED);
+        heroSprite.setCacheHint(CacheHint.QUALITY);
 
         CombatAnimator.startIdleAnimation(heroSprite, currentAct == 1);
+        CombatAnimator.startShadowPulseAnimation(groundShadow);
 
         figureStage.getChildren().addAll(groundShadow, heroSprite);
         wrapper.setUserData(heroSprite);
@@ -255,13 +256,21 @@ public class CombatArenaComponents {
                 "#9ece6a"
         );
 
-        HBox armorBadge = createCompactStatPill("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getArmor()), "#7dcfff");
+        int effectiveArmor = player.getEffectiveArmor();
+        boolean isArmorShredded = player.getArmorShredTurns() > 0 && player.getArmorShred() > 0;
+        String armorColor = isArmorShredded ? "#ff9e64" : "#7dcfff";
+        HBox armorBadge = createCompactStatPill("/images/icons/icon_armor.png", "⛨", String.valueOf(effectiveArmor), armorColor);
+        String armorTooltipBody = "Reduces incoming damage after Block is broken (each hit).\n"
+                + "Adds 1× Armor damage to Shield Bash.";
+        if (isArmorShredded) {
+            armorTooltipBody += "\n• Armor Shred: -" + player.getArmorShred() + " (" + player.getArmorShredTurns() + " turns left).";
+        }
         UIUtils.attachRichTooltip(
                 armorBadge,
-                "Active Armor: " + player.getArmor() + "  (Base: " + player.getBaseArmor() + ")",
-                "COMBAT DEFENSE",
-                "Reduces every incoming hit after Block.\nAdds 1× Armor damage to Shield Bash.",
-                "#7dcfff"
+                "Active Armor: " + effectiveArmor + "  (Base: " + player.getBaseArmor() + ")",
+                isArmorShredded ? "ARMOR MELTED" : "COMBAT DEFENSE",
+                armorTooltipBody,
+                armorColor
         );
 
         HBox blockBadge = createCompactStatPill("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7");
@@ -274,6 +283,25 @@ public class CombatArenaComponents {
         );
 
         defenseRow.getChildren().addAll(dodgeBadge, armorBadge, blockBadge);
+
+        if (isArmorShredded) {
+            HBox armorBreakBadge = createCompactStatPill(
+                    "/images/icons/armor_break.png",
+                    "⛨",
+                    "-" + player.getArmorShred() + " (" + player.getArmorShredTurns() + "t)",
+                    "#c084fc"
+            );
+            armorBreakBadge.setStyle("-fx-background-color: rgba(42, 20, 48, 0.90); -fx-padding: 2 5; "
+                    + "-fx-background-radius: 6; -fx-border-color: #c084fc; -fx-border-width: 1.2; -fx-border-radius: 6;");
+            UIUtils.attachRichTooltip(
+                    armorBreakBadge,
+                    "Armor Break: -" + player.getArmorShred(),
+                    player.getArmorShredTurns() + " TURN(S) REMAINING",
+                    "Your Armor is reduced (can go negative down to -5, making you take bonus damage).",
+                    "#c084fc"
+            );
+            defenseRow.getChildren().add(armorBreakBadge);
+        }
 
         if (player.getPoison() > 0) {
             HBox poisonBadge = createCompactStatPill(
@@ -300,16 +328,14 @@ public class CombatArenaComponents {
     }
 
     static HBox createCompactStatPill(String iconPath, String fallback, String valueText, String accentHex) {
-        HBox pill = new HBox(4);
+        HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
         pill.setMinWidth(Region.USE_PREF_SIZE);
-        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 2 6; "
+        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 1 5 1 4; "
                 + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
                 + "-fx-border-width: 1.1; -fx-border-radius: 6;");
-        pill.setCache(true);
-        pill.setCacheHint(CacheHint.SPEED);
 
-        ImageView icon = UIUtils.loadImageView(iconPath, 15, 15);
+        ImageView icon = UIUtils.loadImageView(iconPath, 18, 18);
         if (icon != null) {
             icon.setEffect(new DropShadow(4, Color.BLACK));
             pill.getChildren().add(icon);
@@ -343,7 +369,7 @@ public class CombatArenaComponents {
 
         double cardWidth = 128;
         double cardHeight = 178;
-        double baseScale = 0.90;
+        double baseScale = 0.96;
         double maxSpan = 560.0;
         double spacing = count == 1 ? 0 : Math.min(104.0, (maxSpan - cardWidth) / (count - 1));
         double totalWidth = (count - 1) * spacing + cardWidth;
@@ -359,7 +385,7 @@ public class CombatArenaComponents {
             CardView cardNode = new CardView(card, player.canAfford(card));
             cardNode.setMouseTransparent(true);
             cardNode.setCache(true);
-            cardNode.setCacheHint(CacheHint.SPEED);
+            cardNode.setCacheHint(CacheHint.QUALITY);
 
             double offsetFromCenter = i - mid;
             double angle = offsetFromCenter * Math.min(4.2, 22.0 / Math.max(1, count));
@@ -410,7 +436,6 @@ public class CombatArenaComponents {
         }
         return handPane;
     }
-
     public static VBox createDrawPileNode(Player player, Runnable onShowDeckViewer) {
         int remaining = player.getDeck().getCombatDeck().size();
         int total = player.getDeck().getPlayerDeck().size();
@@ -468,7 +493,7 @@ public class CombatArenaComponents {
             iv.setClip(clip);
             iv.setEffect(new DropShadow(10, Color.BLACK));
             iv.setCache(true);
-            iv.setCacheHint(CacheHint.SPEED);
+            iv.setCacheHint(CacheHint.QUALITY);
             return iv;
         }
         Region fallback = new Region();
