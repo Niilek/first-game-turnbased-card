@@ -150,21 +150,37 @@ public class CombatViewBuilder {
             int turnsUntilMelt = 3 - ((turns + 1) % 3);
 
             String riftText = meltNext
-                    ? "Starfire Dragon (Rift): Armor Melt (-1 Arm, 2t) NEXT TURN"
-                    : "Starfire Dragon (Rift): Charging... (Melt in " + turnsUntilMelt + "t)";
+                    ? "Starfire Dragon (Rift): RIFT MELT (-1 Armor, 2t) NEXT TURN!"
+                    : "Starfire Dragon (Rift): Rift Melt in " + turnsUntilMelt + "t";
             String riftHex = meltNext ? "#c084fc" : "#94a3b8";
 
-            Label riftLbl = new Label(riftText);
-            riftLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11.5px; -fx-font-weight: bold; "
-                    + "-fx-text-fill: " + riftHex + "; "
-                    + "-fx-background-color: rgba(14, 18, 30, 0.85); -fx-padding: 4 12 4 12; "
-                    + "-fx-background-radius: 10; -fx-border-color: " + riftHex + "; -fx-border-width: 1.3; -fx-border-radius: 10;");
-            riftLbl.setEffect(new DropShadow(6, Color.BLACK));
-            riftLbl.setMouseTransparent(true);
+            HBox riftBadge = new HBox(6);
+            riftBadge.setAlignment(Pos.CENTER);
+            riftBadge.setStyle("-fx-background-color: rgba(14, 18, 30, 0.90); -fx-padding: 5 14; "
+                    + "-fx-background-radius: 10; -fx-border-color: " + riftHex + "; "
+                    + "-fx-border-width: " + (meltNext ? "1.8" : "1.3") + "; -fx-border-radius: 10;");
+            riftBadge.setEffect(new DropShadow(meltNext ? 12 : 6, meltNext ? Color.web("#c084fc", 0.55) : Color.BLACK));
 
-            StackPane.setAlignment(riftLbl, Pos.TOP_CENTER);
-            StackPane.setMargin(riftLbl, new Insets(10, 0, 0, 140));
-            centerBattleStack.getChildren().add(riftLbl);
+            ImageView meltIcon = UIUtils.loadImageView("/images/icons/armor_break.png", 18, 18);
+            if (meltIcon != null) {
+                riftBadge.getChildren().add(meltIcon);
+            }
+
+            Label riftLbl = new Label(riftText);
+            riftLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + riftHex + ";");
+            riftBadge.getChildren().add(riftLbl);
+
+            UIUtils.attachRichTooltip(
+                    riftBadge,
+                    "Astral Rift — Off-Screen Strike",
+                    meltNext ? "INCOMING NEXT TURN" : "CHARGING",
+                    "Every 3rd turn during the Astral Rift phase, Starfire Dragon melts 1 Armor for 2 turns (0 damage).",
+                    riftHex
+            );
+
+            StackPane.setAlignment(riftBadge, Pos.TOP_CENTER);
+            StackPane.setMargin(riftBadge, new Insets(10, 0, 0, 140));
+            centerBattleStack.getChildren().add(riftBadge);
         }
 
         arenaContent.setCenter(centerBattleStack);

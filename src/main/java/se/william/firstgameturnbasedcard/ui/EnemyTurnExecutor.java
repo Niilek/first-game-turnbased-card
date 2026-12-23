@@ -206,7 +206,9 @@ public class EnemyTurnExecutor {
                         boolean isAttack = (currentIntent == Enemy.IntentType.ATTACK
                                 || currentIntent == Enemy.IntentType.HEAVY_STRIKE
                                 || currentIntent == Enemy.IntentType.MULTI_STRIKE
-                                || currentIntent == Enemy.IntentType.POISON_ATTACK);
+                                || currentIntent == Enemy.IntentType.POISON_ATTACK
+                                || currentIntent == Enemy.IntentType.STARFIRE_BLAST
+                                || currentIntent == Enemy.IntentType.COMBO_STRIKE);
 
                         if (isAttack) {
                             boolean wasDodged = (hpLost == 0 && blockLost == 0 && poisonGained == 0 && shredGained == 0);
@@ -225,6 +227,10 @@ public class EnemyTurnExecutor {
                                         CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + blockLost + " Block", "#7aa2f7");
                                     }
                                 }
+                            }
+                            if (currentIntent == Enemy.IntentType.COMBO_STRIKE && enemy.getIntentSecondary() > 0
+                                    && enemyNode != null && floatingTextLayer != null) {
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+" + enemy.getIntentSecondary() + " Block", "#7aa2f7");
                             }
 
                             if (!wasDodged && shredGained > 0 && heroVisualNode != null && floatingTextLayer != null) {

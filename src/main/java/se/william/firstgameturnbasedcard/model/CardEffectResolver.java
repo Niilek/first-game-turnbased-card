@@ -28,6 +28,30 @@ public class CardEffectResolver {
                 player.increaseArmor(GameBalance.IRON_CARAPACE_ARMOR);
                 return;
             }
+            case ARMOR_BRACE_1 -> {
+                if (player.getBaseArmor() > 0 || player.getArmor() > 0) player.addBlock(3);
+                return;
+            }
+            case ARMOR_BRACE_2 -> {
+                if (player.getBaseArmor() > 0 || player.getArmor() > 0) player.addBlock(4);
+                return;
+            }
+            case DODGE_STEP_1 -> {
+                player.gainCombatDodge(4);
+                return;
+            }
+            case DODGE_STEP_2 -> {
+                player.gainCombatDodge(6);
+                return;
+            }
+            case POISON_JAB_1, POISON_JAB_2 -> {
+                if (target != null) {
+                    int dmg = card.rollDamage();
+                    dealPhysicalDamage(player, target, dmg);
+                    target.applyPoison(dmg);
+                }
+                return;
+            }
             case UTILITY_FORTIFY_1 -> {
                 player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
                 return;
@@ -94,10 +118,6 @@ public class CardEffectResolver {
             case UTILITY_OVERDRIVE -> {
                 player.increaseCurrentEnergy(1);
                 player.drawCards(2);
-            }
-            case UTILITY_ASTRAL_SURGE -> {
-                player.increaseCurrentEnergy(1);
-                player.drawCards(3);
             }
 
             case UTILITY_UPWIND_1 ->
@@ -197,16 +217,17 @@ public class CardEffectResolver {
             shredTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
         }
 
-        player.consumeAllBlock();
+        int consumedBlock = (int) Math.ceil(savedBlock * 0.50);
+        player.consumeBlock(consumedBlock);
+
         if (target != null) {
             target.applyArmorShred(armorShred, shredTurns);
             dealPhysicalDamage(player, target, dmg);
-            if (!target.isAlive() && savedBlock > 0 && refundRatioOnKill > 0) {
-                player.addBlock((int) Math.ceil(savedBlock * refundRatioOnKill));
+            if (!target.isAlive() && consumedBlock > 0 && refundRatioOnKill > 0) {
+                player.addBlock((int) Math.ceil(consumedBlock * refundRatioOnKill));
             }
         }
     }
-
 
     private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {

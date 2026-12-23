@@ -83,8 +83,8 @@ public final class GameBalance {
     public static final double SHIELD_BASH_T2_ARMOR_MULT = 1.0;
     public static final double SHIELD_BASH_T2_KILL_REFUND = 0.50;
 
-    public static final int SHIELD_BASH_MID_BLOCK_THRESHOLD = 6;
-    public static final int SHIELD_BASH_HIGH_BLOCK_THRESHOLD = 12;
+    public static final int SHIELD_BASH_MID_BLOCK_THRESHOLD = 5;
+    public static final int SHIELD_BASH_HIGH_BLOCK_THRESHOLD = 10;
 
     public static final int SHIELD_BASH_LOW_SHRED = 1;
     public static final int SHIELD_BASH_T1_MID_SHRED = 2;
@@ -126,7 +126,7 @@ public final class GameBalance {
     public static final int SABRE_FANG_PLUS_DODGE = 9;
     public static final int CLOCKWORK_WRENCH_SHRED = 2;
     public static final int CLOCKWORK_WRENCH_PLUS_SHRED = 3;
-    public static final int CLOCKWORK_WRENCH_SHRED_TURNS = 3;
+    public static final int CLOCKWORK_WRENCH_SHRED_TURNS = 2;
     public static final int MANTIS_SCYTHE_DRAW = 1;
     public static final int MANTIS_SCYTHE_PLUS_DRAW = 2;
     public static final int RELIC_SENTINEL_ARMOR = 1;
@@ -154,7 +154,7 @@ public final class GameBalance {
     public static final int ENEMY_POISON_DECAY_PER_TURN = 1;
     public static final int CATALYST_EXTRA_CAP = 5;
     public static final int ARMOR_POISON_RESIST_PER_POINT = 20;
-    public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.10;
+    public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.08;
     public static final double MAX_ENEMY_POISON_RESIST = 0.75;
     public static final int MAX_PLAYER_POISON_RESIST = 75;
     public static final int POTION_POISON_CLEANSE = 3;

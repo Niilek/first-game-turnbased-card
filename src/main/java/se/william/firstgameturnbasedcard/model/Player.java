@@ -430,6 +430,7 @@ public class Player {
     }
     public int getEarnedCombatDodge() { return earnedCombatDodge; }
     public int getBlock() { return block; }
+    public void consumeBlock(int amount) {this.block = Math.max(0, this.block - amount);}
     public int getActiveCardBlockBonus() { return activeCardBlockBonus; }
     public int getNextTurnCardBlockBonus() { return nextTurnCardBlockBonus; }
     public int getBaseArmor() { return baseArmor; }

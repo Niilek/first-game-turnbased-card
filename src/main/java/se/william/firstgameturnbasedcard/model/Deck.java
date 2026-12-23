@@ -24,10 +24,6 @@ public class Deck {
                 playerDeck.add(card);
             }
         }
-
-        // Startstöd för att minska early-game RNG (1x vardera)
-        playerDeck.add(CardType.UTILITY_FORTIFY_1);
-        playerDeck.add(CardType.UTILITY_UPWIND_1);
     }
 
     public List<CardType> shuffleDeck() {
@@ -117,7 +113,9 @@ public class Deck {
     public List<CardType> offerStartingDraft(int amount) {
         List<CardType> pool = new ArrayList<>();
         for (CardType card : CardType.values()) {
-            if (card.getTier() == CardType.CardTier.TIER_1 && !isCappedInDeck(card)) {
+            if (card.getTier() == CardType.CardTier.TIER_1
+                    && !isCappedInDeck(card)
+                    && !playerDeck.contains(card)) {
                 pool.add(card);
             }
         }
@@ -166,7 +164,12 @@ public class Deck {
         }
         return selected;
     }
-
+    public void applyPlayerClass(PlayerClass playerClass) {
+        if (playerClass == null) return;
+        for (CardType card : playerClass.getStartingCards()) {
+            playerDeck.add(card);
+        }
+    }
     private CardType.CardTier rollTierForAct(int act, boolean isBoss) {
         int roll = RAND.nextInt(100);
         if (isBoss) {
@@ -180,9 +183,9 @@ public class Deck {
         }
         return switch (act) {
             case 1 -> (roll < 90) ? CardType.CardTier.TIER_1 : CardType.CardTier.TIER_2;
-            case 2 -> (roll < 55) ? CardType.CardTier.TIER_1 : (roll < 94 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
-            case 3 -> (roll < 25) ? CardType.CardTier.TIER_1 : (roll < 75 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
-            default -> (roll < 15) ? CardType.CardTier.TIER_1 : (roll < 55 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
+            case 2 -> (roll < 55) ? CardType.CardTier.TIER_1 : CardType.CardTier.TIER_2;
+            case 3 -> (roll < 25) ? CardType.CardTier.TIER_1 : (roll < 85 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
+            default -> (roll < 15) ? CardType.CardTier.TIER_1 : (roll < 65 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
         };
     }
     public int size() { return playerDeck.size(); }

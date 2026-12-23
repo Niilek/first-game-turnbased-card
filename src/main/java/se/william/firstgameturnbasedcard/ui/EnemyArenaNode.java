@@ -369,6 +369,12 @@ public class EnemyArenaNode {
                 text = (val + effectiveAura) + " + -2/-" + sec + "⛨";
                 hex = "#c084fc";
             }
+            case COMBO_STRIKE -> {
+                iconPath = "/images/icons/icon_attack.png";
+                fallback = "⚔";
+                text = (val + effectiveAura) + " ⚔ + " + sec + " ◈";
+                hex = "#bb9af7";
+            }
             default -> {
                 iconPath = "/images/icons/icon_attack.png";
                 fallback = "⚔";
@@ -418,6 +424,7 @@ public class EnemyArenaNode {
                     + " HP) to force Anglerfish to surface.\nEach turn submerged adds +" + val + " Eruption damage (current bonus: +" + enemy.getLureChargeStacks() + ").";
             case DEFEND -> "Next Action: Gain " + val + " Block" + (sec > 0 ? " and +" + sec + " Armor." : ".");
             case BUFF_ARMOR -> "Next Action: Gain +" + val + " permanent Armor.";
+            case COMBO_STRIKE -> "Next Action: Combo Strike — Deals " + (val + effectiveAura) + " damage and gains +" + sec + " Block.";
             case MULTI_STRIKE -> "Next Action: Strike " + sec + " times for " + (val + effectiveAura) + " damage each.";
             case HEAVY_STRIKE -> "Next Action: Heavy strike for " + (val + effectiveAura) + " damage" + (sec > 0 ? " (with special effect)." : ".");
             case POISON_ATTACK -> "Next Action: Deal " + (val + effectiveAura) + " damage and apply " + sec + " Poison.";

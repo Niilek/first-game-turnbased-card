@@ -119,7 +119,7 @@ public class PathChoiceScreen extends StackPane {
                 isBossNext ? bossType.getName() : null,
                 isBossNext
                         ? "HP: " + bossType.getMaxHp() + "  |  Armor: " + bossType.getArmor() + "\nDefeat to evolve & claim a Boss Relic."
-                        : "Face " + nextBiome.getDisplayName() + " foes.\nEarn Gold, Card Draft & +" + dodgeGain + "% Dodge.",
+                        : "Face " + nextBiome.getDisplayName() + " foes.\nEarn Gold & +" + dodgeGain + "% Dodge.",
                 isBossNext ? "/images/icons/tier_elite_plus.png" : "/images/icons/icon_gold.png",
                 isBossNext ? "Boss Relic" : "Gold",
                 isBossNext ? "/images/icons/tier_3.png" : "/images/icons/icon_dodge.png",

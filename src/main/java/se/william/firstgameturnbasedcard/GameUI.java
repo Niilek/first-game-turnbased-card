@@ -52,7 +52,7 @@ public class GameUI extends StackPane {
                 this::handleBattleVictory,
                 this::showGameOverScreen
         );
-        draftPicksLeft = 3;
+        draftPicksLeft = 2;
 
         if (DevLauncherConfig.isDevJumpActive()) {
             DevLauncherConfig.applyJump(player, encounter);
@@ -188,7 +188,7 @@ public class GameUI extends StackPane {
             if (player.getCurrentDodge() >= GameBalance.CASH_IN_MIN_THRESHOLD) {
                 showDodgeCashInScreen(earnedGold, gainedDodge);
             } else {
-                showCardDraftScreen(false);
+                proceedAfterBattle();
             }
         });
         if (contentPane.getCenter() instanceof StackPane stack) {
@@ -201,7 +201,7 @@ public class GameUI extends StackPane {
     private void showDodgeCashInScreen(int earnedCredits, int gainedDodge) {
         inPathChoiceScreen = false;
         inTutorialScreen = false;
-        Runnable nextStep = () -> showCardDraftScreen(false);
+        Runnable nextStep = this::proceedAfterBattle;
         updateTopBar();
         contentPane.setCenter(new DodgeCashInScreen(player, getCurrentAct(), earnedCredits, gainedDodge, nextStep));
         contentPane.setBottom(null);
@@ -276,7 +276,16 @@ public class GameUI extends StackPane {
         GameDialogs.openRemoveCardDialog(player, cost, onComplete);
     }
 
-// ==================== TOP STATUS BAR ====================
+    private void proceedAfterBattle() {
+        int stepInAct = ((encounter.getLevel() - 1) % 4) + 1;
+        if (stepInAct == 2 || stepInAct == 4) {
+            showCardDraftScreen(false);
+        } else {
+            showPathChoiceScreen();
+        }
+    }
+
+    // ==================== TOP STATUS BAR ====================
 private StackPane createTopStatusBar() {
     StackPane topBar = new StackPane();
     topBar.setPadding(Insets.EMPTY);

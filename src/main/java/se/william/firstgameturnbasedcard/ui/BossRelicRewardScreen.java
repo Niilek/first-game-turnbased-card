@@ -49,6 +49,7 @@ public class BossRelicRewardScreen extends VBox {
             player.increaseBaseEnergy(1);
         }
 
+
         String evoText = gainsAct1Energy
                 ? "❤ Evolution Bonus: +" + hpBonus + " Max HP & ⚡ +1 Base Energy Permanently Gained!"
                 : "❤ Evolution Bonus: +" + hpBonus + " Max HP Permanently Gained!";

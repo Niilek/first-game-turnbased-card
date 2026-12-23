@@ -17,8 +17,10 @@ public class Enemy {
         BUFF_ARMOR,
         MULTI_STRIKE,
         HEAVY_STRIKE,
+        COMBO_STRIKE,
         LURE_CHARGE
     }
+
 
     private final Random rand = new Random();
     private final EnemyType type;
@@ -472,21 +474,36 @@ public class Enemy {
                 || type == EnemyType.STAR_PANGOLIN
                 || type == EnemyType.TEMPLE_GOLEM);
 
-        int maxArmorCap = 3;
+        int maxArmorCap = switch (type.getAct()) {
+            case 1 -> 2; // Razor crab: startar på 1, kan max nå 2 Armor
+            case 2 -> 3;
+            case 3 -> 4; // Clockwork scarab (start 3 -> max 4), Brass sentinel (start 1 -> max 4)
+            default -> 5; // Star pangolin (start 4 -> max 5)
+        };
+
+        boolean isDefensiveOrBuff = (nextIntent == IntentType.DEFEND
+                || nextIntent == IntentType.BUFF_ARMOR
+                || nextIntent == IntentType.COMBO_STRIKE);
 
         if (canPoison && roll < 36) {
             nextIntent = IntentType.POISON_ATTACK;
             intentValue = Math.max(1, minDamage / 2);
             intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
-        } else if (canArmorBuff && armor < maxArmorCap && roll < 24) {
+        } else if (canArmorBuff && armor < maxArmorCap && !isDefensiveOrBuff && roll < 22) {
             nextIntent = IntentType.BUFF_ARMOR;
             intentValue = 1;
             intentSecondary = 0;
-        } else if (turnCount > 1 && roll < 26) {
-            nextIntent = IntentType.DEFEND;
-            int scaledBlock = Math.max(3, baseBlock + type.getAct());
-            intentValue = scaledBlock;
-            intentSecondary = 0;
+        } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 32) {
+            // 50/50 mellan ren Defend och Combo Strike (lätt slag + Block)
+            if (roll < 16) {
+                nextIntent = IntentType.COMBO_STRIKE;
+                intentValue = Math.max(2, (int) Math.round(minDamage * 0.7)); // ~70% av minDamage
+                intentSecondary = Math.max(2, (baseBlock + type.getAct()) / 2 + 1); // Liten sköld
+            } else {
+                nextIntent = IntentType.DEFEND;
+                intentValue = Math.max(3, baseBlock + type.getAct());
+                intentSecondary = 0;
+            }
         } else {
             nextIntent = IntentType.ATTACK;
             int bound = Math.max(minDamage, maxDamage);
@@ -539,6 +556,13 @@ public class Enemy {
                     totalDmg += overheatBonusDamage;
                 }
                 player.takeDamage(applyWeakenedModifier(totalDmg));
+            }
+            case COMBO_STRIKE -> {
+                int bonusHeat = (type == EnemyType.FORGE_COLOSSUS) ? overheatBonusDamage : 0;
+                player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
+                if (intentSecondary > 0) {
+                    this.block += intentSecondary;
+                }
             }
             case MULTI_STRIKE -> {
                 int hits = Math.max(1, intentSecondary);
@@ -623,6 +647,7 @@ public class Enemy {
     private boolean isAttackIntent() {
         return nextIntent == IntentType.ATTACK
                 || nextIntent == IntentType.HEAVY_STRIKE
+                || nextIntent == IntentType.COMBO_STRIKE
                 || nextIntent == IntentType.MULTI_STRIKE
                 || nextIntent == IntentType.POISON_ATTACK
                 || nextIntent == IntentType.STARFIRE_BLAST;
@@ -743,6 +768,7 @@ public class Enemy {
         this.permanentDamageBonus += amount;
         if (nextIntent == IntentType.ATTACK
                 || nextIntent == IntentType.HEAVY_STRIKE
+                || nextIntent == IntentType.COMBO_STRIKE
                 || nextIntent == IntentType.MULTI_STRIKE
                 || nextIntent == IntentType.POISON_ATTACK
                 || nextIntent == IntentType.STARFIRE_BLAST) {

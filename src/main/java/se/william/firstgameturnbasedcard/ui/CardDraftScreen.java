@@ -6,8 +6,10 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.TextAlignment;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.ActTheme;
 import se.william.firstgameturnbasedcard.model.Biome;
@@ -15,6 +17,7 @@ import se.william.firstgameturnbasedcard.model.CardType;
 import se.william.firstgameturnbasedcard.model.EncounterLogic;
 import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
+import se.william.firstgameturnbasedcard.model.PlayerClass;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,65 +41,85 @@ public class CardDraftScreen extends VBox {
         setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/" + bgFile, currentAct)
                 + " -fx-font-family: " + FONT_STACK + ";");
 
+        // Om vi är i startdraften och spelaren ännu inte valt sin klass (basleken har <= 12 kort)
+        boolean isClassSelectionStep = isStartingDraft
+                && draftPicksLeft >= 2
+                && player.getDeck().size() <= 12;
+
         VBox draftPanel = new VBox(22);
         draftPanel.setAlignment(Pos.CENTER);
-        draftPanel.setPadding(new Insets(28, 42, 32, 42));
-        draftPanel.setMaxWidth(880);
+        draftPanel.setPadding(new Insets(26, 36, 30, 36));
+        draftPanel.setMaxWidth(isClassSelectionStep ? 1160 : 880);
         draftPanel.setStyle(UIUtils.getTranslucentPanelCss("rgba(125, 207, 255, 0.55)", 1.5, 18));
-
         draftPanel.setEffect(new DropShadow(22, Color.color(0, 0, 0, 0.85)));
 
         boolean isBoss = (!isStartingDraft && currentLevel % 4 == 0);
         boolean isElite = (!isStartingDraft && encounter != null && encounter.isEliteBattle());
 
-        String headerText = isStartingDraft
-                ? "Evolution Draft: Choose a card (" + draftPicksLeft + " picks left)"
+        String headerText = isClassSelectionStep
+                ? "Choose Your Starting Archetype (2 Signature Cards)"
+                : (isStartingDraft
+                ? "Bonus Draft: Choose 1 Starting Card to complete your deck"
                 : (isBoss ? "Boss Defeated! Choose a High-Tier Evolution Card:"
                 : (isElite ? "Elite Spoils! Claim the Elite Card or evolve your deck:"
-                : "Battle Spoils: Choose 1 Card to add to your deck:"));
+                : "Battle Spoils: Choose 1 Card to add to your deck:")));
 
         Label header = new Label(headerText);
         header.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
         header.setEffect(new DropShadow(10, Color.BLACK));
 
-        HBox cardsBox = new HBox(26);
+        HBox cardsBox = new HBox(isClassSelectionStep ? 20 : 26);
         cardsBox.setAlignment(Pos.CENTER);
 
-        List<CardType> options = new ArrayList<>();
-        if (isStartingDraft) {
-            options.addAll(player.getDeck().offerCardReward(3, CardType.CardTier.TIER_1));
-        } else if (isElite) {
-            options.add(encounter.getActEliteCard());
-            options.addAll(player.getDeck().offerWeightedCardReward(2, currentAct, false));
+        if (isClassSelectionStep) {
+            for (PlayerClass pClass : PlayerClass.offerRandomClasses(3)) {
+                VBox classCard = createClassChoiceCard(pClass, () -> {
+                    SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                    player.getDeck().applyPlayerClass(pClass);
+                    onComplete.run();
+                });
+                cardsBox.getChildren().add(classCard);
+            }
         } else {
-            options.addAll(player.getDeck().offerWeightedCardReward(3, currentAct, isBoss));
-        }
+            List<CardType> options = new ArrayList<>();
+            if (isStartingDraft) {
+                options.addAll(player.getDeck().offerStartingDraft(3));
+            } else if (isElite) {
+                options.add(encounter.getActEliteCard());
+                options.addAll(player.getDeck().offerWeightedCardReward(2, currentAct, false));
+            } else {
+                options.addAll(player.getDeck().offerWeightedCardReward(3, currentAct, isBoss));
+            }
 
-        if (options.isEmpty()) {
-            options.addAll(player.getDeck().offerStartingDraft(3));
-        }
+            if (options.isEmpty()) {
+                options.addAll(player.getDeck().offerStartingDraft(3));
+            }
 
-        for (CardType card : options) {
-            CardView cardVisual = new CardView(card, true);
-            cardVisual.setOnMouseEntered(_ -> {
-                SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
-                cardVisual.setScaleX(1.06);
-                cardVisual.setScaleY(1.06);
-            });
-            cardVisual.setOnMouseExited(_ -> {
-                cardVisual.setScaleX(1.0);
-                cardVisual.setScaleY(1.0);
-            });
-            cardVisual.setOnMouseClicked(_ -> {
-                SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
-                player.getDeck().addCard(card);
-                onComplete.run();
-            });
-            cardsBox.getChildren().add(cardVisual);
+            for (CardType card : options) {
+                CardView cardVisual = new CardView(card, true);
+                cardVisual.setOnMouseEntered(_ -> {
+                    SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+                    cardVisual.setScaleX(1.06);
+                    cardVisual.setScaleY(1.06);
+                });
+                cardVisual.setOnMouseExited(_ -> {
+                    cardVisual.setScaleX(1.0);
+                    cardVisual.setScaleY(1.0);
+                });
+                cardVisual.setOnMouseClicked(_ -> {
+                    SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                    player.getDeck().addCard(card);
+                    onComplete.run();
+                });
+                cardsBox.getChildren().add(cardVisual);
+            }
         }
 
         int skipGold = GameBalance.CARD_DRAFT_SKIP_GOLD;
-        String skipText = isStartingDraft ? "Skip Card" : "Skip Card (+" + skipGold + " Gold)";
+        String skipText = isClassSelectionStep
+                ? "Skip Archetype (Random Basic Start)"
+                : (isStartingDraft ? "Skip Bonus Card" : "Skip Card (+" + skipGold + " Gold)");
+
         Button skipBtn = UIUtils.createStyledButton(skipText, "#565f89");
         skipBtn.setOnAction(_ -> {
             if (!isStartingDraft) {
@@ -108,5 +131,84 @@ public class CardDraftScreen extends VBox {
 
         draftPanel.getChildren().addAll(header, cardsBox, skipBtn);
         getChildren().add(draftPanel);
+    }
+
+    private VBox createClassChoiceCard(PlayerClass pClass, Runnable onSelect) {
+        String accent = pClass.getAccentColor();
+
+        VBox box = new VBox(12);
+        box.setAlignment(Pos.TOP_CENTER);
+        box.setPadding(new Insets(16, 14, 18, 14));
+        box.setPrefWidth(345);
+        box.setMaxWidth(345);
+
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.72), rgba(11, 13, 22, 0.88)); "
+                + "-fx-border-color: " + accent + "77; -fx-border-width: 1.8; "
+                + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
+
+        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(36, 42, 68, 0.96), rgba(18, 21, 36, 0.99)); "
+                + "-fx-border-color: #fde047; -fx-border-width: 2.4; "
+                + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
+
+        DropShadow baseShadow = new DropShadow(14, Color.color(0, 0, 0, 0.75));
+        DropShadow hoverShadow = new DropShadow(22, Color.web(accent, 0.65));
+        hoverShadow.setSpread(0.18);
+
+        box.setStyle(baseStyle);
+        box.setEffect(baseShadow);
+
+        Label subtitleLbl = new Label(pClass.getSubtitle().toUpperCase());
+        subtitleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10px; -fx-font-weight: bold; "
+                + "-fx-text-fill: " + accent + "; -fx-background-color: rgba(13, 15, 24, 0.9); "
+                + "-fx-padding: 3 10; -fx-background-radius: 8; -fx-border-color: " + accent + "55; -fx-border-radius: 8;");
+
+        Label nameLbl = new Label(pClass.getClassName());
+        nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        nameLbl.setEffect(new DropShadow(6, Color.BLACK));
+
+        Label descLbl = new Label(pClass.getDescription());
+        descLbl.setWrapText(true);
+        descLbl.setTextAlignment(TextAlignment.CENTER);
+        descLbl.setMinHeight(38);
+        descLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-text-fill: #cbd5e1;");
+
+        // Förhandsvisning av de 2 startkorten sida vid sida (skalade så att båda får plats snyggt)
+        HBox miniCardsRow = new HBox(10);
+        miniCardsRow.setAlignment(Pos.CENTER);
+        miniCardsRow.setMouseTransparent(true);
+
+        for (CardType card : pClass.getStartingCards()) {
+            CardView cv = new CardView(card, true);
+            double scale = 0.72;
+            cv.setScaleX(scale);
+            cv.setScaleY(scale);
+
+            StackPane slot = new StackPane(cv);
+            slot.setPrefSize(148, 212);
+            slot.setMinSize(148, 212);
+            slot.setMaxSize(148, 212);
+            miniCardsRow.getChildren().add(slot);
+        }
+
+        box.getChildren().addAll(subtitleLbl, nameLbl, descLbl, miniCardsRow);
+
+        box.setOnMouseEntered(_ -> {
+            SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+            box.setStyle(hoverStyle);
+            box.setEffect(hoverShadow);
+            box.setScaleX(1.03);
+            box.setScaleY(1.03);
+            box.setTranslateY(-3);
+        });
+        box.setOnMouseExited(_ -> {
+            box.setStyle(baseStyle);
+            box.setEffect(baseShadow);
+            box.setScaleX(1.0);
+            box.setScaleY(1.0);
+            box.setTranslateY(0);
+        });
+        box.setOnMouseClicked(_ -> onSelect.run());
+
+        return box;
     }
 }

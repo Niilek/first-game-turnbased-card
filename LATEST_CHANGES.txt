@@ -1,20 +1,22 @@
 LATEST_CHANGES.txt - Evolution Ascendant (2026-12-23)
 
-1. Starfire Dragon & Act 4-balans
-- Justerade Starfire Dragons attackcykel i Enemy.java:
-  * STARFIRE_BLAST: 18 dmg (+ev. bonus). Smalter alltid -2 Armor (3t) FORE traff; om skadan bryter igenom Block forstarks den till -3 Armor (3t).
-  * MULTI_STRIKE: Bumpad fran 5x3 till 7x3 dmg.
-- Implementerade off-screen "Rift Melt" (-1 Armor, 2t, 0 dmg) var 3:e runda under Fas 2 (Astral Rift) i EnemyTurnExecutor.java.
-- Lade till getAstralRiftTurns() i EncounterLogic.java.
-- Lade till riftLbl-badgen i CombatViewBuilder.java som visar nedrakningen till nasta Rift Melt.
+1. Klassystem & Progression-flode
+- Lade till PlayerClass.java med 6 startarketyper (Mistwarden, Iron Vanguard, Phantom Dancer, Venomancer, Corrosive Bruiser, Bastion Striker).
+- Uppdaterade startdraften i CardDraftScreen.java & Deck.java till 1 klassval (2 kort) + 1 fritt Tier 1-kort (totalt 15 startkort).
+- Begransade kortbeloningar i GameUI.java & PathChoiceScreen.java till Node 2 (Fight 2 / Elite) och Node 4 (Act Boss) for en tajtare lek (2 drafts/akt).
+- Fixade dubbel +5 Max HP vid boss-vinst (borttagen fran BossRelicRewardScreen.java, hanteras i GameUI.java).
 
-2. UI, Feedback & Assets
-- Lade till armorBreakBadge (/images/icons/armor_break.png) i spelarens defenseRow i CombatArenaComponents.java, samt uppdaterade armorBadge att visa effektiv armor + fargbyte vid shred.
-- Lade till tydlig text i Armor-tooltipen: "Reduces incoming damage after Block is broken (each hit)."
-- Genererade icon_weaken.png (transparent bakgrund, sprucket bronssvard med orange energi). Redo att sparas i src/main/resources/images/icons/.
-- Speltestade hela Act 4-bossfighten (inkl. Astral Rift, portaler, 4x Star wisps och OVERCHARGE) — svarighetsgrad och tempo kanns helt ratt!
+2. Kortbalans & Nya 1-energikort
+- Lade till Toxic jab -> Viper strike, Iron brace -> Steel brace och Sidestep -> Blur step i CardType.java & CardEffectResolver.java.
+- Uppdaterade Shield bash / Reckless assault att konsumera 50% av Block (i stallet for 100%) med sankta Armor Shred-trosklar (5/10 Block).
+- Buffade Poison-korten och sankte fienders Poison Resistance per Armor fran 10% till 8% for att gora Poison till en tydlig Armor-shred finisher.
+- Flyttade Adrenaline rush till TIER_2, tog bort TIER_3 ur vanliga Act 2-drafts och nerfade Clockwork Wrench (8–10 dmg, 5 Block, -2 Armor i 2t).
 
-3. Nasta steg (inför ny chatt)
+3. Fiende-AI & COMBO_STRIKE
+- Införde act-skalat Armor-tak (2/3/4/5) vid BUFF_ARMOR i Enemy.java (loser att Razor crab blev for stark tidigt i Act 1) samt sparr mot upprepade defensiva turer.
+- Lade till IntentType.COMBO_STRIKE for fiender (gor ~70% av minDamage + liten Block-skold) i Enemy.java, EnemyTurnExecutor.java och EnemyArenaNode.java.
+
+4. Nasta steg (infor ny chatt)
+- Speltesta nya klasserna och balansen genom Act 1–4.
 - Bygga/fardigstalla Narrator-systemet (kryptiska repliker + engangs-hints for bossmekaniker).
 - Korta "OVERCHARGE +1 DMG!" till "+1 DMG!" for battre lasbarhet pa 4 wisps.
-- Framtida: Specialiserade portaler i hogre svarighetsgrad, samt refaktorering av StatusTracker & EnemyAbilityResolver.
