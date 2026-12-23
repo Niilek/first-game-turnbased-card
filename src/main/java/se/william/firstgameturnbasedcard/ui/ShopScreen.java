@@ -69,10 +69,11 @@ public class ShopScreen extends Pane {
 
         // 3. HÖGRA VITRINSKÅPET (Unique Gear)
         double[][] uniqueCabinetCoords = {
-                {1122, 250}, // Översta facket vänster: Chainmail
-                {1122, 348}, // Mellersta facket vänster: Wind cloak
-                {1122, 446}, // Understa facket vänster: Dragon scale
-                {1225, 250}  // Översta facket höger: Ring of regeneration
+                {1122, 250}, // Översta vänster: Piercing fang (Armor Pen)
+                {1225, 250}, // Översta mitten: Ring of regeneration
+                {1122, 348}, // Mellersta vänster: Wind cloak (Dodge)
+                {1122, 446}, // Understa vänster: Chainmail (Armor)
+                {1225, 446}  // Understa mitten: Dragon scale (Armor)
         };
         int uniqueIdx = 0;
 
@@ -85,10 +86,11 @@ public class ShopScreen extends Pane {
                 ItemType.AEGIS_FLASK,
                 ItemType.IRON_JUICE,
                 ItemType.SMOKE_BOMB,
-                ItemType.CHAINMAIL,
+                ItemType.PIERCING_FANG,
+                ItemType.RING_OF_REGEN,
                 ItemType.WIND_CLOAK,
-                ItemType.DRAGON_SCALE,
-                ItemType.RING_OF_REGEN
+                ItemType.CHAINMAIL,
+                ItemType.DRAGON_SCALE
         };
 
         for (ItemType item : orderedItems) {
@@ -421,7 +423,9 @@ public class ShopScreen extends Pane {
                 uniquePath = "/images/icons/item_wind_cloak.png";
             } else if (nameLower.contains("ring")) {
                 uniquePath = "/images/icons/item_ring_regen.png";
-            } else {
+            } else if (nameLower.contains("fang") || nameLower.contains("pierc")) {
+                uniquePath = "/images/icons/item_piercing_fang.png";
+            }else {
                 uniquePath = "/images/icons/item_chainmail.png";
             }
             ImageView uIv = UIUtils.loadImageView(uniquePath, 42, 42);
@@ -435,6 +439,7 @@ public class ShopScreen extends Pane {
             case ARMOR -> "/images/icons/item_armor_tonic.png";
             case BASE_ARMOR -> "/images/icons/item_chainmail.png";
             case REGEN_GEAR -> "/images/icons/icon_heart.png";
+            case ARMOR_PEN_GEAR ->  "/images/icons/armor_break.png";
         };
         ImageView iv = UIUtils.loadImageView(path, 40, 40);
         if (iv == null) {
@@ -444,6 +449,7 @@ public class ShopScreen extends Pane {
                 case DODGE, DODGE_GEAR -> "/images/icons/icon_dodge.png";
                 case BLOCK -> "/images/icons/icon_block.png";
                 case ARMOR, BASE_ARMOR -> "/images/icons/icon_armor.png";
+                case ARMOR_PEN_GEAR ->  "/images/icons/item_armor_tonic.png";
             };
             iv = UIUtils.loadImageView(fallbackPath, 38, 38);
         }

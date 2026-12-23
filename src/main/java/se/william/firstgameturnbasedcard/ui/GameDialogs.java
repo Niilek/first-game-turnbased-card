@@ -301,6 +301,7 @@ public class GameDialogs {
             case BASE_ARMOR -> "Permanently gain +" + item.getEffectPower() + " Base Armor";
             case DODGE_GEAR -> "Permanently gain +" + item.getEffectPower() + "% Base & Max Dodge";
             case REGEN_GEAR -> "Heal +" + item.getEffectPower() + " HP at the start of your first " + GameBalance.RING_OF_REGEN_TURNS + " turns";
+            case ARMOR_PEN_GEAR -> "Permanently gain +" + item.getEffectPower() + " Armor penetration";
         };
     }
 }

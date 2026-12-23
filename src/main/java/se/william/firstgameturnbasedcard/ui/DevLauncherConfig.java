@@ -14,7 +14,7 @@ public class DevLauncherConfig {
         PATH_CHOICE,    // Hoppar direkt till PathChoiceScreen inför START_LEVEL
         SHOP,           // Hoppar direkt till Merchant Shop (med gott om guld)
         REST,           // Hoppar direkt till Campfire Rest
-        CARD_DRAFT,     // Hoppar direkt till CardDraftScreen (belöningsdraft)
+        CARD_DRAFT,     // Hoppar direkt till CardDraftScreen (belönings-draft)
         DODGE_CASH_IN,  // Hoppar direkt till DodgeCashInScreen (sätter Dodge till 20%)
         BOSS_RELIC      // Hoppar direkt till BossRelicRewardScreen
     }
@@ -28,7 +28,7 @@ public class DevLauncherConfig {
     }
 
     public static final int START_LEVEL = 0;
-    public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
+    public static final StartScreenTarget START_SCREEN = StartScreenTarget.SHOP;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
 
     public static final boolean REALISTIC_ACT_GEAR = true;

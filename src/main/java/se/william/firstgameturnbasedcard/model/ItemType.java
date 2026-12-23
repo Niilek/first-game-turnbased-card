@@ -19,7 +19,8 @@ public enum ItemType {
     RING_OF_REGEN("Ring of regeneration", 26, 1, ItemCategory.REGEN_GEAR, 1, true),
     CHAINMAIL("Chainmail", 38, 1, ItemCategory.BASE_ARMOR, 1, true),
     DRAGON_SCALE("Dragon scale", 58, 2, ItemCategory.BASE_ARMOR, 1, true),
-    WIND_CLOAK("Wind cloak", 38, 5, ItemCategory.DODGE_GEAR, 1, true);
+    WIND_CLOAK("Wind cloak", 38, 5, ItemCategory.DODGE_GEAR, 1, true),
+    PIERCING_FANG("Piercing fang", 32, 1, ItemCategory.ARMOR_PEN_GEAR, 1 ,true);
 
     private final String itemName;
     private final int itemCost;
@@ -35,8 +36,10 @@ public enum ItemType {
         BLOCK,
         ARMOR,
         BASE_ARMOR,
+        ARMOR_PEN_GEAR,
         DODGE_GEAR,
-        REGEN_GEAR
+        REGEN_GEAR,
+
     }
 
     ItemType(String itemName, int itemCost, int effectPower, ItemCategory category) {
@@ -63,6 +66,7 @@ public enum ItemType {
             case DODGE -> "+" + effectPower + "% Combat Dodge" + (duration > 1 ? " (" + duration + " turns)" : "");
             case ARMOR -> "+" + effectPower + " Armor" + (duration > 1 ? " (" + duration + " turns)" : "");
             case BASE_ARMOR -> "+" + effectPower + " Permanent Base Armor";
+            case ARMOR_PEN_GEAR -> "+" + effectPower + " Permanent Armor Penetration (ignores enemy Armor, min 0)";
             case DODGE_GEAR -> "+" + effectPower + "% Base Dodge & +" + effectPower + "% Max Dodge Cap";
             case BLOCK -> "+" + effectPower + " Block";
             case REGEN_GEAR -> "Heal +" + effectPower + " HP at the start of your first " + GameBalance.RING_OF_REGEN_TURNS + " turns each battle";
