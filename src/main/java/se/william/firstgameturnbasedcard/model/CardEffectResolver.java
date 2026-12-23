@@ -29,11 +29,11 @@ public class CardEffectResolver {
                 return;
             }
             case ARMOR_BRACE_1 -> {
-                if (player.getBaseArmor() > 0 || player.getArmor() > 0) player.addBlock(3);
+                player.addThorns(2);
                 return;
             }
             case ARMOR_BRACE_2 -> {
-                if (player.getBaseArmor() > 0 || player.getArmor() > 0) player.addBlock(4);
+                player.addThorns(3);
                 return;
             }
             case DODGE_STEP_1 -> {

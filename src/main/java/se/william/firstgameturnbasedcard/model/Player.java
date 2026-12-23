@@ -24,6 +24,7 @@ public class Player {
     private int block;
     private int credits;
 
+    private int thorns = 0;
     private int baseDodge;
     private int maxDodge;
     private int savedRunDodge;
@@ -126,6 +127,10 @@ public class Player {
         return dmg;
     }
 
+    // Thorns
+    public void addThorns(int amount) {
+        this.thorns += amount;
+    }
     // ==========================================
     // ARMOR SHRED
     // ==========================================
@@ -301,6 +306,7 @@ public class Player {
         this.armorShredTurns = 0;
         this.activeCardBlockBonus = 0;
         this.nextTurnCardBlockBonus = 0;
+        this.thorns = 0;
         activeBuffs.clear();
     }
 
@@ -314,6 +320,7 @@ public class Player {
         this.nextTurnCardBlockBonus = 0;
         drawCards(5);
         this.tempTurnDodge = 0;
+        this.thorns = 0;
         this.dodgeDoubledActive = false;
         this.combatTurnCount++;
         if (hasUniqueItem(ItemType.RING_OF_REGEN) && this.combatTurnCount <= GameBalance.RING_OF_REGEN_TURNS) {
@@ -425,14 +432,13 @@ public class Player {
     public int getBaseEnergy() { return baseEnergy; }
     public int getMaxEnergy() { return maxEnergy; }
     public boolean canAfford(CardType card) { return energy >= card.getEnergyCost(); }
-    public boolean canUpgradeEnergyWithDodge() {
-        return dodgeEnergyUpgrades < GameBalance.MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;
-    }
+    public boolean canUpgradeEnergyWithDodge() {return dodgeEnergyUpgrades < GameBalance.MAX_DODGE_ENERGY_UPGRADES && baseEnergy < maxEnergy;}
     public int getEarnedCombatDodge() { return earnedCombatDodge; }
     public int getBlock() { return block; }
     public void consumeBlock(int amount) {this.block = Math.max(0, this.block - amount);}
     public int getActiveCardBlockBonus() { return activeCardBlockBonus; }
     public int getNextTurnCardBlockBonus() { return nextTurnCardBlockBonus; }
+    public int getThorns() {return thorns;}
     public int getBaseArmor() { return baseArmor; }
     public int getArmor() { return armor; }
     public int getMaxArmor() { return maxArmor; }

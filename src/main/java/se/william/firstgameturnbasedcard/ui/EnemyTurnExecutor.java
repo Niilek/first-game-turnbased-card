@@ -212,12 +212,18 @@ public class EnemyTurnExecutor {
 
                         if (isAttack) {
                             boolean wasDodged = (hpLost == 0 && blockLost == 0 && poisonGained == 0 && shredGained == 0);
-                            if (wasDodged) {
-                                SoundManager.play(SoundManager.SoundEffect.DODGE);
-                                if (heroVisualNode != null && floatingTextLayer != null) {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "DODGED!", "#9ece6a");
+                            if (!wasDodged && player.getThorns() > 0 && enemy.isAlive()) {
+                                int hits = (currentIntent == Enemy.IntentType.MULTI_STRIKE)
+                                        ? Math.max(1, enemy.getIntentSecondary())
+                                        : 1;
+                                int thornsDmg = player.getThorns() * hits;
+                                enemy.takeDamage(thornsDmg);
+                                if (enemyNode != null && floatingTextLayer != null) {
+                                    CombatAnimator.playShakeAnimation(enemyNode);
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "-" + thornsDmg + " Thorns", "#ff9e64");
                                 }
-                            } else {
+                            }
+                            else {
                                 SoundManager.play(SoundManager.SoundEffect.ATTACK);
                                 if (heroVisualNode != null && floatingTextLayer != null) {
                                     CombatAnimator.playShakeAnimation(heroVisualNode);
