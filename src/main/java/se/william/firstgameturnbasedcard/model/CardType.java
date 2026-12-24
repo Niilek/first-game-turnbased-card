@@ -73,7 +73,7 @@ public enum CardType {
     ELITE_LIONFISH("Lionfish Spine", 2, 4, 5, 5, 5, CardTier.ELITE, CardCategory.POISON, "Apply 4-5 Poison & gain 5 Block", EnemyType.LIONFISH),
     ELITE_SABRE_TOOTH("Sabre Fang", 2, 9, 12, 6, 6, CardTier.ELITE, CardCategory.COMBO, "+6% Combat Dodge", EnemyType.SABRE_TOOTH),
     ELITE_ARCH_MECHANIC("Clockwork Wrench", 2, 8, 10, 5, 5, CardTier.ELITE, CardCategory.COMBO, "Apply -2 Enemy Armor (2t)", EnemyType.ARCH_MECHANIC),
-    ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 18, 23, 8, 8, CardTier.ELITE, CardCategory.COMBO, "Draw 1 card", EnemyType.NEBULA_MANTIS),
+    ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 14, 17, 6, 6, CardTier.ELITE, CardCategory.COMBO, "Restore 1 Energy on kill", EnemyType.NEBULA_MANTIS),
 
     // Framtida Elite cards (Steg 2 — Alternative Biomes)
     ELITE_RELIC_SENTINEL("Relic Sentinel", 2, 10, 13, 6, 6, CardTier.ELITE, CardCategory.COMBO, "Gain +1 Armor", EnemyType.RELIC_SENTINEL),
@@ -83,7 +83,7 @@ public enum CardType {
     ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 5, 7, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.POISON, "Apply 5-7 Poison & gain 7 Block", EnemyType.LIONFISH),
     ELITE_SABRE_TOOTH_PLUS("Sabre Fang+", 2, 12, 16, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+9% Combat Dodge", EnemyType.SABRE_TOOTH),
     ELITE_ARCH_MECHANIC_PLUS("Clockwork Wrench+", 2, 11, 14, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply -3 Enemy Armor (2t)", EnemyType.ARCH_MECHANIC),
-    ELITE_NEBULA_MANTIS_PLUS("Mantis Scythe+", 3, 23, 29, 10, 10, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Draw 2 cards", EnemyType.NEBULA_MANTIS),
+    ELITE_NEBULA_MANTIS_PLUS("Mantis Scythe+", 3, 18, 22, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Restore 2 Energy on kill", EnemyType.NEBULA_MANTIS),
     ELITE_RELIC_SENTINEL_PLUS("Relic Sentinel+", 2, 14, 18, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Gain +2 Armor", EnemyType.RELIC_SENTINEL),
     ELITE_OGRE_CHIEF_PLUS("Ogre Cleaver+", 2, 15, 20, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Next turn +5 Block on cards", EnemyType.OGRE_CHIEF);
 

@@ -99,8 +99,10 @@ public class CombatViewBuilder {
         enemiesRow.setPickOnBounds(false); // <--- Släpper igenom klick mellan fiender
 
         // Eget bakgrundslager för Astral Portals (svävar bakom förgrundens fiender)
+        // Eget bakgrundslager för Astral Portals (svävar bakom förgrundens fiender)
         HBox portalsRow = new HBox(26);
         portalsRow.setAlignment(Pos.BOTTOM_CENTER);
+        portalsRow.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         portalsRow.setTranslateY(-230);
         portalsRow.setTranslateX(140);
         portalsRow.setPickOnBounds(false);
@@ -117,6 +119,7 @@ public class CombatViewBuilder {
                     enemyMaxHpMap,
                     isEnemyTurnRunning,
                     auraBonus,
+                    player.getArmorPenetration(),
                     onSelectTarget
             );
             enemyVisualMap.put(enemy, enemyNode);
@@ -156,6 +159,7 @@ public class CombatViewBuilder {
 
             HBox riftBadge = new HBox(6);
             riftBadge.setAlignment(Pos.CENTER);
+            riftBadge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             riftBadge.setStyle("-fx-background-color: rgba(14, 18, 30, 0.90); -fx-padding: 5 14; "
                     + "-fx-background-radius: 10; -fx-border-color: " + riftHex + "; "
                     + "-fx-border-width: " + (meltNext ? "1.8" : "1.3") + "; -fx-border-radius: 10;");
@@ -405,7 +409,11 @@ public class CombatViewBuilder {
         StringBuilder tooltipBody = new StringBuilder();
         tooltipBody.append("Base Dodge Floor: ").append(player.getBaseDodge()).append("% (Max: ").append(player.getMaxDodge()).append("%)\n");
         tooltipBody.append("Base Armor: ").append(player.getBaseArmor()).append("\n");
+        if (player.getArmorPenetration() > 0) {
+            tooltipBody.append("Armor Penetration: ").append(player.getArmorPenetration()).append("\n");
+        }
         tooltipBody.append("Poison Resistance: ").append(player.getPoisonResistancePercent()).append("%");
+
         if (!player.getUniqueItems().isEmpty()) {
             tooltipBody.append("\n\nPassive Relics:");
             for (ItemType unique : player.getUniqueItems()) {

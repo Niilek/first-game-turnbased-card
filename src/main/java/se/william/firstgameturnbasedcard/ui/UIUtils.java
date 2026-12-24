@@ -335,16 +335,22 @@ public class UIUtils {
         return btn;
     }
     public static String getBackgroundImageStyle(String resourcePath, int fallbackAct) {
-        try {
-            java.net.URL url = UIUtils.class.getResource(resourcePath);
-            if (url != null) {
-                return "-fx-background-image: url('" + url.toExternalForm() + "'); "
-                        + "-fx-background-size: cover; -fx-background-position: center;";
+        if (resourcePath != null && !resourcePath.isEmpty()) {
+            String cleanBase = resourcePath.replaceFirst("\\.(png|jpg|jpeg)$", "");
+            for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
+                try {
+                    java.net.URL url = UIUtils.class.getResource(cleanBase + ext);
+                    if (url != null) {
+                        return "-fx-background-image: url('" + url.toExternalForm() + "'); "
+                                + "-fx-background-size: cover; -fx-background-position: center;";
+                    }
+                } catch (Exception ignored) {
+                }
             }
-        } catch (Exception ignored) {
         }
         return getActBackgroundStyle(fallbackAct);
     }
+
     public static void attachRichTooltip(javafx.scene.Node target, String title, String subtitle, String body, String accentHex) {
         VBox card = createRichTooltipCard(title, subtitle, body, accentHex);
         card.setMouseTransparent(true);

@@ -301,6 +301,18 @@ public class CardView extends StackPane {
             lines.add(makeIconValueRow("/images/icons/icon_armor.png", "◈", "+" + armorGain + " armor", "#7dcfff"));
             return lines;
         }
+        if (card == CardType.ARMOR_BRACE_1 || card == CardType.ARMOR_BRACE_2) {
+            int thorns = (card == CardType.ARMOR_BRACE_1) ? 2 : 3;
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", "+" + thorns + " thorns (1t)", "#ff9e64"));
+            return lines;
+        }
+        if (card == CardType.DODGE_STEP_1 || card == CardType.DODGE_STEP_2) {
+            int dodgeGain = (card == CardType.DODGE_STEP_1) ? 4 : 6;
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            lines.add(makeIconValueRow("/images/icons/icon_dodge.png", "»", "+" + dodgeGain + "% dodge", "#9ece6a"));
+            return lines;
+        }
         if (card == CardType.UTILITY_FORTIFY_1 || card == CardType.UTILITY_FORTIFY_2) {
             int perTurn = (card == CardType.UTILITY_FORTIFY_1)
                     ? GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN
@@ -326,6 +338,11 @@ public class CardView extends StackPane {
         }
         if (card.getCategory() == CardType.CardCategory.BLOCK) {
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            return lines;
+        }
+        if (card == CardType.POISON_JAB_1 || card == CardType.POISON_JAB_2) {
+            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
+            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison", "#9ece6a"));
             return lines;
         }
         if (card.getCategory() == CardType.CardCategory.POISON) {
@@ -378,7 +395,7 @@ public class CardView extends StackPane {
             HBox subRow = new HBox(3);
             subRow.setAlignment(Pos.CENTER);
             subRow.getChildren().addAll(
-                    makeText("Uses"),
+                    makeText("Uses 50%"),
                     makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
                     makeText("•"),
                     makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),

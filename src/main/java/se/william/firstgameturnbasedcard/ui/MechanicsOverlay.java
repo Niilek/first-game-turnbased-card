@@ -46,7 +46,7 @@ public class MechanicsOverlay {
         Label titleLbl = new Label("Combat & Evolution Codex");
         titleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
 
-        Label subLbl = new Label("Quick reference for stats, defense layers, and combat rules");
+        Label subLbl = new Label("Complete reference for stats, defense layers, and combat mechanics");
         subLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #cbd5e1;");
 
         VBox headerBox = new VBox(4, titleLbl, subLbl);
@@ -60,25 +60,25 @@ public class MechanicsOverlay {
                         "Dodge, Cash-In & Wind Strike",
                         new String[]{
                                 "Evades incoming hits and Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                                "Wind Strike / Gale Tempest spend Combat Dodge down to Base Dodge for burst damage + Armor Shred.",
-                                "Gain +5% Saved Run Dodge per victory — spend 15%+ after battle for permanent upgrades."
+                                "Wind Strike / Gale Tempest consume temporary Combat Dodge above Base Dodge (+1 dmg & +3% Weaken per 3%).",
+                                "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Run Dodge per victory — spend " + GameBalance.CASH_IN_MIN_THRESHOLD + "%+ after battle for permanent upgrades."
                         }
                 ),
                 createMechanicRow(
                         "/images/icons/icon_block.png", "◈", "#7aa2f7",
-                        "Block (Temporary Shield)",
+                        "Block & Thorns (Temporary Shield)",
                         new String[]{
-                                "Absorbs incoming damage first before HP or Armor is touched.",
-                                "Resets to 0 at the start of your next turn.",
+                                "Absorbs incoming damage first before HP or Armor is touched, then resets to 0 next turn.",
+                                "Cards like Iron Brace grant Thorns for 1 turn, reflecting damage back on every hit taken.",
                                 "Fully blocking an enemy Poison Attack halves the incoming Poison stacks."
                         }
                 ),
                 createMechanicRow(
                         "/images/icons/icon_armor.png", "⛨", "#7dcfff",
-                        "Armor & Poison Resistance",
+                        "Armor, Penetration & Poison Resistance",
                         new String[]{
-                                "Persists across turns for the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
-                                "Reduces every incoming hit after Block is depleted.",
+                                "Persists across turns for the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max), reducing every unblocked hit by 1 per point.",
+                                "Armor Penetration ignores an equal amount of enemy Armor on physical attacks (down to 0).",
                                 "Grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resistance per point (max " + GameBalance.MAX_PLAYER_POISON_RESIST + "%) to block new Poison."
                         }
                 ),
@@ -86,27 +86,27 @@ public class MechanicsOverlay {
                         "/images/icons/icon_poison.png", "☠", "#9ece6a",
                         "Poison (True Damage Over Time)",
                         new String[]{
-                                "Ignores Block and Armor, dealing stack damage and ticking down by 1.",
-                                "Enemy Poison caps scale per Act (12 → 16 → 20 → " + GameBalance.ENEMY_MAX_POISON_STACKS + "; Catalyst adds +" + GameBalance.CATALYST_EXTRA_CAP + ").",
-                                "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " via Healing Potions); Bosses purge 2 Poison on Defend."
+                                "Ignores Block and Armor, dealing stack damage and ticking down by 1 each turn.",
+                                "Enemy Poison caps scale per Act (6 → 8 → 11 → 14; Venom Burst adds +" + GameBalance.CATALYST_EXTRA_CAP + "). Each enemy Armor adds +8% Poison Resist.",
+                                "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " stacks via Healing Potions)."
                         }
                 ),
                 createMechanicRow(
                         "/images/icons/icon_shieldbash.png", "⚔", "#e0af68",
-                        "Shield Bash & Armor Synergy",
+                        "Shield Bash & Armor Shred",
                         new String[]{
-                                "Shield Bash consumes all current Block to deal Block + (2× Armor) damage.",
-                                "Landing a Killing Blow with Shield Bash refunds 50%–75% of spent Block.",
-                                "Cards like Chitin Plating build battle Armor while empowering Shield Bash."
+                                "Consumes 50% of your current Block (leaving half to protect you) and deals 50%–65% of total Block + Armor damage.",
+                                "Applies -1 to -4 Enemy Armor Shred (at 5 / 10 Block thresholds) BEFORE dealing damage.",
+                                "Shredding enemy Armor below 0 increases physical damage taken and lowers their Poison Resistance."
                         }
                 ),
                 createMechanicRow(
                         "/images/icons/icon_energy.png", "⚡", "#ff9e64",
-                        "Energy, Items & Boss Relics",
+                        "Archetypes, Energy & Boss Evolution",
                         new String[]{
-                                "Energy refills every turn (up to " + GameBalance.PLAYER_MAX_ENERGY + " max).",
-                                "You can use up to 1 consumable item per battle from your backpack.",
-                                "Defeating Act Bosses rewards permanent, run-defining Boss Relics."
+                                "Choose a Starting Archetype (2 signature cards) + 1 bonus card; new card drafts appear on Fight #2 and after Act Bosses.",
+                                "Defeating the Act 1 Boss permanently grants +1 Base Energy (up to " + GameBalance.PLAYER_MAX_ENERGY + " max via Dodge Cash-In).",
+                                "Elites and Act Bosses grant +5 Max HP permanently; Bosses also reward a permanent Boss Relic."
                         }
                 )
         );

@@ -143,25 +143,26 @@ public class EnemyTurnExecutor {
                         }
                     }
 
-                    // 3. Thornback Beetle Enrage: buffar Ankylosaurus med +1 permanent skada varje runda den lever
+                    // 3. Thornback Beetle Enrage: buffar boss/elite med +1 permanent skada varje runda den lever
                     if (enemy.getType() == EnemyType.THORNBACK_BEETLE) {
                         for (Enemy ally : encounter.getEnemies()) {
-                            if (ally.isAlive() && ally.getType() == EnemyType.ANKYLOSAURUS) {
+                            if (ally.isAlive() && (ally.getType() == EnemyType.ANKYLOSAURUS || ally.getType() == EnemyType.SABRE_TOOTH)) {
                                 ally.addPermanentDamageBonus(1);
-                                Node bossNode = enemyMap != null ? enemyMap.get(ally) : null;
-                                if (bossNode != null && floatingTextLayer != null) {
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, bossNode, "+1 Enrage Dmg!", "#ff9e64");
+                                Node targetAllyNode = enemyMap != null ? enemyMap.get(ally) : null;
+                                if (targetAllyNode != null && floatingTextLayer != null) {
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, targetAllyNode, "+1 Enrage Dmg!", "#ff9e64");
                                 }
                                 if (bannerLabel != null) {
-                                    bannerLabel.setText("Thornback beetle empowers Ankylosaurus (+1 permanent damage)!");
+                                    bannerLabel.setText("Thornback beetle empowers " + ally.getDisplayName() + " (+1 permanent damage)!");
                                 }
                                 break;
                             }
                         }
                     }
 
-                    // 4. Spore Puff Giftmoln: applicerar +2 Poison per runda oavsett Block
-                    if (enemy.getType() == EnemyType.SPORE_PUFF && player.isAlive()) {
+                    // 4. Spore Puff Giftmoln: applicerar +2 Poison per runda oavsett Block (endast i bossfight)
+                    boolean bossAlive = encounter.getEnemies().stream().anyMatch(e -> e.isAlive() && e.isBoss());
+                    if (enemy.getType() == EnemyType.SPORE_PUFF && bossAlive && player.isAlive()) {
                         int beforeCloud = player.getPoison();
                         player.addPoison(2);
                         int cloudAdded = player.getPoison() - beforeCloud;

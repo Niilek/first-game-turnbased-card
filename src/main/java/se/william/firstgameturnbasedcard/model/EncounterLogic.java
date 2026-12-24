@@ -95,7 +95,12 @@ public class EncounterLogic {
             EnemyType eliteType = getActEliteEnemy();
             livingEnemies.add(new Enemy(eliteType));
 
-            if (!regularPool.isEmpty()) {
+            if (eliteType == EnemyType.LIONFISH) {
+                livingEnemies.add(new Enemy(EnemyType.ABYSSAL_JELLY));
+            } else if (eliteType == EnemyType.SABRE_TOOTH) {
+                livingEnemies.add(new Enemy(EnemyType.THORNBACK_BEETLE));
+            } else if (!regularPool.isEmpty()) {
+
                 regularPool.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
                 List<EnemyType> companionPool = regularPool.subList(0, Math.min(2, regularPool.size()));
                 EnemyType companion = companionPool.get(rand.nextInt(companionPool.size()));
@@ -106,12 +111,25 @@ public class EncounterLogic {
             return;
         }
 
+
         // 3. VANLIGA STRIDER (Max 2 av samma fiendetyp per strid)
+        int stepInAct = ((level - 1) % 4) + 1;
+        int act = getCurrentAct();
+
+        int cpBudget = switch (act) {
+            case 1 -> (stepInAct == 1) ? 3 : 4;
+            case 2 -> (stepInAct == 1) ? 4 : 5;
+            case 3 -> (stepInAct == 1) ? 5 : 7;
+            default -> (stepInAct == 1) ? 6 : 8;
+        };
+
+        int maxEnemies = (stepInAct == 1) ? 2 : (act >= 4 ? 4 : 3);
         int remainingCp = maxCp;
-        int maxEnemies = MAX_ENEMIES_IN_COMBAT;
+
         Map<EnemyType, Integer> typeCounts = new HashMap<>();
 
-        while (remainingCp > maxCp / 5 && !regularPool.isEmpty() && livingEnemies.size() < maxEnemies) {
+        while (remainingCp > 0 && !regularPool.isEmpty() && livingEnemies.size() < maxEnemies) {
+
             EnemyType randomType = regularPool.get(rand.nextInt(regularPool.size()));
             int currentCount = typeCounts.getOrDefault(randomType, 0);
 

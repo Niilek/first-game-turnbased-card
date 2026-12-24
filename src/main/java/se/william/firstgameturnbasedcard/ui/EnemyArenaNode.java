@@ -29,6 +29,7 @@ public class EnemyArenaNode {
             Map<Enemy, Integer> enemyMaxHpMap,
             boolean isEnemyTurnRunning,
             int auraDamageBonus,
+            int playerArmorPen,
             Consumer<Enemy> onSelectTarget
     ) {
         boolean isBoss = enemy.isBoss();
@@ -129,6 +130,23 @@ public class EnemyArenaNode {
             statusIconRow.getChildren().add(auraPill);
         }
 
+        if (enemy.getType() == EnemyType.THORNBACK_BEETLE && enemy.isAlive()) {
+            HBox enragePill = createSmallDebuffPill(
+                    "/images/icons/icon_attack.png",
+                    "▲",
+                    "+1 Enrage/t",
+                    "#ff9e64"
+            );
+            UIUtils.attachRichTooltip(
+                    enragePill,
+                    "Enrage Carapace",
+                    "PASSIVE AURA",
+                    "Grants +1 permanent attack damage to Ankylosaurus or Sabre Tooth at the end of each turn while alive.",
+                    "#ff9e64"
+            );
+            statusIconRow.getChildren().add(enragePill);
+        }
+
         if (enemy.getType() == EnemyType.FORGE_COLOSSUS) {
             boolean isOverheated = enemy.isOverheated();
             boolean isCritical = enemy.isCriticalHeat();
@@ -216,14 +234,20 @@ public class EnemyArenaNode {
                     createTranslucentStatPill("/images/icons/icon_block.png", "⛨", String.valueOf(enemy.getBlock()), "#7aa2f7")
             );
         }
-        int armorVal = enemy.getArmor();
-        if (!isSubmerged && armorVal != 0) {
+        int rawEffectiveArmor = enemy.getArmor();
+        int displayArmor = (rawEffectiveArmor > 0 && playerArmorPen > 0)
+                ? Math.max(0, rawEffectiveArmor - playerArmorPen)
+                : rawEffectiveArmor;
+
+        if (!isSubmerged && (rawEffectiveArmor != 0)) {
             boolean isShredded = enemy.getArmorShred() > 0;
-            String armorColor = isShredded ? "#ff9e64" : "#7dcfff";
+            boolean isPierced = (rawEffectiveArmor > 0 && playerArmorPen > 0);
+            String armorColor = (isShredded || isPierced) ? "#ff9e64" : "#7dcfff";
             statsRow.getChildren().add(
-                    createTranslucentStatPill("/images/icons/icon_armor.png", "◈", String.valueOf(armorVal), armorColor)
+                    createTranslucentStatPill("/images/icons/icon_armor.png", "◈", String.valueOf(displayArmor), armorColor)
             );
         }
+
         if (enemy.getPoison() > 0) {
             HBox poisonPill = createTranslucentStatPill("/images/icons/icon_poison.png", "☠", enemy.getPoison() + "/" + enemy.getMaxPoisonCap(), "#9ece6a");
             String pTip = "Deals " + enemy.getPoison() + " true damage at turn start, then decays by "
@@ -353,7 +377,8 @@ public class EnemyArenaNode {
             case HEAVY_STRIKE -> {
                 iconPath = "/images/icons/icon_attack.png";
                 fallback = "💥";
-                text = String.valueOf(val + effectiveAura);
+                boolean hasShred = (enemy.getType() != EnemyType.ANGLERFISH && sec > 0);
+                text = (val + effectiveAura) + (hasShred ? " + -" + sec + "⛨" : "");
                 hex = "#ff9e64";
             }
             case POISON_ATTACK -> {
@@ -426,7 +451,11 @@ public class EnemyArenaNode {
             case BUFF_ARMOR -> "Next Action: Gain +" + val + " permanent Armor.";
             case COMBO_STRIKE -> "Next Action: Combo Strike — Deals " + (val + effectiveAura) + " damage and gains +" + sec + " Block.";
             case MULTI_STRIKE -> "Next Action: Strike " + sec + " times for " + (val + effectiveAura) + " damage each.";
-            case HEAVY_STRIKE -> "Next Action: Heavy strike for " + (val + effectiveAura) + " damage" + (sec > 0 ? " (with special effect)." : ".");
+            case HEAVY_STRIKE -> {
+                boolean hasShred = (enemy.getType() != EnemyType.ANGLERFISH && sec > 0);
+                yield "Next Action: Heavy strike for " + (val + effectiveAura) + " damage"
+                        + (hasShred ? " and applies -" + sec + " Armor Shred (2t)." : ".");
+            }
             case POISON_ATTACK -> "Next Action: Deal " + (val + effectiveAura) + " damage and apply " + sec + " Poison.";
             // I buildEnemyIntentDetails(...):
             case STARFIRE_BLAST -> "Next Action: Starfire Blast!\n"
@@ -445,6 +474,10 @@ public class EnemyArenaNode {
     }
 
     public static String buildEnemyStatusDetails(Enemy enemy) {
+        return buildEnemyStatusDetails(enemy, 0);
+    }
+
+    public static String buildEnemyStatusDetails(Enemy enemy, int playerArmorPen) {
         StringBuilder sb = new StringBuilder();
         boolean isAnkylosaurus = (enemy.getType() == EnemyType.ANKYLOSAURUS);
         if (enemy.isSubmerged()) {
@@ -464,11 +497,19 @@ public class EnemyArenaNode {
             return sb.toString();
         }
         sb.append("Current Block: ").append(enemy.getBlock()).append("\n");
-        sb.append("Effective Armor: ").append(enemy.getArmor());
-        if (enemy.getArmorShred() > 0) {
-            sb.append(" (Base ").append(enemy.getType().getArmor())
-                    .append(", Shred -").append(enemy.getArmorShred())
-                    .append(" for ").append(enemy.getArmorShredTurns()).append("t)");
+        int rawArmor = enemy.getArmor();
+        int afterPen = (rawArmor > 0 && playerArmorPen > 0) ? Math.max(0, rawArmor - playerArmorPen) : rawArmor;
+        sb.append("Effective Armor: ").append(afterPen);
+        if (rawArmor != afterPen || enemy.getArmorShred() > 0) {
+            sb.append(" (Base ").append(enemy.getType().getArmor());
+            if (enemy.getArmorShred() > 0) {
+                sb.append(", Shred -").append(enemy.getArmorShred())
+                        .append(" for ").append(enemy.getArmorShredTurns()).append("t");
+            }
+            if (rawArmor > 0 && playerArmorPen > 0) {
+                sb.append(", Pierced -").append(Math.min(rawArmor, playerArmorPen));
+            }
+            sb.append(")");
         }
         sb.append("\n");
         if (enemy.getWeakenedTurns() > 0 && enemy.getWeakenedPercent() > 0) {
@@ -477,6 +518,9 @@ public class EnemyArenaNode {
         }
         if (enemy.getDamageAuraBonus() > 0) {
             sb.append("Luminous Aura: Allies deal +1 bonus attack damage while alive.\n");
+        }
+        if (enemy.getType() == EnemyType.THORNBACK_BEETLE) {
+            sb.append("Enrage Carapace: Grants +1 permanent damage per turn to Ankylosaurus or Sabre Tooth.\n");
         }
         if (enemy.getType() == EnemyType.FORGE_COLOSSUS) {
             sb.append("Furnace Pressure: ").append(enemy.getHeat()).append("/").append(enemy.getMaxHeat());

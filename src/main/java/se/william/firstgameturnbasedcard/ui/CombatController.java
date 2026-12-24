@@ -200,6 +200,22 @@ public class CombatController {
                                 : null;
 
                         if (targetBefore != null && fxTarget != null && fxLayer != null) {
+                            int hpLost = wasSubmergedBefore
+                                    ? (enemyLureHpBefore - targetBefore.getLureHp())
+                                    : (enemyHpBefore - targetBefore.getHp());
+                            int blockLost = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
+                            int totalDmg = hpLost + blockLost;
+
+                            if (totalDmg > 0) {
+                                CombatAnimator.playShakeAnimation(fxTarget);
+                                if (blockGained > 0 && card.getCategory() == CardType.CardCategory.COMBO) {
+                                    CombatAnimator.spawnComboText(fxLayer, fxTarget, blockGained, totalDmg);
+                                } else {
+                                    String dmgTag = wasSubmergedBefore ? "-" + totalDmg + " Shield" : "-" + totalDmg + " HP";
+                                    CombatAnimator.spawnFloatingText(fxLayer, fxTarget, dmgTag, "#f7768e");
+                                }
+                            }
+
                             if (card.getCategory() == CardType.CardCategory.POISON) {
                                 int poisonAdded = targetBefore.getPoison() - poisonBefore;
                                 if (poisonAdded > 0) {
@@ -213,22 +229,6 @@ public class CombatController {
                                             ? "MAX POISON CAP!"
                                             : "POISON RESISTED!";
                                     CombatAnimator.spawnFloatingText(fxLayer, fxTarget, failLabel, "#bb9af7");
-                                }
-                            } else {
-                                int hpLost = wasSubmergedBefore
-                                        ? (enemyLureHpBefore - targetBefore.getLureHp())
-                                        : (enemyHpBefore - targetBefore.getHp());
-                                int blockLost = Math.max(0, enemyBlockBefore - targetBefore.getBlock());
-                                int totalDmg = hpLost + blockLost;
-
-                                if (totalDmg > 0) {
-                                    CombatAnimator.playShakeAnimation(fxTarget);
-                                    if (blockGained > 0 && card.getCategory() == CardType.CardCategory.COMBO) {
-                                        CombatAnimator.spawnComboText(fxLayer, fxTarget, blockGained, totalDmg);
-                                    } else {
-                                        String dmgTag = wasSubmergedBefore ? "-" + totalDmg + " Shield" : "-" + totalDmg + " HP";
-                                        CombatAnimator.spawnFloatingText(fxLayer, fxTarget, dmgTag, "#f7768e");
-                                    }
                                 }
                             }
 

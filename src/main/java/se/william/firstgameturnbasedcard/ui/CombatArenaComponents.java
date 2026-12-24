@@ -283,6 +283,22 @@ public class CombatArenaComponents {
         );
 
         defenseRow.getChildren().addAll(dodgeBadge, armorBadge, blockBadge);
+        if (player.getArmorPenetration() > 0) {
+            HBox penBadge = createCompactStatPill(
+                    "/images/icons/armor_break.png",
+                    "⚔",
+                    String.valueOf(player.getArmorPenetration()),
+                    "#ff9e64"
+            );
+            UIUtils.attachRichTooltip(
+                    penBadge,
+                    "Armor Penetration: " + player.getArmorPenetration(),
+                    "PASSIVE OFFENSE",
+                    "Physical attacks ignore up to " + player.getArmorPenetration() + " enemy Armor (down to 0).",
+                    "#ff9e64"
+            );
+            defenseRow.getChildren().add(penBadge);
+        }
 
         if (isArmorShredded) {
             HBox armorBreakBadge = createCompactStatPill(
@@ -355,7 +371,7 @@ public class CombatArenaComponents {
     public static VBox createEnemyArenaNode(Enemy enemy, boolean isBoss, Enemy selectedTarget,
                                             Map<Enemy, Integer> enemyMaxHpMap, boolean isEnemyTurnRunning,
                                             Consumer<Enemy> onSelectTarget) {
-        return EnemyArenaNode.create(enemy, isBoss, selectedTarget, enemyMaxHpMap, isEnemyTurnRunning, 0, onSelectTarget);
+        return EnemyArenaNode.create(enemy, isBoss, selectedTarget, enemyMaxHpMap, isEnemyTurnRunning, 0, 0, onSelectTarget);
     }
 
     public static Pane createFanHandNode(Player player, boolean isEnemyTurnRunning, IntConsumer onPlayCard) {

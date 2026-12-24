@@ -46,29 +46,31 @@ Karaktersportratt (images/portraits/):
 
 GAME_BALANCE.txt - Evolution Ascendant
 
-GAME_BALANCE.txt - Evolution Ascendant
-
 1. Spelarens Karnsystem & Resurser (GameBalance.java / Player.java)
 - Grundvarden: Start-HP 30, Start-Energi 3 (max 5 via PLAYER_MAX_ENERGY = 5), Start-Max-Dodge: 20% (absolut tak 60%), Max-Armor 50, Start-Armor Penetration 0.
 - Energikurva (3 -> 4 -> 5):
   - Act 1: 3 Base Energy.
   - Efter Act 1 Boss (BossRelicRewardScreen): +1 Base Energy ges automatiskt (4 Base Energy fran Act 2 och framat).
   - Act 3–4 (DodgeCashInScreen): 5:e Base Energy lasas upp via 35% Dodge Cash-In (max 1 uppgradering/run).
-- Stridsparametrar (EncounterLogic.java): Max 4 fiender samtidigt i strid (MAX_ENEMIES_IN_COMBAT = 4), CP-budget 3 + (level / 2).
-- Elite-isolering & Vinstbonus (VictoryOverlay.java): Elite-fiender dyker enbart upp vid Elite-noden (level % 4 == 2). Kombineras med 1 vanlig minion. Ger +60% guld, +5 Max HP permanent samt garanterat Elite-kort.
+- Stridsparametrar & CP-kurva (EncounterLogic.java):
+  - Max 4 fiender samtidigt i strid (MAX_ENEMIES_IN_COMBAT = 4), max 2 av samma typ.
+  - Node 1 (Fight 1 - Uppvarmning, max 2 fiender): Act 1 = 3 CP, Act 2 = 4 CP, Act 3 = 5 CP, Act 4 = 6 CP.
+  - Node 3 (Fight 3 - Tuffare strid, max 3 fiender / 4 i Act 4): Act 1 = 4 CP, Act 2 = 5 CP, Act 3 = 7 CP, Act 4 = 8 CP.
+- Elite-isolering & Vinstbonus (VictoryOverlay.java / EncounterLogic.java):
+  - Elite-fiender dyker enbart upp vid Elite-noden (level % 4 == 2) med skräddarsydd följeslagare. Ger +60% guld, +5 Max HP permanent samt garanterat Elite-kort.
 - Boss-vinstbonus (GameUI.java): +5 Max HP permanent vid besegrad Akt-boss.
 
 Forsvarslager & Offermekaniker:
 - Skadeordning: Block ats FORST; darefter reducerar Armor inkommande skada per traff.
 - Dodge: Slumpchans att undvika fysiska attacker och gift-applicering. Sparad meta-dodge (savedRunDodge) okar +5% per vunnen strid upp till maxDodge.
-- Armor Shred (Player & Enemy): armorShred / armorShredTurns (ner till -5). Negativ Armor ger +1 dmg och -8% Poison Res per steg (ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.08). Shield bash applicerar Armor Shred innan den gor sin skada.
+- Armor Shred (Player & Enemy): armorShred / armorShredTurns (ner till -5). Negativ Armor ger +1 dmg och -8% Poison Res per steg (ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.08).
 - Upwind (1E) / Upwind+ (1E): Ger +3% / +5% Combat Dodge i borjan av dina nasta 3 turer (stackar varaktighet upp till 4 turer).
 - Wind strike (1E, Tier 1) / Gale tempest (2E, Tier 2): Konsumerar ENBART earnedCombatDodge (nollstaller den potten, ror aldrig savedRunDodge / baseDodge):
   * Wind strike (Tier 1, 1E): 3 dmg & 10% Weaken (1t). Konsumerar upp till 12% (+1 dmg & +3% Weaken per 3%, max 7 dmg & 20% Weaken, 1–2t).
   * Gale tempest (Tier 2, 2E): 5 dmg & 15% Weaken (1t). Konsumerar upp till 24% (+1 dmg & +3% Weaken per 3%, max 13 dmg & 35% Weaken, 1–3t).
 - Shield bash (1E, Tier 1) / Reckless assault (1E, Tier 2): Konsumerar 50% av din Block (i stallet for 100%) och gor 50% / 65% av total Block + Armor i skada, samt applicerar -1 till -3 / -4 Enemy Armor i 1–3t (trosklar: 5 och 10 Block).
 - Dodge Cash-In: 20% (+5% Base & +8% Max Dodge), 25% (2x Dodge Boost), 35% (+1 Base Energy, max 1/run).
-- Block / Armor / Armor Penetration: Spelarens Armor ger 20% Poison Res per poang, max 75%.
+- Block / Armor / Armor Penetration: Spelarens Armor ger 20% Poison Res per poang, max 75%. Armor Penetration reducerar fiendens rustning ner till 0 pa fysiska attacker.
 
 2. Klassystem, Startlek & Kortmatris (PlayerClass.java / CardType.java / Deck.java)
 - Startlek: 15 kort totalt (12 rena baskort + 2 signaturkort fran vald klass + 1 fritt Tier 1-bonuskort). Handstorlek: 5 kort.
@@ -81,55 +83,51 @@ Forsvarslager & Offermekaniker:
   * Bastion Striker (Hybrid: Armor Block + Heavy Combo): Iron brace + Heavy combo
 - Nya 1-energikort (Tier 1 -> Tier 2):
   * Toxic jab (1E, 2 dmg + 2 Poison) -> Viper strike (1E, 3 dmg + 3 Poison)
-  * Iron brace (1E, 4 Block, +3 om Armored) -> Steel brace (1E, 6 Block, +4 om Armored)
+  * Iron brace (1E, 4 Block + 2 Thorns 1t) -> Steel brace (1E, 6 Block + 3 Thorns 1t)
   * Sidestep (1E, 3 Block + 4% Combat Dodge) -> Blur step (1E, 5 Block + 6% Combat Dodge)
 - Ovriga kortjusteringar:
   * Adrenaline rush flyttad till TIER_2 (dyker upp tidigast efter Act 1 Boss).
   * Poison buffad som Armor-shred finisher: Venom Blade (4–6 Poison), Toxic fangs (7–9 Poison), Poison darts (3 Poison/dart).
-  * Clockwork Wrench nerfad: 8–10 dmg, 5 Block, -2 Armor i 2t (Clockwork Wrench+: 11–14 dmg, 7 Block, -3 Armor i 2t).
+  * Elite-kort nerfade for battre balans: Clockwork Wrench (8–10 dmg, 5 Block, -2 Armor i 2t; +: 11–14 dmg, 7 Block, -3 Armor i 2t), Mantis Scythe (14–17 dmg, 6 Block; +: 18–22 dmg, 8 Block).
 - Draft-takt & Lek-tak:
   * Kortbeloningar ges enbart efter Fight 2 (Node 2) och Act Boss (Node 4) i varje akt (2 drafts/akt).
   * TIER_3 exklusiv for Act 2+ Bossar och Shop Upgrades (borttagen ur vanliga strider i Act 2).
   * Lek-tak: Energy-kedjan max 1, Block+Draw / Dodge+Draw / Shield Bash / Wind Strike max 2 per kedja.
 
-3. Akt-rosters & Fasbaserade Bossmonster (EnemyType.java / Enemy.java)
+3. Akt-rosters, AI-roller & Fasbaserade Bossmonster (EnemyType.java / Enemy.java)
 - Generell AI-balans (Enemy.java):
-  * Akt-skalat Armor-tak vid BUFF_ARMOR: Act 1 max 2 (Razor crab), Act 2 max 3, Act 3 max 4 (Clockwork scarab, Brass sentinel), Act 4 max 5 (Star pangolin).
-  * Fiender kan inte rulla defensiva/buff-intents tva rundor i rad.
-  * Ny intent: COMBO_STRIKE (ca 70% av minDamage + liten Block-skold i samma tur).
+  * Aggressiva jagare (Electric eel, Velociraptor, Steam hound, Void stalker): Rullar aldrig ren DEFEND eller BUFF_ARMOR; varvar ATTACK, MULTI_STRIKE (2x) och COMBO_STRIKE.
+  * Tunga tanks (Razor crab, Primal bear, Clockwork scarab, Brass sentinel, Star pangolin): Cyklar mellan BUFF_ARMOR / DEFEND / COMBO_STRIKE och HEAVY_STRIKE (maxDamage + 1) som applicerar Armor Shred (-1 Armor 2t i Act 1–2; -2 Armor 2t i Act 3–4).
+  * Akt-skalat Armor-tak vid BUFF_ARMOR: Act 1 max 2, Act 2 max 3, Act 3 max 4, Act 4 max 5.
 
 Act 1 (Biome.OCEAN):
-- Boss: Anglerfish (34 HP, 1 Armor, 15% Res) - Fas 2 (<= 50% HP): Lure 13 HP, spawnar Abyssal jelly (8 HP) & Luminous minnow (6 HP, +1 Aura Dmg).
+- Vanliga: Razor crab (13 HP, 1 Armor, 2 Block, 2-4 dmg, 1 CP), Moray (11 HP, 0 Armor, 3-5 dmg, 1 CP), Electric eel (14 HP, 0 Armor, 4-5 dmg, 2 CP).
+- Elite: Lionfish (26 HP, 1 Armor, 4-6 dmg; 3-rundorscykel: Poison 5+2, Multi-strike 4x2, Attack) + Abyssal jelly (13 HP, 1 Block, 3-5 dmg; 3-rundorscykel: Poison 3+2, Attack, Defend +3).
+- Boss: Anglerfish (34 HP, 1 Armor, 15% Res) - Fas 2 (<= 50% HP): Lure 13 HP, spawnar Abyssal jelly & Luminous minnow (9 HP, 4-5 dmg, +1 Aura Dmg).
 
 Act 2 (Biome.FOREST):
-- Boss: Ankylosaurus (48 HP, 2 Armor, 6 Block, 30% Res) - Startar med Velociraptor. Fas 2 (Shell Lock, <= 50% HP): 18 skoldmatare, +6 Block, +4 Charge/runda, spawnar Thornback beetle (+1 permanent skada/runda) & Velociraptor.
+- Vanliga: Venom viper (16 HP, 4-6 dmg, 1 CP), Spore puff (12 HP, 2-3 dmg, 1 CP; passivt Spore Cloud +2 Poison enbart i bossfight), Velociraptor (20 HP, 6-8 dmg, 2 CP), Primal bear (28 HP, 1 Armor, 2 Block, 4-7 dmg, 2 CP).
+- Elite: Sabre tooth (35 HP, 1 Armor; 3-rundorscykel: Poison 5+3, Combo Strike 5+4 Block, Multi-strike 4x2) + Thornback beetle (+1 permanent Enrage dmg/tur).
+- Boss: Ankylosaurus (48 HP, 2 Armor, 6 Block, 30% Res) - Startar med Velociraptor. Fas 2 (Shell Lock, <= 50% HP): 18 skoldmatare, +6 Block, +4 Charge/runda, spawnar Thornback beetle & Velociraptor.
 
 Act 3 (Biome.FORGE):
-- Vanliga: Clockwork scarab (34 HP), Brass sentinel (32 HP), Steam hound (26 HP).
-- Elite: Arch mechanic (48 HP).
-- Boss: Forge colossus (80 HP, 3 Armor, 6 Block, 45% Res) - Heat-matare (0-6, icon_pressure_gauge.png):
-  * +1 Heat per runda och per traff tagen.
-  * 4+ Heat (Critical): +2 bonus dmg. Sprack Block for att tvinga fram tidig Steam Vent (-2 Armor i 2t, nollstaller Heat).
-  * 6/6 Heat (Overheat): +4 bonus dmg & extra traff pa kombo, darefter automatisk Steam Vent (-2 Armor i 2t).
+- Vanliga: Steam hound (21 HP, 7-10 dmg, 1 CP), Clockwork scarab (30 HP, 2 Armor, 2 Block, 8-12 dmg, 2 CP), Brass sentinel (32 HP, 1 Armor, 4 Block, 7-10 dmg, 2 CP).
+- Elite: Arch mechanic (44 HP, 2 Armor; 3-rundorscykel: Heavy Strike 13 + -2 Armor Shred 2t, Multi-strike 6x2, Combo Strike 8+7 Block).
+- Boss: Forge colossus (80 HP, 3 Armor, 6 Block, 45% Res) - Heat-matare (0-6): +1 Heat/tur & per traff; 4+ Heat (+2 dmg, sprack Block for Steam Vent -2 Armor 2t); 6/6 Heat (+4 dmg, automatisk Steam Vent).
 
 Act 4 (Biome.SPACE):
-- Vanliga: Star pangolin (40 HP), Astral octopus (35 HP), Void stalker (38 HP).
-- Elite: Nebula mantis (58 HP).
+- Vanliga: Star wisp (16 HP, 5-7 dmg, 1 CP), Void stalker (33 HP, 2 Block, 11-15 dmg, 2 CP), Astral octopus (35 HP, 1 Armor, 6 Block, 12-15 dmg, 2 CP), Star pangolin (40 HP, 4 Armor, 9-12 dmg, 3 CP).
+- Elite: Nebula mantis (58 HP, 1 Armor, 16-22 dmg).
 - Boss: Starfire dragon (96 HP, 3 Armor, 8 Block, 40% Res) - Startar solo.
-  * Attackcykel:
-    - Fas 0 (STARFIRE_BLAST): 18 dmg (+ev. bonus). Smalter alltid 2 Armor (3t) FORE traff; om den bryter igenom Block forstarks Armor Shred till -3 Armor (3t). Ikon: /images/icons/armor_break.png.
-    - Fas 1 (MULTI_STRIKE): 7x3 dmg (+ev. bonus).
-    - Fas 2 (DEFEND): +16 Block (+1 Armor om < 5).
-    - Fas 3 (HEAVY_STRIKE): 26 dmg (+ev. bonus).
-  * Fas 2 (Astral Rift, <= 50% HP): Draken forsvinner (stashedStarfireDragon) och spawnar 3 Astral portals i eget bakgrundslager (portalsRow, translateY -230, translateX 140).
-  * Off-screen Rift Melt: Var 3:e runda i Astral Rift (astralRiftTurns % 3 == 0) kastar draken ren Armor Melt (-1 Armor, 2t, 0 dmg). Visas via riftLbl-badge ovanfor portalerna.
-  * Astral portal (20 HP, 0 Armor, 100% Poison Res, dold intent-bricka): Spawnar Star wisp (10 HP, 5-7 dmg, 0 Armor) om < 4 forgrundsfiender. Vid 4 fiender: OVERCHARGE (+1 permanent dmg till alla levande fiender).
-  * Fas 3: Nar alla 3 portalerna ar forstorda landar draken tillbaka med astralCharge-bonus (+1 permanent dmg per 2 rundor, max +3).
+  * Attackcykel: STARFIRE_BLAST (18 dmg, -2/-3 Armor Shred 3t) -> MULTI_STRIKE (7x3 dmg) -> DEFEND (+16 Block, +1 Armor om < 5) -> HEAVY_STRIKE (26 dmg).
+  * Fas 2 (Astral Rift, <= 50% HP): Draken forsvinner (stashedStarfireDragon) och spawnar 3 Astral portals (20 HP, 100% Poison Res) i eget bakgrundslager (portalsRow). Var 3:e runda: Off-screen Rift Melt (-1 Armor, 2t). Portaler spawnar Star wisp eller triggar OVERCHARGE (+1 permanent dmg vid 4 forgrundsfiender).
+  * Fas 3: Nar alla 3 portalerna ar forstorda atervander draken med astralCharge (+1 permanent dmg per 2 rundor, max +3).
 
 4. Ekonomi, Shop & Rest
 - Node 1: Standard (Guld + Dodge) | Node 2: Standard/Elite (Guld + Dodge + Kortdraft) | Node 3: Rest/Shop | Node 4: Boss -> Boss Relic + Kortdraft + Victory Shop.
 - Shop Burn: 14g + (act-1)*4g | Shop Upgrade Tier: 22g + (act-1)*5g | Rest Burn: 10g.
 - Unika Shop-items: Piercing fang (32g), Ring of regeneration (26g), Wind cloak (38g), Chainmail (38g), Dragon scale (58g).
+
 
 
 ---
@@ -143,21 +141,25 @@ PROJECT_ARCHITECTURE.txt - Evolution Ascendant
 
 2. Nyligen uppdaterade filer
 - PlayerClass.java (NY): Enum med 6 startklasser/arketyper (3 specialister + 3 hybrider) som ger 2 signaturkort vid start.
-- CardDraftScreen.java & Deck.java: Uppdaterat startdraften till Klassval (2 kort) + 1 fritt Tier 1-bonuskort (15 kort startlek), samt begransat vanliga drafts sa TIER_3 inte rullas i Act 2.
-- GameUI.java & PathChoiceScreen.java: Kortbeloningar efter strid ges nu enbart pa Node 2 (Fight 2 / Elite) och Node 4 (Act Boss). Tog bort dubbel +5 Max HP i BossRelicRewardScreen.
-- CardType.java, CardEffectResolver.java, Player.java & GameBalance.java:
-  * Lagt till 3 nya 1-energikort (Toxic jab, Iron brace, Sidestep + Tier 2-uppgraderingar).
-  * Justerat Shield bash att konsumera 50% Block (via player.consumeBlock()) med sankta shred-trosklar (5/10).
-  * Buffat Poison-stacks och sankt fienders Poison Res per Armor till 8%; flyttat Adrenaline rush till TIER_2; nerfat Clockwork Wrench.
-- Enemy.java, EnemyTurnExecutor.java & EnemyArenaNode.java:
-  * Akt-skalat Armor-tak (2/3/4/5) vid BUFF_ARMOR och sparr mot dubbel-defend/buff i rad.
-  * Lagt till IntentType.COMBO_STRIKE (attack + Block i samma tur) med UI-badge, floating text och tooltip.
+- CardDraftScreen.java & Deck.java: Startdraft med Klassval (2 kort) + 1 fritt Tier 1-bonuskort (15 kort startlek), samt borttagen TIER_3-chans i vanliga Act 2-strider.
+- GameUI.java & PathChoiceScreen.java: Kortbeloningar efter strid ges enbart pa Node 2 (Fight 2 / Elite) och Node 4 (Act Boss). Fixad dubbel +5 Max HP i BossRelicRewardScreen.
+- CardType.java, CardEffectResolver.java, Player.java, GameBalance.java & CardView.java:
+  * 3 nya 1-energikort (Toxic jab, Iron brace med Thorns 1t, Sidestep + Tier 2-uppgraderingar) samt rik kortsymbolik i CardView.
+  * Shield bash konsumerar 50% Block med trosklar 5/10; Poison buffad som Armor-shred finisher; Adrenaline rush flyttad till TIER_2; Clockwork Wrench & Mantis Scythe nerfade.
+- Enemy.java, EnemyType.java, EncounterLogic.java & EnemyTurnExecutor.java:
+  * Ny CP-kurva per nod och akt (Node 1 max 2 fiender; Node 3 upp till 3–4 fiender med 1-CP-utfyllnad som Spore puff & Star wisp).
+  * Uppdelade AI-roller (aggressiva jagare vs. tunga tanks med Armor Shred pa HEAVY_STRIKE), akt-skalat Armor-tak (2/3/4/5), COMBO_STRIKE och skräddarsydda Elite-parningar (Lionfish + Abyssal jelly, Sabre tooth + Thornback beetle, omarbetad Arch mechanic).
+- EnemyArenaNode.java, CombatViewBuilder.java, CombatArenaComponents.java, CombatController.java, TutorialScreen.java, MechanicsOverlay.java & UIUtils.java:
+  * Effektiv Armor efter Armor Penetration visas i orange pa fiender + Armor Pen-badge pa hjalten + Thornback Enrage-aura.
+  * Fixad setMaxSize pa riftBadge & portalsRow under Starfire Dragons Astral Rift.
+  * Uppdaterad TutorialScreen (Quick Overview / Detailed Rules-toggle) och MechanicsOverlay ('?' Codex).
 
 3. Aktivt fokus & Nasta steg / To-Dos
-- Speltesta den nya startdraften, klasserna, 2 drafts/akt och COMBO_STRIKE genom Act 1–4.
-- Bygga / fardigstalla Narrator-systemet (NarratorTrigger-enum + seenTriggers-set for engangs-hints som Starfire Blast/Forge Heat/Astral Rift + kryptiska stamningsrepliker).
+- Speltesta hela versionen (Act 1–4) och samla feedback fran testspelare.
+- Bygga / fardigstalla Narrator-systemet (NarratorTrigger-enum + seenTriggers-set for engangs-hints + kryptiska stamningsrepliker).
 - Liten UI-polering: Korta ner "OVERCHARGE +1 DMG!" till "+1 DMG!" sa texten inte overlappar nar 4 wisps star tatt ihop.
 - Liten UI-polering: Korta visningsnamnet eller justera fontstorlek for Forge Colossus i Overheat-lage pa intel-kortet ("Forge Colossus (O...").
 - Spara den nygenererade icon_weaken.png i src/main/resources/images/icons/.
-- Framtida svarsighetsgrad / NG+: Specialiserade Astral Portals (1: Damage-buff, 2: HP/Block-buff, 3: Armor Shred/Weaken-debuff) samt omskalning av Temple Golem & Ogre.
+- Framtida svarsighetsgrad / NG+ & Metaprogression: Permanenta uppgraderingar mellan runs, specialiserade Astral Portals samt omskalning av Temple Golem & Ogre.
 - Framtida refaktorering: StatusType-enum + StatusTracker (Player/Enemy), datadrivna EnemyAbility-records + EnemyAbilityResolver, samt dela upp CombatViewBuilder.java i IntelCardFactory.java och CombatHudBar.java.
+

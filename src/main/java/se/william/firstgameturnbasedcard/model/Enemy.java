@@ -1,8 +1,5 @@
 package se.william.firstgameturnbasedcard.model;
 
-import se.william.firstgameturnbasedcard.ui.EnemyArenaNode;
-import se.william.firstgameturnbasedcard.ui.EnemyTurnExecutor;
-
 import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
@@ -20,7 +17,6 @@ public class Enemy {
         COMBO_STRIKE,
         LURE_CHARGE
     }
-
 
     private final Random rand = new Random();
     private final EnemyType type;
@@ -296,7 +292,6 @@ public class Enemy {
                         intentValue = 10;
                         intentSecondary = (armor < 5) ? 1 : 0;
                     } else if (phase == 1) {
-                        // 3-hit Flurry — förödande om Heat/overheatBonusDamage hunnit stackas!
                         nextIntent = IntentType.MULTI_STRIKE;
                         intentValue = 5 + overheatBonusDamage;
                         intentSecondary = 3;
@@ -306,7 +301,6 @@ public class Enemy {
                         intentSecondary = 0;
                     }
                 }
-                // I rollNextIntent() -> case STARFIRE_DRAGON:
                 case STARFIRE_DRAGON -> {
                     int phase = (turnCount - 1) % 4;
                     if (phase == 0) {
@@ -346,53 +340,57 @@ public class Enemy {
             }
             return;
         }
-
-        // ==========================================
-        // 2. ELITE-MÖNSTER
-        // ==========================================
+// ==========================================
+// 2. ELITE-MÖNSTER
+// ==========================================
         if (type.isElite()) {
             switch (type) {
                 case LIONFISH -> {
-                    if (turnCount % 2 == 1) {
+                    int phase = (turnCount - 1) % 3;
+                    if (phase == 0) {
                         nextIntent = IntentType.POISON_ATTACK;
                         intentValue = 5;
-                        intentSecondary = 3;
-                    } else {
+                        intentSecondary = 2;
+                    } else if (phase == 1) {
                         nextIntent = IntentType.MULTI_STRIKE;
                         intentValue = 4;
                         intentSecondary = 2;
+                    } else {
+                        nextIntent = IntentType.ATTACK;
+                        intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
+                        intentSecondary = 0;
                     }
                 }
                 case SABRE_TOOTH -> {
                     int phase = (turnCount - 1) % 3;
                     if (phase == 0) {
-                        nextIntent = IntentType.ATTACK;
-                        intentValue = ThreadLocalRandom.current().nextInt(7, 10);
-                        intentSecondary = 0;
-                    } else if (phase == 1) {
                         nextIntent = IntentType.POISON_ATTACK;
-                        intentValue = 5;
+                        intentValue = 5 + permanentDamageBonus;
+                        intentSecondary = 3;
+                    } else if (phase == 1) {
+                        nextIntent = IntentType.COMBO_STRIKE;
+                        intentValue = 5 + permanentDamageBonus;
                         intentSecondary = 4;
                     } else {
-                        nextIntent = IntentType.DEFEND;
-                        intentValue = 8;
-                        intentSecondary = 0;
+                        nextIntent = IntentType.MULTI_STRIKE;
+                        intentValue = 4 + permanentDamageBonus;
+                        intentSecondary = 2;
                     }
                 }
                 case ARCH_MECHANIC -> {
                     int phase = (turnCount - 1) % 3;
-                    if (phase == 0 && armor < 5) {
-                        nextIntent = IntentType.BUFF_ARMOR;
-                        intentValue = 1;
-                        intentSecondary = 0;
-                    } else if (phase == 1) {
+                    if (phase == 0) {
                         nextIntent = IntentType.HEAVY_STRIKE;
-                        intentValue = 12;
-                        intentSecondary = 0;
+                        intentValue = 13;
+                        intentSecondary = 2; // Applicerar -2 Armor Shred (2t)
+                    } else if (phase == 1) {
+                        nextIntent = IntentType.MULTI_STRIKE;
+                        intentValue = 6;
+                        intentSecondary = 2; // 6x2 dmg
                     } else {
-                        nextIntent = IntentType.DEFEND;
-                        intentValue = 10;
-                        intentSecondary = 0;
+                        nextIntent = IntentType.COMBO_STRIKE;
+                        intentValue = 8;
+                        intentSecondary = 7; // 8 dmg + 7 Block
                     }
                 }
                 case NEBULA_MANTIS -> {
@@ -419,30 +417,32 @@ public class Enemy {
             }
             return;
         }
-
-        // ==========================================
-        // 3. SPAWN-ONLY ADDS & VANLIGA FIENDER
-        // ==========================================
+// ==========================================
+// 3. SPAWN-ONLY ADDS & VANLIGA FIENDER
+// ==========================================
         if (type == EnemyType.ABYSSAL_JELLY) {
-            if (turnCount % 2 == 1) {
+            int phase = (turnCount - 1) % 3;
+            if (phase == 0) {
                 nextIntent = IntentType.POISON_ATTACK;
                 intentValue = 3;
                 intentSecondary = 2;
+            } else if (phase == 1) {
+                nextIntent = IntentType.ATTACK;
+                intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
+                intentSecondary = 0;
             } else {
                 nextIntent = IntentType.DEFEND;
-                intentValue = 6;
+                intentValue = 3;
                 intentSecondary = 0;
             }
             return;
         }
-
         if (type == EnemyType.LUMINOUS_MINNOW) {
             nextIntent = IntentType.ATTACK;
             intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
             intentSecondary = 0;
             return;
         }
-
         if (type == EnemyType.THORNBACK_BEETLE) {
             if (turnCount % 2 == 1) {
                 nextIntent = IntentType.DEFEND;
@@ -455,36 +455,59 @@ public class Enemy {
             }
             return;
         }
-
         if (type == EnemyType.SPORE_PUFF) {
-            nextIntent = IntentType.POISON_ATTACK;
-            intentValue = 2;
-            intentSecondary = 2;
+            if (turnCount % 2 == 1) {
+                nextIntent = IntentType.POISON_ATTACK;
+                intentValue = 2;
+                intentSecondary = 2;
+            } else {
+                nextIntent = IntentType.ATTACK;
+                intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
+                intentSecondary = 0;
+            }
             return;
         }
-
+        boolean isAggressiveHunter = (type == EnemyType.VELOCIRAPTOR
+                || type == EnemyType.ELECTRIC_EEL
+                || type == EnemyType.STEAM_HOUND
+                || type == EnemyType.VOID_STALKER);
         boolean canPoison = (type == EnemyType.MORAY
                 || type == EnemyType.VENOM_VIPER
                 || type == EnemyType.TEMPLE_BASILISK
                 || type == EnemyType.ASTRAL_OCTOPUS);
-
         boolean canArmorBuff = (type == EnemyType.RAZOR_CRAB
                 || type == EnemyType.CLOCKWORK_SCARAB
                 || type == EnemyType.BRASS_SENTINEL
                 || type == EnemyType.STAR_PANGOLIN
                 || type == EnemyType.TEMPLE_GOLEM);
-
         int maxArmorCap = switch (type.getAct()) {
-            case 1 -> 2; // Razor crab: startar på 1, kan max nå 2 Armor
+            case 1 -> 2;
             case 2 -> 3;
-            case 3 -> 4; // Clockwork scarab (start 3 -> max 4), Brass sentinel (start 1 -> max 4)
-            default -> 5; // Star pangolin (start 4 -> max 5)
+            case 3 -> 4;
+            default -> 5;
         };
-
         boolean isDefensiveOrBuff = (nextIntent == IntentType.DEFEND
                 || nextIntent == IntentType.BUFF_ARMOR
                 || nextIntent == IntentType.COMBO_STRIKE);
-
+// A. Aggressiva jägare - står aldrig och bara försvarar
+        if (isAggressiveHunter) {
+            if (turnCount > 1 && nextIntent != IntentType.MULTI_STRIKE && roll < 30) {
+                nextIntent = IntentType.MULTI_STRIKE;
+                intentValue = Math.max(2, (int) Math.round(minDamage * 0.6));
+                intentSecondary = 2;
+            } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 45) {
+                nextIntent = IntentType.COMBO_STRIKE;
+                intentValue = Math.max(2, (int) Math.round(minDamage * 0.75));
+                intentSecondary = 2;
+            } else {
+                nextIntent = IntentType.ATTACK;
+                int bound = Math.max(minDamage, maxDamage);
+                intentValue = ThreadLocalRandom.current().nextInt(minDamage, bound + 1);
+                intentSecondary = 0;
+            }
+            return;
+        }
+// B. Gift-, Tank- och balanserade fiender
         if (canPoison && roll < 36) {
             nextIntent = IntentType.POISON_ATTACK;
             intentValue = Math.max(1, minDamage / 2);
@@ -493,17 +516,26 @@ public class Enemy {
             nextIntent = IntentType.BUFF_ARMOR;
             intentValue = 1;
             intentSecondary = 0;
-        } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 32) {
-            // 50/50 mellan ren Defend och Combo Strike (lätt slag + Block)
-            if (roll < 16) {
+        } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 34) {
+            if (roll < 18) {
                 nextIntent = IntentType.COMBO_STRIKE;
-                intentValue = Math.max(2, (int) Math.round(minDamage * 0.7)); // ~70% av minDamage
-                intentSecondary = Math.max(2, (baseBlock + type.getAct()) / 2 + 1); // Liten sköld
+                intentValue = Math.max(2, (int) Math.round(minDamage * 0.7));
+                intentSecondary = Math.max(2, (baseBlock + type.getAct()) / 2 + 1);
             } else {
                 nextIntent = IntentType.DEFEND;
                 intentValue = Math.max(3, baseBlock + type.getAct());
                 intentSecondary = 0;
             }
+        } else if (isDefensiveOrBuff && roll < 35) {
+// Efter en buff/defend-runda slår tanken till hårt och krossar Armor!
+            nextIntent = IntentType.HEAVY_STRIKE;
+            intentValue = maxDamage + 1;
+            boolean canShred = (type == EnemyType.RAZOR_CRAB
+                    || type == EnemyType.ENRAGED_BEAR
+                    || type == EnemyType.CLOCKWORK_SCARAB
+                    || type == EnemyType.BRASS_SENTINEL
+                    || type == EnemyType.STAR_PANGOLIN);
+            intentSecondary = canShred ? (type.getAct() >= 3 ? 2 : 1) : 0;
         } else {
             nextIntent = IntentType.ATTACK;
             int bound = Math.max(minDamage, maxDamage);
@@ -511,23 +543,19 @@ public class Enemy {
             intentSecondary = 0;
         }
     }
-
     public void performTurn(Player player) {
         performTurn(player, 0);
     }
-
     public void performTurn(Player player, int auraDamageBonus) {
         if (!isAlive()) return;
         if (nextIntent == null) {
             rollNextIntent();
         }
         int effectiveAura = (type == EnemyType.LUMINOUS_MINNOW) ? 0 : auraDamageBonus;
-
-        // Passiv tryckökning varje tur för Forge Colossus
+// Passiv tryckökning varje tur för Forge Colossus
         if (type == EnemyType.FORGE_COLOSSUS) {
             addHeat(1);
         }
-
         switch (nextIntent) {
             case LURE_CHARGE -> {
                 this.lureChargeStacks += Math.max(1, intentValue);
@@ -555,13 +583,9 @@ public class Enemy {
                 } else if (type == EnemyType.FORGE_COLOSSUS) {
                     totalDmg += overheatBonusDamage;
                 }
-                player.takeDamage(applyWeakenedModifier(totalDmg));
-            }
-            case COMBO_STRIKE -> {
-                int bonusHeat = (type == EnemyType.FORGE_COLOSSUS) ? overheatBonusDamage : 0;
-                player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
-                if (intentSecondary > 0) {
-                    this.block += intentSecondary;
+                int dmgTaken = player.takeDamage(applyWeakenedModifier(totalDmg));
+                if (dmgTaken >= 0 && type != EnemyType.ANGLERFISH && intentSecondary > 0) {
+                    player.applyArmorShred(intentSecondary, 2);
                 }
             }
             case MULTI_STRIKE -> {
@@ -571,6 +595,13 @@ public class Enemy {
                 for (int i = 0; i < hits; i++) {
                     if (!player.isAlive()) break;
                     player.takeDamage(perHitDmg);
+                }
+            }
+            case COMBO_STRIKE -> {
+                int bonusHeat = (type == EnemyType.FORGE_COLOSSUS) ? overheatBonusDamage : 0;
+                player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
+                if (intentSecondary > 0) {
+                    this.block += intentSecondary;
                 }
             }
             case POISON_ATTACK -> {
@@ -584,13 +615,9 @@ public class Enemy {
                     }
                 }
             }
-            // I performTurn(...) -> case STARFIRE_BLAST:
             case STARFIRE_BLAST -> {
-                // 1. Smält alltid minst 2 Armor (3t) FÖRE attacken träffar
                 player.applyArmorShred(2, 3);
-                // 2. Gör 14 (+ev. bonus) fysisk skada mot den smälta rustningen
                 int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura));
-                // 3. Om skadan bryter igenom Block (träffar HP) -> förstärk till -3 Armor (3t)
                 if (dmgTaken > 0) {
                     player.applyArmorShred(Math.max(3, intentSecondary), 3);
                 }
@@ -603,16 +630,13 @@ public class Enemy {
             }
             case BUFF_ARMOR -> this.armor += Math.max(1, intentValue);
         }
-
-        // Om Forge Colossus var överhettad vid slutet av sin tur -> självutlöst Steam Vent!
+// Om Forge Colossus var överhettad vid slutet av sin tur -> självutlöst Steam Vent!
         if (type == EnemyType.FORGE_COLOSSUS && overheated) {
             triggerSteamVent(false);
         }
-
         tickDownDebuffs();
         rollNextIntent();
     }
-
     private void tickDownDebuffs() {
         if (armorShredTurns > 0) {
             armorShredTurns--;
@@ -627,41 +651,34 @@ public class Enemy {
             }
         }
     }
-
     public void applyArmorShred(int amount, int turns) {
         this.armorShred = Math.max(this.armorShred, amount);
         this.armorShredTurns = Math.max(this.armorShredTurns, turns);
     }
-
     public void applyWeakened(int percent, int turns) {
         this.weakenedPercent = Math.max(this.weakenedPercent, percent);
         this.weakenedTurns = Math.max(this.weakenedTurns, turns);
     }
-
     private int applyWeakenedModifier(int rawDamage) {
         if (weakenedPercent <= 0 || rawDamage <= 0) return rawDamage;
         double mult = Math.max(0.0, 1.0 - (weakenedPercent / 100.0));
         return Math.max(1, (int) Math.round(rawDamage * mult));
     }
-
     private boolean isAttackIntent() {
         return nextIntent == IntentType.ATTACK
                 || nextIntent == IntentType.HEAVY_STRIKE
-                || nextIntent == IntentType.COMBO_STRIKE
                 || nextIntent == IntentType.MULTI_STRIKE
+                || nextIntent == IntentType.COMBO_STRIKE
                 || nextIntent == IntentType.POISON_ATTACK
                 || nextIntent == IntentType.STARFIRE_BLAST;
     }
-
     public int getEffectiveArmor() {
         return Math.max(-5, this.armor - this.armorShred);
     }
-
     public double getEffectivePoisonResistance() {
         double dynamicBonus = getEffectiveArmor() * GameBalance.ENEMY_ARMOR_POISON_RESIST_PER_POINT;
         return Math.max(0.0, Math.min(GameBalance.MAX_ENEMY_POISON_RESIST, poisonResistance + dynamicBonus));
     }
-
     public void takeDamage(int damage) {
         int prevBlock = this.block;
         int effectiveArmor = submerged ? 0 : getEffectiveArmor();
@@ -680,8 +697,7 @@ public class Enemy {
                 hp = Math.max(0, hp - remainingDamage);
             }
         }
-
-        // Forge Colossus: fysisk skada bygger Heat, och att bryta skölden vid 4+ Heat tvingar fram Steam Vent!
+// Forge Colossus: fysisk skada bygger Heat, och att bryta skölden vid 4+ Heat tvingar fram Steam Vent!
         if (type == EnemyType.FORGE_COLOSSUS && damage > 0 && isAlive()) {
             boolean blockBroken = (prevBlock > 0 && this.block == 0);
             if (blockBroken && this.heat >= CRITICAL_HEAT) {
@@ -691,16 +707,13 @@ public class Enemy {
             }
         }
     }
-
     public boolean isAlive() {
         return hp > 0;
     }
-
     public int getCreditReward() {
         int base = (cp * 2) + rand.nextInt(cp + 1);
         return isBoss ? base + GameBalance.BOSS_BONUS_GOLD : base;
     }
-
     public int applyPoison(int stacks) {
         if (stacks <= 0) {
             lastPoisonResistedCount = 0;
@@ -710,7 +723,6 @@ public class Enemy {
         double effectiveResist = getEffectivePoisonResistance();
         int landed = 0;
         int resisted = 0;
-
         for (int i = 0; i < stacks; i++) {
             if (this.poison + landed >= cap) {
                 break;
@@ -725,7 +737,6 @@ public class Enemy {
         this.poison += landed;
         return landed;
     }
-
     public int triggerPoison() {
         if (poison <= 0) {
             return 0;
@@ -742,71 +753,43 @@ public class Enemy {
         poison = Math.max(0, poison - GameBalance.ENEMY_POISON_DECAY_PER_TURN);
         return dmg;
     }
-
     public int getLastPoisonResistedCount() {
         return lastPoisonResistedCount;
     }
-
     public int getMaxPoisonCap() {
         return GameBalance.getEnemyPoisonCapForAct(type.getAct());
     }
-
     public void setPoison(int newPoison) {
         setPoison(newPoison, getMaxPoisonCap());
     }
-
     public void setPoison(int newPoison, int cap) {
         this.poison = Math.max(0, Math.min(cap, newPoison));
     }
-
     public int getPermanentDamageBonus() {
         return permanentDamageBonus;
     }
-
     public void addPermanentDamageBonus(int amount) {
         if (amount <= 0) return;
         this.permanentDamageBonus += amount;
-        if (nextIntent == IntentType.ATTACK
-                || nextIntent == IntentType.HEAVY_STRIKE
-                || nextIntent == IntentType.COMBO_STRIKE
-                || nextIntent == IntentType.MULTI_STRIKE
-                || nextIntent == IntentType.POISON_ATTACK
-                || nextIntent == IntentType.STARFIRE_BLAST) {
+        if (isAttackIntent()) {
             this.intentValue += amount;
         }
     }
-
     public EnemyType getType() {return type;}
-
     public String getEnemyName() {return enemyName;}
-
     public int getAttackDamage() {return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue;}
-
     public IntentType getNextIntent() {return nextIntent;}
-
     public int getIntentValue() {return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue;}
-
     public int getIntentSecondary() {return intentSecondary;}
-
     public int getHp() {return hp;}
-
     public int getBlock() {return block;}
-
     public int getArmor() {return getEffectiveArmor();}
-
     public int getArmorShredTurns() {return armorShredTurns;}
-
     public int getWeakenedPercent() {return weakenedPercent;}
-
     public int getWeakenedTurns() {return weakenedTurns;}
-
     public int getPoison() {return poison;}
-
     public double getBasePoisonResistance() {return poisonResistance;}
-
     public double getPoisonResistance() {return getEffectivePoisonResistance();}
-
     public boolean isBoss() {return isBoss;}
-
     public int getArmorShred() {return armorShred;}
 }

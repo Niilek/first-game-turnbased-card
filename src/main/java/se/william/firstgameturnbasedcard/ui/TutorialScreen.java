@@ -29,12 +29,13 @@ public class TutorialScreen extends VBox {
             String fullTitle,
             String accentHex,
             String shortSummary,
-            String bullet1,
-            String bullet2,
-            String bullet3
+            String[] simpleBullets,
+            String[] detailedBullets
     ) {}
 
     private int currentStep = 0;
+    private int selectedStatIndex = 0;
+    private boolean detailedMode = false;
     private final Runnable onFinish;
 
     private final StackPane contentSlot = new StackPane();
@@ -47,12 +48,10 @@ public class TutorialScreen extends VBox {
         this.onFinish = onFinish;
 
         setAlignment(Pos.CENTER);
-        // 76px topp-padding ger fritt utrymme nedanför toppbaren (50px hög)
         setPadding(new Insets(76, 36, 22, 36));
         setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1)
                 + " -fx-font-family: " + FONT_STACK + ";");
 
-        // --- TOPP-RUBRIK ---
         Label welcomeLbl = new Label("WELCOME, " + playerName.toUpperCase() + "  •  FIELD BRIEFING");
         welcomeLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
                 + "-fx-letter-spacing: 1.2px; -fx-text-fill: #7dcfff;");
@@ -66,12 +65,10 @@ public class TutorialScreen extends VBox {
         VBox headerBox = new VBox(5, welcomeLbl, titleLbl, tabBar);
         headerBox.setAlignment(Pos.CENTER);
 
-        // --- INNEHÅLLSYTA ---
         contentSlot.setMaxWidth(CONTENT_MAX_WIDTH);
         contentSlot.setMinHeight(430);
         VBox.setVgrow(contentSlot, Priority.ALWAYS);
 
-        // --- BOTTEN-NAVIGERING ---
         HBox navBar = buildNavigationBar();
 
         getChildren().addAll(headerBox, contentSlot, navBar);
@@ -142,7 +139,7 @@ public class TutorialScreen extends VBox {
         contentSlot.getChildren().clear();
 
         if (step == 0) {
-            stepIndicatorLbl.setText("STEP 1 OF 2  •  THE JOURNEY, PATHS & DECKBUILDING");
+            stepIndicatorLbl.setText("STEP 1 OF 2  •  ARCHETYPES, PATHS & DECKBUILDING");
             backBtn.setVisible(false);
             backBtn.setManaged(false);
             primaryNextBtn.setText("Next: Combat & Defense ➔");
@@ -151,13 +148,13 @@ public class TutorialScreen extends VBox {
             stepIndicatorLbl.setText("STEP 2 OF 2  •  COMBAT MECHANICS (CLICK ANY ICON TO INSPECT)");
             backBtn.setVisible(true);
             backBtn.setManaged(true);
-            primaryNextBtn.setText("Got it — Begin Evolution Draft ➔");
+            primaryNextBtn.setText("Got it — Choose Your Archetype ➔");
             contentSlot.getChildren().add(buildCombatMechanicsStepView());
         }
     }
 
     // =========================================================================
-    // STEG 1: FULLBREDD GLAS-BANNER + 3 HALVGENOMSKINLIGA GLASKORT
+    // STEG 1: RESAN, KLASSER & VÄGVAL
     // =========================================================================
     private VBox buildJourneyStepView() {
         VBox wrapper = new VBox(16);
@@ -177,9 +174,13 @@ public class TutorialScreen extends VBox {
         }
 
         TextFlow overviewFlow = buildRichTextFlow(new String[]{
-                "Climb through ",
+                "Choose a ",
+                "text:#e0af68|Starting Archetype",
+                " and survive ",
                 "text:#7dcfff|4 Escalating Acts",
-                " — evolve your deck, visit shops & campfires, and adapt to tougher environments."
+                " — keep your deck lean, upgrade in shops, and check ",
+                "text:#fde047|'?'",
+                " in the top-right anytime for full rules."
         }, 14.5);
         actOverviewBanner.getChildren().add(overviewFlow);
 
@@ -189,11 +190,11 @@ public class TutorialScreen extends VBox {
 
         VBox card1 = createJourneyCard(
                 "/images/icons/icon_attack.png", "⚔", "#f7768e",
-                "Elites & Path Choices",
+                "Archetypes, Elites & Drafts",
                 new BulletLine[]{
-                        new BulletLine("/images/paths/path_battle.png", "⚔", "#7aa2f7", "Pick your route between fights, shops & campfires."),
-                        new BulletLine("/images/paths/path_elite.png", "💀", "#f7768e", "Challenge an Elite on fight #2 of each Act."),
-                        new BulletLine("/images/icons/tier_elite.png", "★", "#e0af68", "Elites drop extra Gold & a unique Elite Card.")
+                        new BulletLine("/images/cards/icon_draw.png", "🃏", "#7dcfff", "Start by picking a Class (2 signature cards) + 1 bonus card."),
+                        new BulletLine("/images/paths/path_elite.png", "💀", "#f7768e", "New card drafts unlock on Fight #2 & after each Act Boss."),
+                        new BulletLine("/images/icons/tier_elite.png", "★", "#e0af68", "Elites grant +5 Max HP, +60% Gold & a unique Elite Card.")
                 }
         );
 
@@ -201,22 +202,21 @@ public class TutorialScreen extends VBox {
                 "/images/icons/icon_dodge.png", "»", "#9ece6a",
                 "Dodge Accumulation & Cash-In",
                 new BulletLine[]{
-                        new BulletLine("/images/icons/icon_dodge.png", "»", "#9ece6a", "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Dodge after every battle victory."),
-                        new BulletLine("/images/icons/icon_block.png", "🛡", "#7aa2f7", "Stack it up to your cap to evade enemy hits."),
-                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#e0af68", "Spend " + GameBalance.CASH_IN_MIN_THRESHOLD + "%+ after battle for permanent upgrades.")
+                        new BulletLine("/images/icons/icon_dodge.png", "»", "#9ece6a", "Every victory builds Saved Dodge up to your cap."),
+                        new BulletLine("/images/icons/icon_block.png", "🛡", "#7aa2f7", "High Dodge lets you evade enemy attacks completely."),
+                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#e0af68", "Cash in Saved Dodge after battle for permanent upgrades.")
                 }
         );
 
         VBox card3 = createJourneyCard(
                 "/images/icons/tier_elite_plus.png", "👑", "#e0af68",
-                "Act Bosses & Relics",
+                "Act Bosses & Evolution",
                 new BulletLine[]{
-                        new BulletLine("/images/paths/path_boss.png", "☠", "#f7768e", "Every Act ends with a deadly Act Boss."),
-                        new BulletLine("/images/icons/icon_armor.png", "◈", "#7dcfff", "Bosses feature unique phases & mechanics."),
-                        new BulletLine("/images/icons/tier_elite_plus.png", "👑", "#e0af68", "Victory unlocks run-defining Boss Relics.")
+                        new BulletLine("/images/paths/path_boss.png", "☠", "#f7768e", "Every Act ends with a multi-phase Act Boss."),
+                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#7dcfff", "Beating the Act 1 Boss permanently grants +1 Base Energy."),
+                        new BulletLine("/images/icons/tier_elite_plus.png", "👑", "#e0af68", "Every Boss grants +5 Max HP & a permanent Boss Relic.")
                 }
         );
-
         HBox.setHgrow(card1, Priority.ALWAYS);
         HBox.setHgrow(card2, Priority.ALWAYS);
         HBox.setHgrow(card3, Priority.ALWAYS);
@@ -282,75 +282,135 @@ public class TutorialScreen extends VBox {
         return row;
     }
     // =========================================================================
-// STEG 2: TIP ÖVERST + 5 HALVGENOMSKINLIGA GLASIKONER + GLASINSPEKTÖR
+// STEG 2: QUICK OVERVIEW vs DETAILED RULES + 5 IKONER + GLASINSPEKTÖR
 // =========================================================================
     private VBox buildCombatMechanicsStepView() {
         VBox wrapper = new VBox(14);
         wrapper.setAlignment(Pos.CENTER);
-        HBox codexHintBar = new HBox(12);
-        codexHintBar.setAlignment(Pos.CENTER);
-        codexHintBar.setPrefWidth(CONTENT_MAX_WIDTH);
-        codexHintBar.setMaxWidth(CONTENT_MAX_WIDTH);
-        codexHintBar.setPadding(new Insets(8, 18, 8, 18));
-        codexHintBar.setStyle(UIUtils.getTranslucentPanelCss("rgba(122, 162, 247, 0.45)", 1.3, 10));
-        Label hintLbl = new Label("Tip: During any run, hover over stat icons or click '?' in the top-right corner to open the full Codex.");
-        hintLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-text-fill: #e2e8f0;");
-        Button openCodexBtn = new Button("Open Full '?' Codex Now");
-        openCodexBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #e0af68; -fx-background-color: rgba(16, 20, 34, 0.72); -fx-border-color: #e0af6888; "
-                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 12; -fx-cursor: hand;");
-        openCodexBtn.setOnAction(_ -> MechanicsOverlay.show());
-        codexHintBar.getChildren().addAll(hintLbl, openCodexBtn);
         StatDetail[] stats = new StatDetail[]{
                 new StatDetail(
                         "dodge", "/images/icons/icon_dodge.png", "»",
                         "Dodge", "Dodge, Cash-In & Wind Strike", "#9ece6a",
-                        "Evade hits or spend for burst",
-                        "Evades hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                        "Wind Strike spends Combat Dodge down to Base Dodge for massive damage + Armor Shred.",
-                        "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Run Dodge per victory — spend " + GameBalance.CASH_IN_MIN_THRESHOLD + "%+ after battle for upgrades."
+                        "Evade hits or spend for Weaken",
+                        new String[]{
+                                "Gives a % chance to completely avoid enemy attacks and Poison.",
+                                "Wind Strike spends temporary Combat Dodge to deal extra damage and Weaken enemies.",
+                                "Saved Dodge builds up between battles and can be traded for permanent upgrades."
+                        },
+                        new String[]{
+                                "Evades hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
+                                "Wind Strike / Gale Tempest consume temporary Combat Dodge above Base Dodge (+1 dmg & +3% Weaken per 3%).",
+                                "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Dodge per victory — spend " + GameBalance.CASH_IN_MIN_THRESHOLD + "%+ after battle for upgrades."
+                        }
                 ),
                 new StatDetail(
                         "block", "/images/icons/icon_block.png", "◈",
-                        "Block", "Block (Temporary Shield)", "#7aa2f7",
+                        "Block", "Block & Thorns (Temporary Shield)", "#7aa2f7",
                         "Absorbs hits, resets each turn",
-                        "Absorbs incoming damage first before HP or Armor is touched.",
-                        "Resets to 0 at the start of your next turn.",
-                        "Fully blocking an enemy's Poison Attack halves the incoming Poison stacks."
+                        new String[]{
+                                "Temporary shield that absorbs incoming damage before your HP is touched.",
+                                "Resets to 0 at the start of your next turn — use it or lose it!",
+                                "Thorns cards (like Iron Brace) reflect damage back whenever an enemy hits you."
+                        },
+                        new String[]{
+                                "Absorbs incoming damage first before HP or Armor is touched, then resets to 0 next turn.",
+                                "Iron Brace / Steel Brace also grant +2 / +3 Thorns for 1 turn, reflecting damage on every hit taken.",
+                                "Fully blocking an enemy's Poison Attack halves the incoming Poison stacks."
+                        }
                 ),
                 new StatDetail(
                         "armor", "/images/icons/icon_armor.png", "⛨",
                         "Armor", "Armor & Poison Resistance", "#7dcfff",
                         "Permanent reduction + Poison Res",
-                        "Persists across turns for the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
-                        "Reduces every incoming hit after Block is depleted.",
-                        "Grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resistance per point (max " + GameBalance.MAX_PLAYER_POISON_RESIST + "%)."
+                        new String[]{
+                                "Reduces every incoming hit after your Block is broken.",
+                                "Stays active for the entire battle instead of resetting each turn.",
+                                "Also increases your Poison Resistance against toxic enemies."
+                        },
+                        new String[]{
+                                "Persists across turns for the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
+                                "Reduces every unblocked hit by 1 damage per Armor point.",
+                                "Grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resistance per point (max " + GameBalance.MAX_PLAYER_POISON_RESIST + "%)."
+                        }
                 ),
-                new StatDetail(
-                        "poison", "/images/icons/icon_poison.png", "☠",
+                new StatDetail("poison", "/images/icons/icon_poison.png", "☠",
                         "Poison", "Poison (True Damage Over Time)", "#9ece6a",
                         "Bypasses Block & Armor",
-                        "Ignores Block and Armor, dealing stack damage and ticking down by 1.",
-                        "Enemy Poison caps scale per Act (12 → 16 → 20 → " + GameBalance.ENEMY_MAX_POISON_STACKS + "; Venom Burst adds +" + GameBalance.CATALYST_EXTRA_CAP + ").",
-                        "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " via Healing Potions)."
+                        new String[]{
+                                "Deals true damage every turn, completely ignoring Block and Armor.",
+                                "Armored enemies resist Poison easily — crack their Armor first for full effect!",
+                                "Healing Potions cure Poison on you in addition to restoring HP."
+                        },
+                        new String[]{
+                                "Ignores Block and Armor, dealing stack damage and ticking down by 1 each turn.",
+                                "Enemy Poison caps scale per Act (6 → 8 → 11 → 14; Venom Burst adds +" + GameBalance.CATALYST_EXTRA_CAP + "). Each enemy Armor adds +8% Poison Resist.",
+                                "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " stacks via Healing Potions)."
+                        }
                 ),
                 new StatDetail(
                         "shieldbash", "/images/icons/icon_shieldbash.png", "⚔",
-                        "Shield Bash", "Shield Bash & Armor Synergy", "#e0af68",
-                        "Turns Defense & Armor into Offense",
-                        "Consumes all of your current Block when played.",
-                        "Deals heavy damage equal to Block + (2× Armor) + card tier bonus.",
-                        "Reckless Assault refunds 50% of spent Block on a Killing Blow!"
+                        "Shield Bash", "Shield Bash & Armor Shred", "#e0af68",
+                        "Shatters Armor & deals Block dmg",
+                        new String[]{
+                                "Spends half of your current Block to slam an enemy and crack their Armor.",
+                                "Applies Armor Shred BEFORE dealing damage, making all follow-up attacks stronger.",
+                                "Best used as an opener before heavy physical attacks or Poison cards."
+                        },
+                        new String[]{
+                                "Consumes 50% of your current Block (leaving half to protect you).",
+                                "Deals 50%–65% of total Block + Armor damage and applies -1 to -4 Enemy Armor Shred (at 5 / 10 Block thresholds).",
+                                "Negative enemy Armor increases physical damage taken and lowers their Poison Resistance."
+                        }
                 )
         };
-        HBox iconCardsRow = new HBox(14);
-        iconCardsRow.setAlignment(Pos.CENTER);
         VBox inspectorBox = new VBox(10);
         inspectorBox.setPadding(new Insets(16, 24, 16, 24));
-        inspectorBox.setPrefWidth(730);
-        inspectorBox.setMaxWidth(730);
+        inspectorBox.setPrefWidth(760);
+        inspectorBox.setMaxWidth(760);
         inspectorBox.setMinHeight(185);
         inspectorBox.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.7)));
+// Topp-rad med Overview/Detailed-toggle + Codex-knapp
+        HBox topControlBar = new HBox(14);
+        topControlBar.setAlignment(Pos.CENTER);
+        topControlBar.setPrefWidth(CONTENT_MAX_WIDTH);
+        topControlBar.setMaxWidth(CONTENT_MAX_WIDTH);
+        topControlBar.setPadding(new Insets(8, 18, 8, 18));
+        topControlBar.setStyle(UIUtils.getTranslucentPanelCss("rgba(122, 162, 247, 0.45)", 1.3, 12));
+        Button simpleModeBtn = new Button("Quick Overview");
+        Button detailedModeBtn = new Button("Detailed Rules");
+        Runnable updateToggleStyles = () -> {
+            String activeCss = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
+                    + "-fx-text-fill: #11131d; -fx-background-color: #7dcfff; -fx-border-color: #fde047; "
+                    + "-fx-border-width: 1.4; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 14; -fx-cursor: hand;";
+            String inactiveCss = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
+                    + "-fx-text-fill: #cbd5e1; -fx-background-color: rgba(16, 20, 34, 0.72); -fx-border-color: #475569; "
+                    + "-fx-border-width: 1.2; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 14; -fx-cursor: hand;";
+            simpleModeBtn.setStyle(detailedMode ? inactiveCss : activeCss);
+            detailedModeBtn.setStyle(detailedMode ? activeCss : inactiveCss);
+        };
+        updateToggleStyles.run();
+        simpleModeBtn.setOnAction(_ -> {
+            detailedMode = false;
+            updateToggleStyles.run();
+            updateInspector(inspectorBox, stats[selectedStatIndex]);
+        });
+        detailedModeBtn.setOnAction(_ -> {
+            detailedMode = true;
+            updateToggleStyles.run();
+            updateInspector(inspectorBox, stats[selectedStatIndex]);
+        });
+        HBox modeToggleGroup = new HBox(6, simpleModeBtn, detailedModeBtn);
+        modeToggleGroup.setAlignment(Pos.CENTER);
+        Label hintLbl = new Label("You can open the full '?' Codex anytime in the top-right corner during a run.");
+        hintLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-text-fill: #e2e8f0;");
+        Button openCodexBtn = new Button("Open '?' Codex");
+        openCodexBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #e0af68; -fx-background-color: rgba(16, 20, 34, 0.72); -fx-border-color: #e0af6888; "
+                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 12; -fx-cursor: hand;");
+        openCodexBtn.setOnAction(_ -> MechanicsOverlay.show());
+        topControlBar.getChildren().addAll(modeToggleGroup, hintLbl, openCodexBtn);
+        HBox iconCardsRow = new HBox(14);
+        iconCardsRow.setAlignment(Pos.CENTER);
         VBox[] cardNodes = new VBox[stats.length];
         for (int i = 0; i < stats.length; i++) {
             final int idx = i;
@@ -360,7 +420,7 @@ public class TutorialScreen extends VBox {
             tile.setPadding(new Insets(12, 10, 12, 10));
             tile.setPrefWidth(232);
             tile.setMaxWidth(232);
-            tile.setStyle(getTileStyle(stat.accentHex(), i == 0));
+            tile.setStyle(getTileStyle(stat.accentHex(), i == selectedStatIndex));
             StackPane badge = new StackPane();
             badge.setPrefSize(46, 46);
             badge.setStyle("-fx-background-color: rgba(16, 20, 34, 0.75); -fx-border-color: " + stat.accentHex() + "; "
@@ -382,6 +442,7 @@ public class TutorialScreen extends VBox {
             clickHint.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-text-fill: #94a3b8;");
             tile.getChildren().addAll(badge, nameLbl, shortLbl, clickHint);
             tile.setOnMouseClicked(_ -> {
+                selectedStatIndex = idx;
                 for (int j = 0; j < cardNodes.length; j++) {
                     cardNodes[j].setStyle(getTileStyle(stats[j].accentHex(), j == idx));
                 }
@@ -390,8 +451,8 @@ public class TutorialScreen extends VBox {
             cardNodes[i] = tile;
             iconCardsRow.getChildren().add(tile);
         }
-        updateInspector(inspectorBox, stats[0]);
-        wrapper.getChildren().addAll(codexHintBar, iconCardsRow, inspectorBox);
+        updateInspector(inspectorBox, stats[selectedStatIndex]);
+        wrapper.getChildren().addAll(topControlBar, iconCardsRow, inspectorBox);
         return wrapper;
     }
     private void updateInspector(VBox inspectorBox, StatDetail stat) {
@@ -404,17 +465,17 @@ public class TutorialScreen extends VBox {
         if (iv != null) {
             header.getChildren().add(iv);
         }
-        Label title = new Label(stat.fullTitle());
+        String modeTag = detailedMode ? "  •  DETAILED RULES" : "  •  QUICK OVERVIEW";
+        Label title = new Label(stat.fullTitle() + modeTag);
         title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + stat.accentHex() + ";");
         title.setEffect(new DropShadow(6, Color.BLACK));
         header.getChildren().add(title);
         VBox bulletsBox = new VBox(8);
         bulletsBox.setPadding(new Insets(4, 0, 0, 2));
-        bulletsBox.getChildren().addAll(
-                createInspectorBullet(stat.iconPath(), stat.fallback(), stat.accentHex(), stat.bullet1()),
-                createInspectorBullet(stat.iconPath(), stat.fallback(), stat.accentHex(), stat.bullet2()),
-                createInspectorBullet(stat.iconPath(), stat.fallback(), stat.accentHex(), stat.bullet3())
-        );
+        String[] activeBullets = detailedMode ? stat.detailedBullets() : stat.simpleBullets();
+        for (String line : activeBullets) {
+            bulletsBox.getChildren().add(createInspectorBullet(stat.iconPath(), stat.fallback(), stat.accentHex(), line));
+        }
         inspectorBox.getChildren().addAll(header, bulletsBox);
     }
     private HBox createInspectorBullet(String iconPath, String fallback, String accentHex, String text) {
