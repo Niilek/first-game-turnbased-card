@@ -1,21 +1,20 @@
 LATEST_CHANGES.txt - Evolution Ascendant (2026-12-24)
 
-1. Klassystem, Startkort & Kortbalans
-- Lade till PlayerClass.java med 6 startklasser (Mistwarden, Iron Vanguard, Phantom Dancer, Venomancer, Corrosive Bruiser, Bastion Striker).
-- Uppdaterade startdraften till 1 klassval (2 kort) + 1 fritt Tier 1-kort (15 kort startlek) och begransade efterstrids-drafts till Node 2 och Act Bosses (2 drafts/akt).
-- Lade till 3 nya 1-energikort: Toxic jab -> Viper strike, Iron brace -> Steel brace (ger Block + Thorns 1t) och Sidestep -> Blur step.
-- Justerade Shield bash att konsumera 50% Block (trosklar 5/10), buffade Poison som Armor-shred finisher, flyttade Adrenaline rush till TIER_2, och nerfade Clockwork Wrench samt Mantis Scythe.
+1. Startlek, 3 Klasser & Kortflöde
+- Bantade ner PlayerClass.java från 6 klasser till 3 kärnarketyper (Iron Vanguard, Phantom Dancer, Venomancer) som alla visas vid start utan slump.
+- Uppdaterade startleken till 14 kort totalt: 12 universella baskort (3x Quick blows, 1x Solid blows, 3x Quick block, 1x Solid block, 2x Quick combo, 1x Iron fortification, 1x Upwind) + 2 signaturkort från vald klass (tog bort det extra start-bonusvalet).
+- Återinförde kortdraft efter Node 1 så att spelaren får 3 drafts per akt (Node 1, Node 2 och Act Boss).
 
-2. Fiende-AI, CP-kurva & Eliter
-- Införde tydlig CP-kurva mellan Fight 1 och Fight 3 per akt samt aktiverade Spore puff (Act 2) och Star wisp (Act 4) som 1-CP-fiender.
-- Delade upp vanliga fiender i aggressiva jagare (tankar aldrig) och tunga tanks (kan lägga -1/-2 Armor Shred pa HEAVY_STRIKE efter buff/defend), samt införde COMBO_STRIKE och akt-skalat Armor-tak (2/3/4/5).
-- Skräddarsydde Eliterna: Lionfish + Abyssal jelly (Act 1), Sabre tooth + Thornback beetle (Act 2), samt omarbetad Arch mechanic med Armor Shred + Multi-strike (Act 3).
+2. Försvarsordning, Poison Resist & CP-buggfix
+- Ändrade skadeordningen på spelaren (Player.java) så att Armor nu reducerar inkommande skada FÖRE Block (samma ordning som på fiender).
+- Frikopplade fiendens Armor från Poison Resistance i Enemy.java; istället sänker Weaken och Armor Shred fiendens Poison Resistance så att Shield Bash och Wind Strike fungerar som öppnare för Poison.
+- Fixade en CP-budgetbugg i EncounterLogic.java (använder nu cpBudget istället för maxCp i vanliga strider).
 
-3. UI, Tooltips, Tutorial & Buggfixar
-- Visar effektiv fiende-Armor efter Armor Penetration i orange + Armor Pen-badge pa hjalten + Thornback Enrage-aura.
-- Fixade Astral Rift UI-buggen (setMaxSize pa riftBadge & portalsRow), bakgrunds-fallback (.png/.jpg/.jpeg), dubbel boss-HP och dubbel floating text for Toxic jab.
-- Uppdaterade TutorialScreen (med Quick Overview / Detailed Rules-toggle) och MechanicsOverlay ('?' Codex).
+3. UI-polering & Dokumentation
+- Kortade ner floating text vid Astral Rift Overcharge till "+1 DMG!" och visningsnamnet för Forge Colossus i Overheat-läge till "Colossus (OVERHEAT)".
+- Uppdaterade Codex/Tutorial-texter och debuff-tooltips för nya Armor/Block-ordningen och Weaken-effekten på Poison Resist.
 
-4. Nasta steg (infor ny chatt)
-- Utvardera speltest-feedback fran Act 1–4.
-- Bygga/fardigstalla Narrator-systemet och borja skissa pa metaprogression.
+4. Nästa steg (inför ny chatt)
+- Speltesta Act 1–4 med den nya 14-korts startleken och de 3 klasserna.
+- Överväga 3 tematiska kortvarianter per Elite-fiende vid Elite-drafts.
+- Bygga/färdigställa Narrator-systemet (NarratorTrigger + engångshints) och börja skissa på metaprogression.

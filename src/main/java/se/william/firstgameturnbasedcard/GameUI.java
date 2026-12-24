@@ -17,6 +17,7 @@ import java.util.List;
 
 public class GameUI extends StackPane {
 
+    private boolean visitedPreElitePrep = false;
     private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
     private final BorderPane contentPane = new BorderPane();
     private StackPane topBarContainer;
@@ -52,7 +53,8 @@ public class GameUI extends StackPane {
                 this::handleBattleVictory,
                 this::showGameOverScreen
         );
-        draftPicksLeft = 2;
+        draftPicksLeft = 1;
+        visitedPreElitePrep = false;
 
         if (DevLauncherConfig.isDevJumpActive()) {
             DevLauncherConfig.applyJump(player, encounter);
@@ -126,6 +128,7 @@ public class GameUI extends StackPane {
     }
 
     // ==================== 2B. BOSS EVOLUTION REWARD ====================
+    // ==================== 2B. BOSS EVOLUTION REWARD ====================
     private void showBossRelicRewardScreen() {
         inPathChoiceScreen = false;
         inTutorialScreen = false;
@@ -136,14 +139,15 @@ public class GameUI extends StackPane {
         if (campaignFinished) {
             contentPane.setCenter(new CampaignVictoryScreen(
                     player,
-                    () -> beginRun(player.getPlayerName()), // Starta ny run direkt med samma namn
-                    this::showStartScreen                    // Tillbaka till huvudmenyn
+                    () -> beginRun(player.getPlayerName()),
+                    this::showStartScreen
             ));
             contentPane.setBottom(null);
             return;
         }
 
-        Runnable afterBossRelic = () -> showPostBossShopScreen(currentAct);
+        // Går vidare till nästa akts första vägval (eftersom du precis besökte Rest/Shop före bossen)
+        Runnable afterBossRelic = this::showPathChoiceScreen;
         contentPane.setCenter(new BossRelicRewardScreen(player, currentAct, currentAct + 1, afterBossRelic));
         contentPane.setBottom(null);
     }
@@ -212,18 +216,28 @@ public class GameUI extends StackPane {
         inTutorialScreen = false;
         SoundManager.playTitleMusic();
         updateTopBar();
+
+        int nextLevel = encounter.getLevel() + 1;
+        int nextAct = ((nextLevel - 1) / 4) + 1;
+        boolean showPreElitePrep = (nextAct >= 2 && nextLevel % 4 == 2 && !visitedPreElitePrep);
+
         contentPane.setCenter(new PathChoiceScreen(
                 player,
                 encounter,
                 getCurrentAct(),
+                showPreElitePrep,
                 this::startNextBattle,
-                this::showRestScreen,
-                this::showShopScreen
+                () -> showRestScreen(showPreElitePrep),
+                () -> showShopScreen(showPreElitePrep)
         ));
         contentPane.setBottom(null);
     }
 
     private void showRestScreen() {
+        showRestScreen(false);
+    }
+
+    private void showRestScreen(boolean isPreElitePrep) {
         inPathChoiceScreen = false;
         inTutorialScreen = false;
         updateTopBar();
@@ -232,15 +246,24 @@ public class GameUI extends StackPane {
                 getCurrentAct(),
                 this::openRemoveCardDialog,
                 () -> {
-                    encounter.setEliteBattle(false);
-                    encounter.lvlIncrease();
-                    startNextBattle();
+                    if (isPreElitePrep) {
+                        visitedPreElitePrep = true;
+                        showPathChoiceScreen();
+                    } else {
+                        encounter.setEliteBattle(false);
+                        encounter.lvlIncrease();
+                        startNextBattle();
+                    }
                 }
         ));
         contentPane.setBottom(null);
     }
 
     private void showShopScreen() {
+        showShopScreen(false);
+    }
+
+    private void showShopScreen(boolean isPreElitePrep) {
         inPathChoiceScreen = false;
         inTutorialScreen = false;
         SoundManager.playBgm("shop.wav");
@@ -250,11 +273,16 @@ public class GameUI extends StackPane {
                 getCurrentAct(),
                 this::openRemoveCardDialog,
                 this::openUpgradeCardDialog,
-                this::showShopScreen,
+                () -> showShopScreen(isPreElitePrep),
                 () -> {
-                    encounter.setEliteBattle(false);
-                    encounter.lvlIncrease();
-                    startNextBattle();
+                    if (isPreElitePrep) {
+                        visitedPreElitePrep = true;
+                        showPathChoiceScreen();
+                    } else {
+                        encounter.setEliteBattle(false);
+                        encounter.lvlIncrease();
+                        startNextBattle();
+                    }
                 }
         ));
         contentPane.setBottom(null);
@@ -278,7 +306,10 @@ public class GameUI extends StackPane {
 
     private void proceedAfterBattle() {
         int stepInAct = ((encounter.getLevel() - 1) % 4) + 1;
-        if (stepInAct == 2 || stepInAct == 4) {
+        if (stepInAct == 1) {
+            visitedPreElitePrep = false;
+        }
+        if (stepInAct == 1 || stepInAct == 2 || stepInAct == 4) {
             showCardDraftScreen(false);
         } else {
             showPathChoiceScreen();

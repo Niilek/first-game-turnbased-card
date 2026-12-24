@@ -14,6 +14,7 @@ public final class GameBalance {
     public static final int PLAYER_ABSOLUTE_MAX_DODGE = 60;
     public static final int PLAYER_MAX_ARMOR = 50;
     public static final int RING_OF_REGEN_TURNS = 3;
+    public static final int PLAYER_TURN_1_START_BLOCK = 3;
 
     // ==========================================
     // DECK CAPS (MAX COPIES PER CARD LINE)

@@ -43,7 +43,6 @@ public class CardDraftScreen extends VBox {
 
         // Om vi är i startdraften och spelaren ännu inte valt sin klass (basleken har <= 12 kort)
         boolean isClassSelectionStep = isStartingDraft
-                && draftPicksLeft >= 2
                 && player.getDeck().size() <= 12;
 
         VBox draftPanel = new VBox(22);

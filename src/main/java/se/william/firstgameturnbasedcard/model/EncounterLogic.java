@@ -124,7 +124,7 @@ public class EncounterLogic {
         };
 
         int maxEnemies = (stepInAct == 1) ? 2 : (act >= 4 ? 4 : 3);
-        int remainingCp = maxCp;
+        int remainingCp = cpBudget;
 
         Map<EnemyType, Integer> typeCounts = new HashMap<>();
 

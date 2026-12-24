@@ -79,11 +79,11 @@ public class Player {
         if (tryDodge()) {
             return -1;
         }
-        int damageAfterBlock = Math.max(0, damage - block);
-        int remainingDamage = Math.max(0, damageAfterBlock - getEffectiveArmor());
+        int damageAfterArmor = Math.max(0, damage - getEffectiveArmor());
+        int remainingDamage = Math.max(0, damageAfterArmor - block);
 
-        if (block >= damage) {
-            block -= damage;
+        if (block >= damageAfterArmor) {
+            block -= damageAfterArmor;
         } else {
             block = 0;
             hp = Math.max(0, hp - remainingDamage);
@@ -323,6 +323,9 @@ public class Player {
         this.thorns = 0;
         this.dodgeDoubledActive = false;
         this.combatTurnCount++;
+        if (this.combatTurnCount == 1) {
+            addBlock(GameBalance.PLAYER_TURN_1_START_BLOCK);
+        }
         if (hasUniqueItem(ItemType.RING_OF_REGEN) && this.combatTurnCount <= GameBalance.RING_OF_REGEN_TURNS) {
             restoreHealth(ItemType.RING_OF_REGEN.getEffectPower());
         }

@@ -17,13 +17,22 @@ public class Deck {
         this.combatDeck = new ArrayList<>();
         this.discardPile = new ArrayList<>();
 
-        // 12 rena startkort (2x av varje STARTER-kort)
-        for (CardType card : CardType.values()) {
-            if (card.getTier() == CardType.CardTier.STARTER) {
-                playerDeck.add(card);
-                playerDeck.add(card);
-            }
-        }
+        // 12 universella startkort:
+        playerDeck.add(CardType.ATTACK_1);
+        playerDeck.add(CardType.ATTACK_1);
+        playerDeck.add(CardType.ATTACK_1);
+        playerDeck.add(CardType.ATTACK_2);
+
+        playerDeck.add(CardType.BLOCK_1);
+        playerDeck.add(CardType.BLOCK_1);
+        playerDeck.add(CardType.BLOCK_1);
+        playerDeck.add(CardType.BLOCK_2);
+
+        playerDeck.add(CardType.COMBO_1);
+        playerDeck.add(CardType.COMBO_1);
+
+        playerDeck.add(CardType.UTILITY_FORTIFY_1);
+        playerDeck.add(CardType.UTILITY_UPWIND_1);
     }
 
     public List<CardType> shuffleDeck() {
@@ -164,12 +173,14 @@ public class Deck {
         }
         return selected;
     }
+
     public void applyPlayerClass(PlayerClass playerClass) {
         if (playerClass == null) return;
         for (CardType card : playerClass.getStartingCards()) {
             playerDeck.add(card);
         }
     }
+
     private CardType.CardTier rollTierForAct(int act, boolean isBoss) {
         int roll = RAND.nextInt(100);
         if (isBoss) {
@@ -188,6 +199,7 @@ public class Deck {
             default -> (roll < 15) ? CardType.CardTier.TIER_1 : (roll < 65 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
         };
     }
+
     public int size() { return playerDeck.size(); }
     public List<CardType> getPlayerDeck() { return playerDeck; }
     public List<CardType> getCombatDeck() { return combatDeck; }

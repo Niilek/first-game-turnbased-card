@@ -292,25 +292,25 @@ public class EnemyArenaNode {
     }
 
     private static HBox createSmallDebuffPill(String iconPath, String fallback, String text, String accentHex) {
-        HBox pill = new HBox(3);
+        HBox pill = new HBox(4);
         pill.setAlignment(Pos.CENTER);
-        pill.setPadding(new Insets(1.5, 6, 1.5, 6));
-        pill.setStyle("-fx-background-color: rgba(14, 18, 30, 0.86); "
+        pill.setPadding(new Insets(2.5, 8, 2.5, 7));
+        pill.setStyle("-fx-background-color: rgba(14, 18, 30, 0.88); "
                 + "-fx-border-color: " + accentHex + "; "
-                + "-fx-border-width: 1.1; -fx-border-radius: 8; -fx-background-radius: 8;");
-        pill.setEffect(new DropShadow(4, Color.BLACK));
+                + "-fx-border-width: 1.3; -fx-border-radius: 9; -fx-background-radius: 9;");
+        pill.setEffect(new DropShadow(5, Color.BLACK));
 
-        ImageView iv = UIUtils.loadImageView(iconPath, 11, 11);
+        ImageView iv = UIUtils.loadImageView(iconPath, 16, 16);
         if (iv != null) {
             pill.getChildren().add(iv);
         } else {
             Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            fb.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
             pill.getChildren().add(fb);
         }
 
         Label lbl = new Label(text);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
         pill.getChildren().add(lbl);
         return pill;
     }
@@ -468,7 +468,8 @@ public class EnemyArenaNode {
             baseDesc += "\n• Luminous Aura: +" + effectiveAura + " bonus damage from ally.";
         }
         if (enemy.getWeakenedTurns() > 0 && enemy.getWeakenedPercent() > 0) {
-            baseDesc += "\n• Weakened: -" + enemy.getWeakenedPercent() + "% attack damage (" + enemy.getWeakenedTurns() + " turns left).";
+            baseDesc += "\n• Weakened: -" + enemy.getWeakenedPercent() + "% attack damage & -"
+                    + enemy.getWeakenedPercent() + "% Poison Resist (" + enemy.getWeakenedTurns() + " turns left).";
         }
         return baseDesc;
     }

@@ -64,8 +64,39 @@ public class CardEffectResolver {
                 player.addNextTurnCardBlockBonus(GameBalance.BULWARK_NEXT_TURN_BLOCK_BONUS);
                 return;
             }
+
+            // ==========================================
+            // ELITE CARDS & UPGRADES (3 VARIANTS PER ELITE)
+            // ==========================================
+            // Act 1 — Lionfish
+            case ELITE_LIONFISH_BASTION -> player.addThorns(2);
+            case ELITE_LIONFISH_BASTION_PLUS -> player.addThorns(3);
+            case ELITE_LIONFISH_TEMPEST -> player.gainCombatDodge(6);
+            case ELITE_LIONFISH_TEMPEST_PLUS -> player.gainCombatDodge(9);
+
+            // Act 2 — Sabre Tooth
             case ELITE_SABRE_TOOTH -> player.gainCombatDodge(GameBalance.SABRE_FANG_DODGE);
             case ELITE_SABRE_TOOTH_PLUS -> player.gainCombatDodge(GameBalance.SABRE_FANG_PLUS_DODGE);
+            case ELITE_SABRE_TOOTH_BASTION -> {
+                if (target != null) target.applyArmorShred(2, 2);
+            }
+            case ELITE_SABRE_TOOTH_BASTION_PLUS -> {
+                if (target != null) target.applyArmorShred(3, 2);
+            }
+            case ELITE_SABRE_TOOTH_VENOM -> {
+                if (target != null) {
+                    target.applyPoison(5);
+                    target.applyWeakened(10, 1);
+                }
+            }
+            case ELITE_SABRE_TOOTH_VENOM_PLUS -> {
+                if (target != null) {
+                    target.applyPoison(7);
+                    target.applyWeakened(15, 2);
+                }
+            }
+
+            // Act 3 — Arch Mechanic
             case ELITE_ARCH_MECHANIC -> {
                 if (target != null)
                     target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
@@ -74,8 +105,46 @@ public class CardEffectResolver {
                 if (target != null)
                     target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_PLUS_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
             }
-            case ELITE_NEBULA_MANTIS -> player.drawCards(GameBalance.MANTIS_SCYTHE_DRAW);
-            case ELITE_NEBULA_MANTIS_PLUS -> player.drawCards(GameBalance.MANTIS_SCYTHE_PLUS_DRAW);
+            case ELITE_ARCH_MECHANIC_TEMPEST -> {
+                player.gainCombatDodge(7);
+                player.drawCards(1);
+            }
+            case ELITE_ARCH_MECHANIC_TEMPEST_PLUS -> {
+                player.gainCombatDodge(10);
+                player.drawCards(2);
+            }
+            case ELITE_ARCH_MECHANIC_VENOM -> {
+                if (target != null) {
+                    target.applyPoison(6);
+                    target.applyWeakened(15, 1);
+                }
+            }
+            case ELITE_ARCH_MECHANIC_VENOM_PLUS -> {
+                if (target != null) {
+                    target.applyPoison(9);
+                    target.applyWeakened(20, 2);
+                }
+            }
+
+            // Act 4 — Nebula Mantis
+            case ELITE_NEBULA_MANTIS_TEMPEST -> {
+                player.gainCombatDodge(12);
+                if (target != null) target.applyWeakened(15, 2);
+            }
+            case ELITE_NEBULA_MANTIS_TEMPEST_PLUS -> {
+                player.gainCombatDodge(16);
+                if (target != null) target.applyWeakened(20, 2);
+            }
+            case ELITE_NEBULA_MANTIS_VENOM -> {
+                if (target != null) target.applyPoison(9);
+                player.drawCards(1);
+            }
+            case ELITE_NEBULA_MANTIS_VENOM_PLUS -> {
+                if (target != null) target.applyPoison(12);
+                player.drawCards(2);
+            }
+
+            // Alternative Biomes (Steg 2)
             case ELITE_RELIC_SENTINEL -> player.increaseArmor(GameBalance.RELIC_SENTINEL_ARMOR);
             case ELITE_RELIC_SENTINEL_PLUS -> player.increaseArmor(GameBalance.RELIC_SENTINEL_PLUS_ARMOR);
             case ELITE_OGRE_CHIEF -> player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_NEXT_TURN_BLOCK);
@@ -177,14 +246,11 @@ public class CardEffectResolver {
             default -> {}
         }
     }
-
     private static void resolveWindStrike(Player player, Enemy target, int baseDamage, int baseWeakenPercent, int maxWeakenPercent, int maxConsume) {
         int consumedDodge = player.consumeCombatDodge(maxConsume);
         int bonusSteps = consumedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
-
         int totalDamage = baseDamage + bonusSteps;
         int weakenPercent = Math.min(maxWeakenPercent, baseWeakenPercent + (bonusSteps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP));
-
         int weakenTurns;
         if (consumedDodge >= 18) {
             weakenTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
@@ -193,17 +259,14 @@ public class CardEffectResolver {
         } else {
             weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
         }
-
         if (target != null) {
             target.applyWeakened(weakenPercent, weakenTurns);
             dealPhysicalDamage(player, target, totalDamage);
         }
     }
-
     private static void resolveShieldBash(Player player, Enemy target, double blockRatio, double armorMult, int midShred, int highShred, double refundRatioOnKill) {
         int savedBlock = player.getBlock();
         int dmg = (int) Math.round(savedBlock * blockRatio) + (int) Math.round(player.getArmor() * armorMult);
-
         int armorShred;
         int shredTurns;
         if (savedBlock >= GameBalance.SHIELD_BASH_HIGH_BLOCK_THRESHOLD) {
@@ -216,10 +279,8 @@ public class CardEffectResolver {
             armorShred = GameBalance.SHIELD_BASH_LOW_SHRED;
             shredTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
         }
-
         int consumedBlock = (int) Math.ceil(savedBlock * 0.50);
         player.consumeBlock(consumedBlock);
-
         if (target != null) {
             target.applyArmorShred(armorShred, shredTurns);
             dealPhysicalDamage(player, target, dmg);
@@ -228,15 +289,20 @@ public class CardEffectResolver {
             }
         }
     }
-
     private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
             target.applyPoison(card.rollDamage());
         } else {
             dealPhysicalDamage(player, target, card.rollDamage());
+            if (!target.isAlive()) {
+                if (card == CardType.ELITE_NEBULA_MANTIS) {
+                    player.increaseCurrentEnergy(1);
+                } else if (card == CardType.ELITE_NEBULA_MANTIS_PLUS) {
+                    player.increaseCurrentEnergy(2);
+                }
+            }
         }
     }
-
     private static void dealPhysicalDamage(Player player, Enemy target, int baseDamage) {
         if (target == null) return;
         int pen = player.getArmorPenetration();
@@ -246,10 +312,8 @@ public class CardEffectResolver {
         }
         target.takeDamage(baseDamage + bonusFromPen);
     }
-
     private static void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {
         if (allEnemies == null || allEnemies.isEmpty()) return;
-
         Map<Enemy, Integer> hitsPerEnemy = new HashMap<>();
 
         for (int i = 0; i < 3; i++) {
@@ -261,9 +325,7 @@ public class CardEffectResolver {
 
             Enemy randomTarget = validTargets.get(RAND.nextInt(validTargets.size()));
             hitsPerEnemy.put(randomTarget, hitsPerEnemy.getOrDefault(randomTarget, 0) + 1);
-
             randomTarget.applyPoison(card.getDamage());
         }
     }
-
 }

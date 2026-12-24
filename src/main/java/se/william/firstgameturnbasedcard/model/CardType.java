@@ -68,22 +68,49 @@ public enum CardType {
     COMBO_5("Transcendent fury", 4, 13, 15, 12, 14, CardTier.TIER_3, CardCategory.COMBO),
 
     // ==========================================
-    // ELITE CARDS (Trophies from Act 1–4 Elites)
+    // ELITE CARDS (3 Thematic Twists per Act 1–4 Elite)
     // ==========================================
+    // Act 1 — Lionfish
     ELITE_LIONFISH("Lionfish Spine", 2, 4, 5, 5, 5, CardTier.ELITE, CardCategory.POISON, "Apply 4-5 Poison & gain 5 Block", EnemyType.LIONFISH),
+    ELITE_LIONFISH_BASTION("Lionfish Carapace", 2, 5, 7, 6, 6, CardTier.ELITE, CardCategory.COMBO, "+2 Thorns (1t)", EnemyType.LIONFISH),
+    ELITE_LIONFISH_TEMPEST("Lionfish Finblade", 2, 6, 8, 0, 0, CardTier.ELITE, CardCategory.COMBO, "+6% Combat Dodge", EnemyType.LIONFISH),
+
+    // Act 2 — Sabre Tooth
     ELITE_SABRE_TOOTH("Sabre Fang", 2, 9, 12, 6, 6, CardTier.ELITE, CardCategory.COMBO, "+6% Combat Dodge", EnemyType.SABRE_TOOTH),
+    ELITE_SABRE_TOOTH_BASTION("Sabre Jaws", 2, 8, 10, 6, 6, CardTier.ELITE, CardCategory.COMBO, "Apply -2 Enemy Armor (2t)", EnemyType.SABRE_TOOTH),
+    ELITE_SABRE_TOOTH_VENOM("Sabre Rend", 2, 6, 8, 0, 0, CardTier.ELITE, CardCategory.COMBO, "Apply 5 Poison & 10% Weaken (1t)", EnemyType.SABRE_TOOTH),
+
+    // Act 3 — Arch Mechanic
     ELITE_ARCH_MECHANIC("Clockwork Wrench", 2, 8, 10, 5, 5, CardTier.ELITE, CardCategory.COMBO, "Apply -2 Enemy Armor (2t)", EnemyType.ARCH_MECHANIC),
+    ELITE_ARCH_MECHANIC_TEMPEST("Clockwork Gyro", 2, 7, 9, 6, 6, CardTier.ELITE, CardCategory.COMBO, "+7% Combat Dodge & Draw 1 card", EnemyType.ARCH_MECHANIC),
+    ELITE_ARCH_MECHANIC_VENOM("Clockwork Injector", 2, 5, 7, 0, 0, CardTier.ELITE, CardCategory.COMBO, "Apply 6 Poison & 15% Weaken (1t)", EnemyType.ARCH_MECHANIC),
+
+    // Act 4 — Nebula Mantis
     ELITE_NEBULA_MANTIS("Mantis Scythe", 3, 14, 17, 6, 6, CardTier.ELITE, CardCategory.COMBO, "Restore 1 Energy on kill", EnemyType.NEBULA_MANTIS),
+    ELITE_NEBULA_MANTIS_TEMPEST("Mantis Riftblade", 3, 12, 15, 0, 0, CardTier.ELITE, CardCategory.COMBO, "+12% Combat Dodge & 15% Weaken (2t)", EnemyType.NEBULA_MANTIS),
+    ELITE_NEBULA_MANTIS_VENOM("Mantis Venomclaw", 3, 10, 12, 0, 0, CardTier.ELITE, CardCategory.COMBO, "Apply 9 Poison & Draw 1 card", EnemyType.NEBULA_MANTIS),
 
     // Framtida Elite cards (Steg 2 — Alternative Biomes)
     ELITE_RELIC_SENTINEL("Relic Sentinel", 2, 10, 13, 6, 6, CardTier.ELITE, CardCategory.COMBO, "Gain +1 Armor", EnemyType.RELIC_SENTINEL),
     ELITE_OGRE_CHIEF("Ogre Cleaver", 2, 11, 14, 5, 5, CardTier.ELITE, CardCategory.COMBO, "Next turn +3 Block on cards", EnemyType.OGRE_CHIEF),
 
-    // Evolved Elite cards
+    // Evolved Elite cards (Shop Upgrades)
     ELITE_LIONFISH_PLUS("Lionfish Spine+", 2, 5, 7, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.POISON, "Apply 5-7 Poison & gain 7 Block", EnemyType.LIONFISH),
+    ELITE_LIONFISH_BASTION_PLUS("Lionfish Carapace+", 2, 7, 10, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+3 Thorns (1t)", EnemyType.LIONFISH),
+    ELITE_LIONFISH_TEMPEST_PLUS("Lionfish Finblade+", 2, 9, 12, 0, 0, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+9% Combat Dodge", EnemyType.LIONFISH),
+
     ELITE_SABRE_TOOTH_PLUS("Sabre Fang+", 2, 12, 16, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+9% Combat Dodge", EnemyType.SABRE_TOOTH),
+    ELITE_SABRE_TOOTH_BASTION_PLUS("Sabre Jaws+", 2, 11, 14, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply -3 Enemy Armor (2t)", EnemyType.SABRE_TOOTH),
+    ELITE_SABRE_TOOTH_VENOM_PLUS("Sabre Rend+", 2, 8, 11, 0, 0, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply 7 Poison & 15% Weaken (2t)", EnemyType.SABRE_TOOTH),
+
     ELITE_ARCH_MECHANIC_PLUS("Clockwork Wrench+", 2, 11, 14, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply -3 Enemy Armor (2t)", EnemyType.ARCH_MECHANIC),
+    ELITE_ARCH_MECHANIC_TEMPEST_PLUS("Clockwork Gyro+", 2, 10, 13, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+10% Combat Dodge & Draw 2 cards", EnemyType.ARCH_MECHANIC),
+    ELITE_ARCH_MECHANIC_VENOM_PLUS("Clockwork Injector+", 2, 7, 10, 0, 0, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply 9 Poison & 20% Weaken (2t)", EnemyType.ARCH_MECHANIC),
+
     ELITE_NEBULA_MANTIS_PLUS("Mantis Scythe+", 3, 18, 22, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Restore 2 Energy on kill", EnemyType.NEBULA_MANTIS),
+    ELITE_NEBULA_MANTIS_TEMPEST_PLUS("Mantis Riftblade+", 3, 16, 20, 0, 0, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "+16% Combat Dodge & 20% Weaken (2t)", EnemyType.NEBULA_MANTIS),
+    ELITE_NEBULA_MANTIS_VENOM_PLUS("Mantis Venomclaw+", 3, 14, 17, 0, 0, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Apply 12 Poison & Draw 2 cards", EnemyType.NEBULA_MANTIS),
+
     ELITE_RELIC_SENTINEL_PLUS("Relic Sentinel+", 2, 14, 18, 8, 8, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Gain +2 Armor", EnemyType.RELIC_SENTINEL),
     ELITE_OGRE_CHIEF_PLUS("Ogre Cleaver+", 2, 15, 20, 7, 7, CardTier.ELITE_EVOLVED, CardCategory.COMBO, "Next turn +5 Block on cards", EnemyType.OGRE_CHIEF);
 
@@ -250,11 +277,17 @@ public enum CardType {
             case POISON_1 -> POISON_2;
             case POISON_2 -> POISON_CATALYST;
             case ELITE_LIONFISH -> ELITE_LIONFISH_PLUS;
+            case ELITE_LIONFISH_BASTION -> ELITE_LIONFISH_BASTION_PLUS;
+            case ELITE_LIONFISH_TEMPEST -> ELITE_LIONFISH_TEMPEST_PLUS;
             case ELITE_SABRE_TOOTH -> ELITE_SABRE_TOOTH_PLUS;
+            case ELITE_SABRE_TOOTH_BASTION -> ELITE_SABRE_TOOTH_BASTION_PLUS;
+            case ELITE_SABRE_TOOTH_VENOM -> ELITE_SABRE_TOOTH_VENOM_PLUS;
             case ELITE_ARCH_MECHANIC -> ELITE_ARCH_MECHANIC_PLUS;
+            case ELITE_ARCH_MECHANIC_TEMPEST -> ELITE_ARCH_MECHANIC_TEMPEST_PLUS;
+            case ELITE_ARCH_MECHANIC_VENOM -> ELITE_ARCH_MECHANIC_VENOM_PLUS;
             case ELITE_NEBULA_MANTIS -> ELITE_NEBULA_MANTIS_PLUS;
-            case ELITE_OGRE_CHIEF -> ELITE_OGRE_CHIEF_PLUS;
-            case ELITE_RELIC_SENTINEL -> ELITE_RELIC_SENTINEL_PLUS;
+            case ELITE_NEBULA_MANTIS_TEMPEST -> ELITE_NEBULA_MANTIS_TEMPEST_PLUS;
+            case ELITE_NEBULA_MANTIS_VENOM -> ELITE_NEBULA_MANTIS_VENOM_PLUS;
             default -> null;
         };
     }

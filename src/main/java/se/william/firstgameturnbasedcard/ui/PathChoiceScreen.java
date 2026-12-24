@@ -23,6 +23,11 @@ public class PathChoiceScreen extends StackPane {
 
     public PathChoiceScreen(Player player, EncounterLogic encounter, int currentAct,
                             Runnable onStartBattle, Runnable onRest, Runnable onShop) {
+        this(player, encounter, currentAct, false, onStartBattle, onRest, onShop);
+    }
+
+    public PathChoiceScreen(Player player, EncounterLogic encounter, int currentAct, boolean showPreElitePrep,
+                            Runnable onStartBattle, Runnable onRest, Runnable onShop) {
         encounter.resetEncounterFlags();
 
         int nextLevel = encounter.getLevel() + 1;
@@ -57,7 +62,6 @@ public class PathChoiceScreen extends StackPane {
         topHeaderPanel.setPadding(new Insets(16, 28, 18, 28));
         topHeaderPanel.setMaxWidth(840);
         topHeaderPanel.setStyle(UIUtils.getTranslucentPanelCss("rgba(224, 175, 104, 0.55)", 1.5, 18));
-
         topHeaderPanel.setEffect(new DropShadow(24, Color.color(0, 0, 0, 0.88)));
 
         VBox sectorHeader = new VBox(4);
@@ -68,7 +72,11 @@ public class PathChoiceScreen extends StackPane {
             sectorHeader.getChildren().add(bossClearTitle);
         }
 
-        Label sectorTitle = new Label(nextTheme.getDisplayName().toUpperCase() + "  •  NODE " + stepInAct + " OF 4");
+        String stepHeaderSuffix = showPreElitePrep
+                ? "  •  PREPARE FOR NODE 2"
+                : (isBossNext ? "  •  PREPARE FOR ACT " + nextAct + " BOSS" : "  •  NODE " + stepInAct + " OF 4");
+
+        Label sectorTitle = new Label(nextTheme.getDisplayName().toUpperCase() + stepHeaderSuffix);
         sectorTitle.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #e0af68; -fx-letter-spacing: 1.2px;");
         sectorTitle.setEffect(new DropShadow(8, Color.BLACK));
         sectorHeader.getChildren().add(sectorTitle);
@@ -141,9 +149,9 @@ public class PathChoiceScreen extends StackPane {
                 "/images/icons/tier_elite.png",
                 "★",
                 eliteType.getName(),
-                "HP: " + eliteType.getMaxHp() + "  |  Armor: " + eliteType.getArmor() + "\n+60% Gold & Guaranteed Elite Card.",
+                "HP: " + eliteType.getMaxHp() + "  |  Armor: " + eliteType.getArmor() + "\n+60% Gold & Choice of 3 Elite Cards.",
                 "/images/icons/tier_elite.png",
-                eliteCardReward.getCardName(),
+                "3 Elite Twists",
                 "/images/icons/icon_gold.png",
                 "+60% Gold",
                 "#bb9af7",
@@ -157,19 +165,23 @@ public class PathChoiceScreen extends StackPane {
         Tooltip eliteTip = new Tooltip(
                 "Elite Encounter: " + eliteType.getName() + " (HP " + eliteType.getMaxHp() + ", Armor " + eliteType.getArmor() + ")\n"
                         + "• +60% Bonus Gold reward\n"
-                        + "• Guaranteed '" + eliteCardReward.getCardName() + "' in post-battle draft"
+                        + "• Choose 1 of 3 unique " + eliteType.getName() + " cards in post-battle draft"
         );
         eliteTip.setShowDelay(Duration.millis(120));
         Tooltip.install(eliteCard, eliteTip);
 
+        String prepTargetText = showPreElitePrep
+                ? "then choose your Node 2 path!"
+                : "then face the Act " + nextAct + " Boss!";
+
         int healAmount = GameBalance.REST_HEAL_AMOUNT;
         VBox restCard = createPathCard(
                 "CAMPFIRE REST",
-                "PREPARE FOR BATTLE",
+                showPreElitePrep ? "MID-ACT CAMP" : "BOSS PREPARATION",
                 "/images/icons/icon_heart.png",
                 "❤",
                 null,
-                "Recover +" + healAmount + " HP by the fire,\nthen enter Node " + stepInAct + " combat.",
+                "Recover +" + healAmount + " HP by the fire,\n" + prepTargetText,
                 "/images/icons/icon_heart.png",
                 "+" + healAmount + " HP",
                 "/images/icons/icon_attack.png",
@@ -183,11 +195,11 @@ public class PathChoiceScreen extends StackPane {
 
         VBox shopCard = createPathCard(
                 "MERCHANT SHOP",
-                "PREPARE FOR BATTLE",
+                showPreElitePrep ? "MID-ACT OUTPOST" : "BOSS PREPARATION",
                 "/images/icons/icon_backpack.png",
                 "🎒",
                 null,
-                "Buy potions, gear or upgrades,\nthen enter Node " + stepInAct + " combat.",
+                "Buy potions, gear or upgrades,\n" + prepTargetText,
                 "/images/icons/item_heal_potion.png",
                 "Supplies",
                 "/images/icons/tier_2.png",
@@ -195,21 +207,16 @@ public class PathChoiceScreen extends StackPane {
                 "#7dcfff",
                 onShop
         );
-
-        if (stepInAct == 1) {
-            pathCardsRow.getChildren().addAll(battleCard);
+        if (showPreElitePrep || stepInAct == 4) {
+            pathCardsRow.getChildren().addAll(restCard, shopCard);
         } else if (stepInAct == 2) {
             pathCardsRow.getChildren().addAll(battleCard, eliteCard);
-        } else if (stepInAct == 3) {
-            pathCardsRow.getChildren().addAll(restCard, shopCard);
         } else {
             pathCardsRow.getChildren().addAll(battleCard);
         }
-
         mainLayout.getChildren().addAll(topHeaderPanel, pathCardsRow);
         getChildren().addAll(darkBackdrop, atmosphereLayer, mainLayout);
     }
-
     private Label createMiniStatLabel(String text, String colorHex) {
         Label lbl = new Label(text);
         lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");

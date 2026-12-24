@@ -227,7 +227,7 @@ public class Enemy {
             return "Ankylosaurus (Shell Lock)";
         }
         if (type == EnemyType.FORGE_COLOSSUS && overheated) {
-            return "Forge Colossus (OVERHEAT)";
+            return "Colossus (OVERHEAT)";
         }
         return enemyName;
     }
@@ -676,9 +676,11 @@ public class Enemy {
         return Math.max(-5, this.armor - this.armorShred);
     }
     public double getEffectivePoisonResistance() {
-        double dynamicBonus = getEffectiveArmor() * GameBalance.ENEMY_ARMOR_POISON_RESIST_PER_POINT;
-        return Math.max(0.0, Math.min(GameBalance.MAX_ENEMY_POISON_RESIST, poisonResistance + dynamicBonus));
+        double shredPenalty = (armorShredTurns > 0) ? (armorShred * GameBalance.ENEMY_ARMOR_POISON_RESIST_PER_POINT) : 0.0;
+        double weakenPenalty = (weakenedTurns > 0) ? (weakenedPercent / 100.0) : 0.0;
+        return Math.max(0.0, Math.min(GameBalance.MAX_ENEMY_POISON_RESIST, poisonResistance - shredPenalty - weakenPenalty));
     }
+
     public void takeDamage(int damage) {
         int prevBlock = this.block;
         int effectiveArmor = submerged ? 0 : getEffectiveArmor();

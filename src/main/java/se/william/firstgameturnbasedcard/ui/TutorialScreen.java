@@ -313,7 +313,7 @@ public class TutorialScreen extends VBox {
                                 "Thorns cards (like Iron Brace) reflect damage back whenever an enemy hits you."
                         },
                         new String[]{
-                                "Absorbs incoming damage first before HP or Armor is touched, then resets to 0 next turn.",
+                                "Damage is first reduced by armor, then block comes in. Resets to 0 each turn.",
                                 "Iron Brace / Steel Brace also grant +2 / +3 Thorns for 1 turn, reflecting damage on every hit taken.",
                                 "Fully blocking an enemy's Poison Attack halves the incoming Poison stacks."
                         }
@@ -323,7 +323,7 @@ public class TutorialScreen extends VBox {
                         "Armor", "Armor & Poison Resistance", "#7dcfff",
                         "Permanent reduction + Poison Res",
                         new String[]{
-                                "Reduces every incoming hit after your Block is broken.",
+                                "Armor reduces incoming damage first; remaining damage is absorbed by Block before hitting HP.",
                                 "Stays active for the entire battle instead of resetting each turn.",
                                 "Also increases your Poison Resistance against toxic enemies."
                         },

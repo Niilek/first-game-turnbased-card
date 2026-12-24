@@ -74,7 +74,7 @@ public class EnemyTurnExecutor {
                                     ally.addPermanentDamageBonus(1);
                                     Node allyNode = enemyMap != null ? enemyMap.get(ally) : null;
                                     if (allyNode != null && floatingTextLayer != null) {
-                                        CombatAnimator.spawnFloatingText(floatingTextLayer, allyNode, "OVERCHARGE +1 DMG!", "#ff9e64");
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, allyNode, "+1 DMG!", "#ff9e64");
                                     }
                                 }
                             }

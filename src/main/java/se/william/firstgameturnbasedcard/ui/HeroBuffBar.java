@@ -199,7 +199,7 @@ public final class HeroBuffBar {
                 int healAmt = ItemType.RING_OF_REGEN.getEffectPower();
                 // 6. Ring of Regeneration
                 HBox pill = createBuffPill(
-                        "/images/icons/icon_heal.png",
+                        "/images/icons/icon_heart.png",
                         "♥",
                         "+" + healAmt,
                         "#9ece6a",
@@ -221,40 +221,42 @@ public final class HeroBuffBar {
     }
 
     private static HBox createBuffPill(String iconPath, String fallback, String text, String accentHex, boolean showUpArrow, int turnsLeft) {
-        HBox pill = new HBox(3);
+        HBox pill = new HBox(4);
         pill.setAlignment(Pos.CENTER);
         pill.setMinWidth(Region.USE_PREF_SIZE);
-        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.72); "
-                + "-fx-border-color: " + accentHex + "cc; -fx-border-width: 1.2; "
-                + "-fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 2 6;");
-        pill.setEffect(new DropShadow(5, Color.BLACK));
+        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.78); "
+                + "-fx-border-color: " + accentHex + "cc; -fx-border-width: 1.3; "
+                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 3 8;");
+        pill.setEffect(new DropShadow(6, Color.BLACK));
 
-        ImageView icon = UIUtils.loadImageView(iconPath, 15, 13);
+        ImageView icon = UIUtils.loadImageView(iconPath, 18, 18);
         if (icon != null) {
+            icon.setEffect(new DropShadow(4, Color.BLACK));
             pill.getChildren().add(icon);
         } else {
             Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            fb.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
             pill.getChildren().add(fb);
         }
 
         if (showUpArrow) {
             Label arrow = new Label("▲");
-            arrow.setStyle("-fx-font-size: 8.5px; -fx-font-weight: bold; -fx-text-fill: #4ade80;");
+            arrow.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #4ade80;");
             pill.getChildren().add(arrow);
         }
 
         Label valLbl = new Label(text);
-        valLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        valLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        valLbl.setEffect(new DropShadow(3, Color.BLACK));
         pill.getChildren().add(valLbl);
 
         if (turnsLeft > 0) {
-            ImageView clock = UIUtils.loadImageView("/images/icons/turns_hourglass.png", 12, 12);
+            ImageView clock = UIUtils.loadImageView("/images/icons/turns_hourglass.png", 14, 14);
             if (clock != null) {
                 pill.getChildren().add(clock);
             }
             Label turnLbl = new Label(String.valueOf(turnsLeft));
-            turnLbl.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
+            turnLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
             pill.getChildren().add(turnLbl);
         }
         return pill;
