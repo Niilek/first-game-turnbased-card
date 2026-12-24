@@ -44,9 +44,20 @@ public class EnemyArenaNode {
         box.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
 
         double targetHeight = isSubmerged ? 210 : (isBoss ? 315 : (isElite ? 220 : 195));
-        Node sprite = SpriteLoader.loadEnemySprite(enemy.getEnemyName(), targetHeight);
+        String spriteKey = enemy.getEnemyName();
+        if (isSubmerged) {
+            if (enemy.getType() == EnemyType.ANGLERFISH) {
+                spriteKey = "anglerfish_submerged";
+            } else if (enemy.getType() == EnemyType.ANKYLOSAURUS) {
+                spriteKey = "ankylosaurus_submerged";
+            }
+        }
+        Node sprite = SpriteLoader.loadEnemySprite(enemy.getSpriteKey(), targetHeight);
+
         if (isSubmerged) {
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.75), 16, 0.18, 2.8, 0.45));
+        } else if (enemy.getType() == EnemyType.FORGE_COLOSSUS && (enemy.isOverheated() || enemy.isCriticalHeat())) {
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#ff9e64", 0.85), 18, 0.22, 3.0, 0.48));
         } else {
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(0, 0, 0, 0.78), 16, 0.16, 3.2, 0.42));
         }
@@ -71,7 +82,7 @@ public class EnemyArenaNode {
         // Gör så att tomrummet runt/ovanför spriten inte äter muspekaren
         spriteContainer.setPickOnBounds(false);
 
-        CombatAnimator.startIdleAnimation(sprite, true);
+        CombatAnimator.startIdleAnimation(sprite, !isSubmerged);
         CombatAnimator.startShadowPulseAnimation(groundShadow);
 
         // 1. INTENT-BRICKA (döljs för Astral Portal eftersom den inte attackerar själv)

@@ -30,11 +30,12 @@ public class CombatAnimator {
     public static void startIdleAnimation(Node spriteNode, boolean isFloating) {
         if (spriteNode == null) return;
 
-        double delayMs = RAND.nextInt(700);
-        double breathDurationMs = 1550 + RAND.nextInt(450);
+        // Använd ett stabilt frö per nod-position eller konstant så att rytmen bevaras vid omritning
+        long now = System.currentTimeMillis();
 
-        // Mjuk andning (höjd/bredd)
-        ScaleTransition breathe = new ScaleTransition(Duration.millis(breathDurationMs), spriteNode);
+        // 1. Mjuk andning (fast period på 1800 ms)
+        double breathPeriod = 1800.0;
+        ScaleTransition breathe = new ScaleTransition(Duration.millis(breathPeriod), spriteNode);
         breathe.setFromY(1.0);
         breathe.setToY(1.028);
         breathe.setFromX(1.0);
@@ -42,30 +43,33 @@ public class CombatAnimator {
         breathe.setInterpolator(Interpolator.EASE_BOTH);
         breathe.setAutoReverse(true);
         breathe.setCycleCount(Animation.INDEFINITE);
-        breathe.setDelay(Duration.millis(delayMs));
         breathe.play();
+        breathe.jumpTo(Duration.millis(now % (breathPeriod * 2)));
 
-        // Lätt sidledsgung så figurerna känns mer levande
+        // 2. Lätt sidledsgung (fast period på 2400 ms)
         double swayX = isFloating ? 4.5 : 2.2;
-        TranslateTransition sway = new TranslateTransition(Duration.millis(2100 + RAND.nextInt(600)), spriteNode);
+        double swayPeriod = 2400.0;
+        TranslateTransition sway = new TranslateTransition(Duration.millis(swayPeriod), spriteNode);
         sway.setFromX(-swayX);
         sway.setToX(swayX);
         sway.setInterpolator(Interpolator.EASE_BOTH);
         sway.setAutoReverse(true);
         sway.setCycleCount(Animation.INDEFINITE);
-        sway.setDelay(Duration.millis(delayMs));
         sway.play();
+        sway.jumpTo(Duration.millis(now % (swayPeriod * 2)));
 
+        // 3. Svävande upp/ner-rörelse (fast period på 2050 ms)
         TranslateTransition hover = null;
         if (isFloating) {
-            hover = new TranslateTransition(Duration.millis(1850 + RAND.nextInt(400)), spriteNode);
+            double hoverPeriod = 2050.0;
+            hover = new TranslateTransition(Duration.millis(hoverPeriod), spriteNode);
             hover.setFromY(-5.5);
             hover.setToY(5.5);
             hover.setInterpolator(Interpolator.EASE_BOTH);
             hover.setAutoReverse(true);
             hover.setCycleCount(Animation.INDEFINITE);
-            hover.setDelay(Duration.millis(delayMs));
             hover.play();
+            hover.jumpTo(Duration.millis(now % (hoverPeriod * 2)));
         }
 
         final TranslateTransition finalHover = hover;
@@ -78,15 +82,12 @@ public class CombatAnimator {
         });
     }
 
-    /**
-     * Låter markskuggan andas mjukt i otakt med figuren.
-     * Anropa i CombatArenaComponents / EnemyArenaNode på skugg-noden.
-     */
     public static void startShadowPulseAnimation(Node shadowNode) {
         if (shadowNode == null) return;
 
-        double durationMs = 1750 + RAND.nextInt(500);
-        ScaleTransition pulse = new ScaleTransition(Duration.millis(durationMs), shadowNode);
+        long now = System.currentTimeMillis();
+        double period = 2050.0; // Matchar hover-perioden för naturlig skugga
+        ScaleTransition pulse = new ScaleTransition(Duration.millis(period), shadowNode);
         pulse.setFromX(1.0);
         pulse.setToX(0.92);
         pulse.setFromY(1.0);
@@ -94,8 +95,8 @@ public class CombatAnimator {
         pulse.setInterpolator(Interpolator.EASE_BOTH);
         pulse.setAutoReverse(true);
         pulse.setCycleCount(Animation.INDEFINITE);
-        pulse.setDelay(Duration.millis(RAND.nextInt(500)));
         pulse.play();
+        pulse.jumpTo(Duration.millis(now % (period * 2)));
 
         shadowNode.sceneProperty().addListener((_, _, newScene) -> {
             if (newScene == null) {

@@ -86,6 +86,7 @@ public class EnemyTurnExecutor {
                     }
 
                     // 1. Gift-tick i början av fiendens tur
+                    boolean surfacedFromPoison = false;
                     if (enemy.getPoison() > 0) {
                         boolean wasSubmerged = enemy.isSubmerged();
                         int pDmg = enemy.triggerPoison();
@@ -106,13 +107,25 @@ public class EnemyTurnExecutor {
                             }
                             CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, pTag, "#9ece6a");
                         }
-                        if (wasSubmerged && !enemy.isSubmerged() && enemyNode != null && floatingTextLayer != null) {
-                            String breakTag = (enemy.getType() == EnemyType.ANKYLOSAURUS)
-                                    ? "SHELL BROKEN! ENRAGE READY!"
-                                    : "LURE BROKEN! SURFACING!";
-                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, breakTag, "#fde047");
+                        if (wasSubmerged && !enemy.isSubmerged()) {
+                            surfacedFromPoison = true;
+                            if (enemyNode != null && floatingTextLayer != null) {
+                                String breakTag = (enemy.getType() == EnemyType.ANKYLOSAURUS)
+                                        ? "SHELL BROKEN! ENRAGE READY!"
+                                        : "LURE BROKEN! SURFACING!";
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, breakTag, "#fde047");
+                            }
                         }
                     }
+
+                    if (!enemy.isAlive() || !player.isAlive()) return;
+
+                    // Om bossen precis bröt ytan av gift: den har nu laddat upp sin stora attack,
+                    // men väntar till nästa runda så spelaren hinner se intentet!
+                    if (surfacedFromPoison) {
+                        return;
+                    }
+
 
                     if (!enemy.isAlive() || !player.isAlive()) return;
 

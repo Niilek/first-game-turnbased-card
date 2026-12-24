@@ -564,7 +564,7 @@ public class Enemy {
                 if (this.submergedTurns >= 3) {
                     surfaceFromAbyss();
                     tickDownDebuffs();
-                    return;
+                    return; // <-- Här avbryter den turen utan att slå, så spelaren ser Eruption-intentet!
                 }
             }
             case ATTACK -> {
