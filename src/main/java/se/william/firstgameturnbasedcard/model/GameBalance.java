@@ -110,13 +110,11 @@ public final class GameBalance {
     public static final int MAX_UPWIND_TURNS = 4;
 
     public static final int CHITIN_PLATING_ARMOR = 1;
-    public static final int CHITIN_PLATING_ARMORED_BONUS_BLOCK = 2;
-    public static final int IRON_CARAPACE_ARMOR = 2;
-    public static final int IRON_CARAPACE_ARMORED_BONUS_BLOCK = 3;
-
-    public static final int BULWARK_NEXT_TURN_BLOCK_BONUS = 4;
-    public static final int JUGGERNAUT_ARMOR_GAIN = 2;
-    public static final int JUGGERNAUT_ARMOR_DMG_MULT = 3;
+    public static final int CHITIN_PLATING_REPEAT_THORNS = 1;
+    public static final int IRON_CARAPACE_ARMOR = 1;
+    public static final int IRON_CARAPACE_REPEAT_THORNS = 2;
+    public static final int ADAMANTINE_PLATE_ARMOR = 2;
+    public static final int ADAMANTINE_PLATE_REPEAT_THORNS = 3;
 
     public static final int ZEPHYR_DANCE_COMBAT_DODGE = 20;
 

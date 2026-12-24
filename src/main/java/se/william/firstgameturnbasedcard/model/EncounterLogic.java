@@ -273,15 +273,20 @@ public class EncounterLogic {
         return EnemyType.LIONFISH;
     }
 
-    public CardType getActEliteCard() {
+    public List<CardType> getActEliteCards() {
         EnemyType eliteEnemy = getActEliteEnemy();
+        List<CardType> eliteCards = new ArrayList<>();
         for (CardType card : CardType.values()) {
             if (card.getTier() == CardType.CardTier.ELITE && card.getSourceEnemy() == eliteEnemy) {
-                return card;
+                eliteCards.add(card);
             }
         }
-        return CardType.ELITE_LIONFISH;
+        if (eliteCards.isEmpty()) {
+            eliteCards.add(CardType.ELITE_LIONFISH);
+        }
+        return eliteCards;
     }
+
 
     public void lvlIncrease() {
         this.level++;

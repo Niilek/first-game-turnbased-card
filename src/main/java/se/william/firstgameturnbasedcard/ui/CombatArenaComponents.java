@@ -398,7 +398,8 @@ public class CombatArenaComponents {
         for (int i = 0; i < count; i++) {
             final int index = i;
             CardType card = hand.get(i);
-            CardView cardNode = new CardView(card, player.canAfford(card));
+            boolean canAfford = player.canAfford(card) && !isEnemyTurnRunning;
+            CardView cardNode = new CardView(card, canAfford, player.hasUsedArmorCardThisBattle());
             cardNode.setMouseTransparent(true);
             cardNode.setCache(true);
             cardNode.setCacheHint(CacheHint.QUALITY);
@@ -452,6 +453,7 @@ public class CombatArenaComponents {
         }
         return handPane;
     }
+
     public static VBox createDrawPileNode(Player player, Runnable onShowDeckViewer) {
         int remaining = player.getDeck().getCombatDeck().size();
         int total = player.getDeck().getPlayerDeck().size();

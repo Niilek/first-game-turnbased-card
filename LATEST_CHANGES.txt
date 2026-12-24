@@ -1,20 +1,22 @@
 LATEST_CHANGES.txt - Evolution Ascendant (2026-12-24)
 
-1. Startlek, 3 Klasser & Kortflöde
-- Bantade ner PlayerClass.java från 6 klasser till 3 kärnarketyper (Iron Vanguard, Phantom Dancer, Venomancer) som alla visas vid start utan slump.
-- Uppdaterade startleken till 14 kort totalt: 12 universella baskort (3x Quick blows, 1x Solid blows, 3x Quick block, 1x Solid block, 2x Quick combo, 1x Iron fortification, 1x Upwind) + 2 signaturkort från vald klass (tog bort det extra start-bonusvalet).
-- Återinförde kortdraft efter Node 1 så att spelaren får 3 drafts per akt (Node 1, Node 2 och Act Boss).
+1. Elite-kortsvarianter & Kortvisualisering
+- Kopplade in EncounterLogic.getActEliteCards() i CardDraftScreen.java så att besegrade Elite-fiender nu erbjuder alla 3 tematiska trofékort (Bastion, Tempest, Venom) istället för 1 Elite-kort + 2 vanliga kort.
+- Uppdaterade CardView.java så att Elite-kort (ELITE / ELITE_EVOLVED) även visar sina sekundära effekter (t.ex. +Combat Dodge och +Thorns) under skada/block.
 
-2. Försvarsordning, Poison Resist & CP-buggfix
-- Ändrade skadeordningen på spelaren (Player.java) så att Armor nu reducerar inkommande skada FÖRE Block (samma ordning som på fiender).
-- Frikopplade fiendens Armor från Poison Resistance i Enemy.java; istället sänker Weaken och Armor Shred fiendens Poison Resistance så att Shield Bash och Wind Strike fungerar som öppnare för Poison.
-- Fixade en CP-budgetbugg i EncounterLogic.java (använder nu cpBudget istället för maxCp i vanliga strider).
+2. Shifting Armor-kort (⇄) & Strids-Armor-fix
+- Fixade en bugg i Player.java där strids-Armor nollställdes i startNewTurn(). Lade till combatBonusArmor så att Armor från kort sparas under hela striden.
+- Införde Shifting-mekanik (⇄) på rustningskedjan ARMOR_1 (Chitin plating) -> ARMOR_2 (Iron carapace) -> ARMOR_3 (Adamantine plate): första användningen i striden ger permanent strids-Armor (+1 / +1 / +2), därefter skiftar kortet visuellt i handen och ger Block + Thorns (+1 / +2 / +3) resten av striden.
+- Tog bort UTILITY_JUGGERNAUT och UTILITY_BULWARK_PREP för att renodla finisher-rollerna och hålla kortpoolen stram.
+- Lade till synlig Thorns-badge i HeroBuffBar.java och uppdaterade reglerna i MechanicsOverlay.java, TutorialScreen.java och UIUtils.java.
 
-3. UI-polering & Dokumentation
-- Kortade ner floating text vid Astral Rift Overcharge till "+1 DMG!" och visningsnamnet för Forge Colossus i Overheat-läge till "Colossus (OVERHEAT)".
-- Uppdaterade Codex/Tutorial-texter och debuff-tooltips för nya Armor/Block-ordningen och Weaken-effekten på Poison Resist.
+3. Butiksbalans: Gear-uppgraderingskedja
+- Uppdaterade ItemType.java, Player.java och ShopScreen.java så att Chainmail (36g, +1 Base Armor) och Dragon Scale (44g, +1 Base Armor) inte längre kan staplas separat; Dragon Scale låses istället upp på samma hyllplats som en direkt uppgradering av Chainmail (totalt +2 Base Armor).
 
-4. Nästa steg (inför ny chatt)
-- Speltesta Act 1–4 med den nya 14-korts startleken och de 3 klasserna.
-- Överväga 3 tematiska kortvarianter per Elite-fiende vid Elite-drafts.
-- Bygga/färdigställa Narrator-systemet (NarratorTrigger + engångshints) och börja skissa på metaprogression.
+4. Boss Fas 2-grafik & Stridsanimationer (tidigare idag)
+- Kopplade Enemy.getSpriteKey() i EnemyArenaNode.java för submerged/overheat-sprites, synkroniserade idle-animationer med systemklockan i CombatAnimator.java och fixade Anglerfish-uppdykandets timing i EnemyTurnExecutor.java.
+
+5. Nästa steg (inför ny chatt)
+- Speltesta Act 1–4 med den fixade strids-Armorn, Shifting Cards och Gear-uppgraderingen.
+- Utveckla Dodge Cash-In-alternativen (t.ex. engångsförmåga per strid i utbyte mot sparad Dodge).
+- Bygga/färdigställa Narrator-systemet och skissa på Metaprogression / NG+.

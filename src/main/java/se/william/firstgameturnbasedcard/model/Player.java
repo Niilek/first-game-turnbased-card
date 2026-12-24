@@ -36,14 +36,17 @@ public class Player {
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
     private boolean dodgeDoubledActive;
-    private int baseArmor;
     private int armor;
+    private int baseArmor;
     private int maxArmor;
+    private int combatBonusArmor = 0;
     private int armorPenetration = 0;
     private int armorShred = 0;
     private int armorShredTurns = 0;
     private int poison = 0;
     private boolean usedItemThisBattle = false;
+    private boolean usedArmorCardThisBattle = false;
+
 
     private int activeCardBlockBonus = 0;
     private int nextTurnCardBlockBonus = 0;
@@ -222,11 +225,14 @@ public class Player {
 
     public void addNextTurnCardBlockBonus(int amount) { this.nextTurnCardBlockBonus += amount; }
 
-    public void increaseArmor(int amount) { armor = Math.min(maxArmor, armor + amount); }
+    public void increaseArmor(int amount) {
+        combatBonusArmor += amount;
+        armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
+    }
 
     public void increaseBaseArmor(int amount) {
         baseArmor = Math.min(maxArmor, baseArmor + amount);
-        armor = Math.max(armor, baseArmor);
+        armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
     }
 
     public void increaseArmorPenetration(int amount) { this.armorPenetration += amount; }
@@ -298,12 +304,14 @@ public class Player {
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
         this.usedItemThisBattle = false;
+        this.usedArmorCardThisBattle = false;
         this.combatDodge = Math.max(baseDodge, savedRunDodge);
         this.earnedCombatDodge = 0;
         this.combatTurnCount = 0;
         this.poison = 0;
         this.armorShred = 0;
         this.armorShredTurns = 0;
+        this.combatBonusArmor = 0;
         this.activeCardBlockBonus = 0;
         this.nextTurnCardBlockBonus = 0;
         this.thorns = 0;
@@ -315,7 +323,7 @@ public class Player {
         hand.clear();
         energy = baseEnergy;
         block = 0;
-        armor = baseArmor;
+        armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
         this.activeCardBlockBonus = this.nextTurnCardBlockBonus;
         this.nextTurnCardBlockBonus = 0;
         drawCards(5);
@@ -404,6 +412,9 @@ public class Player {
     }
     public void addUniqueItem(ItemType item) {
         if (!hasUniqueItem(item)) {
+            if (item == ItemType.DRAGON_SCALE) {
+                uniqueItems.remove(ItemType.CHAINMAIL);
+            }
             uniqueItems.add(item);
             if (item.getCategory() == ItemType.ItemCategory.BASE_ARMOR) {
                 increaseBaseArmor(item.getEffectPower());
@@ -415,6 +426,7 @@ public class Player {
             }
         }
     }
+
 
     // ==========================================
     // ALL GETTERS & BOOLEAN CHECKS
@@ -445,6 +457,8 @@ public class Player {
     public int getBaseArmor() { return baseArmor; }
     public int getArmor() { return armor; }
     public int getMaxArmor() { return maxArmor; }
+    public boolean hasUsedArmorCardThisBattle() { return usedArmorCardThisBattle; }
+    public void markArmorCardUsedThisBattle() { this.usedArmorCardThisBattle = true; }
     public int getArmorPenetration() { return armorPenetration; }
     public int getArmorShred() { return armorShred; }
     public int getArmorShredTurns() { return armorShredTurns; }

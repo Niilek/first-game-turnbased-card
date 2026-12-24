@@ -68,18 +68,18 @@ public class MechanicsOverlay {
                         "/images/icons/icon_block.png", "◈", "#7aa2f7",
                         "Block & Thorns (Temporary Shield)",
                         new String[]{
-                                "Absorbs incoming damage first before HP or Armor is touched, then resets to 0 next turn.",
-                                "Cards like Iron Brace grant Thorns for 1 turn, reflecting damage back on every hit taken.",
+                                "Absorbs remaining damage AFTER Armor has reduced the hit, then resets to 0 next turn.",
+                                "Cards like Iron Brace (and shifted ⇄ Armor cards) grant Thorns for 1 turn, reflecting damage on every hit taken.",
                                 "Fully blocking an enemy Poison Attack halves the incoming Poison stacks."
                         }
                 ),
                 createMechanicRow(
                         "/images/icons/icon_armor.png", "⛨", "#7dcfff",
-                        "Armor, Penetration & Poison Resistance",
+                        "Armor, Shifting Cards (⇄) & Poison Resistance",
                         new String[]{
-                                "Persists across turns for the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max), reducing every unblocked hit by 1 per point.",
-                                "Armor Penetration ignores an equal amount of enemy Armor on physical attacks (down to 0).",
-                                "Grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resistance per point (max " + GameBalance.MAX_PLAYER_POISON_RESIST + "%) to block new Poison."
+                                "Reduces incoming physical damage FIRST (before Block is used) and lasts the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
+                                "Shifting Armor cards (⇄) grant permanent battle Armor on their first play, then shift into Block + Thorns for the rest of the fight.",
+                                "Armor Penetration ignores an equal amount of enemy Armor (down to 0); each Armor point also grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resist."
                         }
                 ),
                 createMechanicRow(

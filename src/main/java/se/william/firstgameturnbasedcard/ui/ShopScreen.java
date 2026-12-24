@@ -79,9 +79,9 @@ public class ShopScreen extends Pane {
                 {1122, 250}, // Översta vänster: Piercing fang (Armor Pen)
                 {1225, 250}, // Översta mitten: Ring of regeneration
                 {1122, 348}, // Mellersta vänster: Wind cloak (Dodge)
-                {1122, 446}, // Understa vänster: Chainmail (Armor)
-                {1225, 446}  // Understa mitten: Dragon scale (Armor)
+                {1122, 446}  // Understa vänster: Chainmail -> Dragon scale (Armor-kedja)
         };
+
         int uniqueIdx = 0;
 
         ItemType[] orderedItems = {
@@ -100,9 +100,12 @@ public class ShopScreen extends Pane {
                 ItemType.DRAGON_SCALE
         };
 
-        for (ItemType item : orderedItems) {
-            if (player.hasUniqueItem(item)) continue;
-
+            for (ItemType item : orderedItems) {
+                if (player.hasUniqueItem(item)) continue;
+                // Chainmail är redan passerad om spelaren äger Dragon Scale
+                if (item == ItemType.CHAINMAIL && player.hasUniqueItem(ItemType.DRAGON_SCALE)) continue;
+                // Dragon Scale låses upp först när spelaren äger Chainmail
+                if (item == ItemType.DRAGON_SCALE && !player.hasUniqueItem(ItemType.CHAINMAIL)) continue;
             if (item.getCategory() == ItemType.ItemCategory.POTION && potionIdx < potionCoords.length) {
                 VBox spot = createShelfItemNode(item, player, onRefreshShop);
                 spot.setLayoutX(potionCoords[potionIdx][0]);
@@ -364,8 +367,9 @@ public class ShopScreen extends Pane {
         Color glowColor = item.isUnique() ? Color.web("#bb9af7") : Color.web("#fde047");
         String borderHex = item.isUnique() ? "#bb9af7" : "#e0af68";
         String tagText = item.getItemCost() + " Gold  •  "
-                + (item.isUnique() ? "UNIQUE PASSIVE"
-                : (item.getCategory() == ItemType.ItemCategory.POTION ? "POTION (USABLE IN SHOP OR COMBAT)" : "COMBAT CONSUMABLE"));
+                + (item == ItemType.DRAGON_SCALE ? "UPGRADE FROM CHAINMAIL"
+                : (item.isUnique() ? "UNIQUE PASSIVE"
+                : (item.getCategory() == ItemType.ItemCategory.POTION ? "POTION (USABLE IN SHOP OR COMBAT)" : "COMBAT CONSUMABLE")));
         VBox box = new VBox(2);
         box.setAlignment(Pos.CENTER);
         box.setPrefWidth(92);

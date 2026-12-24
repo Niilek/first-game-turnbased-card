@@ -24,7 +24,8 @@ public enum CardType {
     UTILITY_UPWIND_1("Upwind", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Gain +3% Combat Dodge at the start of your next 3 turns (stacks up to 4t)"),
     UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Deal 3 dmg & Weaken 10%. Consumes up to 12% temporary Dodge (+1 dmg & +3% Weaken per 3%)"),
     DODGE_STEP_1("Sidestep", 1, 0, 0, 3, 3, CardTier.TIER_1, CardCategory.UTILITY, "Gain 3 Block & +4% Combat Dodge"),
-    ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "Gain +1 Armor for this battle (+2 Block if armored)"),
+    ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK,
+            "First play: +" + GameBalance.CHITIN_PLATING_ARMOR + " Armor this battle. Otherwise: +" + GameBalance.CHITIN_PLATING_REPEAT_THORNS + " Thorns (1t)"),
     ARMOR_BRACE_1("Iron brace", 1, 0, 0, 4, 4, CardTier.TIER_1, CardCategory.BLOCK, "Gain 4 Block & +2 Thorns this turn"),
     POISON_1("Venom Blade", 2, 4, 6, 0, 0, CardTier.TIER_1, CardCategory.POISON),
     POISON_JAB_1("Toxic jab", 1, 2, 2, 0, 0, CardTier.TIER_1, CardCategory.POISON, "Deal 2 dmg & apply 2 Poison"),
@@ -44,7 +45,8 @@ public enum CardType {
     UTILITY_UPWIND_2("Upwind+", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Gain +5% Combat Dodge at the start of your next 3 turns (stacks up to 4t)"),
     UTILITY_WIND_STRIKE_2("Gale tempest", 2, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Deal 5 dmg & Weaken 15%. Consumes up to 24% temporary Dodge (+1 dmg & +3% Weaken per 3%)"),
     DODGE_STEP_2("Blur step", 1, 0, 0, 5, 5, CardTier.TIER_2, CardCategory.UTILITY, "Gain 5 Block & +6% Combat Dodge"),
-    ARMOR_2("Iron carapace", 2, 0, 0, 8, 10, CardTier.TIER_2, CardCategory.BLOCK, "Gain +2 Armor for this battle (+3 Block if armored)"),
+    ARMOR_2("Iron carapace", 2, 0, 0, 7, 8, CardTier.TIER_2, CardCategory.BLOCK,
+            "First play: +" + GameBalance.IRON_CARAPACE_ARMOR + " Armor this battle. Otherwise: +" + GameBalance.IRON_CARAPACE_REPEAT_THORNS + " Thorns (1t)"),
     ARMOR_BRACE_2("Steel brace", 1, 0, 0, 6, 6, CardTier.TIER_2, CardCategory.BLOCK, "Gain 6 Block & +3 Thorns this turn"),
     POISON_2("Toxic fangs", 2, 7, 9, 0, 0, CardTier.TIER_2, CardCategory.POISON),
     POISON_JAB_2("Viper strike", 1, 3, 3, 0, 0, CardTier.TIER_2, CardCategory.POISON, "Deal 3 dmg & apply 3 Poison"),
@@ -60,7 +62,8 @@ public enum CardType {
     UTILITY_DRAW_3("Deep draw", 1, 0, 0, 7, 7, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain 7 Block"),
     UTILITY_DODGE_DRAW_3("Phantom draw", 1, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain +8% Combat Dodge"),
     UTILITY_OVERDRIVE("Overdrive", 0, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Energy +1 & Draw 2 cards"),
-    UTILITY_JUGGERNAUT("Juggernaut slam", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Gain +2 Armor & deal 3x Armor dmg (keeps Block)"),
+    ARMOR_3("Adamantine plate", 2, 0, 0, 9, 11, CardTier.TIER_3, CardCategory.BLOCK,
+            "First play: +" + GameBalance.ADAMANTINE_PLATE_ARMOR + " Armor this battle. Otherwise: +" + GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS + " Thorns (1t)"),
     UTILITY_ZEPHYR_DANCE("Zephyr dance", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "+20% Combat Dodge & double your Dodge for 1 turn"),
     POISON_CATALYST("Venom burst", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Double target's Poison (up to Act cap +5) & trigger it"),
     ATTACK_5("Cosmic annihilation", 4, 22, 26, 0, 0, CardTier.TIER_3, CardCategory.ATTACK),
@@ -255,9 +258,8 @@ public enum CardType {
             case BLOCK_3 -> BLOCK_4;
             case BLOCK_4 -> BLOCK_5;
             case ARMOR_1 -> ARMOR_2;
-            case ARMOR_2 -> UTILITY_JUGGERNAUT;
+            case ARMOR_2 -> ARMOR_3;
             case UTILITY_FORTIFY_1 -> UTILITY_FORTIFY_2;
-            case UTILITY_FORTIFY_2 -> UTILITY_BULWARK_PREP;
             case COMBO_1 -> COMBO_2;
             case COMBO_2 -> COMBO_3;
             case COMBO_3 -> COMBO_4;

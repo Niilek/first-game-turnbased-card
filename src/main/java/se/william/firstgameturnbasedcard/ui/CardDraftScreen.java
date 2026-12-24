@@ -84,8 +84,7 @@ public class CardDraftScreen extends VBox {
             if (isStartingDraft) {
                 options.addAll(player.getDeck().offerStartingDraft(3));
             } else if (isElite) {
-                options.add(encounter.getActEliteCard());
-                options.addAll(player.getDeck().offerWeightedCardReward(2, currentAct, false));
+                options.addAll(encounter.getActEliteCards());
             } else {
                 options.addAll(player.getDeck().offerWeightedCardReward(3, currentAct, isBoss));
             }

@@ -19,15 +19,33 @@ public class CardEffectResolver {
 
         switch (card) {
             case ARMOR_1 -> {
-                if (player.getBaseArmor() > 0) player.addBlock(GameBalance.CHITIN_PLATING_ARMORED_BONUS_BLOCK);
-                player.increaseArmor(GameBalance.CHITIN_PLATING_ARMOR);
+                if (!player.hasUsedArmorCardThisBattle()) {
+                    player.increaseArmor(GameBalance.CHITIN_PLATING_ARMOR);
+                    player.markArmorCardUsedThisBattle();
+                } else {
+                    player.addThorns(GameBalance.CHITIN_PLATING_REPEAT_THORNS);
+                }
                 return;
             }
             case ARMOR_2 -> {
-                if (player.getBaseArmor() > 0) player.addBlock(GameBalance.IRON_CARAPACE_ARMORED_BONUS_BLOCK);
-                player.increaseArmor(GameBalance.IRON_CARAPACE_ARMOR);
+                if (!player.hasUsedArmorCardThisBattle()) {
+                    player.increaseArmor(GameBalance.IRON_CARAPACE_ARMOR);
+                    player.markArmorCardUsedThisBattle();
+                } else {
+                    player.addThorns(GameBalance.IRON_CARAPACE_REPEAT_THORNS);
+                }
                 return;
             }
+            case ARMOR_3 -> {
+                if (!player.hasUsedArmorCardThisBattle()) {
+                    player.increaseArmor(GameBalance.ADAMANTINE_PLATE_ARMOR);
+                    player.markArmorCardUsedThisBattle();
+                } else {
+                    player.addThorns(GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS);
+                }
+                return;
+            }
+
             case ARMOR_BRACE_1 -> {
                 player.addThorns(2);
                 return;
@@ -58,10 +76,6 @@ public class CardEffectResolver {
             }
             case UTILITY_FORTIFY_2 -> {
                 player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T2_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
-                return;
-            }
-            case UTILITY_BULWARK_PREP -> {
-                player.addNextTurnCardBlockBonus(GameBalance.BULWARK_NEXT_TURN_BLOCK_BONUS);
                 return;
             }
 
@@ -236,16 +250,9 @@ public class CardEffectResolver {
                     GameBalance.SHIELD_BASH_T2_HIGH_SHRED,
                     GameBalance.SHIELD_BASH_T2_KILL_REFUND
             );
-            case UTILITY_JUGGERNAUT -> {
-                player.increaseArmor(GameBalance.JUGGERNAUT_ARMOR_GAIN);
-                if (target != null) {
-                    dealPhysicalDamage(player, target, player.getArmor() * GameBalance.JUGGERNAUT_ARMOR_DMG_MULT);
-                }
-            }
-            case POISON_DARTS_1 -> applyPoisonDarts(card, allEnemies);
-            default -> {}
         }
     }
+
     private static void resolveWindStrike(Player player, Enemy target, int baseDamage, int baseWeakenPercent, int maxWeakenPercent, int maxConsume) {
         int consumedDodge = player.consumeCombatDodge(maxConsume);
         int bonusSteps = consumedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
@@ -264,6 +271,7 @@ public class CardEffectResolver {
             dealPhysicalDamage(player, target, totalDamage);
         }
     }
+
     private static void resolveShieldBash(Player player, Enemy target, double blockRatio, double armorMult, int midShred, int highShred, double refundRatioOnKill) {
         int savedBlock = player.getBlock();
         int dmg = (int) Math.round(savedBlock * blockRatio) + (int) Math.round(player.getArmor() * armorMult);
@@ -289,6 +297,7 @@ public class CardEffectResolver {
             }
         }
     }
+
     private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
             target.applyPoison(card.rollDamage());
@@ -303,6 +312,7 @@ public class CardEffectResolver {
             }
         }
     }
+
     private static void dealPhysicalDamage(Player player, Enemy target, int baseDamage) {
         if (target == null) return;
         int pen = player.getArmorPenetration();
@@ -312,6 +322,7 @@ public class CardEffectResolver {
         }
         target.takeDamage(baseDamage + bonusFromPen);
     }
+
     private static void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {
         if (allEnemies == null || allEnemies.isEmpty()) return;
         Map<Enemy, Integer> hitsPerEnemy = new HashMap<>();

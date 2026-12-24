@@ -27,7 +27,6 @@ public final class HeroBuffBar {
             int displayTurns = (buff.getType() == ItemType.ItemCategory.BLOCK)
                     ? Math.max(1, buff.getTurnsRemaining() - 1)
                     : buff.getTurnsRemaining();
-
             switch (buff.getType()) {
                 // 1. Multi-turn buffs
                 case BLOCK -> {
@@ -105,7 +104,25 @@ public final class HeroBuffBar {
                 default -> {}
             }
         }
-
+        if (player.getThorns() > 0) {
+            int thorns = player.getThorns();
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_attack.png",
+                    "⚔",
+                    "+" + thorns + " Thorns",
+                    "#ff9e64",
+                    true,
+                    1
+            );
+            UIUtils.attachRichTooltip(
+                    pill,
+                    "Thorns (+" + thorns + " Damage)",
+                    "ACTIVE THIS TURN (1t)",
+                    "Reflects " + thorns + " damage back to any enemy that hits you this turn.",
+                    "#ff9e64"
+            );
+            bar.getChildren().add(pill);
+        }
         // 2. Bulwark Stance (nästa turs kort-Block-bonus)
         if (player.getNextTurnCardBlockBonus() > 0) {
             int bonus = player.getNextTurnCardBlockBonus();
