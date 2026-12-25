@@ -573,19 +573,28 @@ public class UIUtils {
     }
     public static Effect createSpriteOutlineEffect(Color outerGlowColor, double outerRadius, double outerSpread,
                                                    double outlineRadius, double outlineSpread) {
-        DropShadow darkOutline = new DropShadow();
-        darkOutline.setColor(Color.rgb(4, 6, 12, 0.92));
-        darkOutline.setRadius(outlineRadius);
-        darkOutline.setSpread(outlineSpread);
-        darkOutline.setOffsetX(0);
-        darkOutline.setOffsetY(0);
-        DropShadow outerShadow = new DropShadow();
-        outerShadow.setColor(outerGlowColor);
-        outerShadow.setRadius(outerRadius);
-        outerShadow.setSpread(outerSpread);
-        outerShadow.setOffsetX(0);
-        outerShadow.setOffsetY(3);
-        outerShadow.setInput(darkOutline);
-        return outerShadow;
+        javafx.scene.effect.ColorAdjust popAdjust = new javafx.scene.effect.ColorAdjust();
+        popAdjust.setContrast(0.07);
+        popAdjust.setSaturation(0.09);
+        popAdjust.setBrightness(0.02);
+
+        DropShadow softContactEdge = new DropShadow();
+        softContactEdge.setColor(Color.rgb(4, 6, 12, 0.52));
+        softContactEdge.setRadius(outlineRadius);
+        softContactEdge.setSpread(outlineSpread);
+        softContactEdge.setOffsetX(0);
+        softContactEdge.setOffsetY(2);
+        softContactEdge.setInput(popAdjust);
+
+        DropShadow rimLight = new DropShadow();
+        rimLight.setColor(outerGlowColor);
+        rimLight.setRadius(outerRadius);
+        rimLight.setSpread(outerSpread);
+        rimLight.setOffsetX(0);
+        rimLight.setOffsetY(0);
+        rimLight.setInput(softContactEdge);
+        return rimLight;
     }
+
+
 }

@@ -77,7 +77,8 @@ public class CombatViewBuilder {
             ColorAdjust bgTone = new ColorAdjust();
             bgTone.setBrightness(-0.05);
             bgTone.setContrast(0.04);
-            GaussianBlur bgDepthBlur = new GaussianBlur(1.6);
+            bgTone.setSaturation(-0.14);
+            GaussianBlur bgDepthBlur = new GaussianBlur(2.3);
             bgDepthBlur.setInput(bgTone);
             bgView.setEffect(bgDepthBlur);
 
@@ -87,6 +88,23 @@ public class CombatViewBuilder {
         // Vinjett + andande akt-ljus (varmt lavasken i Forge, solgläntor i Forest, djuphavsljus i Ocean)
         Pane depthLighting = ArenaAtmosphereEffect.createDepthLightingLayer(currentBiome, isBossFight);
         arenaStack.getChildren().add(depthLighting);
+
+        // Riktad inomhus-/golvskugga: mörkar ner golvplanet där figurerna står så bakgrundsljuset strålar fram
+        Region floorMoodShadow = new Region();
+        floorMoodShadow.setMouseTransparent(true);
+        floorMoodShadow.prefWidthProperty().bind(arenaStack.widthProperty());
+        floorMoodShadow.prefHeightProperty().bind(arenaStack.heightProperty());
+        floorMoodShadow.setStyle(
+                "-fx-background-color: linear-gradient(to bottom, "
+                        + "rgba(6, 8, 14, 0.34) 0%, "
+                        + "rgba(6, 8, 14, 0.04) 42%, "
+                        + "rgba(6, 8, 14, 0.28) 68%, "
+                        + "rgba(6, 8, 14, 0.52) 100%);"
+        );
+        arenaStack.getChildren().add(floorMoodShadow);
+
+        // Partiklar (bubblor, eldflugor, gnistor, stjärnor/svart hål)
+        arenaStack.getChildren().add(ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight));
 
         // Partiklar (bubblor, eldflugor, gnistor, stjärnor/svart hål)
         arenaStack.getChildren().add(ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight));
@@ -348,9 +366,9 @@ public class CombatViewBuilder {
         Pane floatingTextLayer = new Pane();
         floatingTextLayer.setMouseTransparent(true);
         floatingTextLayer.setViewOrder(-2.0); // Skadetext flyger allra längst fram
-
+        //foreground props
         Pane fgProps = ArenaAtmosphereEffect.createForegroundPropsLayer(currentBiome, isBossFight);
-        fgProps.setEffect(new GaussianBlur(1.2));
+        fgProps.setEffect(new GaussianBlur(1.6));
 
         ImageView fgOverlay = SpriteLoader.loadBiomeForegroundImage(currentBiome, isBossFight);
         if (fgOverlay != null) {
@@ -359,11 +377,9 @@ public class CombatViewBuilder {
             fgOverlay.setPreserveRatio(false);
             fgOverlay.setSmooth(true);
             fgOverlay.setMouseTransparent(true);
-            fgOverlay.setEffect(new GaussianBlur(1.2));
+            fgOverlay.setEffect(new GaussianBlur(1.4));
 
-            // I FORGE ska kedjan & städet ligga bakom galler-räcket; i FOREST ska svampar & ormbunkar ligga framför stenen
-            boolean propsBehindOverlay = (currentBiome == Biome.FORGE);
-            if (propsBehindOverlay) {
+            if (ArenaAtmosphereEffect.shouldRenderPropsBehindOverlay(currentBiome, isBossFight)) {
                 arenaStack.getChildren().addAll(arenaContent, fgProps, fgOverlay, floatingTextLayer);
             } else {
                 arenaStack.getChildren().addAll(arenaContent, fgOverlay, fgProps, floatingTextLayer);
@@ -371,7 +387,6 @@ public class CombatViewBuilder {
         } else {
             arenaStack.getChildren().addAll(arenaContent, fgProps, floatingTextLayer);
         }
-
 
         contentPane.setCenter(arenaStack);
         contentPane.setBottom(null);

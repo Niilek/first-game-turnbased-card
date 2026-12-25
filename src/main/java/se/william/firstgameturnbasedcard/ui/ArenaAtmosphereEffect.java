@@ -507,26 +507,30 @@ public class ArenaAtmosphereEffect {
                 addCornerProp(layer, "/images/props/prop_starfish_right.png", 0.87, 0.76, 130, false, false, null);
             }
             case FOREST -> {
-                // Helbreddslianer under toppanelen (hamnar bakom Intel-korten eftersom arenaContent har viewOrder = -1)
-                ImageView topVines = UIUtils.loadImageView("/images/props/prop_vines_top.png", 0, 210);
-                if (topVines != null) {
-                    topVines.setPreserveRatio(false);
-                    topVines.setSmooth(true);
-                    topVines.setMouseTransparent(true);
-                    topVines.fitWidthProperty().bind(layer.widthProperty());
-                    topVines.layoutXProperty().set(0);
-                    topVines.layoutYProperty().bind(layer.heightProperty().multiply(0.035)); // Precis under toppanelen
-                    layer.getChildren().add(topVines);
+                ImageView topCanopy = UIUtils.loadImageView("/images/props/prop_vines_top.png", 0, 340);
+                if (topCanopy != null) {
+                    topCanopy.setPreserveRatio(false);
+                    topCanopy.setSmooth(true);
+                    topCanopy.setMouseTransparent(true);
+                    topCanopy.fitWidthProperty().bind(layer.widthProperty());
+                    topCanopy.setLayoutX(0);
+                    topCanopy.setLayoutY(0); // Hänger ända uppifrån skärmkanten bakom toppanelen
 
-                    TranslateTransition sway = new TranslateTransition(Duration.seconds(4.8), topVines);
-                    sway.setFromX(-3);
-                    sway.setToX(3);
-                    sway.setInterpolator(Interpolator.EASE_BOTH);
-                    sway.setAutoReverse(true);
-                    sway.setCycleCount(Animation.INDEFINITE);
-                    sway.play();
-                    topVines.sceneProperty().addListener((_, _, newScene) -> {
-                        if (newScene == null) sway.stop();
+                    javafx.scene.effect.DropShadow canopyGlow = new javafx.scene.effect.DropShadow(18, Color.web("#38bdf8", 0.32));
+                    canopyGlow.setSpread(0.12);
+                    topCanopy.setEffect(canopyGlow);
+
+                    layer.getChildren().add(topCanopy);
+
+                    Timeline glowPulse = new Timeline(
+                            new KeyFrame(Duration.ZERO, new KeyValue(canopyGlow.colorProperty(), Color.web("#38bdf8", 0.22))),
+                            new KeyFrame(Duration.seconds(3.2), new KeyValue(canopyGlow.colorProperty(), Color.web("#34d399", 0.48)))
+                    );
+                    glowPulse.setAutoReverse(true);
+                    glowPulse.setCycleCount(Animation.INDEFINITE);
+                    glowPulse.play();
+                    topCanopy.sceneProperty().addListener((_, _, newScene) -> {
+                        if (newScene == null) glowPulse.stop();
                     });
                 }
 
@@ -535,8 +539,20 @@ public class ArenaAtmosphereEffect {
             }
 
             case FORGE -> {
-                addCornerProp(layer, "/images/props/prop_chain_left.png", 0.01, 0.68, 175, false, false, null);
-                addCornerProp(layer, "/images/props/prop_anvil_shards_right.png", 0.87, 0.75, 140, false, false, null);
+                addCornerProp(layer, "/images/props/prop_chain_left.png", 0.52, 0.82, 175, false, false, null);
+                if (!layer.getChildren().isEmpty()) {
+                    javafx.scene.effect.ColorAdjust chainTone = new javafx.scene.effect.ColorAdjust();
+                    chainTone.setBrightness(0.1); // Sänk för mörkare järn (t.ex. -0.25 till -0.45)
+                    chainTone.setContrast(0.04);
+                    layer.getChildren().getLast().setEffect(chainTone);
+                }
+            addCornerProp(layer, "/images/props/prop_anvil_shards_right.png", 0.04, 0.60, 175, false, false, null);
+                if (!layer.getChildren().isEmpty()) {
+                    javafx.scene.effect.ColorAdjust chainTone = new javafx.scene.effect.ColorAdjust();
+                    chainTone.setBrightness(-0.05); // Sänk för mörkare järn (t.ex. -0.25 till -0.45)
+                    chainTone.setContrast(0.04);
+                    layer.getChildren().getLast().setEffect(chainTone);
+                }
             }
             case SPACE -> {
                 addCornerProp(layer, "/images/props/prop_crystal_left.png", 0.02, 0.68, 155, true, false, "#c084fc");
@@ -546,6 +562,12 @@ public class ArenaAtmosphereEffect {
         }
 
         return layer;
+    }
+    public static boolean shouldRenderPropsBehindOverlay(Biome biome, boolean isBoss) {
+        return switch (biome) {
+            case FORGE -> false; // Ändra till true för banor där props ska ligga bakom overlayen
+            default -> false;
+        };
     }
 
     private static void addCornerProp(Pane layer, String path, double pctX, double pctY,

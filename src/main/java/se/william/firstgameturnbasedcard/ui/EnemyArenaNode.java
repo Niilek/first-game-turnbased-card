@@ -6,6 +6,7 @@ import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -55,34 +56,35 @@ public class EnemyArenaNode {
         Node sprite = SpriteLoader.loadEnemySprite(enemy.getSpriteKey(), targetHeight);
 
         if (isSubmerged) {
-            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.75), 16, 0.18, 2.8, 0.45));
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.68), 11, 0.12, 1.2, 0.12));
         } else if (enemy.getType() == EnemyType.FORGE_COLOSSUS && (enemy.isOverheated() || enemy.isCriticalHeat())) {
-            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#ff9e64", 0.85), 18, 0.22, 3.0, 0.48));
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#ff9e64", 0.82), 14, 0.16, 1.4, 0.14));
         } else {
-            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(0, 0, 0, 0.78), 16, 0.16, 3.2, 0.42));
+            Color rimColor = getActRimLightColor(enemy.getType());
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(rimColor, 10, 0.10, 1.2, 0.12));
         }
+
         sprite.setCache(true);
         sprite.setCacheHint(CacheHint.QUALITY);
 
-        double shadowRx = isBoss ? 86 : (isElite ? 56 : 48);
-        double shadowRy = isBoss ? 17 : 11;
+        double shadowRx = isBoss ? 110 : (isElite ? 82 : 68);
+        double shadowRy = isBoss ? 20 : 14;
 
         Ellipse groundShadow = new Ellipse(shadowRx, shadowRy);
-        groundShadow.setFill(new javafx.scene.paint.RadialGradient(
-                0, 0, 0.5, 0.5, 0.5, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
-                new javafx.scene.paint.Stop(0.0, Color.rgb(0, 0, 0, 0.65)),
-                new javafx.scene.paint.Stop(0.55, Color.rgb(0, 0, 0, 0.30)),
-                new javafx.scene.paint.Stop(1.0, Color.rgb(0, 0, 0, 0.0))
-        ));
+        groundShadow.setFill(Color.rgb(0, 0, 0, 0.66));
+        groundShadow.setEffect(new GaussianBlur(12));
+        groundShadow.setTranslateX(8);
         groundShadow.setMouseTransparent(true);
-        StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
+        StackPane.setMargin(groundShadow, new Insets(0, 0, -5, 0));
 
         StackPane spriteContainer = new StackPane(groundShadow, sprite);
         spriteContainer.setAlignment(Pos.BOTTOM_CENTER);
         // Gör så att tomrummet runt/ovanför spriten inte äter muspekaren
         spriteContainer.setPickOnBounds(false);
 
-        CombatAnimator.startIdleAnimation(sprite, !isSubmerged);
+        // Endast äkta flygande/svävande varelser flyter i luften; alla andra står stadigt på marken
+        boolean isFloating = !isSubmerged && isFloatingEnemy(enemy.getType());
+        CombatAnimator.startIdleAnimation(sprite, isFloating);
         CombatAnimator.startShadowPulseAnimation(groundShadow);
 
         // 1. INTENT-BRICKA (döljs för Astral Portal eftersom den inte attackerar själv)
@@ -548,5 +550,24 @@ public class EnemyArenaNode {
         sb.append("Poison Resistance: ").append(resPct).append("%\n");
         sb.append("Active Poison: ").append(enemy.getPoison()).append("/").append(enemy.getMaxPoisonCap());
         return sb.toString();
+    }
+    private static boolean isFloatingEnemy(EnemyType type) {
+        return switch (type) {
+            case ABYSSAL_JELLY, LUMINOUS_MINNOW, STAR_WISP, NEBULA_MANTIS, STARFIRE_DRAGON, ASTRAL_PORTAL -> true;
+            default -> false;
+        };
+    }
+
+    private static Color getActRimLightColor(EnemyType type) {
+        return switch (type) {
+            case RAZOR_CRAB, MORAY, ELECTRIC_EEL, LIONFISH, ANGLERFISH, ABYSSAL_JELLY, LUMINOUS_MINNOW ->
+                    Color.web("#38bdf8", 0.48); // Act 1 Ocean: kallt djuphavsljus
+            case ENRAGED_BEAR, VELOCIRAPTOR, VENOM_VIPER, SABRE_TOOTH, ANKYLOSAURUS, THORNBACK_BEETLE, SPORE_PUFF ->
+                    Color.web("#86efac", 0.42); // Act 2 Forest: mjukt solfiltrerat skogsljus
+            case CLOCKWORK_SCARAB, BRASS_SENTINEL, STEAM_HOUND, ARCH_MECHANIC, FORGE_COLOSSUS ->
+                    Color.web("#fb923c", 0.56); // Act 3 Forge: varmt lavasken
+            default ->
+                    Color.web("#c084fc", 0.52); // Act 4 Space: kosmiskt stjärnljus
+        };
     }
 }
