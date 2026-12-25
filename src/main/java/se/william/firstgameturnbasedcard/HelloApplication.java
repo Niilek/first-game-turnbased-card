@@ -19,7 +19,7 @@ public class HelloApplication extends Application {
         Pane letterboxContainer = new Pane(gameRoot);
         letterboxContainer.setStyle("-fx-background-color: #11131d;");
 
-        Scene scene = new Scene(letterboxContainer, 1280, 720);
+        Scene scene = new Scene(letterboxContainer, 1920, 1080);
 
         Scale scale = new Scale(1, 1, 0, 0);
         gameRoot.getTransforms().add(scale);

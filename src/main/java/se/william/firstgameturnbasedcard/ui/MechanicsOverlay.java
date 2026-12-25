@@ -61,7 +61,7 @@ public class MechanicsOverlay {
                         new String[]{
                                 "Evades incoming hits and Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
                                 "Wind Strike / Gale Tempest consume temporary Combat Dodge above Base Dodge (+1 dmg & +3% Weaken per 3%).",
-                                "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Run Dodge per victory — spend " + GameBalance.CASH_IN_MIN_THRESHOLD + "%+ after battle for permanent upgrades."
+                                "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Run Dodge per victory — spend " + GameBalance.CASH_IN_DODGE_EVOLUTION_COST + "%+ after battle for permanent upgrades."
                         }
                 ),
                 createMechanicRow(

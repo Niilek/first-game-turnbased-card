@@ -69,7 +69,7 @@ public class TutorialScreen extends VBox {
         contentSlot.setMinHeight(430);
         VBox.setVgrow(contentSlot, Priority.ALWAYS);
 
-        HBox navBar = buildNavigationBar();
+        StackPane navBar = buildNavigationBar();
 
         getChildren().addAll(headerBox, contentSlot, navBar);
         showStep(0);
@@ -88,9 +88,10 @@ public class TutorialScreen extends VBox {
         return bar;
     }
 
-    private HBox buildNavigationBar() {
-        HBox nav = new HBox(16);
-        nav.setAlignment(Pos.CENTER);
+    private StackPane buildNavigationBar() {
+        StackPane nav = new StackPane();
+        nav.setPrefWidth(CONTENT_MAX_WIDTH);
+        nav.setMaxWidth(CONTENT_MAX_WIDTH);
         nav.setPadding(new Insets(4, 0, 0, 0));
 
         backBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-font-weight: bold; "
@@ -114,9 +115,14 @@ public class TutorialScreen extends VBox {
 
         Button skipBtn = createSkipButton();
 
+        StackPane.setAlignment(backBtn, Pos.CENTER_LEFT);
+        StackPane.setAlignment(primaryNextBtn, Pos.CENTER);
+        StackPane.setAlignment(skipBtn, Pos.CENTER_RIGHT);
+
         nav.getChildren().addAll(backBtn, primaryNextBtn, skipBtn);
         return nav;
     }
+
 
     private Button createSkipButton() {
         String baseStyle = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-font-weight: bold; "
@@ -300,7 +306,7 @@ public class TutorialScreen extends VBox {
                         new String[]{
                                 "Evades hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
                                 "Wind Strike / Gale Tempest consume temporary Combat Dodge above Base Dodge (+1 dmg & +3% Weaken per 3%).",
-                                "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Dodge per victory — spend " + GameBalance.CASH_IN_MIN_THRESHOLD + "%+ after battle for upgrades."
+                                "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Dodge per victory — spend " + GameBalance.CASH_IN_DODGE_EVOLUTION_COST + "%+ after battle for upgrades."
                         }
                 ),
                 new StatDetail(

@@ -1,0 +1,46 @@
+DESIGN_ROADMAP.txt - Evolution Ascendant (Framtida design & ideer, EJ implementerat i kod)
+
+Status: Konceptuell planering (uppdaterad 2026-12-24).
+Regel: Nar en punkt blir kodad och speltestad, flytta den till GAME_BALANCE.txt / PROJECT_ARCHITECTURE.txt.
+
+1. Klassfilosofi & Roller
+- Grundprincip: Asymmetrisk balans (alla builds ska vara viable, men inte lika latta i Akt 1).
+- Iron Vanguard (Armor + Block): Karnan/golvet och mest lattspelad i Akt 1-2. Starkast tidigt, men tidigare tak.
+- Phantom Dancer (Dodge + Tempo): Hogre risk/skorhet i Akt 1, hogre tak i sena akter och maraton.
+- Poison / Venomancer: Hybrid- och finisher-lager (inte krav pa egen ren build). Behaller kopplingen dar Armor Shred och Weaken sanker Poison Resistance sa Poison belonar setup.
+- Framtida/parkerad ide: Mana/spellcasting eller energy shields (tas bara upp om det behovs senare).
+- Eventuell aktiv klassformaga (senare steg): 1 knapp/ability per strid eller laddning for tydligare klassidentitet.
+
+2. Metaprogression & Progressionstakt
+- Riktpunkt for forsta clear: Ca 10-15 runs (sikte runt 10).
+- Intjaning: Boss-kills kravs for att fa meta-valuta (ingen gratis grind pa rena wipes). Akt 1-bossen ska ga att klara tidigt.
+- Tematisk koppling: Valutan knyts till slutakten/slutbossen (t.ex. rest/ekon av kosmisk kraft).
+- Valutastruktur (att testa): 1 huvudvaluta alt. 2 lager (tidig bas-komfort + sen skill-utdelning/multiplikator fran Akt 2+ bossar och eliter).
+- Harda tak (anti-power creep):
+  * Guld / ekonomi / burn-stod (snallaste spaken).
+  * Armor / start-block (mycket sma steg).
+  * Armor Penetration (hardast tak, max 1-2 sma steg eller sent i tradet).
+
+3. Akt 1-4 Balanspass (med meta pa)
+- Ska inte ga att klara pa Run 1 om meta ar aktivt.
+- Spelaren ska kunna na Ankylosaurus relativt tidigt och sedan ta sig langre i takt med noder och ruttlasning.
+- Halla koll pa elit- och boss-skada sa consumables ar en raddningsplanka, inte en kravlista.
+
+4. Alternativa Biotoper (Akt 5-8) & Twist
+- Separata runs med bibehallen metaprogression (nya fiendepooler, nya bossar, ev. nytt energitak/kort som ger mer energi).
+- Twist i andra halvan: Overvag att byta ut klassiska Elite-kort mot en resurs/foradling (trimning, uppgradering eller laddningar infor finalen) for att motverka lek-uppblasthet.
+- Enstaka ny fiendemekanik: T.ex. Attunement/Resonance (polaritet/faser som belonar ratt svar med befintliga verktyg).
+
+5. Portal, Dimensionsfinal & Maraton (Akt 1-9)
+- Rymden / Starfire Dragon som troskel mot portalen (bg_spaceboss / astralportal).
+- Marathon-lage: Nytt run fran start som bygger leken genom Akt 1-8 och avslutas med en 9:e finalakt.
+- Valbara begransningar/modifiers for att skala beloningar/meta-utdelning.
+- 3 manuella build-slots (checkpoints): Spelaren valjer sjalv nar ett snapshot (lek, Dodge-lage, items/gear, akt-id + definierad HP-regel) sparas mellan akter for att ova/optimera mot finalen, utan tidsjakt.
+
+6. Nasta konkreta steg
+- Speltesta nuvarande Akt 1-4 (combatBonusArmor, Shifting Armor, Gear-kedja, alla 3 Elite-kort).
+- Ladda upp klasser och docs for avstamning av GAME_BALANCE.txt / PROJECT_ARCHITECTURE.txt.
+- Skissa datamodell for MetaProgressionService + save/load och 3-4 forsta noder.
+```[cite: 1, 2, 4]
+
+Ladda gärna upp filerna och klasserna när du är redo, så tar vi nästa pass därifrån.

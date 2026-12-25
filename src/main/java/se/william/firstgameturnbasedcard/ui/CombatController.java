@@ -167,12 +167,16 @@ public class CombatController {
                 heroSceneY,
                 targetSceneX,
                 targetSceneY,
-                // onLaunch: hjälten gör ett litet utfall när attacken avfyras
+                // onLaunch: hjälten gör ett utfall med dammoln längs marken när attacken avfyras
                 () -> {
                     if (heroNode != null) {
                         CombatAnimator.playHeroLungeAnimation(heroNode);
+                        if (card.requiresTarget()) {
+                            CombatAnimator.spawnGroundDustPuff(vfxLayer, heroNode, true);
+                        }
                     }
                 },
+
                 // onImpact: själva kortets effekt och siffror triggas när projektilen/svärdet träffar
                 () -> {
                     int blockBefore = player.getBlock();
@@ -242,9 +246,12 @@ public class CombatController {
 
                         if (fxHero != null && fxLayer != null) {
                             if (blockGained > 0 && card.getCategory() != CardType.CardCategory.COMBO) {
-                                CombatAnimator.spawnFloatingText(fxLayer, fxHero, "+" + blockGained + " Block", "#7aa2f7");
+                                CombatAnimator.playHeroBlockAnimation(fxLayer, fxHero);
+                                CombatAnimator.spawnHeroShieldZoneText(fxLayer, fxHero, "+" + blockGained + " Block", "#7aa2f7");
                             }
                             if (dodgeGained > 0) {
+                                var heroCenter = fxLayer.sceneToLocal(fxHero.localToScene(fxHero.getBoundsInLocal()));
+                                CombatVfxEngine.playShockwaveRing(fxLayer, heroCenter.getCenterX(), heroCenter.getCenterY(), "#9ece6a", 2.0, 2.5);
                                 CombatAnimator.spawnFloatingText(fxLayer, fxHero, "+" + dodgeGained + "% Dodge", "#9ece6a");
                             }
                         }
@@ -280,7 +287,8 @@ public class CombatController {
     }
 
     private void handleOpenInventory() {
-        if (isEnemyTurnRunning || isCardAnimationRunning || player.hasUsedItemThisBattle() || player.getInventory().isEmpty()) return;
+        if (isEnemyTurnRunning || isCardAnimationRunning || player.hasUsedItemThisBattle() || player.getInventory().isEmpty())
+            return;
         GameDialogs.openInventoryDialog(
                 player,
                 () -> refreshScreen("Your inventory is empty!"),
@@ -298,6 +306,7 @@ public class CombatController {
         SoundManager.play(SoundManager.SoundEffect.DODGE);
         refreshScreen("2x Dodge Boost activated for this turn!");
         if (currentRefs != null && currentRefs.heroVisualNode() != null) {
+            CombatAnimator.playHeroDodgeAnimation(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode());
             CombatAnimator.spawnFloatingText(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode(), "2X DODGE ACTIVE!", "#bb9af7");
         }
     }

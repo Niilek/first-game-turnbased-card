@@ -19,7 +19,6 @@ public enum ItemType {
     RING_OF_REGEN("Ring of regeneration", 26, 1, ItemCategory.REGEN_GEAR, 1, true),
     CHAINMAIL("Chainmail", 36, 1, ItemCategory.BASE_ARMOR, 1, true),
     DRAGON_SCALE("Dragon scale", 44, 1, ItemCategory.BASE_ARMOR, 1, true),
-    WIND_CLOAK("Wind cloak", 38, 5, ItemCategory.DODGE_GEAR, 1, true),
     PIERCING_FANG("Piercing fang", 32, 1, ItemCategory.ARMOR_PEN_GEAR, 1 ,true);
 
     private final String itemName;

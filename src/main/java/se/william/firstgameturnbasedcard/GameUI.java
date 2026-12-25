@@ -189,7 +189,7 @@ public class GameUI extends StackPane {
         player.prepareBattleFlags();
         updateTopBar();
         VictoryOverlay overlay = new VictoryOverlay(player, encounter, earnedGold, gainedDodge, () -> {
-            if (player.getCurrentDodge() >= GameBalance.CASH_IN_MIN_THRESHOLD) {
+            if (player.getCurrentDodge() >= GameBalance.CASH_IN_DODGE_EVOLUTION_COST) {
                 showDodgeCashInScreen(earnedGold, gainedDodge);
             } else {
                 proceedAfterBattle();

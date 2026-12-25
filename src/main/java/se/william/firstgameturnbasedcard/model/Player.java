@@ -36,6 +36,9 @@ public class Player {
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
     private boolean dodgeDoubledActive;
+    // Wind Charges (combo-poäng för Wind Strike / Gale Tempest)
+    public static final int MAX_WIND_CHARGES = 6;
+    public static final int WIND_CHARGE_OVERCAP_DODGE_STEP = 4;
     private int armor;
     private int baseArmor;
     private int maxArmor;
@@ -188,7 +191,7 @@ public class Player {
     public int getEffectiveDodge() {
         int total = combatDodge + tempTurnDodge;
         if (dodgeDoubledActive) {
-            return Math.min(total * 2, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
+            return Math.min(total + GameBalance.DODGE_BOOST_FLAT_BONUS, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
         }
         return Math.min(total, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
     }
@@ -209,7 +212,12 @@ public class Player {
     public void increaseMaxDodge(int amount) {
         maxDodge = Math.min(GameBalance.PLAYER_ABSOLUTE_MAX_DODGE, maxDodge + amount);
     }
-
+    public void sacrificeDodgeForEnergy(int cashInCost, int permanentBasePenalty) {
+        cashInDodge(cashInCost);
+        baseDodge = Math.max(0, baseDodge - permanentBasePenalty);
+        savedRunDodge = Math.min(savedRunDodge, baseDodge);
+        combatDodge = Math.min(combatDodge, Math.max(baseDodge, savedRunDodge));
+    }
     public void learnDodgeBoost() { this.hasDodgeBoost = true; }
 
     public void activateDodgeBoost() { this.dodgeDoubledActive = true; }
@@ -305,6 +313,7 @@ public class Player {
         this.dodgeDoubledActive = false;
         this.usedItemThisBattle = false;
         this.usedArmorCardThisBattle = false;
+        resetWindCharges();
         this.combatDodge = Math.max(baseDodge, savedRunDodge);
         this.earnedCombatDodge = 0;
         this.combatTurnCount = 0;
@@ -425,6 +434,27 @@ public class Player {
                 increaseArmorPenetration(item.getEffectPower());
             }
         }
+    }
+    private int windCharges = 0;
+
+    public int getWindCharges() {
+        return windCharges;
+    }
+
+    public void gainWindCharges(int amount) {
+        if (amount <= 0) return;
+        windCharges = Math.min(GameBalance.MAX_WIND_CHARGES, windCharges + amount);
+    }
+
+    public int consumeWindCharges(int maxToConsume) {
+        if (windCharges <= 0 || maxToConsume <= 0) return 0;
+        int consumed = Math.min(windCharges, Math.max(0, maxToConsume));
+        windCharges -= consumed;
+        return consumed;
+    }
+
+    public void resetWindCharges() {
+        windCharges = 0;
     }
 
 

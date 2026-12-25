@@ -3,6 +3,7 @@ package se.william.firstgameturnbasedcard.ui;
 import javafx.animation.*;
 import javafx.scene.CacheHint;
 import javafx.scene.effect.BlendMode;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
@@ -81,12 +82,18 @@ public class ArenaAtmosphereEffect {
 
         // 2. Andande ljusglöd anpassad efter akt/biome (BlendMode.ADD)
         String glowCss = switch (biome) {
-            case OCEAN -> "radial-gradient(center 50% 5%, radius 55%, rgba(56,189,248,0.28) 0%, rgba(14,165,233,0.08) 45%, transparent 75%)";
-            case FOREST -> "radial-gradient(center 52% 8%, radius 55%, rgba(250,204,21,0.24) 0%, rgba(132,204,22,0.06) 45%, transparent 75%)";
-            case FORGE -> "radial-gradient(center 50% 85%, radius 58%, rgba(249,115,22,0.32) 0%, rgba(234,88,12,0.08) 50%, transparent 78%)";
-            case SPACE -> "radial-gradient(center 50% 25%, radius 52%, rgba(168,85,247,0.26) 0%, rgba(56,189,248,0.07) 48%, transparent 75%)";
-            case TEMPLE -> "radial-gradient(center 50% 10%, radius 55%, rgba(253,224,71,0.22) 0%, rgba(56,189,248,0.06) 45%, transparent 75%)";
-            case MOUNTAIN -> "radial-gradient(center 50% 15%, radius 55%, rgba(226,232,240,0.22) 0%, rgba(148,163,184,0.06) 45%, transparent 75%)";
+            case OCEAN ->
+                    "radial-gradient(center 50% 5%, radius 55%, rgba(56,189,248,0.28) 0%, rgba(14,165,233,0.08) 45%, transparent 75%)";
+            case FOREST ->
+                    "radial-gradient(center 52% 8%, radius 55%, rgba(250,204,21,0.24) 0%, rgba(132,204,22,0.06) 45%, transparent 75%)";
+            case FORGE ->
+                    "radial-gradient(center 50% 85%, radius 58%, rgba(249,115,22,0.32) 0%, rgba(234,88,12,0.08) 50%, transparent 78%)";
+            case SPACE ->
+                    "radial-gradient(center 50% 25%, radius 52%, rgba(168,85,247,0.26) 0%, rgba(56,189,248,0.07) 48%, transparent 75%)";
+            case TEMPLE ->
+                    "radial-gradient(center 50% 10%, radius 55%, rgba(253,224,71,0.22) 0%, rgba(56,189,248,0.06) 45%, transparent 75%)";
+            case MOUNTAIN ->
+                    "radial-gradient(center 50% 15%, radius 55%, rgba(226,232,240,0.22) 0%, rgba(148,163,184,0.06) 45%, transparent 75%)";
         };
 
         Region ambientGlow = new Region();
@@ -484,6 +491,7 @@ public class ArenaAtmosphereEffect {
             animations.add(loop);
         }
     }
+
     /**
      * Lägger in valfria högupplösta förgrundsdetaljer (props) i skärmens nedre hörn.
      * Lägg filerna i src/main/resources/images/props/ (transparent PNG).
@@ -495,25 +503,113 @@ public class ArenaAtmosphereEffect {
 
         switch (biome) {
             case OCEAN -> {
-                addCornerProp(layer, "/images/props/prop_coral_left.png", 0.01, 0.72, 175, false);
-                addCornerProp(layer, "/images/props/prop_starfish_right.png", 0.87, 0.76, 130, false);
+                addCornerProp(layer, "/images/props/prop_coral_left.png", 0.01, 0.72, 175, false, false, null);
+                addCornerProp(layer, "/images/props/prop_starfish_right.png", 0.87, 0.76, 130, false, false, null);
             }
             case FOREST -> {
-                addCornerProp(layer, "/images/props/prop_fern_left.png", 0.00, 0.70, 185, false);
-                addCornerProp(layer, "/images/props/prop_mushrooms_right.png", 0.88, 0.74, 135, false);
+                // Helbreddslianer under toppanelen (hamnar bakom Intel-korten eftersom arenaContent har viewOrder = -1)
+                ImageView topVines = UIUtils.loadImageView("/images/props/prop_vines_top.png", 0, 210);
+                if (topVines != null) {
+                    topVines.setPreserveRatio(false);
+                    topVines.setSmooth(true);
+                    topVines.setMouseTransparent(true);
+                    topVines.fitWidthProperty().bind(layer.widthProperty());
+                    topVines.layoutXProperty().set(0);
+                    topVines.layoutYProperty().bind(layer.heightProperty().multiply(0.035)); // Precis under toppanelen
+                    layer.getChildren().add(topVines);
+
+                    TranslateTransition sway = new TranslateTransition(Duration.seconds(4.8), topVines);
+                    sway.setFromX(-3);
+                    sway.setToX(3);
+                    sway.setInterpolator(Interpolator.EASE_BOTH);
+                    sway.setAutoReverse(true);
+                    sway.setCycleCount(Animation.INDEFINITE);
+                    sway.play();
+                    topVines.sceneProperty().addListener((_, _, newScene) -> {
+                        if (newScene == null) sway.stop();
+                    });
+                }
+
+                // Svampar nere till höger med mjukt pulserande bioluminiscent sken
+                addCornerProp(layer, "/images/props/prop_mushrooms_right.png", 0.88, 0.74, 135, false, false, "#38bdf8");
             }
+
             case FORGE -> {
-                addCornerProp(layer, "/images/props/prop_chain_left.png", 0.01, 0.68, 175, false);
-                addCornerProp(layer, "/images/props/prop_anvil_shards_right.png", 0.87, 0.75, 140, false);
+                addCornerProp(layer, "/images/props/prop_chain_left.png", 0.01, 0.68, 175, false, false, null);
+                addCornerProp(layer, "/images/props/prop_anvil_shards_right.png", 0.87, 0.75, 140, false, false, null);
             }
             case SPACE -> {
-                addCornerProp(layer, "/images/props/prop_crystal_left.png", 0.02, 0.68, 155, true);
-                addCornerProp(layer, "/images/props/prop_rune_rock_right.png", 0.88, 0.70, 145, true);
+                addCornerProp(layer, "/images/props/prop_crystal_left.png", 0.02, 0.68, 155, true, false, "#c084fc");
+                addCornerProp(layer, "/images/props/prop_rune_rock_right.png", 0.88, 0.70, 145, true, false, "#38bdf8");
             }
             default -> {}
         }
 
         return layer;
+    }
+
+    private static void addCornerProp(Pane layer, String path, double pctX, double pctY,
+                                      double targetHeight, boolean floating, boolean swaying, String glowHex) {
+        javafx.scene.image.ImageView iv = UIUtils.loadImageView(path, 0, targetHeight);
+        if (iv == null) return;
+
+        iv.setPreserveRatio(true);
+        iv.setSmooth(true);
+        iv.setMouseTransparent(true);
+        iv.setCache(true);
+        iv.setCacheHint(CacheHint.QUALITY);
+        iv.layoutXProperty().bind(layer.widthProperty().multiply(pctX));
+        iv.layoutYProperty().bind(layer.heightProperty().multiply(pctY));
+
+        layer.getChildren().add(iv);
+
+        List<Animation> propAnims = new ArrayList<>();
+
+        if (floating) {
+            TranslateTransition hover = new TranslateTransition(Duration.seconds(2.8 + RAND.nextDouble()), iv);
+            hover.setFromY(-5);
+            hover.setToY(5);
+            hover.setInterpolator(Interpolator.EASE_BOTH);
+            hover.setAutoReverse(true);
+            hover.setCycleCount(Animation.INDEFINITE);
+            hover.play();
+            propAnims.add(hover);
+        }
+
+        if (swaying) {
+            // Subtil vindrörelse i sidled för hängande lianer
+            TranslateTransition sway = new TranslateTransition(Duration.seconds(4.2 + RAND.nextDouble() * 1.4), iv);
+            sway.setFromX(-4);
+            sway.setToX(4);
+            sway.setInterpolator(Interpolator.EASE_BOTH);
+            sway.setAutoReverse(true);
+            sway.setCycleCount(Animation.INDEFINITE);
+            sway.play();
+            propAnims.add(sway);
+        }
+
+        if (glowHex != null) {
+            javafx.scene.effect.DropShadow glow = new javafx.scene.effect.DropShadow(16, Color.web(glowHex, 0.45));
+            glow.setSpread(0.15);
+            iv.setEffect(glow);
+
+            Timeline pulse = new Timeline(
+                    new KeyFrame(Duration.ZERO, new KeyValue(glow.radiusProperty(), 10), new KeyValue(glow.colorProperty(), Color.web(glowHex, 0.25))),
+                    new KeyFrame(Duration.seconds(2.6), new KeyValue(glow.radiusProperty(), 22), new KeyValue(glow.colorProperty(), Color.web(glowHex, 0.72)))
+            );
+            pulse.setAutoReverse(true);
+            pulse.setCycleCount(Animation.INDEFINITE);
+            pulse.play();
+            propAnims.add(pulse);
+        }
+
+        if (!propAnims.isEmpty()) {
+            iv.sceneProperty().addListener((_, _, newScene) -> {
+                if (newScene == null) {
+                    propAnims.forEach(Animation::stop);
+                }
+            });
+        }
     }
 
     private static void addCornerProp(Pane layer, String path, double pctX, double pctY, double targetHeight, boolean floating) {

@@ -246,6 +246,41 @@ public class EncounterLogic {
         }
         return bonus;
     }
+    public List<Enemy> applyAllyBuff(Enemy source, int blockAmount, int armorAmount, boolean includeSelf) {
+        List<Enemy> buffed = new ArrayList<>();
+        if (source == null || !source.isAlive()) {
+            return buffed;
+        }
+        for (Enemy ally : livingEnemies) {
+            if (!ally.isAlive() || ally.getType() == EnemyType.ASTRAL_PORTAL) {
+                continue;
+            }
+            if (!includeSelf && ally == source) {
+                continue;
+            }
+            boolean changed = false;
+            if (blockAmount > 0) {
+                ally.gainBlock(blockAmount);
+                changed = true;
+            }
+            if (armorAmount > 0) {
+                int cap = switch (ally.getType().getAct()) {
+                    case 1 -> 2;
+                    case 2 -> 3;
+                    case 3 -> 4;
+                    default -> 5;
+                };
+                if (ally.getArmor() < cap) {
+                    ally.gainArmor(armorAmount);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                buffed.add(ally);
+            }
+        }
+        return buffed;
+    }
 
     public int getCurrentAct() {
         return Math.min(MAX_ACTS, ((level - 1) / 4) + 1);

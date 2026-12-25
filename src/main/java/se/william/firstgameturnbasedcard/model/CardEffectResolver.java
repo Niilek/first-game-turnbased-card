@@ -217,14 +217,16 @@ public class CardEffectResolver {
                     GameBalance.WIND_STRIKE_T1_BASE_DMG,
                     GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT,
                     GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT,
-                    GameBalance.WIND_STRIKE_T1_MAX_CONSUME
+                    GameBalance.WIND_STRIKE_T1_MAX_CONSUME,
+                    GameBalance.WIND_STRIKE_T1_MIN_WEAKEN_FLAT
             );
             case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(
                     player, target,
                     GameBalance.WIND_STRIKE_T2_BASE_DMG,
                     GameBalance.WIND_STRIKE_MID_WEAKEN_PCT,
                     GameBalance.WIND_STRIKE_T2_MAX_WEAKEN_PCT,
-                    GameBalance.WIND_STRIKE_T2_MAX_CONSUME
+                    GameBalance.WIND_STRIKE_T2_MAX_CONSUME,
+                    GameBalance.WIND_STRIKE_T2_MIN_WEAKEN_FLAT
             );
 
             case POISON_CATALYST -> {
@@ -253,21 +255,31 @@ public class CardEffectResolver {
         }
     }
 
-    private static void resolveWindStrike(Player player, Enemy target, int baseDamage, int baseWeakenPercent, int maxWeakenPercent, int maxConsume) {
+    private static void resolveWindStrike(
+            Player player,
+            Enemy target,
+            int baseDamage,
+            int baseWeakenPercent,
+            int maxWeakenPercent,
+            int maxConsume,
+            int minFlatReduction
+    ) {
         int consumedDodge = player.consumeCombatDodge(maxConsume);
         int bonusSteps = consumedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
         int totalDamage = baseDamage + bonusSteps;
         int weakenPercent = Math.min(maxWeakenPercent, baseWeakenPercent + (bonusSteps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP));
         int weakenTurns;
+        int effectiveMinFlat = minFlatReduction;
         if (consumedDodge >= 18) {
             weakenTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
+            effectiveMinFlat = Math.max(effectiveMinFlat, GameBalance.WIND_STRIKE_T3_MIN_WEAKEN_FLAT);
         } else if (consumedDodge >= 6) {
             weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
         } else {
             weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
         }
         if (target != null) {
-            target.applyWeakened(weakenPercent, weakenTurns);
+            target.applyWeakened(weakenPercent, weakenTurns, effectiveMinFlat);
             dealPhysicalDamage(player, target, totalDamage);
         }
     }

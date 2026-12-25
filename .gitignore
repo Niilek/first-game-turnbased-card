@@ -6,6 +6,7 @@ target/
 
 ### IntelliJ IDEA ###
 dependency-reduced-pom.xml
+raw_*/
 .idea/
 *.iws
 *.iml

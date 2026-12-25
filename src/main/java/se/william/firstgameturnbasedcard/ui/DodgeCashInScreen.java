@@ -66,7 +66,7 @@ public class DodgeCashInScreen extends VBox {
         int evoCost = GameBalance.CASH_IN_DODGE_EVOLUTION_COST;
         int baseGain = GameBalance.CASH_IN_BASE_DODGE_GAIN;
         int maxGain = GameBalance.CASH_IN_MAX_DODGE_GAIN;
-        if (player.getMaxDodge() < GameBalance.MAX_CASH_IN_MAX_DODGE) {
+        if (player.getMaxDodge() < GameBalance.PLAYER_ABSOLUTE_MAX_DODGE) {
             boolean canAfford = dodge >= evoCost;
             String tag = canAfford
                     ? "Cost: " + evoCost + "% Dodge"
@@ -76,7 +76,7 @@ public class DodgeCashInScreen extends VBox {
                     "/images/icons/icon_dodge.png", "»", "#7dcfff",
                     tag,
                     "+" + baseGain + "% Base Dodge & +" + maxGain + "% Max Cap",
-                    "Raises your permanent Dodge floor (" + player.getBaseDodge() + "% → " + Math.min(GameBalance.MAX_CASH_IN_BASE_DODGE, player.getBaseDodge() + baseGain) + "%) and cap (" + player.getMaxDodge() + "% → " + Math.min(GameBalance.MAX_CASH_IN_MAX_DODGE, player.getMaxDodge() + maxGain) + "%).",
+                    "Raises your permanent Dodge floor (" + player.getBaseDodge() + "% → " + Math.min(player.getMaxDodge(), player.getBaseDodge() + baseGain) + "%) and cap (" + player.getMaxDodge() + "% → " + Math.min(GameBalance.PLAYER_ABSOLUTE_MAX_DODGE, player.getMaxDodge() + maxGain) + "%).",
                     canAfford ? () -> {
                         player.cashInDodge(evoCost);
                         player.increaseBaseDodge(baseGain);

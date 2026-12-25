@@ -1,0 +1,52 @@
+GAME_BALANCE.txt - Evolution Ascendant (Synkad mot kod & KEEP_UPDATED_2)
+
+1. Spelarens Kärnsystem & Resurser (GameBalance.java / Player.java)
+- Grundvärden: Start-HP 30, Start-Energi 3 (PLAYER_MAX_ENERGY = 5), Start-Max-Dodge 20% (absolut tak 60%), Max-Armor 50, Start-Armor Penetration 0, Turn-1 Start-Block +3.
+- Dodge Cash-In (Evolution): Kostnad 15% Dodge -> +3% Base Dodge, +4% Max Dodge (behåller buffert mot Start-Max-Dodge 20%).
+- Energikurva (3 -> 4 -> 5):
+  * Akt 1: 3 Base Energy.
+  * Efter Akt 1 Boss (BossRelicRewardScreen): +1 Base Energy om currentAct == 1 && baseEnergy < maxEnergy (4 från Akt 2).
+  * Akt 3–4 (Dodge Cash-In): 5:e Base Energy via 35% Dodge Cash-In (max 1/run).
+- Boss-vinstbonus & reliker (BossRelicRewardScreen.java):
+  * Automatiskt: +5 Max HP permanent vid besegrad Akt-boss.
+  * Val (1 st): +1 Base Armor, +1 Armor Penetration, +8% Base & Max Dodge eller Full Heal + 25g.
+- Elite-isolering & Vinstbonus (EncounterLogic.java / VictoryOverlay.java):
+  * Enbart vid Elite-noden (level % 4 == 2) med följeslagare. Ger +60% guld, +5 Max HP permanent samt val mellan alla 3 tematiska Elite-kort för respektive akts Elite-fiende.
+
+2. Försvarslager & Offermekaniker
+- Skadeordning: Armor reducerar inkommande skada först per träff; därefter Block; därefter HP.
+- Strids-Armor (combatBonusArmor): Rustning från kort/potions sparas hela striden ut (utöver baseArmor) och nollställs vid ny strid.
+- Dodge: Sparad dodge (savedRunDodge) ökar +5% per vunnen strid upp till maxDodge.
+- Poison & Resistance: Fiendens Armor påverkar enbart fysisk skada. Weaken och Armor Shred (-8%/poäng) sänker fiendens Poison Resistance (tak 75%). Spelarens Armor ger 20% Poison Res/poäng (max 75%).
+- Wind Charges (combo-poäng): Max 6 (MAX_WIND_CHARGES). Direkta/aktiva Dodge-kort ger Wind Charges (samt bonus vid över-cap per 4% Dodge). Upwind ger enbart Combat Dodge. Nollställs per strid.
+- Wind strike (1E, Tier 1) / Gale tempest (2E, Tier 2):
+  * Base damage T1: 4 (sänkt från 5/6 för att balansera Wind Charges-skalning).
+  * Konsumerar Wind Charges (T1 max 3, T2 max 5; +1 dmg & +3% Weaken per charge) samt sekundärt earnedCombatDodge (nollställer inte savedRunDodge/baseDodge).
+  * Weaken använder Math.max med fast reduktionsgolv (1 / 2 / 3 beroende på nivå) så att låga slag aldrig får noll-effekt.
+- Shield bash (1E, Tier 1) / Reckless assault (1E, Tier 2): Konsumerar 50% Block; skada baseras på Block-kvot + Armor; applicerar Armor Shred (-1 till -3 / -4, 1–3t).
+- Upwind (1E) / Upwind+ (1E): +3% / +5% Combat Dodge i början av nästa 3 turer (stackar upp till 4t).
+
+3. Klassystem, Startlek & Kortmatris (PlayerClass.java / Deck.java / CardType.java)
+- Startlek: 14 kort totalt (12 universella + 2 signaturkort). Handstorlek: 5.
+  * Universell bas (12): 3x ATTACK_1, 1x ATTACK_2, 3x BLOCK_1, 1x BLOCK_2, 2x COMBO_1, 1x UTILITY_FORTIFY_1, 1x UTILITY_UPWIND_1.
+- Klasser: Iron Vanguard (ARMOR_1 + UTILITY_SHIELD_BASH_1), Phantom Dancer (DODGE_STEP_1 + UTILITY_WIND_STRIKE_1), Venomancer (POISON_1 + POISON_JAB_1).
+- Shifting Armor-kedja: ARMOR_1 (Chitin plating, +1 Armor / +1 Thorns), ARMOR_2 (Iron carapace, +1 Armor / +2 Thorns), ARMOR_3 (Adamantine plate, +2 Armor / +3 Thorns).
+- Draft & Lek-tak: Energy-kedjan max 1; Block+Draw, Dodge+Draw, Shield Bash och Wind Strike max 2.
+- Kända kodavvikelser att notera:
+  * UTILITY_BULWARK_PREP finns fortfarande i CardType.java.
+  * POISON_DARTS_1 har applyPoisonDarts() i CardEffectResolver.java men anropas inte i resolveUtilityCard().
+  * POISON_JAB_1/2 applicerar Poison lika med rullad skada (target.applyPoison(dmg)).
+
+4. Akt-rosters, AI-roller & Bossförmågor (EnemyType.java / Enemy.java / EnemyTurnExecutor.java)
+- Max 4 fiender i strid, max 2 av samma typ. Aggressiva jägare rullar ej ren Defend/BuffArmor; tunga tanks kan göra Heavy Strike med Armor Shred (-1 i Akt 1–2, -2 i Akt 3–4).
+- Akt 1 (OCEAN): Razor crab (13 HP), Moray (10 HP), Electric eel (14 HP). Elite: Lionfish (26 HP) + Abyssal jelly (13 HP). Boss: Anglerfish (34 HP, 15% Res) — Fas 2 (<=50% HP): Lure 13 HP, spawnar Abyssal jelly & Luminous minnow (9 HP, +1 Aura Dmg), ytar efter 3 rundor eller när Lure bryts.
+- Akt 2 (FOREST): Primal bear (28 HP), Velociraptor (16 HP), Venom viper (15 HP), Spore puff (12 HP; Spore Cloud +2 Poison i bossfight). Elite: Sabre tooth (35 HP) + Thornback beetle (20 HP, 3-4 dmg, +1 Enrage/tur). Boss: Ankylosaurus (48 HP, 30% Res, startar med Velociraptor) — Fas 2 (<=50% HP): Shell Lock 18 HP, +6 Block, +4 Charge/runda, spawnar Thornback beetle & Velociraptor.
+- Akt 3 (FORGE): Steam hound (21 HP), Clockwork scarab (30 HP), Brass sentinel (32 HP, 9-13 dmg). Elite: Arch mechanic (44 HP). Boss: Forge colossus (80 HP, 45% Res) — Heat 0–6 (+1/tur & träff; 4+ Critical +2 dmg; 6 Overheat +2 dmg till; block-break vid >=4 Heat tvingar fram Steam Vent med -2 Armor 2t).
+- Akt 4 (SPACE): Star wisp (16 HP), Void stalker (33 HP), Astral octopus (35 HP), Star pangolin (40 HP). Elite: Nebula mantis (58 HP). Boss: Starfire dragon (96 HP, 17-22 dmg, 40% Res) — 4-stegs cykel (STARFIRE_BLAST, MULTI_STRIKE, DEFEND, HEAVY_STRIKE). Fas 2 (<=50% HP): Astral Rift (stashedStarfireDragon + 3 Astral portals 20 HP; var 3:e runda Rift Melt -1 Armor 2t; spawnar Star wisp eller Overcharge +1 dmg vid 4 fiender). Fas 3: återvänder med astralCharge (max +3 dmg).
+- Sparade alt-fiender i EnemyType.java: Biome.TEMPLE (Temple golem, Temple basilisk, Relic sentinel, Solar archon) & Biome.MOUNTAIN (Ogre, Mountain yeti, Ogre chief, Warrior monk).
+- Taunt & BUFF_ALLIES: Tank-roller (t.ex. Razor crab, Thornback beetle, Clockwork scarab, Brass sentinel, Star pangolin, Temple golem, samt Ankylosaurus ovan ytan) har aktiv Taunt när block > 0. Support/buffer-roller (Abyssal jelly, Luminous minnow, Brass sentinel) kan rulla BUFF_ALLIES (+1/+2 Block till allierade, +2 eget Block).
+
+5. Ekonomi, Shop & Rest (ShopScreen.java / GameBalance.java)
+- Shop Burn: 14 + (act-1)*4 g | Shop Upgrade: 22 + (act-1)*5 g | Rest Burn: 10 g | Rest Heal: 10 HP.
+- Unika items: Piercing fang (32g, +1 Pen), Ring of regeneration (26g, +1 HP/tur i 3 rundor i Player.java), Wind cloak (38g, +5% Base/Max Dodge).
+- Gear-kedja: Chainmail (36g, +1 Base Armor) -> Dragon scale (44g, ersätter Chainmail, totalt +2 Base Armor).

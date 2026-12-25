@@ -12,6 +12,7 @@ public class Enemy {
         STARFIRE_BLAST,
         DEFEND,
         BUFF_ARMOR,
+        BUFF_ALLIES,
         MULTI_STRIKE,
         HEAVY_STRIKE,
         COMBO_STRIKE,
@@ -32,6 +33,7 @@ public class Enemy {
     private int armorShredTurns = 0;
     private int weakenedPercent = 0;
     private int weakenedTurns = 0;
+    private int weakenedMinFlatReduction = 0;
     private int poison = 0;
     private int lastPoisonResistedCount = 0;
     private final boolean isBoss;
@@ -508,16 +510,24 @@ public class Enemy {
             return;
         }
 // B. Gift-, Tank- och balanserade fiender
-        if (canPoison && roll < 36) {
+        boolean canBuffAllies = (type == EnemyType.ABYSSAL_JELLY
+                || type == EnemyType.LUMINOUS_MINNOW
+                || type == EnemyType.BRASS_SENTINEL);
+
+        if (canPoison && roll < 34) {
             nextIntent = IntentType.POISON_ATTACK;
             intentValue = Math.max(1, minDamage / 2);
             intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
-        } else if (canArmorBuff && armor < maxArmorCap && !isDefensiveOrBuff && roll < 22) {
+        } else if (canBuffAllies && turnCount > 1 && roll < 48) {
+            nextIntent = IntentType.BUFF_ALLIES;
+            intentValue = (type.getAct() >= 3) ? 2 : 1; // +Block till levande allierade
+            intentSecondary = 2;                       // +2 eget Block (aktiverar Taunt på Brass Sentinel)
+        } else if (canArmorBuff && armor < maxArmorCap && !isDefensiveOrBuff && roll < 62) {
             nextIntent = IntentType.BUFF_ARMOR;
             intentValue = 1;
             intentSecondary = 0;
-        } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 34) {
-            if (roll < 18) {
+        } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 76) {
+            if (roll < 68) {
                 nextIntent = IntentType.COMBO_STRIKE;
                 intentValue = Math.max(2, (int) Math.round(minDamage * 0.7));
                 intentSecondary = Math.max(2, (baseBlock + type.getAct()) / 2 + 1);
@@ -526,7 +536,7 @@ public class Enemy {
                 intentValue = Math.max(3, baseBlock + type.getAct());
                 intentSecondary = 0;
             }
-        } else if (isDefensiveOrBuff && roll < 35) {
+        } else if (isDefensiveOrBuff && roll < 84) {
 // Efter en buff/defend-runda slår tanken till hårt och krossar Armor!
             nextIntent = IntentType.HEAVY_STRIKE;
             intentValue = maxDamage + 1;
@@ -648,21 +658,66 @@ public class Enemy {
             weakenedTurns--;
             if (weakenedTurns == 0) {
                 weakenedPercent = 0;
+                weakenedMinFlatReduction = 0;
             }
         }
     }
+    public boolean isTauntEligible() {
+        return switch (type) {
+            case RAZOR_CRAB,
+                 THORNBACK_BEETLE,
+                 CLOCKWORK_SCARAB,
+                 BRASS_SENTINEL,
+                 STAR_PANGOLIN,
+                 TEMPLE_GOLEM -> true;
+            case ANKYLOSAURUS -> !submerged;
+            default -> false;
+        };
+    }
+
+    public boolean hasActiveTaunt() {
+        return isAlive() && !submerged && isTauntEligible() && block > 0;
+    }
+
+    public void gainBlock(int amount) {
+        if (amount > 0) {
+            this.block += amount;
+        }
+    }
+
+    public void gainArmor(int amount) {
+        if (amount > 0) {
+            this.armor += amount;
+        }
+    }
+
     public void applyArmorShred(int amount, int turns) {
         this.armorShred = Math.max(this.armorShred, amount);
         this.armorShredTurns = Math.max(this.armorShredTurns, turns);
     }
+
     public void applyWeakened(int percent, int turns) {
+        applyWeakened(percent, turns, 0);
+    }
+
+    public void applyWeakened(int percent, int turns, int minFlatReduction) {
         this.weakenedPercent = Math.max(this.weakenedPercent, percent);
         this.weakenedTurns = Math.max(this.weakenedTurns, turns);
+        this.weakenedMinFlatReduction = Math.max(this.weakenedMinFlatReduction, minFlatReduction);
     }
+
     private int applyWeakenedModifier(int rawDamage) {
-        if (weakenedPercent <= 0 || rawDamage <= 0) return rawDamage;
-        double mult = Math.max(0.0, 1.0 - (weakenedPercent / 100.0));
-        return Math.max(1, (int) Math.round(rawDamage * mult));
+        if (rawDamage <= 0 || (weakenedPercent <= 0 && weakenedMinFlatReduction <= 0)) {
+            return rawDamage;
+        }
+        int pctReduction = (weakenedPercent > 0)
+                ? (int) Math.floor(rawDamage * (weakenedPercent / 100.0))
+                : 0;
+        int flatFloor = (weakenedMinFlatReduction > 0)
+                ? Math.min(rawDamage - 1, weakenedMinFlatReduction)
+                : 0;
+        int reduction = Math.max(pctReduction, flatFloor);
+        return Math.max(1, rawDamage - Math.max(0, reduction));
     }
     private boolean isAttackIntent() {
         return nextIntent == IntentType.ATTACK

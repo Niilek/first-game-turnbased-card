@@ -1,0 +1,23 @@
+START_HERE.txt - Evolution Ascendant (docs/ai/)
+
+VAD ÄR SPELET?
+- Evolution Ascendant (first-game-turnbased-card): 2D dark fantasy turn-based roguelike card game.
+- Tech stack: Java 25, JavaFX 21.0.6, Maven + maven-shade-plugin.
+- Entry points: Launcher -> HelloApplication -> GameUI (skalar 1580x840 med Scale, F11/Alt+Enter).
+
+HUR DU ANVÄNDER DENNA MAPP I EN NY CHATT
+1. Bifoga alltid PROJECT_ARCHITECTURE.txt för att se klasser och "Vem anropar vem".
+2. Bifoga 1 relevant stödfil beroende på uppgift:
+   - GAME_BALANCE.txt (regler, siffror, kort, bossar, eliter, ekonomi)
+   - LATEST_CHANGES.txt (senaste commit + aktiv TODO)
+   - DESIGN_ROADMAP.txt (EJ implementerat: metaprogression, Akt 5–9, 3 build-slots)
+   - ASSETS_MANIFEST.txt (sökvägar för bakgrunder, sprites, ikoner, ljud)
+3. Bifoga bara de .java-filer som ingår i den kedja som ska ändras.
+
+REGLER FÖR AI-HJÄLP I DETTA PROJEKT
+- Håll refaktorering och spelbalans isär (en sak per commit).
+- Behåll befintliga publika metoder/signaturer där det går så få filer påverkas.
+- Dubbelkolla exakta metodnamn mot bifogade .java-filer — anta inget som bara står i DESIGN_ROADMAP.txt.
+- Ge fullständiga filer eller tydliga, avgränsade utdrag (minimera manuellt klipp-och-klistra).
+- Påminn om att uppdatera relevant rad i docs/ai/ i samma commit som koden ändras.
+```[cite: 24, 25]

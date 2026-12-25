@@ -95,7 +95,6 @@ public class ShopScreen extends Pane {
                 ItemType.SMOKE_BOMB,
                 ItemType.PIERCING_FANG,
                 ItemType.RING_OF_REGEN,
-                ItemType.WIND_CLOAK,
                 ItemType.CHAINMAIL,
                 ItemType.DRAGON_SCALE
         };
@@ -436,8 +435,6 @@ public class ShopScreen extends Pane {
             String uniquePath;
             if (nameLower.contains("dragon")) {
                 uniquePath = "/images/icons/item_dragonscale.png";
-            } else if (nameLower.contains("wind") || nameLower.contains("cloak")) {
-                uniquePath = "/images/icons/item_wind_cloak.png";
             } else if (nameLower.contains("ring")) {
                 uniquePath = "/images/icons/item_ring_regen.png";
             } else if (nameLower.contains("fang") || nameLower.contains("pierc")) {

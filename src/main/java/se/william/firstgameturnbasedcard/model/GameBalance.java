@@ -10,9 +10,10 @@ public final class GameBalance {
     public static final int PLAYER_START_HP = 30;
     public static final int PLAYER_START_ENERGY = 3;
     public static final int PLAYER_MAX_ENERGY = 5;
+    public static final int MAX_WIND_CHARGES = 6;
     public static final int PLAYER_START_MAX_DODGE = 20;
     public static final int PLAYER_ABSOLUTE_MAX_DODGE = 60;
-    public static final int PLAYER_MAX_ARMOR = 50;
+    public static final int PLAYER_MAX_ARMOR = 10;
     public static final int RING_OF_REGEN_TURNS = 3;
     public static final int PLAYER_TURN_1_START_BLOCK = 3;
 
@@ -28,18 +29,16 @@ public final class GameBalance {
     // ==========================================
     // DODGE CASH-IN (META PROGRESSION)
     // ==========================================
-    public static final int CASH_IN_MIN_THRESHOLD = 20;
-
-    public static final int CASH_IN_DODGE_EVOLUTION_COST = 20;
-    public static final int CASH_IN_BASE_DODGE_GAIN = 5;
-    public static final int CASH_IN_MAX_DODGE_GAIN = 8;
-    public static final int MAX_CASH_IN_BASE_DODGE = 25;
-    public static final int MAX_CASH_IN_MAX_DODGE = PLAYER_ABSOLUTE_MAX_DODGE;
+    public static final int CASH_IN_DODGE_EVOLUTION_COST = 15;
+    public static final int CASH_IN_BASE_DODGE_GAIN = 3;
+    public static final int CASH_IN_MAX_DODGE_GAIN = 4;
 
     public static final int CASH_IN_DODGE_BOOST_COST = 25;
-    public static final int CASH_IN_ENERGY_COST = 35;
-    public static final int MAX_DODGE_ENERGY_UPGRADES = 1;
+    public static final int DODGE_BOOST_FLAT_BONUS = 20;
 
+    public static final int CASH_IN_ENERGY_COST = 35;
+    public static final int CASH_IN_ENERGY_PERMANENT_DODGE_PENALTY = 10;
+    public static final int MAX_DODGE_ENERGY_UPGRADES = 1;
     // ==========================================
     // DEFENSIVE DRAW CHAINS (1 ENERGY)
     // ==========================================
@@ -60,21 +59,29 @@ public final class GameBalance {
     // ==========================================
     // FINISHER, DEFENSE & UTILITY CARD BALANCE
     // ==========================================
-    // Wind Strike / Gale Tempest -> Konsumerar intjänad Combat Dodge (nollställs vid användning)
-    public static final int WIND_STRIKE_T1_BASE_DMG = 3;
-    public static final int WIND_STRIKE_T1_MAX_CONSUME = 12;
-    public static final int WIND_STRIKE_T1_MAX_WEAKEN_PCT = 20;
+    // Wind Charges (combo-poäng för Wind Strike / Gale Tempest)
+    public static final int WIND_STRIKE_T1_MAX_CHARGES = 3;
+    public static final int WIND_STRIKE_T2_MAX_CHARGES = 5;
+    public static final int WIND_STRIKE_DMG_PER_CHARGE = 1;
+    public static final int WIND_STRIKE_WEAKEN_PCT_PER_CHARGE = 3;
 
-    public static final int WIND_STRIKE_T2_BASE_DMG = 5;
+    public static final int WIND_STRIKE_T1_BASE_DMG = 4;
+    public static final int WIND_STRIKE_T1_MAX_CONSUME = 12;
+    public static final int WIND_STRIKE_T1_MAX_WEAKEN_PCT = 25;
+    public static final int WIND_STRIKE_T1_MIN_WEAKEN_FLAT = 1;
+
+    public static final int WIND_STRIKE_T2_BASE_DMG = 8;
     public static final int WIND_STRIKE_T2_MAX_CONSUME = 24;
-    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 35;
+    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 40;
+    public static final int WIND_STRIKE_T2_MIN_WEAKEN_FLAT = 2;
+
+    public static final int WIND_STRIKE_T3_MIN_WEAKEN_FLAT = 3;
 
     public static final int WIND_STRIKE_DODGE_PER_BONUS = 3;
     public static final int WIND_STRIKE_WEAKEN_PER_STEP = 3;
 
-    public static final int WIND_STRIKE_LOW_WEAKEN_PCT = 10;
-    public static final int WIND_STRIKE_MID_WEAKEN_PCT = 15;
-
+    public static final int WIND_STRIKE_LOW_WEAKEN_PCT = 15;
+    public static final int WIND_STRIKE_MID_WEAKEN_PCT = 20;
     // Shield Bash / Reckless Assault -> Armor Shred (sänker fiendens Armor & Poison Resistance i steg)
     public static final double SHIELD_BASH_T1_BLOCK_RATIO = 0.50;
     public static final double SHIELD_BASH_T1_ARMOR_MULT = 1.0;

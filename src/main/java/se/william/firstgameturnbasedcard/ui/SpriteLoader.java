@@ -52,8 +52,31 @@ public class SpriteLoader {
 
     public static ImageView loadBiomeBackgroundImage(Biome biome, boolean isBoss) {
         ActTheme theme = ActTheme.forBiome(biome);
-        String file = isBoss ? theme.getBossBgFileName() : theme.getBgFileName();
-        return loadFlexibleImageView("/images/backgrounds/" + file, 0, 0);
+        String rawFile = isBoss ? theme.getBossBgFileName() : theme.getBgFileName();
+        String baseName = rawFile.replace(".png", "").replace(".jpg", "");
+        return loadFlexibleImageView("/images/backgrounds/" + baseName, 0, 0);
+    }
+
+    public static ImageView loadActForegroundImage(int act, boolean isBoss) {
+        return loadBiomeForegroundImage(Biome.getStandardBiomeForAct(act), isBoss);
+    }
+
+    public static ImageView loadBiomeForegroundImage(Biome biome, boolean isBoss) {
+        String baseFile = switch (biome) {
+            case OCEAN -> "overlay_ocean";
+            case FOREST -> "overlay_forest";
+            case FORGE -> "overlay_forge";
+            case SPACE -> "overlay_space";
+            case TEMPLE -> "overlay_temple";
+            case MOUNTAIN -> "overlay_mountain";
+        };
+        if (isBoss) {
+            ImageView bossOverlay = loadFlexibleImageView("/images/overlays/" + baseFile + "boss", 1580, 840);
+            if (bossOverlay != null) {
+                return bossOverlay;
+            }
+        }
+        return loadFlexibleImageView("/images/overlays/" + baseFile, 1580, 840);
     }
 
     public static ImageView loadTransitionBackground(int completedAct) {
@@ -79,12 +102,14 @@ public class SpriteLoader {
     }
 
     public static Node loadHeroSprite(int act, double targetHeight) {
+        targetHeight = 260; // <--- Lägg till denna rad här så blir hjälten större direkt!
         String path = switch (act) {
             case 1 -> "/images/hero/hero_act1";
             case 2 -> "/images/hero/hero_act2";
             case 3 -> "/images/hero/hero_act3";
             default -> "/images/hero/hero_act4";
         };
+
 
         ImageView iv = loadFlexibleImageView(path, 0, targetHeight);
         if (iv != null) {

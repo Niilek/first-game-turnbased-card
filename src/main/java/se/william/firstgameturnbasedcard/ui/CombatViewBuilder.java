@@ -19,6 +19,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.ColorAdjust;
+import javafx.scene.effect.GaussianBlur;
 
 public class CombatViewBuilder {
 
@@ -69,20 +72,31 @@ public class CombatViewBuilder {
             bgView.setPreserveRatio(false);
             bgView.setSmooth(true);
             bgView.setOpacity(0.96);
+
+            // Subtilt skärpedjup: mjukar upp bakgrunden en aning så figurerna kliver fram
+            ColorAdjust bgTone = new ColorAdjust();
+            bgTone.setBrightness(-0.05);
+            bgTone.setContrast(0.04);
+            GaussianBlur bgDepthBlur = new GaussianBlur(1.6);
+            bgDepthBlur.setInput(bgTone);
+            bgView.setEffect(bgDepthBlur);
+
             arenaStack.getChildren().add(bgView);
         }
 
+        // Vinjett + andande akt-ljus (varmt lavasken i Forge, solgläntor i Forest, djuphavsljus i Ocean)
+        Pane depthLighting = ArenaAtmosphereEffect.createDepthLightingLayer(currentBiome, isBossFight);
+        arenaStack.getChildren().add(depthLighting);
+
         // Partiklar (bubblor, eldflugor, gnistor, stjärnor/svart hål)
         arenaStack.getChildren().add(ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight));
-
-        // Förgrundsdetaljer (props)
-        arenaStack.getChildren().add(ArenaAtmosphereEffect.createForegroundPropsLayer(currentBiome, isBossFight));
 
         BorderPane arenaContent = new BorderPane();
         // 1. BYGG STRIDSFÄLTETS NODER FÖRST
         HBox battlefield = new HBox(20);
         battlefield.setAlignment(Pos.BOTTOM_LEFT);
-        battlefield.setPadding(new Insets(0, 75, 0, 175));
+        // Ändra sista siffran (vänster-padding) från 175 till 290:
+        battlefield.setPadding(new Insets(0, 75, 0, 290));
         battlefield.setPickOnBounds(false); // <--- VIKTIGT! Släpper igenom klick till portalerna
 
         VBox heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct);
@@ -98,7 +112,6 @@ public class CombatViewBuilder {
         enemiesRow.setMaxHeight(Region.USE_PREF_SIZE);
         enemiesRow.setPickOnBounds(false); // <--- Släpper igenom klick mellan fiender
 
-        // Eget bakgrundslager för Astral Portals (svävar bakom förgrundens fiender)
         // Eget bakgrundslager för Astral Portals (svävar bakom förgrundens fiender)
         HBox portalsRow = new HBox(26);
         portalsRow.setAlignment(Pos.BOTTOM_CENTER);
@@ -141,7 +154,7 @@ public class CombatViewBuilder {
 
         battlefield.getChildren().addAll(heroVisualNode, heroEnemyGap, enemiesRow, rightArenaSpacer);
 
-        // Lägg portal-lagret BAKOM battlefield i en StackPane
+        // Lägg portal-lagret BAKOM battlefield, och förgrunds-overlayen FRAMFÖR striden (men bakom HUD och kort!)
         StackPane centerBattleStack = new StackPane(portalsRow, battlefield);
         centerBattleStack.setAlignment(Pos.BOTTOM_CENTER);
         centerBattleStack.setPickOnBounds(false);
@@ -191,7 +204,8 @@ public class CombatViewBuilder {
 
         // 2. TOPP-SEKTOR: Korten bundna 1:1 till varje figurs exakta bredd på arenan
         StackPane topHudStack = new StackPane();
-        topHudStack.setPadding(new Insets(62, 75, 0, 175));
+        // Ändra sista siffran från 175 till samma siffra (290) så att hjältens Intel-kort linjerar rakt ovanför:
+        topHudStack.setPadding(new Insets(62, 75, 0, 290));
         topHudStack.setPickOnBounds(false);
 
         Label bannerLabel = new Label(statusBannerText != null ? statusBannerText : "");
@@ -251,7 +265,10 @@ public class CombatViewBuilder {
         bottomBar.setMaxHeight(168);
         bottomBar.setPadding(new Insets(6, 26, 6, 26));
         bottomBar.setMaxWidth(Double.MAX_VALUE);
-        bottomBar.setStyle("-fx-font-family: " + FONT_STACK + "; " + UIUtils.getBiomePanelCss(currentBiome, true));
+        bottomBar.setStyle("-fx-font-family: " + FONT_STACK + "; "
+                + "-fx-background-color: linear-gradient(to top, rgba(10, 14, 24, 0.86) 0%, rgba(10, 14, 24, 0.58) 88%, rgba(10, 14, 24, 0.0) 100%); "
+                + "-fx-border-color: rgba(122, 162, 247, 0.38); "
+                + "-fx-border-width: 1.5 0 0 0;");
 
         HBox leftBottomBox = new HBox(18);
         leftBottomBox.setAlignment(Pos.CENTER);
@@ -325,12 +342,41 @@ public class CombatViewBuilder {
         rightSection.getChildren().add(goldColumn);
         bottomBar.setRight(rightSection);
         arenaContent.setBottom(bottomBar);
+        arenaContent.setPickOnBounds(false);
+        arenaContent.setViewOrder(-1.0); // Lyfter hela UI:t (Intel-kort, spelkort & bottomBar) framför fgOverlay!
+
         Pane floatingTextLayer = new Pane();
         floatingTextLayer.setMouseTransparent(true);
-        arenaStack.getChildren().addAll(arenaContent, floatingTextLayer);
+        floatingTextLayer.setViewOrder(-2.0); // Skadetext flyger allra längst fram
+
+        Pane fgProps = ArenaAtmosphereEffect.createForegroundPropsLayer(currentBiome, isBossFight);
+        fgProps.setEffect(new GaussianBlur(1.2));
+
+        ImageView fgOverlay = SpriteLoader.loadBiomeForegroundImage(currentBiome, isBossFight);
+        if (fgOverlay != null) {
+            fgOverlay.fitWidthProperty().bind(arenaStack.widthProperty());
+            fgOverlay.fitHeightProperty().bind(arenaStack.heightProperty());
+            fgOverlay.setPreserveRatio(false);
+            fgOverlay.setSmooth(true);
+            fgOverlay.setMouseTransparent(true);
+            fgOverlay.setEffect(new GaussianBlur(1.2));
+
+            // I FORGE ska kedjan & städet ligga bakom galler-räcket; i FOREST ska svampar & ormbunkar ligga framför stenen
+            boolean propsBehindOverlay = (currentBiome == Biome.FORGE);
+            if (propsBehindOverlay) {
+                arenaStack.getChildren().addAll(arenaContent, fgProps, fgOverlay, floatingTextLayer);
+            } else {
+                arenaStack.getChildren().addAll(arenaContent, fgOverlay, fgProps, floatingTextLayer);
+            }
+        } else {
+            arenaStack.getChildren().addAll(arenaContent, fgProps, floatingTextLayer);
+        }
+
+
         contentPane.setCenter(arenaStack);
         contentPane.setBottom(null);
         return new CombatViewRefs(heroVisualNode, floatingTextLayer, bannerLabel, enemyVisualMap);
+
     }
 
     private static StackPane createHeroIntelCard(Player player, int currentAct) {

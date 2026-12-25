@@ -1,0 +1,41 @@
+Project Architecture
+
+VEM ANROPAR VEM (Kärnkedjor & beroenden)
+- Start & Skalning:
+  HelloApplication -> GameUI (skalar 1580x840 med Scale, fångar F11/Alt+Enter)
+- Skärmflöde & Run-state (nav):
+  GameUI -> StartScreen -> TutorialScreen -> CardDraftScreen
+  GameUI -> CombatController (strid) | PathChoiceScreen -> RestScreen / ShopScreen
+  GameUI -> VictoryOverlay -> DodgeCashInScreen / BossRelicRewardScreen / CampaignVictoryScreen / GameOverScreen
+  GameUI -> GameDialogs (deck viewer, burn/upgrade) & MechanicsOverlay ('?')
+- Stridsloop & UI-rendering:
+  CombatController -> CombatViewBuilder -> CombatArenaComponents, EnemyArenaNode & CardView
+  EnemyArenaNode -> SpriteLoader, CombatAnimator & UIUtils (intent, debuffs, Heat, HP, tooltips)
+  CardView -> GameBalance, UIUtils & SpriteLoader (ikonrader, Shifting Armor, full-art)
+- Modell & Regelkällor (single source of truth):
+  ActTheme & Biome -> styr akt-namn, bakgrunder, musik & standardbiotoper (OCEAN, FOREST, FORGE, SPACE)
+  EncounterLogic -> styr level/akt, fiendespawns, Elites, Astral Rift & Boss Fas 2
+  Player & Deck -> äger HP, energi, Dodge, Armor, combatBonusArmor, inventory & ActiveBuff
+  Enemy & EnemyTurnExecutor -> äger intent, Forge Colossus Heat/Steam Vent, submerge & auras
+  CardType, CardEffectResolver & GameBalance -> äger kortvärden, formler, priser & tak
+
+1. Översikt & Tech Stack
+- Speltitel: Evolution Ascendant (first-game-turnbased-card)
+- Tech Stack: Java 25, JavaFX 21.0.6, Maven + maven-shade-plugin
+- Entry Points: Launcher -> HelloApplication -> GameUI
+
+2. Kärnfiler & Senaste status
+- CombatViewBuilder.java & ArenaAtmosphereEffect.java: 2.5D-lagerbyggnad med GaussianBlur-skärpedjup, createDepthLightingLayer (akt-ljus & vinjett), helskarms-overlays och animerade förgrunds-props (inkl. topVines i Forest).
+- CombatAnimator.java, CombatController.java & EnemyTurnExecutor.java: Pivot-förankrad andning i fötterna, tydlig Dodge-efterbild och Block-sköld vid fiendeattacker, dammpartiklar vid utfall, ~2.1s turtakt per fiende samt separata vertikala textzoner ovanför hjälten (buffs) och ovanför sköldzonen (Block/HP-skada).
+- Player.java & CardEffectResolver.java: combatBonusArmor sparas hela striden; usedArmorCardThisBattle styr Shifting Armor (⇄) + Thorns. addUniqueItem ersätter Chainmail vid köp av Dragon Scale.
+- CardType.java & GameBalance.java: ARMOR_1 -> ARMOR_2 -> ARMOR_3; CardTier.TIER_4 reserverad; ELITE_RELIC_SENTINEL & ELITE_OGRE_CHIEF saknar +_PLUS i getUpgradedCard().
+- EncounterLogic.java: MAX_ACTS = 4, CP-budget, Boss Fas 2-spawns och Astral Rift.
+- Enemy.java & EnemyTurnExecutor.java: Forge Colossus Heat/Steam Vent (inkl. forced vent), Anglerfish/Ankylosaurus submerge, Astral Portal spawns/Overcharge, Thornback Beetle & Spore Puff.
+- ShopScreen.java & BossRelicRewardScreen.java: Gear-kedja, Burn/Upgrade-kort, boss-relikval och övergångsbakgrund.
+
+3. Nästa steg / To-Dos
+- Bygga persistent halvtransparent energisköld framför hjälten när Block > 0 med egen blå Block-bar och fallande -X-siffror (CombatArenaComponents.java / CombatAnimator.java).
+- Fixa Forge Colossus Overheat-sprite-växling och låta Overheat spawna en Clockwork Scarab (Enemy.java / EncounterLogic.java / SpriteLoader.java).
+- Gå igenom ljus, props & placeringsdetaljer för Akt 1 (Ocean) och Akt 4 (Space), samt fixa konturer på topVines.
+- Speltesta Akt 1–4 med combatBonusArmor, Shifting Armor och Chainmail -> Dragon Scale.
+- Skapa dedikerad icon_thorns.png (fallback till icon_attack.png nu).

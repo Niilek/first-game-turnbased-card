@@ -39,8 +39,10 @@ public class EnemyTurnExecutor {
 
         SequentialTransition turnSequence = new SequentialTransition();
 
+
         for (Enemy enemy : livingEnemies) {
-            PauseTransition preDelay = new PauseTransition(Duration.millis(420));
+            // Lugn takt så du hinner se varje fiendes tur en i taget
+            PauseTransition preDelay = new PauseTransition(Duration.millis(480));
             preDelay.setOnFinished(_ -> {
                 try {
                     if (!enemy.isAlive() || !player.isAlive()) return;
@@ -138,7 +140,25 @@ public class EnemyTurnExecutor {
                     int shredBefore = player.getArmorShred();
 
                     enemy.performTurn(player, auraBonus);
-
+                    if (currentIntent == Enemy.IntentType.BUFF_ALLIES) {
+                        int allyBlock = Math.max(1, enemy.getIntentValue());
+                        List<Enemy> buffedAllies = encounter.applyAllyBuff(enemy, allyBlock, 0, false);
+                        SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                        if (floatingTextLayer != null && enemyMap != null) {
+                            for (Enemy ally : buffedAllies) {
+                                Node allyNode = enemyMap.get(ally);
+                                if (allyNode != null) {
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, allyNode, "+" + allyBlock + " Block", "#7aa2f7");
+                                }
+                            }
+                            if (enemyNode != null && enemy.getIntentSecondary() > 0) {
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+" + enemy.getIntentSecondary() + " Block", "#7aa2f7");
+                            }
+                        }
+                        if (bannerLabel != null) {
+                            bannerLabel.setText(enemy.getDisplayName() + " rallies allies (+" + allyBlock + " Block)!");
+                        }
+                    }
                     // 2b. Forge Colossus: självutlöst Steam Vent efter överhettad tur
                     if (enemy.getType() == EnemyType.FORGE_COLOSSUS && enemy.consumeSteamVentPendingFlag()) {
                         boolean forced = enemy.consumeSteamVentForcedFlag();
@@ -225,29 +245,72 @@ public class EnemyTurnExecutor {
                                 || currentIntent == Enemy.IntentType.COMBO_STRIKE);
 
                         if (isAttack) {
-                            boolean wasDodged = (hpLost == 0 && blockLost == 0 && poisonGained == 0 && shredGained == 0);
-                            if (!wasDodged && player.getThorns() > 0 && enemy.isAlive()) {
-                                int hits = (currentIntent == Enemy.IntentType.MULTI_STRIKE)
-                                        ? Math.max(1, enemy.getIntentSecondary())
-                                        : 1;
-                                int thornsDmg = player.getThorns() * hits;
-                                enemy.takeDamage(thornsDmg);
-                                if (enemyNode != null && floatingTextLayer != null) {
-                                    CombatAnimator.playShakeAnimation(enemyNode);
-                                    CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "-" + thornsDmg + " Thorns", "#ff9e64");
+                            // 1. Fienden gör sitt utfall mot hjälten med dammpartiklar
+                            if (enemyNode != null) {
+                                CombatAnimator.playLungeAnimation(enemyNode);
+                                if (floatingTextLayer != null) {
+                                    CombatAnimator.spawnGroundDustPuff(floatingTextLayer, enemyNode, false);
                                 }
                             }
-                            else {
-                                SoundManager.play(SoundManager.SoundEffect.ATTACK);
+
+                            boolean wasDodged = (hpLost == 0 && blockLost == 0 && poisonGained == 0 && shredGained == 0);
+
+                            if (wasDodged) {
+                                // DODGE: Hjälten kastar sig bakåt med rörelseoskärpa & grön chockvåg
+                                SoundManager.play(SoundManager.SoundEffect.DODGE);
+                                if (bannerLabel != null) {
+                                    bannerLabel.setText("You DODGED " + enemy.getDisplayName() + "'s attack!");
+                                }
                                 if (heroVisualNode != null && floatingTextLayer != null) {
-                                    CombatAnimator.playShakeAnimation(heroVisualNode);
-                                    if (hpLost > 0) {
-                                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + hpLost + " HP", "#f7768e");
-                                    } else if (blockLost > 0) {
-                                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "-" + blockLost + " Block", "#7aa2f7");
+                                    CombatAnimator.playHeroDodgeAnimation(floatingTextLayer, heroVisualNode);
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "DODGED!", "#9ece6a");
+                                }
+                            } else {
+                                // Träff eller Block: visa tydlig reaktion på hjälten
+                                if (hpLost == 0 && blockLost > 0) {
+                                    // HELBLOCKERAD: Blå energisköld flammar upp framför hjälten
+                                    SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                                    if (bannerLabel != null) {
+                                        bannerLabel.setText("You BLOCKED " + enemy.getDisplayName() + "'s attack (-" + blockLost + " Block)!");
+                                    }
+                                    if (heroVisualNode != null && floatingTextLayer != null) {
+                                        CombatAnimator.playHeroBlockAnimation(floatingTextLayer, heroVisualNode);
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, "BLOCKED (-" + blockLost + ")", "#7aa2f7");
+                                    }
+                                } else {
+                                    // HP-SKADA (ev. delvis reducerad av Block): Röd träffskakning
+                                    SoundManager.play(SoundManager.SoundEffect.HIT_TAKEN);
+                                    if (bannerLabel != null) {
+                                        String blockNote = (blockLost > 0) ? " (" + blockLost + " blocked)" : "";
+                                        bannerLabel.setText(enemy.getDisplayName() + " hits you for " + hpLost + " damage" + blockNote + "!");
+                                    }
+                                    if (heroVisualNode != null && floatingTextLayer != null) {
+                                        CombatAnimator.playShakeAnimation(heroVisualNode);
+                                        if (hpLost > 0) {
+                                            CombatAnimator.spawnHeroShieldZoneText(floatingTextLayer, heroVisualNode, "-" + hpLost + " HP", "#f7768e");
+                                        }
+                                        if (blockLost > 0) {
+                                            PauseTransition staggerBlk = new PauseTransition(Duration.millis(140));
+                                            staggerBlk.setOnFinished(_ -> CombatAnimator.spawnHeroShieldZoneText(floatingTextLayer, heroVisualNode, "-" + blockLost + " Block", "#7aa2f7"));
+                                            staggerBlk.play();
+                                        }
+                                    }
+                                }
+
+                                // Thorns-motattack (körs oberoende av om block/hp tog emot slaget)
+                                if (player.getThorns() > 0 && enemy.isAlive()) {
+                                    int hits = (currentIntent == Enemy.IntentType.MULTI_STRIKE)
+                                            ? Math.max(1, enemy.getIntentSecondary())
+                                            : 1;
+                                    int thornsDmg = player.getThorns() * hits;
+                                    enemy.takeDamage(thornsDmg);
+                                    if (enemyNode != null && floatingTextLayer != null) {
+                                        CombatAnimator.playShakeAnimation(enemyNode);
+                                        CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "-" + thornsDmg + " Thorns", "#ff9e64");
                                     }
                                 }
                             }
+
                             if (currentIntent == Enemy.IntentType.COMBO_STRIKE && enemy.getIntentSecondary() > 0
                                     && enemyNode != null && floatingTextLayer != null) {
                                 CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+" + enemy.getIntentSecondary() + " Block", "#7aa2f7");
@@ -255,7 +318,7 @@ public class EnemyTurnExecutor {
 
                             if (!wasDodged && shredGained > 0 && heroVisualNode != null && floatingTextLayer != null) {
                                 final String shredMsg = "-" + player.getArmorShred() + " ARMOR (" + player.getArmorShredTurns() + "t)";
-                                PauseTransition staggerShred = new PauseTransition(Duration.millis(160));
+                                PauseTransition staggerShred = new PauseTransition(Duration.millis(180));
                                 staggerShred.setOnFinished(_ -> CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, shredMsg, "#c084fc"));
                                 staggerShred.play();
                             } else if (!wasDodged && currentIntent == Enemy.IntentType.POISON_ATTACK && heroVisualNode != null && floatingTextLayer != null) {
@@ -263,7 +326,7 @@ public class EnemyTurnExecutor {
                                         ? "+" + poisonGained + " Poison"
                                         : "POISON RESISTED!";
                                 final String poisonColor = (poisonGained > 0) ? "#9ece6a" : "#7dcfff";
-                                PauseTransition staggerPoison = new PauseTransition(Duration.millis(160));
+                                PauseTransition staggerPoison = new PauseTransition(Duration.millis(180));
                                 staggerPoison.setOnFinished(_ -> CombatAnimator.spawnFloatingText(floatingTextLayer, heroVisualNode, poisonMsg, poisonColor));
                                 staggerPoison.play();
                             }
@@ -274,7 +337,8 @@ public class EnemyTurnExecutor {
                 }
             });
 
-            PauseTransition postDelay = new PauseTransition(Duration.millis(750));
+            PauseTransition postDelay = new PauseTransition(Duration.millis(980));
+
             postDelay.setOnFinished(_ -> {
                 try {
                     if (!player.isAlive() || !encounter.hasAliveEnemies()) return;
@@ -317,5 +381,4 @@ public class EnemyTurnExecutor {
         turnSequence.setOnFinished(_ -> onEnemyTurnComplete.run());
         turnSequence.play();
     }
-
 }

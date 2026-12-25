@@ -27,7 +27,7 @@ public class DevLauncherConfig {
         TEMPO_COMBO   // Energy, Draw, Combo & Elite-kort
     }
 
-    public static final int START_LEVEL = 0;
+    public static final int START_LEVEL = 8;
     public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
 
@@ -135,7 +135,6 @@ public class DevLauncherConfig {
                 }
             }
             case WIND_DODGE -> {
-                player.addUniqueItem(ItemType.WIND_CLOAK);
                 player.getDeck().addCard(CardType.UTILITY_UPWIND_1);
                 player.getDeck().addCard(CardType.UTILITY_WIND_STRIKE_1);
                 player.getDeck().addCard(CardType.UTILITY_DRAW_1);
