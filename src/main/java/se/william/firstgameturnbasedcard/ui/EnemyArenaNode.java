@@ -44,7 +44,7 @@ public class EnemyArenaNode {
         box.setPickOnBounds(true);
         box.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
 
-        double targetHeight = isSubmerged ? 210 : (isBoss ? 315 : (isElite ? 220 : 195));
+        double targetHeight = isSubmerged ? 255 : (isBoss ? 385 : (isElite ? 255 : 225));
         String spriteKey = enemy.getEnemyName();
         if (isSubmerged) {
             if (enemy.getType() == EnemyType.ANGLERFISH) {
@@ -56,12 +56,12 @@ public class EnemyArenaNode {
         Node sprite = SpriteLoader.loadEnemySprite(enemy.getSpriteKey(), targetHeight);
 
         if (isSubmerged) {
-            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.68), 11, 0.12, 1.2, 0.12));
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.62), 11, 0.12, 1.2, 0.12));
         } else if (enemy.getType() == EnemyType.FORGE_COLOSSUS && (enemy.isOverheated() || enemy.isCriticalHeat())) {
-            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#ff9e64", 0.82), 14, 0.16, 1.4, 0.14));
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#ff9e64", 0.80), 14, 0.16, 1.4, 0.14));
         } else {
-            Color rimColor = getActRimLightColor(enemy.getType());
-            sprite.setEffect(UIUtils.createSpriteOutlineEffect(rimColor, 10, 0.10, 1.2, 0.12));
+            // Enhetligt mjukt varmvitt kantljus för alla fiender i alla akter
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(255, 245, 228, 0.32), 9, 0.08, 1.2, 0.12));
         }
 
         sprite.setCache(true);
@@ -75,7 +75,7 @@ public class EnemyArenaNode {
         groundShadow.setEffect(new GaussianBlur(12));
         groundShadow.setTranslateX(8);
         groundShadow.setMouseTransparent(true);
-        StackPane.setMargin(groundShadow, new Insets(0, 0, -5, 0));
+        StackPane.setMargin(groundShadow, new Insets(0, 0, 7, 0));// Lyfter skuggan under/lätt bakom fötterna
 
         StackPane spriteContainer = new StackPane(groundShadow, sprite);
         spriteContainer.setAlignment(Pos.BOTTOM_CENTER);
@@ -84,8 +84,15 @@ public class EnemyArenaNode {
 
         // Endast äkta flygande/svävande varelser flyter i luften; alla andra står stadigt på marken
         boolean isFloating = !isSubmerged && isFloatingEnemy(enemy.getType());
+        if (!isFloating) {
+            double sinkY = switch (enemy.getType()) {
+                case ANKYLOSAURUS -> 22;
+                case ENRAGED_BEAR, VELOCIRAPTOR, SABRE_TOOTH, CLOCKWORK_SCARAB, STEAM_HOUND -> 18;
+                default -> 8;
+            };
+            sprite.setTranslateY(sinkY);
+        }
         CombatAnimator.startIdleAnimation(sprite, isFloating);
-        CombatAnimator.startShadowPulseAnimation(groundShadow);
 
         // 1. INTENT-BRICKA (döljs för Astral Portal eftersom den inte attackerar själv)
         VBox topHeader = new VBox(3);
@@ -555,19 +562,6 @@ public class EnemyArenaNode {
         return switch (type) {
             case ABYSSAL_JELLY, LUMINOUS_MINNOW, STAR_WISP, NEBULA_MANTIS, STARFIRE_DRAGON, ASTRAL_PORTAL -> true;
             default -> false;
-        };
-    }
-
-    private static Color getActRimLightColor(EnemyType type) {
-        return switch (type) {
-            case RAZOR_CRAB, MORAY, ELECTRIC_EEL, LIONFISH, ANGLERFISH, ABYSSAL_JELLY, LUMINOUS_MINNOW ->
-                    Color.web("#38bdf8", 0.48); // Act 1 Ocean: kallt djuphavsljus
-            case ENRAGED_BEAR, VELOCIRAPTOR, VENOM_VIPER, SABRE_TOOTH, ANKYLOSAURUS, THORNBACK_BEETLE, SPORE_PUFF ->
-                    Color.web("#86efac", 0.42); // Act 2 Forest: mjukt solfiltrerat skogsljus
-            case CLOCKWORK_SCARAB, BRASS_SENTINEL, STEAM_HOUND, ARCH_MECHANIC, FORGE_COLOSSUS ->
-                    Color.web("#fb923c", 0.56); // Act 3 Forge: varmt lavasken
-            default ->
-                    Color.web("#c084fc", 0.52); // Act 4 Space: kosmiskt stjärnljus
         };
     }
 }

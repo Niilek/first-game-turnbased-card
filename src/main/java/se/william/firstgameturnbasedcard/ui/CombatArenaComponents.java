@@ -218,19 +218,12 @@ public class CombatArenaComponents {
         groundShadow.setFill(Color.rgb(0, 0, 0, 0.58));
         groundShadow.setEffect(new GaussianBlur(11));
         groundShadow.setMouseTransparent(true);
-        StackPane.setMargin(groundShadow, new Insets(0, 0, -4, 0));
+        StackPane.setMargin(groundShadow, new Insets(0, 0, 7, 0));
 
         Node heroSprite = SpriteLoader.loadHeroSprite(currentAct, 195);
-        Color heroRimColor = switch (currentAct) {
-            case 1 -> Color.web("#38bdf8", 0.45); // Ocean
-            case 2 -> Color.web("#86efac", 0.40); // Forest
-            case 3 -> Color.web("#fb923c", 0.52); // Forge lavasken
-            default -> Color.web("#c084fc", 0.48); // Space
-        };
-        heroSprite.setEffect(UIUtils.createSpriteOutlineEffect(heroRimColor, 10, 0.10, 1.2, 0.12));
+        heroSprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(255, 245, 228, 0.34), 9, 0.08, 1.2, 0.12));
         heroSprite.setCache(true);
         heroSprite.setCacheHint(CacheHint.QUALITY);
-
 
         CombatAnimator.startIdleAnimation(heroSprite, currentAct == 1);
         CombatAnimator.startShadowPulseAnimation(groundShadow);

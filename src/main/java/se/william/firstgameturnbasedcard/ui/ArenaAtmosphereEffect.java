@@ -3,6 +3,7 @@ package se.william.firstgameturnbasedcard.ui;
 import javafx.animation.*;
 import javafx.scene.CacheHint;
 import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -228,6 +229,7 @@ public class ArenaAtmosphereEffect {
             double startPct = beamStarts[i];
             Polygon beam = new Polygon(0, 0, 75, 0, 210, 520, 70, 520);
             beam.setFill(Color.web("#fef08a", isBoss ? 0.055 : 0.045));
+            beam.setEffect(new GaussianBlur(45)); // Mjukar upp kanterna så det blir ett naturligt skogsdis
 
             beam.setMouseTransparent(true);
             beam.layoutXProperty().bind(layer.widthProperty().multiply(startPct));
@@ -507,35 +509,24 @@ public class ArenaAtmosphereEffect {
                 addCornerProp(layer, "/images/props/prop_starfish_right.png", 0.87, 0.76, 130, false, false, null);
             }
             case FOREST -> {
-                ImageView topCanopy = UIUtils.loadImageView("/images/props/prop_vines_top.png", 0, 340);
+                ImageView topCanopy = UIUtils.loadImageView("/images/props/prop_vines_top.png", 0, 0);
                 if (topCanopy != null) {
-                    topCanopy.setPreserveRatio(false);
+                    topCanopy.setPreserveRatio(true);
                     topCanopy.setSmooth(true);
                     topCanopy.setMouseTransparent(true);
+                    topCanopy.setFitHeight(0); // VIKTIGT: låt bredden ensam styra skalan!
                     topCanopy.fitWidthProperty().bind(layer.widthProperty());
                     topCanopy.setLayoutX(0);
-                    topCanopy.setLayoutY(0); // Hänger ända uppifrån skärmkanten bakom toppanelen
+                    topCanopy.setLayoutY(-350);
 
-                    javafx.scene.effect.DropShadow canopyGlow = new javafx.scene.effect.DropShadow(18, Color.web("#38bdf8", 0.32));
-                    canopyGlow.setSpread(0.12);
+                    javafx.scene.effect.DropShadow canopyGlow = new javafx.scene.effect.DropShadow(16, Color.web("#38bdf8", 0.30));
+                    canopyGlow.setSpread(0.10);
                     topCanopy.setEffect(canopyGlow);
 
                     layer.getChildren().add(topCanopy);
-
-                    Timeline glowPulse = new Timeline(
-                            new KeyFrame(Duration.ZERO, new KeyValue(canopyGlow.colorProperty(), Color.web("#38bdf8", 0.22))),
-                            new KeyFrame(Duration.seconds(3.2), new KeyValue(canopyGlow.colorProperty(), Color.web("#34d399", 0.48)))
-                    );
-                    glowPulse.setAutoReverse(true);
-                    glowPulse.setCycleCount(Animation.INDEFINITE);
-                    glowPulse.play();
-                    topCanopy.sceneProperty().addListener((_, _, newScene) -> {
-                        if (newScene == null) glowPulse.stop();
-                    });
                 }
-
                 // Svampar nere till höger med mjukt pulserande bioluminiscent sken
-                addCornerProp(layer, "/images/props/prop_mushrooms_right.png", 0.88, 0.74, 135, false, false, "#38bdf8");
+                addCornerProp(layer, "/images/props/prop_mushrooms_right.png", 0.88, 0.74, 135, false, false, "#fbbf24");
             }
 
             case FORGE -> {
