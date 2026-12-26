@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+
 import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.ColorAdjust;
 import javafx.scene.effect.GaussianBlur;
@@ -37,6 +38,97 @@ public class CombatViewBuilder {
     ) {
     }
 
+    private static StackPane createHeroIntelCard(Player player, int currentAct) {
+        String accentHex = "#9ece6a";
+        StackPane card = new StackPane();
+        card.setPrefSize(INTEL_CARD_W, INTEL_CARD_H);
+        card.setMinSize(INTEL_CARD_W, INTEL_CARD_H);
+        card.setMaxSize(INTEL_CARD_W, INTEL_CARD_H);
+        card.setStyle("-fx-background-color: #16161e; -fx-border-color: " + accentHex + "; "
+                + "-fx-border-width: 2.2; -fx-border-radius: 10; -fx-background-radius: 10;");
+        card.setEffect(new DropShadow(12, Color.BLACK));
+        card.setCache(true);
+        card.setCacheHint(CacheHint.QUALITY);
+
+        double innerW = INTEL_CARD_W - 4;
+        double innerH = INTEL_CARD_H - 4;
+        StackPane portraitHolder = buildCoverPortrait(
+                SpriteLoader.loadHeroPortrait(currentAct, innerW, innerH),
+                innerW,
+                innerH
+        );
+        card.getChildren().add(portraitHolder);
+        Region vignette = new Region();
+        vignette.setPrefSize(innerW, innerH);
+        vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(12,16,28,0.58) 0%, rgba(12,16,28,0.02) 38%, rgba(12,16,28,0.06) 64%, rgba(10,13,22,0.78) 100%); -fx-background-radius: 8;");
+        card.getChildren().add(vignette);
+        VBox content = new VBox(4);
+        content.setAlignment(Pos.TOP_CENTER);
+        content.setPadding(new Insets(5, 5, 6, 5));
+        Label nameLbl = new Label(player.getPlayerName());
+        nameLbl.setMaxWidth(Double.MAX_VALUE);
+        nameLbl.setAlignment(Pos.CENTER);
+        nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #f8fafc; -fx-background-color: rgba(12, 16, 28, 0.44); "
+                + "-fx-padding: 2.5 5; -fx-background-radius: 6; -fx-border-color: " + accentHex + "55; -fx-border-radius: 6;");
+        HBox subCornerRow = new HBox(4);
+        subCornerRow.setAlignment(Pos.CENTER);
+        HBox dodgeCorner = createMiniCornerPill("/images/icons/icon_dodge.png", "»", player.getBaseDodge() + "%", "#9ece6a");
+        Region cornerGap = new Region();
+        HBox.setHgrow(cornerGap, Priority.ALWAYS);
+        HBox armorCorner = createMiniCornerPill("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getBaseArmor()), "#7dcfff");
+        subCornerRow.getChildren().addAll(dodgeCorner, cornerGap, armorCorner);
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+        VBox bottomPills = new VBox(3);
+        bottomPills.setAlignment(Pos.CENTER);
+        if (player.getPoisonResistancePercent() > 0) {
+            HBox resPill = createTranslucentStatPill("/images/icons/icon_poison_res.png", "🛡☠", player.getPoisonResistancePercent() + "%", "#bb9af7");
+            bottomPills.getChildren().add(resPill);
+        }
+        if (!player.getUniqueItems().isEmpty()) {
+            for (ItemType unique : player.getUniqueItems()) {
+                String shortUniqueName = (unique == ItemType.RING_OF_REGEN) ? "Regen Ring" : unique.getItemName();
+                Label uLbl = new Label("★ " + shortUniqueName + " (+" + unique.getEffectPower() + ")");
+                uLbl.setStyle("-fx-font-size: 9px; -fx-text-fill: #fde047; -fx-font-weight: bold; "
+                        + "-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 1.5 5; "
+                        + "-fx-background-radius: 5; -fx-border-color: #e0af6855; -fx-border-radius: 5;");
+                bottomPills.getChildren().add(uLbl);
+            }
+        }
+        content.getChildren().addAll(nameLbl, subCornerRow, spacer, bottomPills);
+        card.getChildren().add(content);
+        String actTierIcon = switch (currentAct) {
+            case 1 -> "/images/icons/tier_1.png";
+            case 2 -> "/images/icons/tier_2.png";
+            case 3 -> "/images/icons/tier_3.png";
+            default -> "/images/icons/tier_elite_plus.png";
+        };
+        ImageView tierBadge = UIUtils.loadImageView(actTierIcon, 24, 24);
+        if (tierBadge != null) {
+            tierBadge.setEffect(new DropShadow(8, Color.BLACK));
+            StackPane.setAlignment(tierBadge, Pos.BOTTOM_RIGHT);
+            StackPane.setMargin(tierBadge, new Insets(0, -6, -6, 0));
+            card.getChildren().add(tierBadge);
+        }
+        StringBuilder tooltipBody = new StringBuilder();
+        tooltipBody.append("Base Dodge Floor: ").append(player.getBaseDodge()).append("% (Max: ").append(player.getMaxDodge()).append("%)\n");
+        tooltipBody.append("Base Armor: ").append(player.getBaseArmor()).append("\n");
+        if (player.getArmorPenetration() > 0) {
+            tooltipBody.append("Armor Penetration: ").append(player.getArmorPenetration()).append("\n");
+        }
+        tooltipBody.append("Poison Resistance: ").append(player.getPoisonResistancePercent()).append("%");
+
+        if (!player.getUniqueItems().isEmpty()) {
+            tooltipBody.append("\n\nPassive Relics:");
+            for (ItemType unique : player.getUniqueItems()) {
+                tooltipBody.append("\n★ ").append(unique.getItemName()).append(" (+").append(unique.getEffectPower()).append(")");
+            }
+        }
+        UIUtils.attachRichTooltip(card, player.getPlayerName() + " — Base Profile", "PERMANENT STATS & RELICS", tooltipBody.toString(), accentHex);
+        return card;
+    }
+
     public static CombatViewRefs buildCombatLayout(
             BorderPane contentPane,
             Player player,
@@ -49,7 +141,8 @@ public class CombatViewBuilder {
             IntConsumer onPlayCard,
             Runnable onOpenInventory,
             Runnable onEndTurn,
-            Runnable onActivateDodgeBoost
+            Runnable onActivateDodgeBoost,
+            Runnable onUseClassAbility
     ) {
         int currentAct = encounter.getCurrentAct();
         Biome currentBiome = encounter.getCurrentBiome();
@@ -357,6 +450,17 @@ public class CombatViewBuilder {
             );
             rightSection.getChildren().add(dodgeNode);
         }
+        VBox classAbilityNode = createClassAbilityTile(
+                player,
+                selectedTarget,
+                encounter.getEnemies(),
+                isEnemyTurnRunning,
+                onUseClassAbility
+        );
+        if (classAbilityNode != null) {
+            rightSection.getChildren().add(classAbilityNode);
+        }
+
         rightSection.getChildren().add(goldColumn);
         bottomBar.setRight(rightSection);
         arenaContent.setBottom(bottomBar);
@@ -392,97 +496,6 @@ public class CombatViewBuilder {
         contentPane.setBottom(null);
         return new CombatViewRefs(heroVisualNode, floatingTextLayer, bannerLabel, enemyVisualMap);
 
-    }
-
-    private static StackPane createHeroIntelCard(Player player, int currentAct) {
-        String accentHex = "#9ece6a";
-        StackPane card = new StackPane();
-        card.setPrefSize(INTEL_CARD_W, INTEL_CARD_H);
-        card.setMinSize(INTEL_CARD_W, INTEL_CARD_H);
-        card.setMaxSize(INTEL_CARD_W, INTEL_CARD_H);
-        card.setStyle("-fx-background-color: #16161e; -fx-border-color: " + accentHex + "; "
-                + "-fx-border-width: 2.2; -fx-border-radius: 10; -fx-background-radius: 10;");
-        card.setEffect(new DropShadow(12, Color.BLACK));
-        card.setCache(true);
-        card.setCacheHint(CacheHint.QUALITY);
-
-        double innerW = INTEL_CARD_W - 4;
-        double innerH = INTEL_CARD_H - 4;
-        StackPane portraitHolder = buildCoverPortrait(
-                SpriteLoader.loadHeroPortrait(currentAct, innerW, innerH),
-                innerW,
-                innerH
-        );
-        card.getChildren().add(portraitHolder);
-        Region vignette = new Region();
-        vignette.setPrefSize(innerW, innerH);
-        vignette.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(12,16,28,0.58) 0%, rgba(12,16,28,0.02) 38%, rgba(12,16,28,0.06) 64%, rgba(10,13,22,0.78) 100%); -fx-background-radius: 8;");
-        card.getChildren().add(vignette);
-        VBox content = new VBox(4);
-        content.setAlignment(Pos.TOP_CENTER);
-        content.setPadding(new Insets(5, 5, 6, 5));
-        Label nameLbl = new Label(player.getPlayerName());
-        nameLbl.setMaxWidth(Double.MAX_VALUE);
-        nameLbl.setAlignment(Pos.CENTER);
-        nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #f8fafc; -fx-background-color: rgba(12, 16, 28, 0.44); "
-                + "-fx-padding: 2.5 5; -fx-background-radius: 6; -fx-border-color: " + accentHex + "55; -fx-border-radius: 6;");
-        HBox subCornerRow = new HBox(4);
-        subCornerRow.setAlignment(Pos.CENTER);
-        HBox dodgeCorner = createMiniCornerPill("/images/icons/icon_dodge.png", "»", player.getBaseDodge() + "%", "#9ece6a");
-        Region cornerGap = new Region();
-        HBox.setHgrow(cornerGap, Priority.ALWAYS);
-        HBox armorCorner = createMiniCornerPill("/images/icons/icon_armor.png", "⛨", String.valueOf(player.getBaseArmor()), "#7dcfff");
-        subCornerRow.getChildren().addAll(dodgeCorner, cornerGap, armorCorner);
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-        VBox bottomPills = new VBox(3);
-        bottomPills.setAlignment(Pos.CENTER);
-        if (player.getPoisonResistancePercent() > 0) {
-            HBox resPill = createTranslucentStatPill("/images/icons/icon_poison_res.png", "🛡☠", player.getPoisonResistancePercent() + "%", "#bb9af7");
-            bottomPills.getChildren().add(resPill);
-        }
-        if (!player.getUniqueItems().isEmpty()) {
-            for (ItemType unique : player.getUniqueItems()) {
-                String shortUniqueName = (unique == ItemType.RING_OF_REGEN) ? "Regen Ring" : unique.getItemName();
-                Label uLbl = new Label("★ " + shortUniqueName + " (+" + unique.getEffectPower() + ")");
-                uLbl.setStyle("-fx-font-size: 9px; -fx-text-fill: #fde047; -fx-font-weight: bold; "
-                        + "-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 1.5 5; "
-                        + "-fx-background-radius: 5; -fx-border-color: #e0af6855; -fx-border-radius: 5;");
-                bottomPills.getChildren().add(uLbl);
-            }
-        }
-        content.getChildren().addAll(nameLbl, subCornerRow, spacer, bottomPills);
-        card.getChildren().add(content);
-        String actTierIcon = switch (currentAct) {
-            case 1 -> "/images/icons/tier_1.png";
-            case 2 -> "/images/icons/tier_2.png";
-            case 3 -> "/images/icons/tier_3.png";
-            default -> "/images/icons/tier_elite_plus.png";
-        };
-        ImageView tierBadge = UIUtils.loadImageView(actTierIcon, 24, 24);
-        if (tierBadge != null) {
-            tierBadge.setEffect(new DropShadow(8, Color.BLACK));
-            StackPane.setAlignment(tierBadge, Pos.BOTTOM_RIGHT);
-            StackPane.setMargin(tierBadge, new Insets(0, -6, -6, 0));
-            card.getChildren().add(tierBadge);
-        }
-        StringBuilder tooltipBody = new StringBuilder();
-        tooltipBody.append("Base Dodge Floor: ").append(player.getBaseDodge()).append("% (Max: ").append(player.getMaxDodge()).append("%)\n");
-        tooltipBody.append("Base Armor: ").append(player.getBaseArmor()).append("\n");
-        if (player.getArmorPenetration() > 0) {
-            tooltipBody.append("Armor Penetration: ").append(player.getArmorPenetration()).append("\n");
-        }
-        tooltipBody.append("Poison Resistance: ").append(player.getPoisonResistancePercent()).append("%");
-
-        if (!player.getUniqueItems().isEmpty()) {
-            tooltipBody.append("\n\nPassive Relics:");
-            for (ItemType unique : player.getUniqueItems()) {
-                tooltipBody.append("\n★ ").append(unique.getItemName()).append(" (+").append(unique.getEffectPower()).append(")");
-            }
-        }
-        UIUtils.attachRichTooltip(card, player.getPlayerName() + " — Base Profile", "PERMANENT STATS & RELICS", tooltipBody.toString(), accentHex);
-        return card;
     }
 
     private static StackPane createEnemyIntelCard(
@@ -614,7 +627,8 @@ public class CombatViewBuilder {
         return pill;
     }
 
-    private static HBox createTranslucentStatPill(String iconPath, String fallback, String valueText, String accentHex) {
+    private static HBox createTranslucentStatPill(String iconPath, String fallback, String valueText, String
+            accentHex) {
         HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
         pill.setMinWidth(Region.USE_PREF_SIZE);
@@ -734,7 +748,8 @@ public class CombatViewBuilder {
         return holder;
     }
 
-    private static void attachIntelCardHoverZoom(StackPane slot, StackPane card, String accentHex, boolean isSelected) {
+    private static void attachIntelCardHoverZoom(StackPane slot, StackPane card, String accentHex,
+                                                 boolean isSelected) {
         card.setMouseTransparent(true);
         Region hitZone = new Region();
         hitZone.setPrefSize(INTEL_CARD_W, INTEL_CARD_H);
@@ -777,4 +792,85 @@ public class CombatViewBuilder {
             hitZone.setOnMouseClicked(card.getOnMouseClicked());
         }
     }
+    private static VBox createClassAbilityTile(
+            Player player,
+            Enemy selectedTarget,
+            List<Enemy> allEnemies,
+            boolean isEnemyTurnRunning,
+            Runnable onUseClassAbility
+    ) {
+        PlayerClass pClass = player.getPlayerClass();
+        if (pClass == null) return null;
+
+        String iconPath;
+        String fallback;
+        String labelText;
+        boolean canUse;
+        String tooltipTitle;
+        String tooltipSub;
+        String tooltipBody;
+
+        switch (pClass) {
+            case IRON_VANGUARD -> {
+                var preview = ClassAbilityResolver.previewBlockToThorns(player);
+                iconPath = "/images/icons/icon_shieldbash.png";
+                fallback = "🛡";
+                canUse = !isEnemyTurnRunning && preview.canUse();
+
+                if (!preview.canUse()) {
+                    labelText = "NEED 6 BLK";
+                } else if (preview.nextThreshold() > 0) {
+                    labelText = "-" + preview.thornsGain() + " BLK → +" + preview.thornsGain() + " THN";
+                } else {
+                    labelText = "MAX: +" + preview.thornsGain() + " THN";
+                }
+
+                tooltipTitle = "Iron Retaliation";
+                tooltipSub = "CLASS ABILITY • THRESHOLDS: 6 / 10 / 14 BLOCK";
+                String nextStepInfo = (preview.nextThreshold() > 0)
+                        ? "\nNext tier at " + preview.nextThreshold() + " Block."
+                        : "\nMaximum tier reached!";
+                tooltipBody = (preview.canUse()
+                        ? "Spend " + preview.thornsGain() + " Block to gain +" + preview.thornsGain() + " Thorns this turn."
+                        : "Reach 6 Block to unlock (+1 Thorns for 1 Block).")
+                        + "\n\nTiers: 6 Blk (+1) • 10 Blk (+3) • 14 Blk (+5)"
+                        + nextStepInfo;
+            }
+            case PHANTOM_DANCER -> {
+                iconPath = "/images/icons/wind_swirl.png";
+                fallback = "🌪";
+                canUse = !isEnemyTurnRunning && ClassAbilityResolver.canUsePhantomDancerAbility(player, selectedTarget);
+                labelText = player.hasUsedClassAbilityThisBattle() ? "USED" : "PREPARE";
+                tooltipTitle = "Preparation";
+                tooltipSub = "CLASS ABILITY • 1x PER BATTLE";
+                tooltipBody = "Deal " + GameBalance.WIND_STRIKE_T1_BASE_DMG + " damage and apply max Weaken without spending Combat Dodge.\nRequires a Wind Strike card in your deck or hand.";
+            }
+            case VENOMANCER -> {
+                iconPath = "/images/icons/icon_poison.png";
+                fallback = "☠";
+                canUse = !isEnemyTurnRunning && ClassAbilityResolver.canUseVenomancerAbility(player, selectedTarget, allEnemies);
+                labelText = player.hasUsedClassAbilityThisBattle() ? "USED" : "SPREAD +1";
+                tooltipTitle = "Venom Spread";
+                tooltipSub = "CLASS ABILITY • 1x PER BATTLE";
+                tooltipBody = "Apply +1 Poison to all alive enemies except your primary target.";
+            }
+            default -> {
+                return null;
+            }
+        }
+
+        VBox tile = createHudActionTile(
+                iconPath,
+                fallback,
+                labelText,
+                pClass.getAccentColor(),
+                !canUse,
+                onUseClassAbility
+        );
+        UIUtils.attachRichTooltip(tile, tooltipTitle, tooltipSub, tooltipBody, pClass.getAccentColor());
+        return tile;
+    }
+
+
+
 }

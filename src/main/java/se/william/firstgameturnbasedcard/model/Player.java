@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Random;
 
 public class Player {
+
     private final Random rand = new Random();
     private final String playerName;
     private final Deck deck;
@@ -12,7 +13,11 @@ public class Player {
     private final List<ItemType> inventory;
     private final List<ItemType> uniqueItems = new ArrayList<>();
     private final List<ActiveBuff> activeBuffs = new ArrayList<>();
+    private PlayerClass playerClass;
+    private boolean usedClassAbilityThisBattle = false;
+    private int venomCharges = 0;
     public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
+    private static final int MAX_VENOM_CHARGES = 5;
 
     private int combatTurnCount = 0;
     private int maxHealth;
@@ -36,6 +41,7 @@ public class Player {
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
     private boolean dodgeDoubledActive;
+
     // Wind Charges (combo-poäng för Wind Strike / Gale Tempest)
     public static final int MAX_WIND_CHARGES = 6;
     public static final int WIND_CHARGE_OVERCAP_DODGE_STEP = 4;
@@ -49,8 +55,6 @@ public class Player {
     private int poison = 0;
     private boolean usedItemThisBattle = false;
     private boolean usedArmorCardThisBattle = false;
-
-
     private int activeCardBlockBonus = 0;
     private int nextTurnCardBlockBonus = 0;
 
@@ -105,7 +109,6 @@ public class Player {
         this.maxHealth += amount;
         this.hp += amount;
     }
-
     public int getPoisonResistancePercent() {
         int effArmor = getEffectiveArmor();
         if (effArmor < 0) {
@@ -167,8 +170,11 @@ public class Player {
     }
 
     public int gainCombatDodge(int amount) {
+        int scaledAmount = (playerClass == PlayerClass.PHANTOM_DANCER)
+                ? (int) Math.ceil(amount * 1.5)
+                : amount;
         int before = combatDodge;
-        combatDodge = Math.min(maxDodge, combatDodge + amount);
+        combatDodge = Math.min(maxDodge, combatDodge + scaledAmount);
         int actualGain = Math.max(0, combatDodge - before);
         this.earnedCombatDodge += actualGain;
         return actualGain;
@@ -309,12 +315,14 @@ public class Player {
     public void clearHand() { hand.clear(); }
 
     public void prepareBattleFlags() {
+        this.usedClassAbilityThisBattle = false;
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
         this.usedItemThisBattle = false;
         this.usedArmorCardThisBattle = false;
         resetWindCharges();
         this.combatDodge = Math.max(baseDodge, savedRunDodge);
+        this.venomCharges = 0;
         this.earnedCombatDodge = 0;
         this.combatTurnCount = 0;
         this.poison = 0;
@@ -458,6 +466,30 @@ public class Player {
     }
 
 
+    public PlayerClass getPlayerClass() { return playerClass; }
+    public void setPlayerClass(PlayerClass playerClass) {
+        this.playerClass = playerClass;
+        this.deck.applyPlayerClass(playerClass);
+    }
+
+    public boolean hasUsedClassAbilityThisBattle() { return usedClassAbilityThisBattle; }
+    public void markClassAbilityUsedThisBattle() { this.usedClassAbilityThisBattle = true; }
+
+    public int getVenomCharges() { return venomCharges; }
+    public void gainVenomCharges(int amount) {
+        if (amount <= 0) return;
+        venomCharges = Math.min(MAX_VENOM_CHARGES, venomCharges + amount);
+    }
+    public boolean consumeVenomCharge() {
+        if (venomCharges <= 0) return false;
+        venomCharges--;
+        return true;
+    }
+
+    public boolean hasWindStrikeAvailable() {
+        return hand.stream().anyMatch(CardType::isWindStrikeChainCard)
+                || deck.getPlayerDeck().stream().anyMatch(CardType::isWindStrikeChainCard);
+    }
     // ==========================================
     // ALL GETTERS & BOOLEAN CHECKS
     // ==========================================

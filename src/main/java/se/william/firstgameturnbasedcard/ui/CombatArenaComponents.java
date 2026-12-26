@@ -282,22 +282,21 @@ public class CombatArenaComponents {
                 "#7aa2f7"
         );
 
-        defenseRow.getChildren().addAll(dodgeBadge, armorBadge, blockBadge);
-        if (player.getArmorPenetration() > 0) {
-            HBox penBadge = createCompactStatPill(
-                    "/images/icons/armor_break.png",
-                    "⚔",
-                    String.valueOf(player.getArmorPenetration()),
+        if (player.getThorns() > 0) {
+            HBox thornsBadge = createCompactStatPill(
+                    "/images/icons/icon_thorns.png",
+                    "🌵",
+                    String.valueOf(player.getThorns()),
                     "#ff9e64"
             );
             UIUtils.attachRichTooltip(
-                    penBadge,
-                    "Armor Penetration: " + player.getArmorPenetration(),
-                    "PASSIVE OFFENSE",
-                    "Physical attacks ignore up to " + player.getArmorPenetration() + " enemy Armor (down to 0).",
+                    thornsBadge,
+                    "Thorns: " + player.getThorns(),
+                    "COMBAT RETALIATION",
+                    "Deals " + player.getThorns() + " damage back to any enemy that hits you this turn.",
                     "#ff9e64"
             );
-            defenseRow.getChildren().add(penBadge);
+            defenseRow.getChildren().add(thornsBadge);
         }
 
         if (isArmorShredded) {

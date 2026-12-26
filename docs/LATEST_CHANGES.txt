@@ -1,19 +1,23 @@
-7. Bildpipeline, Scendjup & Stridsanimationer (2026-12-25)
-- Bildpipeline (chaiNNer + images.py): Etablerade enhetlig mappstruktur i projektroten (raw_full/ och raw_cut/) samt Python-skriptet images.py med clean_white_frame_overlay (flood-fill + 2-pass defringe for helskarms-overlays) och AI-cutout (isnet-general-use) for sprites och props.
-- Scendjup & Akt-ljussattning (CombatViewBuilder.java / ArenaAtmosphereEffect.java): Kopplade in GaussianBlur-skärpedjup på bakgrund (1.6) och förgrunds-overlays/props (0.9–1.2), aktiverade createDepthLightingLayer (vinjett + pulserande akt-ljus), lade in vindsvajande helbreddslianer (prop_vines_top.png) och pulserande bioluminiscens på svampar i Act 2, samt biome-styrd lagerordning (propsBehindOverlay för Forge).
+7. Bildpipeline, 2.5D-Scendjup, Ljus & Stridsanimationer (2026-12-25)
+- Bildpipeline (chaiNNer + images.py): Etablerade enhetlig mappstruktur i projektroten (raw_full/ och raw_cut/) samt Python-skriptet images.py med clean_white_frame_overlay (flood-fill + 2-pass defringe for helskarms-overlays & täta grenkransar) och AI-cutout (isnet-general-use) for sprites och props.
+- Scendjup, Ljus & Skuggor (CombatViewBuilder.java / ArenaAtmosphereEffect.java / EnemyArenaNode.java / CombatArenaComponents.java / UIUtils.java):
+  * Lade till GaussianBlur-skärpedjup på bakgrund (2.3) och förgrunds-overlays/props (0.9–1.2), riktad golv- och inomhusskugga (floorMoodShadow), uppmjukade solstrålar i skogen samt biome-styrd lagerordning (shouldRenderPropsBehindOverlay).
+  * Lade in spegelvänd helbreddskrona (prop_vines_top.png) och guldglödande svampar i Act 2, samt tonade ner smideskedjan och positionerade props på avsatsen i Act 3.
+  * Bytte hård svart sprite-outline mot enhetligt neutralt varmvitt kantljus (rim light) och subtil kontrast/mättnadsseparation på alla figurer.
+  * Skalande upp fiendesprites (+15–20 %, bossar 385px), förankrade fyrbenta fiender i perspektiv via sinkY och lyfte markskuggorna (GaussianBlur(12)) så de ligger naturligt under fötterna.
 - Jordad andning, Dodge/Block-reaktioner & Textzoner (CombatAnimator.java / CombatController.java / EnemyTurnExecutor.java):
-  * Ändrade idle-animationen till pivot-förankrad andning i fötterna för markbundna karaktärer (endast flygande enheter svävar).
+  * Ändrade idle-animationen till pivot-förankrad andning i fötterna för markbundna karaktärer (endast flygande/simmande enheter svävar).
   * Ökade stridstempot till ~2.1s per fiende (preDelay 680ms, postDelay 1450ms) så varje slag och siffra hinner läsas tydligt.
   * Lade till överdriven Dodge-lutning bakåt (-72px, -20°) med grön spök-efterbild, stor blå Block-energisköld (vfx_shield.png / hex-barriär) vid blockerade slag samt dammpartiklar vid attacker.
   * Grupperade buffs i en rak vertikal kolumn rakt ovanför hjälten (spawnFloatingText) och samlade block-/skadenummer i en egen vertikal zon precis ovanför energiskölden framför hjälten (spawnHeroShieldZoneText).
 
 //Todo
-**Scaling**
+**Scaling & Boss-mekanik**
 - Forge Colossus Overheat: spawna en Clockwork Scarab varje gång Overheat triggas (och fixa Overheat-sprite-triggern i Enemy/SpriteLoader)
 - Elite kort - Armorshred
 - Utvärdera om DODGE_PER_BONUS ska fasas ut helt från Wind Strike efter speltest
 
-**Ikoner/UI**
+**Ikoner/UI & Stridsfeedback**
 - Persistent halvtransparent energisköld framför hjälten när Block > 0 med egen blå Block-bar & fallande -X skadenummer
 - Thorns dedikerad ikon (icon_thorns.png)
 - Taunt-indikator på fiender
@@ -26,5 +30,6 @@
 - Portraits Forge
 - Eventuellt "ignoresTaunt"-flagga på utvalda kort vid behov
 
-**Grafik / Arenor**
+**Grafik / Arenor & Hjälte-evolution**
+- Uppdatera hjältens 4 akt-sprites till en tydlig evolutionär resa: vågrätt simmande djuphavsvarelse med fenor (Act 1) -> landgångare med svans (Act 2) -> taggig krigare utan svans (Act 3) -> bevingad kosmisk varelse (Act 4)
 - Förgrundsramar/kanter & ljussättningsöversyn för Akt 1 (Ocean) och Akt 4 (Space)

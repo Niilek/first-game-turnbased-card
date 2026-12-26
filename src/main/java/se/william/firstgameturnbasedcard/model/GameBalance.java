@@ -15,7 +15,7 @@ public final class GameBalance {
     public static final int PLAYER_ABSOLUTE_MAX_DODGE = 60;
     public static final int PLAYER_MAX_ARMOR = 10;
     public static final int RING_OF_REGEN_TURNS = 3;
-    public static final int PLAYER_TURN_1_START_BLOCK = 3;
+    public static final int PLAYER_TURN_1_START_BLOCK = 5;
 
     // ==========================================
     // DECK CAPS (MAX COPIES PER CARD LINE)
@@ -62,7 +62,8 @@ public final class GameBalance {
     // Wind Charges (combo-poäng för Wind Strike / Gale Tempest)
     public static final int WIND_STRIKE_T1_MAX_CHARGES = 3;
     public static final int WIND_STRIKE_T2_MAX_CHARGES = 5;
-    public static final int WIND_STRIKE_DMG_PER_CHARGE = 1;
+    public static final int WIND_STRIKE_T1_DMG_PER_CHARGE = 2;
+    public static final int WIND_STRIKE_T2_DMG_PER_CHARGE = 3;
     public static final int WIND_STRIKE_WEAKEN_PCT_PER_CHARGE = 3;
 
     public static final int WIND_STRIKE_T1_BASE_DMG = 4;

@@ -74,6 +74,7 @@ public class CardDraftScreen extends VBox {
             for (PlayerClass pClass : PlayerClass.offerRandomClasses(3)) {
                 VBox classCard = createClassChoiceCard(pClass, () -> {
                     SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                    player.setPlayerClass(pClass);
                     player.getDeck().applyPlayerClass(pClass);
                     onComplete.run();
                 });

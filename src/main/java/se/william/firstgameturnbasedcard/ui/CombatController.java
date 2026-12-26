@@ -45,6 +45,7 @@ public class CombatController {
         this.onPlayerDefeat = onPlayerDefeat;
     }
 
+
     public void startNextBattle() {
         List<Enemy> enemies = encounter.prepareNextBattle(player);
         enemyMaxHpMap.clear();
@@ -89,12 +90,86 @@ public class CombatController {
                 this::handlePlayCard,
                 this::handleOpenInventory,
                 this::handleEndTurn,
-                this::handleActivateDodgeBoost
+                this::handleActivateDodgeBoost,
+                this::handleUseClassAbility
         );
 
         // Lägg tillbaka dem i det nya lagret så de hinner synas i ~2.45s
         if (currentRefs != null && currentRefs.floatingTextLayer() != null && !activeFloatingBadges.isEmpty()) {
             currentRefs.floatingTextLayer().getChildren().addAll(activeFloatingBadges);
+        }
+    }
+
+    private void handleUseClassAbility() {
+        if (isEnemyTurnRunning || isCardAnimationRunning) return;
+        PlayerClass pClass = player.getPlayerClass();
+        if (pClass == null) return;
+
+        ensureValidTarget();
+
+        switch (pClass) {
+            case IRON_VANGUARD -> {
+                var preview = ClassAbilityResolver.previewBlockToThorns(player);
+                if (!preview.canUse()) return;
+                int gain = preview.thornsGain();
+                if (ClassAbilityResolver.useIronVanguardAbility(player)) {
+                    SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                    refreshScreen("Converted " + gain + " Block → +" + gain + " Thorns!");
+                    if (currentRefs != null && currentRefs.heroVisualNode() != null) {
+                        CombatAnimator.spawnFloatingText(
+                                currentRefs.floatingTextLayer(),
+                                currentRefs.heroVisualNode(),
+                                "+" + gain + " Thorns",
+                                "#ff9e64"
+                        );
+                    }
+                }
+            }
+
+            case PHANTOM_DANCER -> {
+                if (ClassAbilityResolver.usePhantomDancerAbility(player, selectedTarget)) {
+                    SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                    refreshScreen("Preparation! Max Weaken applied.");
+                    if (currentRefs != null && selectedTarget != null) {
+                        Node targetNode = currentRefs.enemyVisualMap().get(selectedTarget);
+                        if (targetNode != null) {
+                            CombatAnimator.playShakeAnimation(targetNode);
+                            CombatAnimator.spawnFloatingText(
+                                    currentRefs.floatingTextLayer(),
+                                    targetNode,
+                                    "-" + GameBalance.WIND_STRIKE_T1_BASE_DMG + " HP • MAX WEAKEN",
+                                    "#bb9af7"
+                            );
+                        }
+                    }
+                    if (!encounter.hasAliveEnemies()) {
+                        PauseTransition winPause = new PauseTransition(Duration.millis(400));
+                        winPause.setOnFinished(_ -> onBattleVictory.run());
+                        winPause.play();
+                    }
+                }
+            }
+            case VENOMANCER -> {
+                if (ClassAbilityResolver.useVenomancerAbility(player, selectedTarget, encounter.getEnemies())) {
+                    SoundManager.play(SoundManager.SoundEffect.POISON);
+                    refreshScreen("Venom Spread applied +1 Poison to other targets!");
+                    if (currentRefs != null && currentRefs.floatingTextLayer() != null) {
+                        for (Enemy e : encounter.getEnemies()) {
+                            if (e != null && e.isAlive() && e != selectedTarget) {
+                                Node en = currentRefs.enemyVisualMap().get(e);
+                                if (en != null) {
+                                    CombatAnimator.spawnFloatingText(
+                                            currentRefs.floatingTextLayer(),
+                                            en,
+                                            "+1 Poison",
+                                            "#9ece6a"
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -300,7 +375,8 @@ public class CombatController {
     }
 
     private void handleActivateDodgeBoost() {
-        if (isEnemyTurnRunning || isCardAnimationRunning || !player.isHasDodgeBoost() || player.isUsedDodgeBoost()) return;
+        if (isEnemyTurnRunning || isCardAnimationRunning || !player.isHasDodgeBoost() || player.isUsedDodgeBoost())
+            return;
         player.activateDodgeBoost();
         player.dodgeDoubleUsed();
         SoundManager.play(SoundManager.SoundEffect.DODGE);

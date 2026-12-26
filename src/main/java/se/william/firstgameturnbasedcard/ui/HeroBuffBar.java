@@ -1,7 +1,6 @@
 package se.william.firstgameturnbasedcard.ui;
 
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
@@ -28,7 +27,6 @@ public final class HeroBuffBar {
                     ? Math.max(1, buff.getTurnsRemaining() - 1)
                     : buff.getTurnsRemaining();
             switch (buff.getType()) {
-                // 1. Multi-turn buffs
                 case BLOCK -> {
                     HBox pill = createBuffPill(
                             "/images/icons/icon_block.png",
@@ -104,6 +102,8 @@ public final class HeroBuffBar {
                 default -> {}
             }
         }
+
+        // Thorns (aktiv denna runda)
         if (player.getThorns() > 0) {
             int thorns = player.getThorns();
             HBox pill = createBuffPill(
@@ -123,6 +123,49 @@ public final class HeroBuffBar {
             );
             bar.getChildren().add(pill);
         }
+
+        // Wind Charges (Phantom Dancer / Wind Strike)
+        if (player.getWindCharges() > 0) {
+            int charges = player.getWindCharges();
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_dodge.png",
+                    "»",
+                    charges + "/" + GameBalance.MAX_WIND_CHARGES,
+                    "#bb9af7",
+                    true,
+                    0
+            );
+            UIUtils.attachRichTooltip(
+                    pill,
+                    "Wind Charges (" + charges + "/" + GameBalance.MAX_WIND_CHARGES + ")",
+                    "CLASS RESOURCE",
+                    "Consumed by Wind Strike to deal bonus damage. Earned Combat Dodge controls Weaken strength.",
+                    "#bb9af7"
+            );
+            bar.getChildren().add(pill);
+        }
+
+        // Venom Charges (Venomancer)
+        if (player.getVenomCharges() > 0) {
+            int vCharges = player.getVenomCharges();
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_poison.png",
+                    "☠",
+                    vCharges + "/3 Venom",
+                    "#9ece6a",
+                    true,
+                    0
+            );
+            UIUtils.attachRichTooltip(
+                    pill,
+                    "Venom Charges (" + vCharges + "/5)",
+                    "CLASS RESOURCE",
+                    "Spent on direct attacks to apply Poison (respects enemy Poison Resistance).",
+                    "#9ece6a"
+            );
+            bar.getChildren().add(pill);
+        }
+
         // 2. Bulwark Stance (nästa turs kort-Block-bonus)
         if (player.getNextTurnCardBlockBonus() > 0) {
             int bonus = player.getNextTurnCardBlockBonus();
@@ -144,18 +187,17 @@ public final class HeroBuffBar {
             bar.getChildren().add(pill);
         }
 
-        // 3. Aktiv kort-Block-bonus denna tur (från föregående turs Bulwark Stance)
+        // 3. Aktiv kort-Block-bonus denna tur
         if (player.getActiveCardBlockBonus() > 0) {
             int bonus = player.getActiveCardBlockBonus();
-        // 3. Aktiv kort-Block-bonus denna tur
-        HBox pill = createBuffPill(
-                "/images/icons/icon_block.png",
-                "⛨",
-                "+" + bonus + " Cards",
-                "#38bdf8",
-                true,
-                1
-        );
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_block.png",
+                    "⛨",
+                    "+" + bonus + " Cards",
+                    "#38bdf8",
+                    true,
+                    1
+            );
             UIUtils.attachRichTooltip(
                     pill,
                     "Bulwark Active (+" + bonus + " Block)",
@@ -166,18 +208,17 @@ public final class HeroBuffBar {
             bar.getChildren().add(pill);
         }
 
-        // 4. Temp Turn Dodge (1-turs Dodge-bonus från t.ex. Shadow Step / Phantom Veil)
+        // 4. Temp Turn Dodge
         if (player.getTempTurnDodge() > 0) {
             int tempDodge = player.getTempTurnDodge();
-        // 4. Temp Turn Dodge
-        HBox pill = createBuffPill(
-                "/images/icons/icon_dodge.png",
-                "»",
-                "+" + tempDodge + "%",
-                "#9ece6a",
-                true,
-                1
-        );
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_dodge.png",
+                    "»",
+                    "+" + tempDodge + "%",
+                    "#9ece6a",
+                    true,
+                    1
+            );
             UIUtils.attachRichTooltip(
                     pill,
                     "Fleet Footwork (+" + tempDodge + "% Dodge)",
@@ -188,17 +229,16 @@ public final class HeroBuffBar {
             bar.getChildren().add(pill);
         }
 
-        // 5. 2x Dodge Boost (aktiv denna tur)
-        if (player.isDodgeDoubledActive()) {
         // 5. 2x Dodge Boost
-        HBox pill = createBuffPill(
-                "/images/icons/icon_dodge.png",
-                "»",
-                "2x",
-                "#bb9af7",
-                true,
-                1
-        );
+        if (player.isDodgeDoubledActive()) {
+            HBox pill = createBuffPill(
+                    "/images/icons/icon_dodge.png",
+                    "»",
+                    "2x",
+                    "#bb9af7",
+                    true,
+                    1
+            );
             UIUtils.attachRichTooltip(
                     pill,
                     "2x Dodge Boost Active",
@@ -209,12 +249,11 @@ public final class HeroBuffBar {
             bar.getChildren().add(pill);
         }
 
-        // 6. Ring of Regeneration (aktiva återstående rundor i striden)
+        // 6. Ring of Regeneration
         if (player.hasUniqueItem(ItemType.RING_OF_REGEN)) {
             int regenTurnsLeft = Math.max(0, GameBalance.RING_OF_REGEN_TURNS - player.getCombatTurnCount());
             if (regenTurnsLeft > 0) {
                 int healAmt = ItemType.RING_OF_REGEN.getEffectPower();
-                // 6. Ring of Regeneration
                 HBox pill = createBuffPill(
                         "/images/icons/icon_heart.png",
                         "♥",
@@ -237,7 +276,8 @@ public final class HeroBuffBar {
         return bar;
     }
 
-    private static HBox createBuffPill(String iconPath, String fallback, String text, String accentHex, boolean showUpArrow, int turnsLeft) {
+    private static HBox createBuffPill(String iconPath, String fallback, String text, String accentHex,
+                                       boolean showUpArrow, int turnsLeft) {
         HBox pill = new HBox(4);
         pill.setAlignment(Pos.CENTER);
         pill.setMinWidth(Region.USE_PREF_SIZE);

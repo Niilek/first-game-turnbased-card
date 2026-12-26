@@ -17,7 +17,7 @@ public class Deck {
         this.combatDeck = new ArrayList<>();
         this.discardPile = new ArrayList<>();
 
-        // 12 universella startkort:
+        // 10 universella startkort:
         playerDeck.add(CardType.ATTACK_1);
         playerDeck.add(CardType.ATTACK_1);
         playerDeck.add(CardType.ATTACK_1);
@@ -30,9 +30,6 @@ public class Deck {
 
         playerDeck.add(CardType.COMBO_1);
         playerDeck.add(CardType.COMBO_1);
-
-        playerDeck.add(CardType.UTILITY_FORTIFY_1);
-        playerDeck.add(CardType.UTILITY_UPWIND_1);
     }
 
     public List<CardType> shuffleDeck() {
@@ -105,9 +102,15 @@ public class Deck {
     }
 
     public List<CardType> offerCardReward(int amount, CardType.CardTier tier) {
+        return offerCardReward(amount, tier, null);
+    }
+
+    public List<CardType> offerCardReward(int amount, CardType.CardTier tier, PlayerClass playerClass) {
         List<CardType> rewardOptions = new ArrayList<>();
         for (CardType card : CardType.values()) {
-            if (card.getTier() == tier && !isCappedInDeck(card)) {
+            if (card.getTier() == tier
+                    && !isCappedInDeck(card)
+                    && isAllowedForClass(card, playerClass)) {
                 rewardOptions.add(card);
             }
         }
@@ -120,11 +123,16 @@ public class Deck {
      * och respekterar samtliga lek-tak.
      */
     public List<CardType> offerStartingDraft(int amount) {
+        return offerStartingDraft(amount, null);
+    }
+
+    public List<CardType> offerStartingDraft(int amount, PlayerClass playerClass) {
         List<CardType> pool = new ArrayList<>();
         for (CardType card : CardType.values()) {
             if (card.getTier() == CardType.CardTier.TIER_1
                     && !isCappedInDeck(card)
-                    && !playerDeck.contains(card)) {
+                    && !playerDeck.contains(card)
+                    && isAllowedForClass(card, playerClass)) {
                 pool.add(card);
             }
         }
@@ -144,6 +152,10 @@ public class Deck {
     }
 
     public List<CardType> offerWeightedCardReward(int amount, int currentAct, boolean isBoss) {
+        return offerWeightedCardReward(amount, currentAct, isBoss, null);
+    }
+
+    public List<CardType> offerWeightedCardReward(int amount, int currentAct, boolean isBoss, PlayerClass playerClass) {
         List<CardType> selected = new ArrayList<>();
         boolean hasUtilityOption = false;
         int safety = 0;
@@ -155,8 +167,8 @@ public class Deck {
             for (CardType card : CardType.values()) {
                 if (card.getTier() == rolledTier
                         && !selected.contains(card)
-                        && !isCappedInDeck(card)) {
-                    // Högst 1 tempo-/utility-kort (Energy / Draw) per draft
+                        && !isCappedInDeck(card)
+                        && isAllowedForClass(card, playerClass)) {
                     if (card.isDraftUtilityCard() && hasUtilityOption) {
                         continue;
                     }
@@ -173,12 +185,12 @@ public class Deck {
         }
         return selected;
     }
-
-    public void applyPlayerClass(PlayerClass playerClass) {
-        if (playerClass == null) return;
-        for (CardType card : playerClass.getStartingCards()) {
-            playerDeck.add(card);
-        }
+    public void applyPlayerClass(PlayerClass pClass) {
+        if (pClass == null) return;
+        List<CardType> startingCards = pClass.getStartingClassCards();
+        playerDeck.removeAll(startingCards);
+        playerDeck.addAll(startingCards);
+        shuffleDeck();
     }
 
     private CardType.CardTier rollTierForAct(int act, boolean isBoss) {
@@ -198,6 +210,21 @@ public class Deck {
             case 3 -> (roll < 25) ? CardType.CardTier.TIER_1 : (roll < 85 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
             default -> (roll < 15) ? CardType.CardTier.TIER_1 : (roll < 65 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
         };
+    }
+    private boolean isAllowedForClass(CardType card, PlayerClass playerClass) {
+        if (card == null) return false;
+        if (playerClass == null) return true;
+
+        if (card == CardType.UTILITY_FORTIFY_1 && playerClass != PlayerClass.IRON_VANGUARD) {
+            return false;
+        }
+        if (card == CardType.UTILITY_UPWIND_1 && playerClass != PlayerClass.PHANTOM_DANCER) {
+            return false;
+        }
+        if (card == CardType.UTILITY_VENOMVEINS_1 && playerClass != PlayerClass.VENOMANCER) {
+            return false;
+        }
+        return true;
     }
 
     public int size() { return playerDeck.size(); }

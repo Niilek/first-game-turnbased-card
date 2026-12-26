@@ -8,21 +8,21 @@ public enum PlayerClass {
             "Armor & Shield Bash",
             "#7dcfff",
             "Stack permanent battle Armor and shatter enemy defenses with Shield Bash.",
-            List.of(CardType.ARMOR_1, CardType.UTILITY_SHIELD_BASH_1)
+            List.of(CardType.UTILITY_FORTIFY_1, CardType.UTILITY_SHIELD_BASH_1)
     ),
     PHANTOM_DANCER(
             "Phantom Dancer",
             "Dodge & Wind Strike",
             "#bb9af7",
             "Weave light Block with Combat Dodge to unleash weakening Wind Strikes.",
-            List.of(CardType.DODGE_STEP_1, CardType.UTILITY_WIND_STRIKE_1)
+            List.of(CardType.UTILITY_UPWIND_1, CardType.UTILITY_WIND_STRIKE_1)
     ),
     VENOMANCER(
             "Venomancer",
             "Pure Poison",
             "#9ece6a",
             "Stack lethal venom rapidly while your Fortify and Upwind buy you time.",
-            List.of(CardType.POISON_1, CardType.POISON_JAB_1)
+            List.of(CardType.UTILITY_VENOMVEINS_1, CardType.POISON_JAB_1)
     );
 
     private final String className;
@@ -41,6 +41,14 @@ public enum PlayerClass {
 
     public static List<PlayerClass> offerRandomClasses(int amount) {
         return List.of(values());
+    }
+
+    public List<CardType> getStartingClassCards() {
+        return switch (this) {
+            case IRON_VANGUARD -> List.of(CardType.UTILITY_FORTIFY_1, CardType.UTILITY_SHIELD_BASH_1);
+            case PHANTOM_DANCER -> List.of(CardType.UTILITY_UPWIND_1, CardType.UTILITY_WIND_STRIKE_1);
+            case VENOMANCER -> List.of(CardType.UTILITY_VENOMVEINS_1, CardType.POISON_JAB_1);
+        };
     }
 
     public String getClassName() { return className; }

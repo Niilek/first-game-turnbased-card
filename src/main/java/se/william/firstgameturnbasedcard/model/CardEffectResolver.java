@@ -61,14 +61,7 @@ public class CardEffectResolver {
             case DODGE_STEP_2 -> {
                 player.gainCombatDodge(6);
                 return;
-            }
-            case POISON_JAB_1, POISON_JAB_2 -> {
-                if (target != null) {
-                    int dmg = card.rollDamage();
-                    dealPhysicalDamage(player, target, dmg);
-                    target.applyPoison(dmg);
-                }
-                return;
+
             }
             case UTILITY_FORTIFY_1 -> {
                 player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
@@ -79,6 +72,22 @@ public class CardEffectResolver {
                 return;
             }
 
+            case POISON_JAB_1, POISON_JAB_2 -> {
+                if (target != null) {
+                    int dmg = card.rollDamage();
+                    dealPhysicalDamage(player, target, dmg);
+                    target.applyPoison(dmg);
+                }
+                return;
+            }
+            case POISON_DARTS_1 -> {
+                applyPoisonDarts(allEnemies, 3, 3, 2); // 3 pilar, 3 Poison/pil, max 2 träffar per fiende
+                return;
+            }
+            case POISON_DARTS_2 -> {
+                applyPoisonDarts(allEnemies, 5, 3, 3); // 5 pilar, 3 Poison/pil, max 3 träffar per fiende
+                return;
+            }
             // ==========================================
             // ELITE CARDS & UPGRADES (3 VARIANTS PER ELITE)
             // ==========================================
@@ -92,32 +101,24 @@ public class CardEffectResolver {
             case ELITE_SABRE_TOOTH -> player.gainCombatDodge(GameBalance.SABRE_FANG_DODGE);
             case ELITE_SABRE_TOOTH_PLUS -> player.gainCombatDodge(GameBalance.SABRE_FANG_PLUS_DODGE);
             case ELITE_SABRE_TOOTH_BASTION -> {
-                if (target != null) target.applyArmorShred(2, 2);
+                if (target != null) target.applyWeakened(15, 1);
             }
             case ELITE_SABRE_TOOTH_BASTION_PLUS -> {
-                if (target != null) target.applyArmorShred(3, 2);
+                if (target != null) target.applyWeakened(20, 2);
             }
             case ELITE_SABRE_TOOTH_VENOM -> {
-                if (target != null) {
-                    target.applyPoison(5);
-                    target.applyWeakened(10, 1);
-                }
+                if (target != null) target.applyPoison(5);
             }
             case ELITE_SABRE_TOOTH_VENOM_PLUS -> {
-                if (target != null) {
-                    target.applyPoison(7);
-                    target.applyWeakened(15, 2);
-                }
+                if (target != null) target.applyPoison(7);
             }
 
             // Act 3 — Arch Mechanic
             case ELITE_ARCH_MECHANIC -> {
-                if (target != null)
-                    target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
+                if (target != null) target.applyArmorShred(1, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
             }
             case ELITE_ARCH_MECHANIC_PLUS -> {
-                if (target != null)
-                    target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_PLUS_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
+                if (target != null) target.applyArmorShred(2, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
             }
             case ELITE_ARCH_MECHANIC_TEMPEST -> {
                 player.gainCombatDodge(7);
@@ -130,33 +131,26 @@ public class CardEffectResolver {
             case ELITE_ARCH_MECHANIC_VENOM -> {
                 if (target != null) {
                     target.applyPoison(6);
-                    target.applyWeakened(15, 1);
+                    target.applyArmorShred(1, 2);
                 }
             }
             case ELITE_ARCH_MECHANIC_VENOM_PLUS -> {
                 if (target != null) {
                     target.applyPoison(9);
-                    target.applyWeakened(20, 2);
+                    target.applyArmorShred(2, 2);
                 }
             }
 
             // Act 4 — Nebula Mantis
             case ELITE_NEBULA_MANTIS_TEMPEST -> {
                 player.gainCombatDodge(12);
-                if (target != null) target.applyWeakened(15, 2);
+                if (target != null) target.applyArmorShred(1, 2);
             }
             case ELITE_NEBULA_MANTIS_TEMPEST_PLUS -> {
                 player.gainCombatDodge(16);
-                if (target != null) target.applyWeakened(20, 2);
+                if (target != null) target.applyArmorShred(2, 2);
             }
-            case ELITE_NEBULA_MANTIS_VENOM -> {
-                if (target != null) target.applyPoison(9);
-                player.drawCards(1);
-            }
-            case ELITE_NEBULA_MANTIS_VENOM_PLUS -> {
-                if (target != null) target.applyPoison(12);
-                player.drawCards(2);
-            }
+
 
             // Alternative Biomes (Steg 2)
             case ELITE_RELIC_SENTINEL -> player.increaseArmor(GameBalance.RELIC_SENTINEL_ARMOR);
@@ -218,7 +212,9 @@ public class CardEffectResolver {
                     GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT,
                     GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT,
                     GameBalance.WIND_STRIKE_T1_MAX_CONSUME,
-                    GameBalance.WIND_STRIKE_T1_MIN_WEAKEN_FLAT
+                    GameBalance.WIND_STRIKE_T1_MIN_WEAKEN_FLAT,
+                    GameBalance.WIND_STRIKE_T1_MAX_CHARGES,
+                    GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE
             );
             case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(
                     player, target,
@@ -226,7 +222,9 @@ public class CardEffectResolver {
                     GameBalance.WIND_STRIKE_MID_WEAKEN_PCT,
                     GameBalance.WIND_STRIKE_T2_MAX_WEAKEN_PCT,
                     GameBalance.WIND_STRIKE_T2_MAX_CONSUME,
-                    GameBalance.WIND_STRIKE_T2_MIN_WEAKEN_FLAT
+                    GameBalance.WIND_STRIKE_T2_MIN_WEAKEN_FLAT,
+                    GameBalance.WIND_STRIKE_T2_MAX_CHARGES,
+                    GameBalance.WIND_STRIKE_T2_DMG_PER_CHARGE
             );
 
             case POISON_CATALYST -> {
@@ -236,6 +234,9 @@ public class CardEffectResolver {
                     target.triggerPoison();
                 }
             }
+            case UTILITY_VENOMVEINS_1 -> player.gainVenomCharges(3);
+            case UTILITY_VENOMVEINS_2 -> player.gainVenomCharges(5);
+
             case UTILITY_SHIELD_BASH_1 -> resolveShieldBash(
                     player, target,
                     GameBalance.SHIELD_BASH_T1_BLOCK_RATIO,
@@ -262,12 +263,20 @@ public class CardEffectResolver {
             int baseWeakenPercent,
             int maxWeakenPercent,
             int maxConsume,
-            int minFlatReduction
+            int minFlatReduction,
+            int maxCharges,
+            int dmgPerCharge
     ) {
+        int consumedCharges = player.consumeWindCharges(maxCharges);
+        int totalDamage = baseDamage + (consumedCharges * dmgPerCharge);
+
         int consumedDodge = player.consumeCombatDodge(maxConsume);
-        int bonusSteps = consumedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
-        int totalDamage = baseDamage + bonusSteps;
-        int weakenPercent = Math.min(maxWeakenPercent, baseWeakenPercent + (bonusSteps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP));
+        int dodgeSteps = consumedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
+        int weakenPercent = Math.min(
+                maxWeakenPercent,
+                baseWeakenPercent + (dodgeSteps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP)
+        );
+
         int weakenTurns;
         int effectiveMinFlat = minFlatReduction;
         if (consumedDodge >= 18) {
@@ -278,6 +287,7 @@ public class CardEffectResolver {
         } else {
             weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
         }
+
         if (target != null) {
             target.applyWeakened(weakenPercent, weakenTurns, effectiveMinFlat);
             dealPhysicalDamage(player, target, totalDamage);
@@ -315,6 +325,21 @@ public class CardEffectResolver {
             target.applyPoison(card.rollDamage());
         } else {
             dealPhysicalDamage(player, target, card.rollDamage());
+
+            CardType.CardCategory category = card.getCategory();
+            boolean isDirectAttack = (category == CardType.CardCategory.ATTACK
+                    || category == CardType.CardCategory.COMBO);
+
+            if (isDirectAttack && player.getPlayerClass() == PlayerClass.PHANTOM_DANCER) {
+                player.gainWindCharges(1);
+            }
+
+            if (isDirectAttack && target.isAlive() && player.getVenomCharges() > 0 && player.getPlayerClass() == PlayerClass.VENOMANCER) {
+                if (player.consumeVenomCharge()) {
+                    target.applyPoison(1);
+                }
+            }
+
             if (!target.isAlive()) {
                 if (card == CardType.ELITE_NEBULA_MANTIS) {
                     player.increaseCurrentEnergy(1);
@@ -335,20 +360,20 @@ public class CardEffectResolver {
         target.takeDamage(baseDamage + bonusFromPen);
     }
 
-    private static void applyPoisonDarts(CardType card, List<Enemy> allEnemies) {
+    private static void applyPoisonDarts(List<Enemy> allEnemies, int dartCount, int poisonPerDart, int maxHitsPerEnemy) {
         if (allEnemies == null || allEnemies.isEmpty()) return;
         Map<Enemy, Integer> hitsPerEnemy = new HashMap<>();
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < dartCount; i++) {
             List<Enemy> validTargets = allEnemies.stream()
-                    .filter(e -> e.isAlive() && hitsPerEnemy.getOrDefault(e, 0) < 2)
+                    .filter(e -> e.isAlive() && hitsPerEnemy.getOrDefault(e, 0) < maxHitsPerEnemy)
                     .toList();
 
             if (validTargets.isEmpty()) break;
 
             Enemy randomTarget = validTargets.get(RAND.nextInt(validTargets.size()));
             hitsPerEnemy.put(randomTarget, hitsPerEnemy.getOrDefault(randomTarget, 0) + 1);
-            randomTarget.applyPoison(card.getDamage());
+            randomTarget.applyPoison(poisonPerDart);
         }
     }
 }

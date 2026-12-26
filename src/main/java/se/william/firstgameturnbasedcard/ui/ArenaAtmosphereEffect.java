@@ -39,7 +39,12 @@ public class ArenaAtmosphereEffect {
         List<Animation> activeAnimations = new ArrayList<>();
 
         switch (biome) {
-            case OCEAN -> spawnOceanBubbles(layer, isBoss, activeAnimations);
+            case OCEAN -> {
+                spawnOceanBubbles(layer, isBoss, activeAnimations);
+                if (isBoss) {
+                    spawnOceanVentLife(layer, true, activeAnimations);
+                }
+            }
             case FOREST -> spawnWildlandFireflies(layer, isBoss, activeAnimations);
             case FORGE -> spawnForgeEmbers(layer, isBoss, activeAnimations);
             case TEMPLE -> spawnRuinsSunshowers(layer, isBoss, activeAnimations);
@@ -86,7 +91,7 @@ public class ArenaAtmosphereEffect {
             case OCEAN ->
                     "radial-gradient(center 50% 5%, radius 55%, rgba(56,189,248,0.28) 0%, rgba(14,165,233,0.08) 45%, transparent 75%)";
             case FOREST ->
-                    "radial-gradient(center 52% 8%, radius 55%, rgba(250,204,21,0.24) 0%, rgba(132,204,22,0.06) 45%, transparent 75%)";
+                    "radial-gradient(center 52% 8%, radius 55%, rgba(250,204,21,0.13) 0%, rgba(132,204,22,0.03) 45%, transparent 75%)";
             case FORGE ->
                     "radial-gradient(center 50% 85%, radius 58%, rgba(249,115,22,0.32) 0%, rgba(234,88,12,0.08) 50%, transparent 78%)";
             case SPACE ->
@@ -218,6 +223,68 @@ public class ArenaAtmosphereEffect {
             animations.add(loop);
         }
     }
+    private static void spawnOceanVentLife(Pane layer, boolean isBoss, List<Animation> animations) {
+        // Ungefärliga positioner (pctX, pctY) för de 3 hydrotermiska skorstenarna i Ocean-bakgrunden
+        double[][] vents = {
+                {0.200, 0.450, 22.0}, // Vänster skorsten (bakom Traveler)
+                {0.630, 0.230, 16.0}, // Mitten-bakgrundsvulkan (strax till höger om Anglerfish-kortet)
+                {0.800, 0.520, 24.0}  // Höger skorsten (mynningen på stora vulkanen till höger)
+        };
+
+        for (int i = 0; i < vents.length; i++) {
+            double vx = vents[i][0];
+            double vy = vents[i][1];
+            double radius = vents[i][2];
+
+            // 1. Pulserande glöd i mynningen av varje hydrotermisk skorsten
+            Circle ventGlow = new Circle(radius, Color.web(isBoss ? "#ff9e64" : "#38bdf8", 0.35));
+            ventGlow.setEffect(new GaussianBlur(radius * 1.1));
+            ventGlow.setBlendMode(javafx.scene.effect.BlendMode.ADD); // Smälter in mjukt i röken istället för att täcka den
+            ventGlow.setMouseTransparent(true);
+            ventGlow.layoutXProperty().bind(layer.widthProperty().multiply(vx));
+            ventGlow.layoutYProperty().bind(layer.heightProperty().multiply(vy));
+            layer.getChildren().add(ventGlow);
+
+            FadeTransition glowPulse = new FadeTransition(Duration.seconds(2.2 + i * 0.7), ventGlow);
+            glowPulse.setFromValue(0.10); // Lägsta styrka i pulsen
+            glowPulse.setToValue(0.45);   // Högsta styrka i pulsen (tidigare 0.85)
+            glowPulse.setAutoReverse(true);
+            glowPulse.setCycleCount(Animation.INDEFINITE);
+            glowPulse.play();
+            animations.add(glowPulse);
+
+            // 2. Stigande ström av varma bubblor och glödgnistor från skorstenen
+            int streamCount = isBoss ? 6 : 4;
+            for (int b = 0; b < streamCount; b++) {
+                boolean isEmber = isBoss && (b % 2 == 0);
+                Circle particle = new Circle(isEmber ? 2.2 : 3.0, Color.web(isEmber ? "#fb923c" : "#7dd3fc", 0.75));
+                particle.setEffect(new GaussianBlur(1.5));
+                particle.setMouseTransparent(true);
+                particle.layoutXProperty().bind(layer.widthProperty().multiply(vx).add((RAND.nextDouble() - 0.5) * 16));
+                particle.layoutYProperty().bind(layer.heightProperty().multiply(vy));
+                layer.getChildren().add(particle);
+
+                TranslateTransition rise = new TranslateTransition(Duration.seconds(3.0 + RAND.nextDouble() * 2.2), particle);
+                rise.setFromY(0);
+                rise.setToY(-95 - RAND.nextDouble() * 65);
+                rise.setByX((RAND.nextDouble() - 0.5) * 26);
+                rise.setCycleCount(Animation.INDEFINITE);
+
+                FadeTransition fade = new FadeTransition(rise.getDuration(), particle);
+                fade.setFromValue(0.75);
+                fade.setToValue(0.0);
+                fade.setCycleCount(Animation.INDEFINITE);
+
+                Duration startOffset = Duration.seconds(RAND.nextDouble() * 3.0);
+                rise.play();
+                fade.play();
+                rise.jumpTo(startOffset);
+                fade.jumpTo(startOffset);
+                animations.add(rise);
+                animations.add(fade);
+            }
+        }
+    }
 
     // =========================================================================
     // ACT 2: FOREST — Diagonala solstrålar + eldflugor i ljusgläntan
@@ -228,7 +295,7 @@ public class ArenaAtmosphereEffect {
         for (int i = 0; i < beamStarts.length; i++) {
             double startPct = beamStarts[i];
             Polygon beam = new Polygon(0, 0, 75, 0, 210, 520, 70, 520);
-            beam.setFill(Color.web("#fef08a", isBoss ? 0.055 : 0.045));
+            beam.setFill(Color.web("#fef08a", isBoss ? 0.032 : 0.025));
             beam.setEffect(new GaussianBlur(45)); // Mjukar upp kanterna så det blir ett naturligt skogsdis
 
             beam.setMouseTransparent(true);
