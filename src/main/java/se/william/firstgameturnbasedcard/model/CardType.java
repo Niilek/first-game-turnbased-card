@@ -27,6 +27,7 @@ public enum CardType {
     UTILITY_VENOMVEINS_1("Venom veins", 1, 0, 3, CardTier.TIER_1, CardCategory.POISON,
             "Gain 3 Block & +3 Venom Charges (your next 3 direct attacks apply +1 Poison, max 5)"),
     UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Deal 4 dmg & Weaken 15%. Consumes up to 12% temp Dodge & 3 Wind Charges"),
+    POISON_CATALYST("Venom burst", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume 50% Poison: deal 2x consumed as true dmg. On kill: spread remaining Poison to other enemies"),
     DODGE_STEP_1("Sidestep", 1, 0, 0, 3, 3, CardTier.TIER_1, CardCategory.UTILITY, "Gain 3 Block & +4% Combat Dodge"),
     ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "First play: +" + GameBalance.CHITIN_PLATING_ARMOR + " Armor this battle. Otherwise: +" + GameBalance.CHITIN_PLATING_REPEAT_THORNS + " Thorns (1t)"),
     POISON_1("Venom Blade", 2, 4, 6, 0, 0, CardTier.TIER_1, CardCategory.POISON),
@@ -68,7 +69,6 @@ public enum CardType {
     ARMOR_3("Adamantine plate", 2, 0, 0, 9, 11, CardTier.TIER_3, CardCategory.BLOCK, "First play: +" + GameBalance.ADAMANTINE_PLATE_ARMOR + " Armor this battle. Otherwise: +" + GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS + " Thorns (1t)"),
     UTILITY_ZEPHYR_DANCE("Zephyr dance", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "+20% Combat Dodge & double your Dodge for 1 turn"),
     POISON_DARTS_2("Venom volley", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Throw 5 poison darts at random targets, applying 3 Poison each (max 3 per enemy)"),
-    POISON_CATALYST("Venom burst", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY_TARGET, "Double target's Poison (up to Act cap +5) & trigger it"),
     ATTACK_5("Cosmic annihilation", 4, 21, 24, 0, 0, CardTier.TIER_3, CardCategory.ATTACK),
     BLOCK_5("Aegis barrier", 4, 0, 0, 22, 25, CardTier.TIER_3, CardCategory.BLOCK),
     COMBO_5("Transcendent fury", 4, 13, 15, 11, 13, CardTier.TIER_3, CardCategory.COMBO),
@@ -246,7 +246,8 @@ public enum CardType {
     public boolean isDraftUtilityCard() {
         return isEnergyChainCard() || isBlockDrawChainCard() || isDodgeDrawChainCard();
     }
-
+    public boolean isVenomBurstChainCard() { return this == POISON_CATALYST; }
+    
     public CardType getUpgradedCard() {
         return switch (this) {
             case ATTACK_1 -> ATTACK_2;

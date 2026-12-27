@@ -87,7 +87,7 @@ public class EnemyArenaNode {
         if (!isFloating) {
             double sinkY = switch (enemy.getType()) {
                 case ANKYLOSAURUS -> 22;
-                case ENRAGED_BEAR, VELOCIRAPTOR, SABRE_TOOTH, CLOCKWORK_SCARAB, STEAM_HOUND -> 18;
+                case ENRAGED_BEAR, VELOCIRAPTOR, MOSS_GOLEM, SABRE_TOOTH, CLOCKWORK_SCARAB, STEAM_HOUND, SIEGE_DRILL -> 18;
                 default -> 8;
             };
             sprite.setTranslateY(sinkY);
@@ -140,14 +140,38 @@ public class EnemyArenaNode {
             statusIconRow.getChildren().add(weakenPill);
         }
 
-        if (enemy.getDamageAuraBonus() > 0) {
-            HBox auraPill = createSmallDebuffPill(
-                    "/images/icons/icon_attack.png",
-                    "✦",
-                    "+1 Ally Dmg",
+        if (enemy.getPoisonAuraBonus() > 0) {
+            HBox sporePill = createSmallDebuffPill(
+                    "/images/icons/icon_poison.png",
+                    "☠",
+                    "+1 Ally Poison",
+                    "#9ece6a"
+            );
+            UIUtils.attachRichTooltip(
+                    sporePill,
+                    "Toxic Spore Aura",
+                    "PASSIVE AURA",
+                    "Allies apply +1 additional Poison on their attacks while Spore Puff is alive.",
+                    "#9ece6a"
+            );
+            statusIconRow.getChildren().add(sporePill);
+        }
+
+        if (enemy.hasActiveTaunt()) {
+            HBox tauntPill = createSmallDebuffPill(
+                    "/images/icons/icon_block.png",
+                    "🛡",
+                    "TAUNT",
                     "#38bdf8"
             );
-            statusIconRow.getChildren().add(auraPill);
+            UIUtils.attachRichTooltip(
+                    tauntPill,
+                    "Taunt Active",
+                    "FRONT-LINE PROTECTOR",
+                    "Must be targeted first while it has Block (" + enemy.getBlock() + " remaining).",
+                    "#38bdf8"
+            );
+            statusIconRow.getChildren().add(tauntPill);
         }
 
         if (enemy.getType() == EnemyType.THORNBACK_BEETLE && enemy.isAlive()) {
@@ -301,7 +325,7 @@ public class EnemyArenaNode {
         if (intentBadge != null) {
             UIUtils.attachRichTooltip(intentBadge, enemy.getDisplayName(), roleTag, buildEnemyIntentDetails(enemy, auraDamageBonus), accent);
         }
-        UIUtils.attachRichTooltip(pedestalPlate, enemy.getDisplayName(), roleTag, buildEnemyStatusDetails(enemy), accent);
+        UIUtils.attachRichTooltip(pedestalPlate, enemy.getDisplayName(), roleTag, buildEnemyStatusDetails(enemy, playerArmorPen), accent);
 
         box.getChildren().addAll(topHeader, spriteContainer, pedestalPlate);
 
@@ -387,9 +411,22 @@ public class EnemyArenaNode {
             case BUFF_ARMOR -> {
                 iconPath = "/images/icons/icon_armor.png";
                 fallback = "◈";
-                text = "+" + val + " Armor";
+                text = "+" + val + " Armor" + (sec > 0 ? " + " + sec + "⛨" : "");
                 hex = "#7dcfff";
             }
+            case BUFF_DAMAGE -> {
+                iconPath = "/images/icons/icon_attack.png";
+                fallback = "▲";
+                text = "+" + val + " DMG" + (sec > 0 ? " + " + sec + "⛨" : "");
+                hex = "#ff9e64";
+            }
+            case BUFF_ALLIES -> {
+                iconPath = "/images/icons/icon_block.png";
+                fallback = "✦";
+                text = "Allies +" + val + "⛨";
+                hex = "#38bdf8";
+            }
+
             case MULTI_STRIKE -> {
                 iconPath = "/images/icons/icon_attack.png";
                 fallback = "⚔";
@@ -419,7 +456,7 @@ public class EnemyArenaNode {
             case COMBO_STRIKE -> {
                 iconPath = "/images/icons/icon_attack.png";
                 fallback = "⚔";
-                text = (val + effectiveAura) + " ⚔ + " + sec + " ◈";
+                text = (val + effectiveAura) + " ⚔ + " + sec + " ⛨";
                 hex = "#bb9af7";
             }
             default -> {
@@ -470,7 +507,12 @@ public class EnemyArenaNode {
                     : "Submerged in the abyss!\nDestroy the Lure (" + enemy.getLureHp() + "/" + enemy.getLureMaxHp()
                     + " HP) to force Anglerfish to surface.\nEach turn submerged adds +" + val + " Eruption damage (current bonus: +" + enemy.getLureChargeStacks() + ").";
             case DEFEND -> "Next Action: Gain " + val + " Block" + (sec > 0 ? " and +" + sec + " Armor." : ".");
-            case BUFF_ARMOR -> "Next Action: Gain +" + val + " permanent Armor.";
+            case BUFF_ARMOR -> "Next Action: Gain +" + val + " permanent Armor"
+                    + (sec > 0 ? " and +" + sec + " Block (activates Taunt)." : ".");
+            case BUFF_DAMAGE -> "Next Action: Power up for +" + val + " permanent attack damage"
+                    + (sec > 0 ? " and +" + sec + " Block." : ".");
+            case BUFF_ALLIES -> "Next Action: Rally allies for +" + val + " Block"
+                    + (sec > 0 ? " and empower an ally (+1 permanent damage)." : ".");
             case COMBO_STRIKE -> "Next Action: Combo Strike — Deals " + (val + effectiveAura) + " damage and gains +" + sec + " Block.";
             case MULTI_STRIKE -> "Next Action: Strike " + sec + " times for " + (val + effectiveAura) + " damage each.";
             case HEAVY_STRIKE -> {
@@ -540,6 +582,7 @@ public class EnemyArenaNode {
                     .append("% attack damage (").append(enemy.getWeakenedTurns()).append("t)\n");
         }
         if (enemy.getDamageAuraBonus() > 0) {
+
             sb.append("Luminous Aura: Allies deal +1 bonus attack damage while alive.\n");
         }
         if (enemy.getType() == EnemyType.THORNBACK_BEETLE) {

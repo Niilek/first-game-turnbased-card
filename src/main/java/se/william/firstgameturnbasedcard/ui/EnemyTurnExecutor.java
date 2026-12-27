@@ -134,12 +134,13 @@ public class EnemyTurnExecutor {
                     // 2. Utför fiendens intent (inkl. aura-bonus från allierade & Lure/Shell-laddning)
                     Enemy.IntentType currentIntent = enemy.getNextIntent();
                     int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
+                    int poisonAura = encounter.getAllyPoisonAuraBonus(enemy);
                     int hpBefore = player.getHp();
                     int blockBefore = player.getBlock();
                     int poisonBefore = player.getPoison();
                     int shredBefore = player.getArmorShred();
 
-                    enemy.performTurn(player, auraBonus);
+                    enemy.performTurn(player, auraBonus, poisonAura);
                     if (currentIntent == Enemy.IntentType.BUFF_ALLIES) {
                         int allyBlock = Math.max(1, enemy.getIntentValue());
                         List<Enemy> buffedAllies = encounter.applyAllyBuff(enemy, allyBlock, 0, false);
@@ -193,22 +194,6 @@ public class EnemyTurnExecutor {
                         }
                     }
 
-                    // 4. Spore Puff Giftmoln: applicerar +2 Poison per runda oavsett Block (endast i bossfight)
-                    boolean bossAlive = encounter.getEnemies().stream().anyMatch(e -> e.isAlive() && e.isBoss());
-                    if (enemy.getType() == EnemyType.SPORE_PUFF && bossAlive && player.isAlive()) {
-                        int beforeCloud = player.getPoison();
-                        player.addPoison(2);
-                        int cloudAdded = player.getPoison() - beforeCloud;
-                        Node heroForCloud = heroNodeSupplier.get();
-                        if (cloudAdded > 0 && heroForCloud != null && floatingTextLayer != null) {
-                            SoundManager.play(SoundManager.SoundEffect.POISON);
-                            CombatAnimator.spawnFloatingText(floatingTextLayer, heroForCloud, "+" + cloudAdded + " Spore Cloud", "#9ece6a");
-                            if (bannerLabel != null) {
-                                bannerLabel.setText("Spore puff releases a toxic cloud (+" + cloudAdded + " Poison)!");
-                            }
-                        }
-                    }
-
                     Node heroVisualNode = heroNodeSupplier.get();
                     int hpLost = hpBefore - player.getHp();
                     int blockLost = blockBefore - player.getBlock();
@@ -235,6 +220,14 @@ public class EnemyTurnExecutor {
                         if (enemyNode != null && floatingTextLayer != null) {
                             String buffMsg = (currentIntent == Enemy.IntentType.BUFF_ARMOR) ? "+Armor" : "+Block";
                             CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, buffMsg, "#7aa2f7");
+                        }
+                    } else if (currentIntent == Enemy.IntentType.BUFF_DAMAGE) {
+                        SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                        if (enemyNode != null && floatingTextLayer != null) {
+                            CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+DMG & Block!", "#ff9e64");
+                        }
+                        if (bannerLabel != null) {
+                            bannerLabel.setText(enemy.getDisplayName() + " powers up its attacks!");
                         }
                     } else {
                         boolean isAttack = (currentIntent == Enemy.IntentType.ATTACK

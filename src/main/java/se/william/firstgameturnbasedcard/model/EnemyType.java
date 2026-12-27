@@ -8,7 +8,8 @@ public enum EnemyType {
     // Act 1 — Deep Ocean
     RAZOR_CRAB("Razor crab", 2, 4, 13, 1, 2, 1, Biome.OCEAN, false, false, false, 0.0),
     MORAY("Moray", 3, 5, 10, 0, 0, 1, Biome.OCEAN, false, false, false, 0.15),
-    ELECTRIC_EEL("Electric eel", 4, 5, 14, 0, 0, 2, Biome.OCEAN, false, false, false, 0.0),
+    REEF_SHARK("Reef shark", 4, 6, 18, 0, 0, 2, Biome.OCEAN, false, false, false, 0.0),
+    ELECTRIC_EEL("Electric eel", 2, 3, 12, 0, 0, 1, Biome.OCEAN, false, false, false, 0.0),
     LIONFISH("Lionfish", 4, 6, 26, 1, 4, 2, Biome.OCEAN, true, false, false, 0.25),
     ANGLERFISH("Anglerfish", 5, 8, 34, 1, 0, 4, Biome.OCEAN, false, true, false, 0.15),
 
@@ -17,22 +18,23 @@ public enum EnemyType {
     LUMINOUS_MINNOW("Luminous minnow", 4, 5, 9, 0, 0, 1, Biome.OCEAN, false, false, true, 0.0),
 
     // Act 2 — Ancient Forest
-    ENRAGED_BEAR("Primal bear", 4, 7, 28, 1, 2, 2, Biome.FOREST, false, false, false, 0.25),
-    VELOCIRAPTOR("Velociraptor", 6, 8, 16, 0, 0, 2, Biome.FOREST, false, false, false, 0.0),
-    VENOM_VIPER("Venom viper", 4, 6, 15, 0, 0, 2, Biome.FOREST, false, false, false, 0.20),
-    SABRE_TOOTH("Sabre tooth", 6, 9, 35, 1, 4, 3, Biome.FOREST, true, false, false, 0.15),
-    ANKYLOSAURUS("Ankylosaurus", 6, 11, 48, 2, 6, 5, Biome.FOREST, false, true, false, 0.30),
+    ENRAGED_BEAR("Primal bear", 5, 8, 32, 1, 3, 2, Biome.FOREST, false, false, false, 0.20),
+    DIRE_BOAR("Dire boar", 6, 9, 26, 1, 0, 2, Biome.FOREST, false, false, false, 0.10),
+    VELOCIRAPTOR("Velociraptor", 7, 9, 19, 0, 0, 2, Biome.FOREST, false, false, false, 0.0),
+    VENOM_VIPER("Venom viper", 5, 7, 18, 0, 0, 2, Biome.FOREST, false, false, false, 0.15),
+    MOSS_GOLEM("Moss golem", 8, 11, 38, 2, 3, 3, Biome.FOREST, false, false, false, 0.15),
+    THORNBACK_BEETLE("Thornback beetle", 4, 5, 22, 1, 2, 1, Biome.FOREST, false, false, false, 0.10),
+    SPORE_PUFF("Spore puff", 3, 4, 14, 0, 0, 1, Biome.FOREST, false, false, false, 0.20),
+    SABRE_TOOTH("Sabre tooth", 7, 10, 40, 1, 5, 3, Biome.FOREST, true, false, false, 0.10),
+    ANKYLOSAURUS("Ankylosaurus", 7, 12, 56, 2, 7, 5, Biome.FOREST, false, true, false, 0.25),
 
-    // Ankylosaurus Fas 2 — Spawnade skogsfiender (dyker ej upp i vanliga strider)
-    THORNBACK_BEETLE("Thornback beetle", 3, 4, 20, 1, 2, 1, Biome.FOREST, false, false, true, 0.15),
-    SPORE_PUFF("Spore puff", 2, 3, 12, 0, 0, 1, Biome.FOREST, false, false, false, 0.25),
-
-    // Act 3 — Clockwork Forge (Standard Main Act 3)
-    CLOCKWORK_SCARAB("Clockwork scarab", 8, 12, 30, 2, 2, 2, Biome.FORGE, false, false, false, 0.35),
-    BRASS_SENTINEL("Brass sentinel", 9, 13, 32, 1, 4, 3, Biome.FORGE, false, false, false, 0.35),
-    STEAM_HOUND("Steam hound", 7, 10, 21, 0, 0, 1, Biome.FORGE, false, false, false, 0.25),
-    ARCH_MECHANIC("Arch mechanic", 9, 13, 44, 2, 5, 4, Biome.FORGE, true, false, false, 0.35),
-    FORGE_COLOSSUS("Forge colossus", 12, 16, 80, 3, 6, 6, Biome.FORGE, false, true, false, 0.45),
+    // Act 3 — Clockwork Forge (Mycket tuff, men första 1–2 striderna är överkomliga innan Forge Colossus)
+    CLOCKWORK_SCARAB("Clockwork scarab", 7, 11, 28, 1, 0, 2, Biome.FORGE, false, false, false, 0.25),
+    BRASS_SENTINEL("Brass sentinel", 8, 12, 30, 2, 5, 3, Biome.FORGE, false, false, false, 0.25),
+    STEAM_HOUND("Steam hound", 6, 9, 20, 0, 0, 1, Biome.FORGE, false, false, false, 0.20),
+    SIEGE_DRILL("Siege drill", 10, 14, 42, 2, 4, 3, Biome.FORGE, false, false, false, 0.25),
+    ARCH_MECHANIC("Arch mechanic", 9, 13, 44, 2, 5, 4, Biome.FORGE, true, false, false, 0.25),
+    FORGE_COLOSSUS("Forge colossus", 12, 16, 78, 3, 6, 6, Biome.FORGE, false, true, false, 0.35),
 
     // Act 4 — Cosmic Nebula (Space)
     STAR_PANGOLIN("Star pangolin", 9, 12, 40, 4, 0, 4, Biome.SPACE, false, false, false, 0.20),
@@ -104,4 +106,27 @@ public enum EnemyType {
     public boolean isBoss() { return isBoss; }
     public boolean isSpawnOnly() { return spawnOnly; }
     public double getPoisonResistance() { return poisonResistance; }
+    public enum EnemyRole {
+        TANK,
+        BRUISER,
+        SPECIALIST
+    }
+
+    public EnemyRole getRole() {
+        return switch (this) {
+            case RAZOR_CRAB,
+                 ENRAGED_BEAR,
+                 BRASS_SENTINEL,
+                 TEMPLE_GOLEM,
+                 STAR_PANGOLIN -> EnemyRole.TANK;
+            case REEF_SHARK,
+                 DIRE_BOAR,
+                 MOSS_GOLEM,
+                 CLOCKWORK_SCARAB,
+                 SIEGE_DRILL,
+                 VOID_STALKER,
+                 OGRE -> EnemyRole.BRUISER;
+            default -> EnemyRole.SPECIALIST;
+        };
+    }
 }

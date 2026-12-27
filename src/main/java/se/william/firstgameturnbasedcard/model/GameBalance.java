@@ -160,7 +160,7 @@ public final class GameBalance {
     // ==========================================
     public static final int PLAYER_MAX_POISON_STACKS = 20;
     public static final int ENEMY_MAX_POISON_STACKS = 20;
-    public static final int ENEMY_POISON_DECAY_PER_TURN = 1;
+    public static final int ENEMY_POISON_DECAY_PER_TURN = 2;
     public static final int CATALYST_EXTRA_CAP = 5;
     public static final int ARMOR_POISON_RESIST_PER_POINT = 20;
     public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.08;
@@ -171,8 +171,8 @@ public final class GameBalance {
     public static int getEnemyPoisonCapForAct(int act) {
         return switch (act) {
             case 1 -> 6;
-            case 2 -> 8;
-            case 3 -> 11;
+            case 2 -> 9;
+            case 3 -> 12;
             default -> 14;
         };
     }

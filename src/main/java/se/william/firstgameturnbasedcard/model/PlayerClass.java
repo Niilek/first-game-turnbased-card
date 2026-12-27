@@ -22,7 +22,7 @@ public enum PlayerClass {
             "Pure Poison",
             "#9ece6a",
             "Stack lethal venom rapidly while your Fortify and Upwind buy you time.",
-            List.of(CardType.UTILITY_VENOMVEINS_1, CardType.POISON_JAB_1)
+            List.of(CardType.UTILITY_VENOMVEINS_1, CardType.POISON_CATALYST)
     );
 
     private final String className;

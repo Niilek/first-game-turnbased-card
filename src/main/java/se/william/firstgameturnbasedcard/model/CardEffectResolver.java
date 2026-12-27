@@ -237,11 +237,26 @@ public class CardEffectResolver {
 
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
-                    int catalystCap = target.getMaxPoisonCap() + GameBalance.CATALYST_EXTRA_CAP;
-                    target.setPoison(Math.min(catalystCap, target.getPoison() * 2), catalystCap);
-                    target.triggerPoison();
+                    int currentPoison = target.getPoison();
+                    int consumed = (int) Math.ceil(currentPoison * 0.50);
+                    int remaining = Math.max(0, currentPoison - consumed);
+                    int burstTrueDmg = consumed * 2;
+
+                    // Sätt kvarvarande Poison och gör direkt True Damage (ignorerar Block & Armor)
+                    target.setPoison(remaining, target.getMaxPoisonCap());
+                    target.takeTrueDamage(burstTrueDmg); // Om metoden heter takePoisonDamage/directHpDamage i Enemy.java, använd den!
+
+                    // On kill: sprid kvarvarande Poison till övriga levande fiender
+                    if (!target.isAlive() && remaining > 0 && allEnemies != null) {
+                        for (Enemy other : allEnemies) {
+                            if (other != null && other.isAlive() && other != target) {
+                                other.applyPoison(remaining);
+                            }
+                        }
+                    }
                 }
             }
+
             case UTILITY_VENOMVEINS_1 -> player.gainVenomCharges(3);
             case UTILITY_VENOMVEINS_2 -> player.gainVenomCharges(5);
 

@@ -12,6 +12,7 @@ public class Enemy {
         STARFIRE_BLAST,
         DEFEND,
         BUFF_ARMOR,
+        BUFF_DAMAGE,   // <-- NY: Bruiser buffar sin egen skada (+2/+3 dmg) + 2 Block
         BUFF_ALLIES,
         MULTI_STRIKE,
         HEAVY_STRIKE,
@@ -76,6 +77,17 @@ public class Enemy {
         this.poisonResistance = type.getPoisonResistance();
 
         rollNextIntent();
+    }
+    public void takeTrueDamage(int damage) {
+        if (damage <= 0) return;
+        if (submerged) {
+            lureHp = Math.max(0, lureHp - damage);
+            if (lureHp <= 0) {
+                surfaceFromAbyss();
+            }
+        } else {
+            hp = Math.max(0, hp - damage);
+        }
     }
 
     // ==========================================
@@ -206,6 +218,10 @@ public class Enemy {
 
     public int getDamageAuraBonus() {
         return (type == EnemyType.LUMINOUS_MINNOW && isAlive()) ? 1 : 0;
+    }
+
+    public int getPoisonAuraBonus() {
+        return (type == EnemyType.SPORE_PUFF && isAlive() && turnCount >= 2) ? 1 : 0;
     }
 
     public String getSpriteKey() {
@@ -445,6 +461,23 @@ public class Enemy {
             intentSecondary = 0;
             return;
         }
+        if (type == EnemyType.ELECTRIC_EEL) {
+            int phase = (turnCount - 1) % 3;
+            if (phase == 0) {
+                nextIntent = IntentType.BUFF_DAMAGE;
+                intentValue = 2; // Laddar upp inför Shock Arc
+                intentSecondary = 2; // +2 Block
+            } else if (phase == 1) {
+                nextIntent = IntentType.MULTI_STRIKE;
+                intentValue = 2 + permanentDamageBonus; // 2x (2+2 = 4 dmg) = 8 totalt (eller 1+2 = 3x2 = 6 totalt)
+                intentSecondary = 2;
+            } else {
+                nextIntent = IntentType.ATTACK;
+                intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
+                intentSecondary = 0;
+            }
+            return;
+        }
         if (type == EnemyType.THORNBACK_BEETLE) {
             if (turnCount % 2 == 1) {
                 nextIntent = IntentType.DEFEND;
@@ -458,7 +491,11 @@ public class Enemy {
             return;
         }
         if (type == EnemyType.SPORE_PUFF) {
-            if (turnCount % 2 == 1) {
+            if (turnCount == 1) {
+                nextIntent = IntentType.DEFEND;
+                intentValue = 2; // Laddar upp sporer på runda 1
+                intentSecondary = 0;
+            } else if (turnCount % 2 == 0) {
                 nextIntent = IntentType.POISON_ATTACK;
                 intentValue = 2;
                 intentSecondary = 2;
@@ -509,54 +546,92 @@ public class Enemy {
             }
             return;
         }
-// B. Gift-, Tank- och balanserade fiender
-        boolean canBuffAllies = (type == EnemyType.ABYSSAL_JELLY
-                || type == EnemyType.LUMINOUS_MINNOW
-                || type == EnemyType.BRASS_SENTINEL);
+        // ==========================================
+        // ROLL 1: TANK (Taunt + Sköld + Armor Shred)
+        // ==========================================
+        boolean isTank = (type == EnemyType.RAZOR_CRAB
+                || type == EnemyType.ENRAGED_BEAR
+                || type == EnemyType.CLOCKWORK_SCARAB
+                || type == EnemyType.TEMPLE_GOLEM
+                || type == EnemyType.STAR_PANGOLIN);
 
-        if (canPoison && roll < 34) {
-            nextIntent = IntentType.POISON_ATTACK;
-            intentValue = Math.max(1, minDamage / 2);
-            intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
-        } else if (canBuffAllies && turnCount > 1 && roll < 48) {
-            nextIntent = IntentType.BUFF_ALLIES;
-            intentValue = (type.getAct() >= 3) ? 2 : 1; // +Block till levande allierade
-            intentSecondary = 2;                       // +2 eget Block (aktiverar Taunt på Brass Sentinel)
-        } else if (canArmorBuff && armor < maxArmorCap && !isDefensiveOrBuff && roll < 62) {
-            nextIntent = IntentType.BUFF_ARMOR;
-            intentValue = 1;
-            intentSecondary = 0;
-        } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 76) {
-            if (roll < 68) {
+        // ==========================================
+        // ROLL 2: BRUISER (Själv-buffar skada + Tunga slag)
+        // ==========================================
+        boolean isBruiser = (type == EnemyType.REEF_SHARK
+                || type == EnemyType.DIRE_BOAR
+                || type == EnemyType.MOSS_GOLEM
+                || type == EnemyType.CLOCKWORK_SCARAB
+                || type == EnemyType.FURNACE_GOLEM
+                || type == EnemyType.VOID_STALKER
+                || type == EnemyType.OGRE);
+
+        if (isTank) {
+            // Efter en defensiv runda slår tanken till hårt och krossar spelarens Armor!
+            if (isDefensiveOrBuff) {
+                nextIntent = IntentType.HEAVY_STRIKE;
+                intentValue = maxDamage + 1;
+                intentSecondary = (type.getAct() >= 3) ? 2 : 1; // Armor Shred!
+            } else if (armor < maxArmorCap && roll < 35) {
+                nextIntent = IntentType.BUFF_ARMOR;
+                intentValue = 1;
+                intentSecondary = 3 + type.getAct(); // Ger även Block så Taunt aktiveras!
+            } else if (roll < 70) {
                 nextIntent = IntentType.COMBO_STRIKE;
-                intentValue = Math.max(2, (int) Math.round(minDamage * 0.7));
-                intentSecondary = Math.max(2, (baseBlock + type.getAct()) / 2 + 1);
+                intentValue = Math.max(3, minDamage); // Aldrig svaga "2 dmg"-slag
+                intentSecondary = Math.max(3, baseBlock + 1);
             } else {
-                nextIntent = IntentType.DEFEND;
-                intentValue = Math.max(3, baseBlock + type.getAct());
+                nextIntent = IntentType.ATTACK;
+                intentValue = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
                 intentSecondary = 0;
             }
-        } else if (isDefensiveOrBuff && roll < 84) {
-// Efter en buff/defend-runda slår tanken till hårt och krossar Armor!
-            nextIntent = IntentType.HEAVY_STRIKE;
-            intentValue = maxDamage + 1;
-            boolean canShred = (type == EnemyType.RAZOR_CRAB
-                    || type == EnemyType.ENRAGED_BEAR
-                    || type == EnemyType.CLOCKWORK_SCARAB
-                    || type == EnemyType.BRASS_SENTINEL
-                    || type == EnemyType.STAR_PANGOLIN);
-            intentSecondary = canShred ? (type.getAct() >= 3 ? 2 : 1) : 0;
+            return;
+        }
+
+        if (isBruiser) {
+            // Bruiser turas om att ladda upp permanent skada (+2/+3 dmg) och slå hårt
+            if (nextIntent != IntentType.BUFF_DAMAGE && turnCount % 2 == 1 && roll < 55) {
+                nextIntent = IntentType.BUFF_DAMAGE;
+                intentValue = (type.getAct() >= 3) ? 3 : 2; // +2 eller +3 permanent skada
+                intentSecondary = 2;                        // +2 eget Block
+            } else if (nextIntent == IntentType.BUFF_DAMAGE || roll < 45) {
+                nextIntent = IntentType.HEAVY_STRIKE;
+                intentValue = maxDamage + permanentDamageBonus;
+                intentSecondary = (type.getAct() >= 3) ? 1 : 0; // Lätt Armor Shred i Akt 3–4
+            } else {
+                nextIntent = IntentType.ATTACK;
+                int base = ThreadLocalRandom.current().nextInt(minDamage, maxDamage + 1);
+                intentValue = base + permanentDamageBonus;
+                intentSecondary = 0;
+            }
+            return;
+        }
+
+        // ==========================================
+        // ROLL 3: SPECIALIST / BUFFER (Gift & Lag-stöd)
+        // ==========================================
+        if (canPoison && roll < 45) {
+            nextIntent = IntentType.POISON_ATTACK;
+            intentValue = Math.max(2, minDamage / 2);
+            intentSecondary = GameBalance.getEnemyPoisonStacksForAct(type.getAct());
+        } else if (turnCount > 1 && nextIntent != IntentType.BUFF_ALLIES && roll < 68) {
+            nextIntent = IntentType.BUFF_ALLIES;
+            intentValue = (type.getAct() >= 3) ? 3 : 2; // +Block till allierade (aktiverar Tank-Taunt!)
+            intentSecondary = 1;                       // +1 permanent skada till en allierad
         } else {
             nextIntent = IntentType.ATTACK;
             int bound = Math.max(minDamage, maxDamage);
-            intentValue = ThreadLocalRandom.current().nextInt(minDamage, bound + 1);
+            intentValue = ThreadLocalRandom.current().nextInt(minDamage, bound + 1) + permanentDamageBonus;
             intentSecondary = 0;
         }
     }
     public void performTurn(Player player) {
-        performTurn(player, 0);
+        performTurn(player, 0, 0);
     }
     public void performTurn(Player player, int auraDamageBonus) {
+        performTurn(player, auraDamageBonus, 0);
+    }
+    public void performTurn(Player player, int auraDamageBonus, int auraPoisonBonus) {
         if (!isAlive()) return;
         if (nextIntent == null) {
             rollNextIntent();
@@ -638,7 +713,21 @@ public class Enemy {
                     this.armor += intentSecondary;
                 }
             }
-            case BUFF_ARMOR -> this.armor += Math.max(1, intentValue);
+            case BUFF_ARMOR -> {
+                this.armor += Math.max(1, intentValue);
+                if (intentSecondary > 0) {
+                    this.block += intentSecondary; // Aktiverar Taunt direkt på Tanks!
+                }
+            }
+            case BUFF_DAMAGE -> {
+                this.permanentDamageBonus += Math.max(1, intentValue);
+                if (intentSecondary > 0) {
+                    this.block += intentSecondary;
+                }
+            }
+        }
+        if (auraPoisonBonus > 0 && isAttackIntent() && player.isAlive()) {
+            player.addPoison(auraPoisonBonus);
         }
 // Om Forge Colossus var överhettad vid slutet av sin tur -> självutlöst Steam Vent!
         if (type == EnemyType.FORGE_COLOSSUS && overheated) {
@@ -665,8 +754,7 @@ public class Enemy {
     public boolean isTauntEligible() {
         return switch (type) {
             case RAZOR_CRAB,
-                 THORNBACK_BEETLE,
-                 CLOCKWORK_SCARAB,
+                 ENRAGED_BEAR,
                  BRASS_SENTINEL,
                  STAR_PANGOLIN,
                  TEMPLE_GOLEM -> true;

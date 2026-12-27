@@ -478,6 +478,23 @@ public class CardView extends StackPane {
             lines.add(consumeRow);
             return lines;
         }
+        if (card == CardType.POISON_CATALYST) {
+            HBox dmgRow = new HBox(2);
+            dmgRow.setAlignment(Pos.CENTER);
+            dmgRow.getChildren().addAll(
+                    makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
+                    makeText("2x (50%"),
+                    makeInlineIcon("/images/icons/icon_poison.png", "☠", "#9ece6a"),
+                    makeText(")")
+            );
+            lines.add(dmgRow);
+
+            Label killLbl = new Label("Kill: spread rest ☠");
+            killLbl.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
+            lines.add(killLbl);
+            return lines;
+        }
+
         if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             String desc = card.getDescription().toLowerCase();
             if (desc.contains("energy")) {

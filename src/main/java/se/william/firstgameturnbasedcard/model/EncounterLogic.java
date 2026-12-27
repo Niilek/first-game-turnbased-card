@@ -112,37 +112,74 @@ public class EncounterLogic {
         }
 
 
-        // 3. VANLIGA STRIDER (Max 2 av samma fiendetyp per strid)
+        // 3. VANLIGA STRIDER (Standard Trio 65%, Swarm 20%, Heavy Duo 15%)
         int stepInAct = ((level - 1) % 4) + 1;
         int act = getCurrentAct();
 
-        int cpBudget = switch (act) {
-            case 1 -> (stepInAct == 1) ? 3 : 4;
-            case 2 -> (stepInAct == 1) ? 4 : 5;
-            case 3 -> (stepInAct == 1) ? 5 : 7;
-            default -> (stepInAct == 1) ? 6 : 8;
-        };
+        int rollArchetype = rand.nextInt(100);
+        int targetEnemyCount;
+        boolean heavyDuoMode = false;
 
-        int maxEnemies = (stepInAct == 1) ? 2 : (act >= 4 ? 4 : 3);
-        int remainingCp = cpBudget;
+        if (act == 1 && stepInAct == 1) {
+            targetEnemyCount = 2;
+        } else if (rollArchetype < 65) {
+            targetEnemyCount = 3; // Standard Trio: 1 Tank + 1 Bruiser + 1 Specialist
+        } else if (rollArchetype < 85 && act >= 2) {
+            targetEnemyCount = 4; // Swarm: 4 fiender (testar AoE & Thorns)
+        } else {
+            targetEnemyCount = 2; // Heavy Duo: 2 tunga fiender (Tank/Bruiser)
+            heavyDuoMode = true;
+        }
 
         Map<EnemyType, Integer> typeCounts = new HashMap<>();
+        java.util.Set<EnemyType.EnemyRole> usedRoles = new java.util.HashSet<>();
 
-        while (remainingCp > 0 && !regularPool.isEmpty() && livingEnemies.size() < maxEnemies) {
+        // I Heavy Duo prioriterar vi enbart tunga Tanks & Bruisers
+        List<EnemyType> activePool = new ArrayList<>(regularPool);
+        if (heavyDuoMode) {
+            List<EnemyType> heavyOnly = activePool.stream()
+                    .filter(t -> t.getRole() == EnemyType.EnemyRole.TANK || t.getRole() == EnemyType.EnemyRole.BRUISER)
+                    .toList();
+            if (heavyOnly.size() >= 2) {
+                activePool = new ArrayList<>(heavyOnly);
+            }
+        }
 
-            EnemyType randomType = regularPool.get(rand.nextInt(regularPool.size()));
-            int currentCount = typeCounts.getOrDefault(randomType, 0);
+        while (!activePool.isEmpty() && livingEnemies.size() < targetEnemyCount) {
+            List<EnemyType> available = activePool.stream()
+                    .filter(t -> typeCounts.getOrDefault(t, 0) < MAX_SAME_ENEMY_TYPE)
+                    .toList();
 
-            if (randomType.getCp() <= remainingCp && currentCount < MAX_SAME_ENEMY_TYPE) {
-                livingEnemies.add(new Enemy(randomType));
-                typeCounts.put(randomType, currentCount + 1);
-                remainingCp -= randomType.getCp();
+            if (available.isEmpty()) {
+                break;
+            }
 
-                if (currentCount + 1 >= MAX_SAME_ENEMY_TYPE) {
-                    regularPool.remove(randomType);
+            // Prioritera en roll (TANK / BRUISER / SPECIALIST) som inte redan finns i striden
+            List<EnemyType> distinctRoleCandidates = available.stream()
+                    .filter(t -> !usedRoles.contains(t.getRole()))
+                    .toList();
+
+            List<EnemyType> pickFrom = !distinctRoleCandidates.isEmpty() ? distinctRoleCandidates : available;
+
+            // I Swarm (4 fiender) begränsar vi tunga 3-CP fiender till max 1 så att brädet inte blir helt omöjligt
+            if (targetEnemyCount == 4) {
+                long heavyCount = livingEnemies.stream().filter(e -> e.getType().getCp() >= 3).count();
+                if (heavyCount >= 1) {
+                    List<EnemyType> lighter = pickFrom.stream().filter(t -> t.getCp() <= 2).toList();
+                    if (!lighter.isEmpty()) {
+                        pickFrom = lighter;
+                    }
                 }
-            } else {
-                regularPool.remove(randomType);
+            }
+
+            EnemyType chosen = pickFrom.get(rand.nextInt(pickFrom.size()));
+            livingEnemies.add(new Enemy(chosen));
+            usedRoles.add(chosen.getRole());
+
+            int newCount = typeCounts.getOrDefault(chosen, 0) + 1;
+            typeCounts.put(chosen, newCount);
+            if (newCount >= MAX_SAME_ENEMY_TYPE) {
+                activePool.remove(chosen);
             }
         }
 
@@ -246,6 +283,17 @@ public class EncounterLogic {
         }
         return bonus;
     }
+
+    public int getAllyPoisonAuraBonus(Enemy actingEnemy) {
+        int bonus = 0;
+        for (Enemy other : livingEnemies) {
+            if (other != actingEnemy && other.isAlive()) {
+                bonus += other.getPoisonAuraBonus();
+            }
+        }
+        return bonus;
+    }
+
     public List<Enemy> applyAllyBuff(Enemy source, int blockAmount, int armorAmount, boolean includeSelf) {
         List<Enemy> buffed = new ArrayList<>();
         if (source == null || !source.isAlive()) {
