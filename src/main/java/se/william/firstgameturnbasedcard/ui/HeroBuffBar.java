@@ -6,19 +6,26 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import se.william.firstgameturnbasedcard.model.ActiveBuff;
-import se.william.firstgameturnbasedcard.model.GameBalance;
-import se.william.firstgameturnbasedcard.model.ItemType;
-import se.william.firstgameturnbasedcard.model.Player;
+import javafx.scene.shape.Circle;
+import se.william.firstgameturnbasedcard.model.*;
+
+import java.util.List;
 
 public final class HeroBuffBar {
 
     private HeroBuffBar() {}
 
-    public static HBox create(Player player) {
-        HBox bar = new HBox(5);
+    public static VBox create(Player player) {
+        return create(player, java.util.List.of());
+    }
+
+    public static VBox create(Player player, java.util.List<se.william.firstgameturnbasedcard.model.Enemy> enemies) {
+        VBox bar = new VBox(4);
         bar.setAlignment(Pos.CENTER);
+        bar.setFillWidth(false); // Viktigt: hindrar smalare pills från att sträckas ut till bredaste pillens bredd
+
 
         // 1. Multi-turn buffs (Fortification, Armor Juice, Smoke Bomb, Energy Stim)
         for (ActiveBuff buff : player.getActiveBuffs()) {
@@ -124,37 +131,35 @@ public final class HeroBuffBar {
             bar.getChildren().add(pill);
         }
 
-        // Wind Charges (Phantom Dancer / Wind Strike)
-        if (player.getWindCharges() > 0) {
+        // Wind Charges (6 visuella noder för Phantom Dancer / Wind-kort)
+        if (player.getPlayerClass() == PlayerClass.PHANTOM_DANCER || player.getWindCharges() > 0) {
             int charges = player.getWindCharges();
-            HBox pill = createBuffPill(
-                    "/images/icons/icon_dodge.png",
-                    "»",
-                    charges + "/" + GameBalance.MAX_WIND_CHARGES,
-                    "#bb9af7",
-                    true,
-                    0
+            HBox pill = createChargePipsPill(
+                    "/images/icons/wind_swirl.png",
+                    "🌪",
+                    charges,
+                    Player.MAX_WIND_CHARGES, // 6 noder
+                    "#bb9af7"
             );
             UIUtils.attachRichTooltip(
                     pill,
-                    "Wind Charges (" + charges + "/" + GameBalance.MAX_WIND_CHARGES + ")",
+                    "Wind Charges (" + charges + "/" + Player.MAX_WIND_CHARGES + ")",
                     "CLASS RESOURCE",
-                    "Consumed by Wind Strike to deal bonus damage. Earned Combat Dodge controls Weaken strength.",
+                    "Consumed by Wind Strike (max 3) and Gale Tempest (max 5) for +1 damage & +3% Weaken per charge.",
                     "#bb9af7"
             );
             bar.getChildren().add(pill);
         }
 
-        // Venom Charges (Venomancer)
-        if (player.getVenomCharges() > 0) {
+        // 1. Venom Charges (5 visuella noder för Venomancer — syns alltid, även vid 0/5)
+        if (player.getPlayerClass() == PlayerClass.VENOMANCER || player.getVenomCharges() > 0) {
             int vCharges = player.getVenomCharges();
-            HBox pill = createBuffPill(
+            HBox pill = createChargePipsPill(
                     "/images/icons/icon_poison.png",
                     "☠",
-                    vCharges + "/3 Venom",
-                    "#9ece6a",
-                    true,
-                    0
+                    vCharges,
+                    5,
+                    "#9ece6a"
             );
             UIUtils.attachRichTooltip(
                     pill,
@@ -166,46 +171,57 @@ public final class HeroBuffBar {
             bar.getChildren().add(pill);
         }
 
-        // 2. Bulwark Stance (nästa turs kort-Block-bonus)
-        if (player.getNextTurnCardBlockBonus() > 0) {
-            int bonus = player.getNextTurnCardBlockBonus();
-            HBox pill = createBuffPill(
-                    "/images/icons/icon_block.png",
-                    "⛨",
-                    "+" + bonus + " Next",
-                    "#7dcfff",
-                    true,
-                    0
-            );
-            UIUtils.attachRichTooltip(
-                    pill,
-                    "Bulwark Stance (+" + bonus + " Block)",
-                    "PREPARED FOR NEXT TURN",
-                    "Your Block and Combo cards played next turn will grant +" + bonus + " extra Block.",
-                    "#7dcfff"
-            );
-            bar.getChildren().add(pill);
-        }
-
-        // 3. Aktiv kort-Block-bonus denna tur
-        if (player.getActiveCardBlockBonus() > 0) {
-            int bonus = player.getActiveCardBlockBonus();
-            HBox pill = createBuffPill(
-                    "/images/icons/icon_block.png",
-                    "⛨",
-                    "+" + bonus + " Cards",
-                    "#38bdf8",
+        // 2. Toxic Splash (aktiv 1-turs buff från klassknappen)
+        if (player.isVenomSplashActive()) {
+            HBox splashPill = createBuffPill(
+                    "/images/icons/icon_poison.png",
+                    "☠",
+                    "+1 Splash",
+                    "#9ece6a",
                     true,
                     1
             );
             UIUtils.attachRichTooltip(
-                    pill,
-                    "Bulwark Active (+" + bonus + " Block)",
-                    "ACTIVE THIS TURN",
-                    "Every Block and Combo card you play this turn gains +" + bonus + " extra Block.",
-                    "#38bdf8"
+                    splashPill,
+                    "Toxic Splash Active",
+                    "ACTIVE THIS TURN (1t)",
+                    "Every direct attack you play this turn also applies +1 Poison to all other alive enemies.",
+                    "#9ece6a"
             );
-            bar.getChildren().add(pill);
+            bar.getChildren().add(splashPill);
+        }
+
+        // 3. Toxic Siphon (live-förhandsvisning av Block vid End Turn)
+        if (player.getPlayerClass() == PlayerClass.VENOMANCER && enemies != null) {
+            int totalBoardPoison = enemies.stream()
+                    .filter(e -> e != null && e.isAlive())
+                    .mapToInt(se.william.firstgameturnbasedcard.model.Enemy::getPoison)
+                    .sum();
+            int siphonBlock = Math.min(8, totalBoardPoison / 3);
+            int nextThreshold = (siphonBlock < 8) ? ((siphonBlock + 1) * 3) : 24;
+
+            if (siphonBlock > 0) {
+                HBox siphonPill = createBuffPill(
+                        "/images/icons/icon_block.png",
+                        "⛨",
+                        "+" + siphonBlock + " Siphon",
+                        "#7aa2f7",
+                        true,
+                        0
+                );
+                String nextInfo = (siphonBlock < 8)
+                        ? "\nNext tier: +" + (siphonBlock + 1) + " Block at " + nextThreshold + " total Poison."
+                        : "\nMaximum Siphon cap (+8 Block) reached!";
+                UIUtils.attachRichTooltip(
+                        siphonPill,
+                        "Toxic Siphon (+" + siphonBlock + " Block)",
+                        "END OF TURN PASSIVE • " + totalBoardPoison + " BOARD POISON",
+                        "Grants +1 Block per 3 active Poison stacks across all enemies when you end your turn (max +8)."
+                                + nextInfo,
+                        "#7aa2f7"
+                );
+                bar.getChildren().add(siphonPill);
+            }
         }
 
         // 4. Temp Turn Dodge
@@ -316,6 +332,49 @@ public final class HeroBuffBar {
             turnLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
             pill.getChildren().add(turnLbl);
         }
+        return pill;
+    }
+
+    private static HBox createChargePipsPill(String iconPath, String fallback, int current, int max, String accentHex) {
+        HBox pill = new HBox(5);
+        pill.setAlignment(Pos.CENTER);
+        pill.setMinWidth(Region.USE_PREF_SIZE);
+        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.82); "
+                + "-fx-border-color: " + accentHex + "cc; -fx-border-width: 1.3; "
+                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 4 8;");
+        pill.setEffect(new DropShadow(6, Color.BLACK));
+
+        ImageView icon = UIUtils.loadImageView(iconPath, 16, 16);
+        if (icon != null) {
+            icon.setEffect(new DropShadow(4, Color.BLACK));
+            pill.getChildren().add(icon);
+        } else {
+            Label fb = new Label(fallback);
+            fb.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            pill.getChildren().add(fb);
+        }
+
+        HBox pipsRow = new HBox(3.5);
+        pipsRow.setAlignment(Pos.CENTER);
+        for (int i = 0; i < max; i++) {
+            boolean filled = i < current;
+            Circle pip = new Circle(4.2);
+            if (filled) {
+                pip.setFill(Color.web(accentHex));
+                pip.setStroke(Color.web("#ffffff", 0.85));
+                pip.setStrokeWidth(1.0);
+                DropShadow glow = new DropShadow(6, Color.web(accentHex, 0.9));
+                glow.setSpread(0.25);
+                pip.setEffect(glow);
+            } else {
+                pip.setFill(Color.rgb(15, 20, 32, 0.85));
+                pip.setStroke(Color.web(accentHex, 0.45));
+                pip.setStrokeWidth(1.1);
+            }
+            pipsRow.getChildren().add(pip);
+        }
+
+        pill.getChildren().add(pipsRow);
         return pill;
     }
 }

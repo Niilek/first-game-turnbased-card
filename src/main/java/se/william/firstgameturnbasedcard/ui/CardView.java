@@ -302,7 +302,6 @@ public class CardView extends StackPane {
     }
     private List buildRichEffectLines(CardType card, boolean armorShifted) {
         List lines = new ArrayList<>();
-// Elite-kort (visar skada/block + den unika bonuseffekten från description)
         if (card.getTier() == CardType.CardTier.ELITE || card.getTier() == CardType.CardTier.ELITE_EVOLVED) {
             if (card.getCategory() == CardType.CardCategory.POISON) {
                 lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison", "#9ece6a"));
@@ -334,7 +333,7 @@ public class CardView extends StackPane {
             lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
             return lines;
         }
-// Rustningskedjan (ARMOR_1, ARMOR_2, ARMOR_3) som skiftar skepnad i strid
+        // Rustningskedjan (ARMOR_1, ARMOR_2, ARMOR_3) som skiftar skepnad i strid
         if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2 || card == CardType.ARMOR_3) {
             int armorGain = (card == CardType.ARMOR_3)
                     ? GameBalance.ADAMANTINE_PLATE_ARMOR
@@ -358,12 +357,6 @@ public class CardView extends StackPane {
                 );
                 lines.add(shiftRow);
             }
-            return lines;
-        }
-        if (card == CardType.ARMOR_BRACE_1 || card == CardType.ARMOR_BRACE_2) {
-            int thorns = (card == CardType.ARMOR_BRACE_1) ? 2 : 3;
-            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
-            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", "+" + thorns + " thorns (1t)", "#ff9e64"));
             return lines;
         }
         if (card == CardType.DODGE_STEP_1 || card == CardType.DODGE_STEP_2) {
@@ -393,8 +386,21 @@ public class CardView extends StackPane {
             return lines;
         }
         if (card == CardType.POISON_JAB_1 || card == CardType.POISON_JAB_2) {
+            int charges = (card == CardType.POISON_JAB_1) ? 1 : 2;
             lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
-            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison", "#9ece6a"));
+            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison • +" + charges + " chg", "#9ece6a"));
+            return lines;
+        }
+        if (card == CardType.POISON_DARTS_1 || card == CardType.POISON_DARTS_2) {
+            int darts = (card == CardType.POISON_DARTS_1) ? 3 : 5;
+            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", darts + "x 3 poison", "#9ece6a"));
+            lines.add(makeText("Random targets"));
+            return lines;
+        }
+        if (card == CardType.UTILITY_VENOMVEINS_1 || card == CardType.UTILITY_VENOMVEINS_2) {
+            int charges = (card == CardType.UTILITY_VENOMVEINS_1) ? 3 : 5;
+            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", "+" + charges + " venom", "#9ece6a"));
             return lines;
         }
         if (card.getCategory() == CardType.CardCategory.POISON) {
@@ -404,16 +410,7 @@ public class CardView extends StackPane {
             }
             return lines;
         }
-        if (card.isBlockDrawChainCard()) {
-            int drawCount = switch (card) {
-                case UTILITY_DRAW_1 -> GameBalance.BLOCK_DRAW_T1_CARDS;
-                case UTILITY_DRAW_2 -> GameBalance.BLOCK_DRAW_T2_CARDS;
-                default -> GameBalance.BLOCK_DRAW_T3_CARDS;
-            };
-            lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", "Draw " + drawCount + " cards", "#7dcfff"));
-            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", "+" + card.getBlockText() + " block", "#7aa2f7"));
-            return lines;
-        }
+
         if (card.isDodgeDrawChainCard()) {
             int drawCount = switch (card) {
                 case UTILITY_DODGE_DRAW_1 -> GameBalance.DODGE_DRAW_T1_CARDS;
@@ -456,25 +453,26 @@ public class CardView extends StackPane {
             return lines;
         }
         if (card.isWindStrikeChainCard()) {
-            int baseDmg = (card == CardType.UTILITY_WIND_STRIKE_1)
-                    ? GameBalance.WIND_STRIKE_T1_BASE_DMG
-                    : GameBalance.WIND_STRIKE_T2_BASE_DMG;
-            int maxConsume = (card == CardType.UTILITY_WIND_STRIKE_1)
-                    ? GameBalance.WIND_STRIKE_T1_MAX_CONSUME
-                    : GameBalance.WIND_STRIKE_T2_MAX_CONSUME;
+            boolean isT1 = (card == CardType.UTILITY_WIND_STRIKE_1);
+            int baseDmg = isT1 ? GameBalance.WIND_STRIKE_T1_BASE_DMG : GameBalance.WIND_STRIKE_T2_BASE_DMG;
+            int dmgPerCharge = isT1 ? GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE : GameBalance.WIND_STRIKE_T2_DMG_PER_CHARGE;
+            int maxCharges = isT1 ? GameBalance.WIND_STRIKE_T1_MAX_CHARGES : GameBalance.WIND_STRIKE_T2_MAX_CHARGES;
+            int maxConsume = isT1 ? GameBalance.WIND_STRIKE_T1_MAX_CONSUME : GameBalance.WIND_STRIKE_T2_MAX_CONSUME;
+
             HBox dmgRow = new HBox(2);
             dmgRow.setAlignment(Pos.CENTER);
             dmgRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText(baseDmg + " (+1/3%"),
-                    makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a"),
-                    makeText(")")
+                    makeText(baseDmg + " (+" + dmgPerCharge + "/"),
+                    makeInlineIcon("/images/icons/wind_swirl.png", "🌪", "#bb9af7"),
+                    makeText(" max " + maxCharges + ")")
             );
             lines.add(dmgRow);
+
             HBox consumeRow = new HBox(3);
             consumeRow.setAlignment(Pos.CENTER);
             consumeRow.getChildren().addAll(
-                    makeText("Max -" + maxConsume + "%"),
+                    makeText("Uses up to " + maxConsume + "%"),
                     makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a")
             );
             lines.add(consumeRow);

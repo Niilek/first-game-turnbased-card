@@ -248,18 +248,20 @@ public class EnemyArenaNode {
 
         HBox statsRow = new HBox(4);
         statsRow.setAlignment(Pos.CENTER);
+        statsRow.setMinHeight(27);
+        statsRow.setPrefHeight(27);
+        statsRow.setMaxHeight(27);
 
-        if (enemy.getBlock() > 0) {
+        if (!isSubmerged) {
             statsRow.getChildren().add(
                     createTranslucentStatPill("/images/icons/icon_block.png", "⛨", String.valueOf(enemy.getBlock()), "#7aa2f7")
             );
-        }
-        int rawEffectiveArmor = enemy.getArmor();
-        int displayArmor = (rawEffectiveArmor > 0 && playerArmorPen > 0)
-                ? Math.max(0, rawEffectiveArmor - playerArmorPen)
-                : rawEffectiveArmor;
 
-        if (!isSubmerged && (rawEffectiveArmor != 0)) {
+            int rawEffectiveArmor = enemy.getArmor();
+            int displayArmor = (rawEffectiveArmor > 0 && playerArmorPen > 0)
+                    ? Math.max(0, rawEffectiveArmor - playerArmorPen)
+                    : rawEffectiveArmor;
+
             boolean isShredded = enemy.getArmorShred() > 0;
             boolean isPierced = (rawEffectiveArmor > 0 && playerArmorPen > 0);
             String armorColor = (isShredded || isPierced) ? "#ff9e64" : "#7dcfff";

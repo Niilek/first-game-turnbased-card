@@ -17,7 +17,8 @@ public class Player {
     private boolean usedClassAbilityThisBattle = false;
     private int venomCharges = 0;
     public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
-    private static final int MAX_VENOM_CHARGES = 5;
+    public static final int MAX_VENOM_CHARGES = 5;
+    private boolean venomSplashActive = false;
 
     private int combatTurnCount = 0;
     private int maxHealth;
@@ -197,7 +198,7 @@ public class Player {
     public int getEffectiveDodge() {
         int total = combatDodge + tempTurnDodge;
         if (dodgeDoubledActive) {
-            return Math.min(total + GameBalance.DODGE_BOOST_FLAT_BONUS, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
+            return Math.min(total + GameBalance.DODGE_BOOST_FLAT_BONUS, GameBalance.PLAYER_TEMP_BOOST_MAX_DODGE);
         }
         return Math.min(total, GameBalance.PLAYER_ABSOLUTE_MAX_DODGE);
     }
@@ -315,6 +316,7 @@ public class Player {
     public void clearHand() { hand.clear(); }
 
     public void prepareBattleFlags() {
+        this.venomSplashActive = false;
         this.usedClassAbilityThisBattle = false;
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
@@ -347,6 +349,7 @@ public class Player {
         this.tempTurnDodge = 0;
         this.thorns = 0;
         this.dodgeDoubledActive = false;
+        this.venomSplashActive = false;
         this.combatTurnCount++;
         if (this.combatTurnCount == 1) {
             addBlock(GameBalance.PLAYER_TURN_1_START_BLOCK);
@@ -490,9 +493,12 @@ public class Player {
         return hand.stream().anyMatch(CardType::isWindStrikeChainCard)
                 || deck.getPlayerDeck().stream().anyMatch(CardType::isWindStrikeChainCard);
     }
+    public void activateVenomSplash() { this.venomSplashActive = true; }
+
     // ==========================================
     // ALL GETTERS & BOOLEAN CHECKS
     // ==========================================
+    public boolean isVenomSplashActive() { return venomSplashActive; }
     public String getPlayerName() { return playerName; }
     public Deck getDeck() { return deck; }
     public List<CardType> getHand() { return hand; }

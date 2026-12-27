@@ -12,7 +12,8 @@ public final class GameBalance {
     public static final int PLAYER_MAX_ENERGY = 5;
     public static final int MAX_WIND_CHARGES = 6;
     public static final int PLAYER_START_MAX_DODGE = 20;
-    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 60;
+    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 45; // Normalt stridstak (sänkt från 60%)
+    public static final int PLAYER_TEMP_BOOST_MAX_DODGE = 60; // Tak endast när 2X DODGE / Zephyr Dance är aktiv
     public static final int PLAYER_MAX_ARMOR = 10;
     public static final int RING_OF_REGEN_TURNS = 3;
     public static final int PLAYER_TURN_1_START_BLOCK = 5;
@@ -72,9 +73,10 @@ public final class GameBalance {
     public static final int WIND_STRIKE_T1_MIN_WEAKEN_FLAT = 1;
 
     public static final int WIND_STRIKE_T2_BASE_DMG = 8;
-    public static final int WIND_STRIKE_T2_MAX_CONSUME = 24;
+    public static final int WIND_STRIKE_T2_MAX_CONSUME = 12;
     public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 40;
     public static final int WIND_STRIKE_T2_MIN_WEAKEN_FLAT = 2;
+    public static final int WIND_STRIKE_T2_WEAKEN_PER_STEP = 5; // t.ex. 20% bas + (4 steg * 5%) = 40% Weaken vid 12% Dodge
 
     public static final int WIND_STRIKE_T3_MIN_WEAKEN_FLAT = 3;
 

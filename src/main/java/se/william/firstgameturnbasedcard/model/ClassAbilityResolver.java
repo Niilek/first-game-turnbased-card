@@ -68,21 +68,17 @@ public final class ClassAbilityResolver {
     }
 
     // ==========================================
-    // VENOMANCER: +1 Poison till övriga mål (1x/strid)
+    // VENOMANCER: Toxic Splash (1x/strid)
     // ==========================================
     public static boolean canUseVenomancerAbility(Player player, Enemy primaryTarget, List<Enemy> allEnemies) {
-        if (player.hasUsedClassAbilityThisBattle() || allEnemies == null) return false;
+        if (player.hasUsedClassAbilityThisBattle() || player.isVenomSplashActive() || allEnemies == null) return false;
         return allEnemies.stream().anyMatch(e -> e != null && e.isAlive() && e != primaryTarget);
     }
 
     public static boolean useVenomancerAbility(Player player, Enemy primaryTarget, List<Enemy> allEnemies) {
         if (!canUseVenomancerAbility(player, primaryTarget, allEnemies)) return false;
 
-        for (Enemy e : allEnemies) {
-            if (e != null && e.isAlive() && e != primaryTarget) {
-                e.applyPoison(1);
-            }
-        }
+        player.activateVenomSplash();
         player.markClassAbilityUsedThisBattle();
         return true;
     }

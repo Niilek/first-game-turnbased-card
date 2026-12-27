@@ -207,10 +207,11 @@ public class CombatViewBuilder {
         HBox battlefield = new HBox(20);
         battlefield.setAlignment(Pos.BOTTOM_LEFT);
         // Ändra sista siffran (vänster-padding) från 175 till 290:
-        battlefield.setPadding(new Insets(0, 75, 0, 290));
+        battlefield.setPadding(new Insets(0, 75, 32, 290));
         battlefield.setPickOnBounds(false); // <--- VIKTIGT! Släpper igenom klick till portalerna
 
-        VBox heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct);
+        VBox heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct, encounter.getEnemies());
+
 
         // Fast lucka mellan hjälte och främsta fiende
         Region heroEnemyGap = new Region();
@@ -849,11 +850,12 @@ public class CombatViewBuilder {
                 iconPath = "/images/icons/icon_poison.png";
                 fallback = "☠";
                 canUse = !isEnemyTurnRunning && ClassAbilityResolver.canUseVenomancerAbility(player, selectedTarget, allEnemies);
-                labelText = player.hasUsedClassAbilityThisBattle() ? "USED" : "SPREAD +1";
-                tooltipTitle = "Venom Spread";
+                labelText = player.isVenomSplashActive() ? "ACTIVE" : (player.hasUsedClassAbilityThisBattle() ? "USED" : "SPLASH ☠");
+                tooltipTitle = "Toxic Splash";
                 tooltipSub = "CLASS ABILITY • 1x PER BATTLE";
-                tooltipBody = "Apply +1 Poison to all alive enemies except your primary target.";
+                tooltipBody = "For this turn, every direct attack also applies +1 Poison to all other alive enemies.";
             }
+
             default -> {
                 return null;
             }

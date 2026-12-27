@@ -191,8 +191,11 @@ public class CombatArenaComponents {
         );
         return box;
     }
-
     public static VBox createHeroArenaNode(Player player, int currentAct) {
+        return createHeroArenaNode(player, currentAct, List.of());
+    }
+
+    public static VBox createHeroArenaNode(Player player, int currentAct, List<Enemy> enemies) {
         double spriteHeight = 276;
         double barWidth = 196;
 
@@ -200,11 +203,13 @@ public class CombatArenaComponents {
         wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
 
-        // 1. TOPP: HeroBuffBar med aktiva stridsbuffar (ikoner, grön pil upp och antal rundor)
-        VBox topHeader = new VBox(2);
+        // 1. TOPP: Staplade buffar & klassresurs ovanför hjälten
+        StackPane topHeader = new StackPane();
         topHeader.setAlignment(Pos.CENTER);
+        topHeader.setMaxWidth(Region.USE_PREF_SIZE);
+        topHeader.setPickOnBounds(false);
 
-        HBox buffRow = HeroBuffBar.create(player);
+        VBox buffRow = HeroBuffBar.create(player, enemies);
         if (!buffRow.getChildren().isEmpty()) {
             topHeader.getChildren().add(buffRow);
         }
@@ -281,7 +286,7 @@ public class CombatArenaComponents {
                 "Absorbs incoming damage first, then resets to 0 at the start of your next turn.",
                 "#7aa2f7"
         );
-
+        defenseRow.getChildren().addAll(dodgeBadge, armorBadge, blockBadge);
         if (player.getThorns() > 0) {
             HBox thornsBadge = createCompactStatPill(
                     "/images/icons/icon_thorns.png",
@@ -297,25 +302,6 @@ public class CombatArenaComponents {
                     "#ff9e64"
             );
             defenseRow.getChildren().add(thornsBadge);
-        }
-
-        if (isArmorShredded) {
-            HBox armorBreakBadge = createCompactStatPill(
-                    "/images/icons/armor_break.png",
-                    "⛨",
-                    "-" + player.getArmorShred() + " (" + player.getArmorShredTurns() + "t)",
-                    "#c084fc"
-            );
-            armorBreakBadge.setStyle("-fx-background-color: rgba(42, 20, 48, 0.90); -fx-padding: 2 5; "
-                    + "-fx-background-radius: 6; -fx-border-color: #c084fc; -fx-border-width: 1.2; -fx-border-radius: 6;");
-            UIUtils.attachRichTooltip(
-                    armorBreakBadge,
-                    "Armor Break: -" + player.getArmorShred(),
-                    player.getArmorShredTurns() + " TURN(S) REMAINING",
-                    "Your Armor is reduced (can go negative down to -5, making you take bonus damage).",
-                    "#c084fc"
-            );
-            defenseRow.getChildren().add(armorBreakBadge);
         }
 
         if (player.getPoison() > 0) {

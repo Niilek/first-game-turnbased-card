@@ -45,23 +45,15 @@ public class CardEffectResolver {
                 }
                 return;
             }
-
-            case ARMOR_BRACE_1 -> {
-                player.addThorns(2);
-                return;
-            }
-            case ARMOR_BRACE_2 -> {
-                player.addThorns(3);
-                return;
-            }
             case DODGE_STEP_1 -> {
                 player.gainCombatDodge(4);
+                player.gainWindCharges(1);
                 return;
             }
             case DODGE_STEP_2 -> {
                 player.gainCombatDodge(6);
+                player.gainWindCharges(1);
                 return;
-
             }
             case UTILITY_FORTIFY_1 -> {
                 player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
@@ -71,12 +63,19 @@ public class CardEffectResolver {
                 player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T2_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
                 return;
             }
-
             case POISON_JAB_1, POISON_JAB_2 -> {
                 if (target != null) {
-                    int dmg = card.rollDamage();
-                    dealPhysicalDamage(player, target, dmg);
-                    target.applyPoison(dmg);
+                    int base = card.rollDamage();
+                    dealPhysicalDamage(player, target, base);
+                    target.applyPoison(base);
+                    player.gainVenomCharges(card == CardType.POISON_JAB_1 ? 1 : 2);
+                    if (player.isVenomSplashActive() && allEnemies != null) {
+                        for (Enemy other : allEnemies) {
+                            if (other != null && other.isAlive() && other != target) {
+                                other.applyPoison(1);
+                            }
+                        }
+                    }
                 }
                 return;
             }
@@ -88,6 +87,15 @@ public class CardEffectResolver {
                 applyPoisonDarts(allEnemies, 5, 3, 3); // 5 pilar, 3 Poison/pil, max 3 träffar per fiende
                 return;
             }
+            case UTILITY_VENOMVEINS_1 -> {
+                player.gainVenomCharges(3);
+                return;
+            }
+            case UTILITY_VENOMVEINS_2 -> {
+                player.gainVenomCharges(5);
+                return;
+            }
+
             // ==========================================
             // ELITE CARDS & UPGRADES (3 VARIANTS PER ELITE)
             // ==========================================
@@ -165,7 +173,7 @@ public class CardEffectResolver {
                 || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             resolveUtilityCard(player, card, target, allEnemies);
         } else if (target != null) {
-            resolveTargetedCombatCard(player, card, target);
+            resolveTargetedCombatCard(player, card, target, allEnemies);
         }
     }
 
@@ -279,7 +287,7 @@ public class CardEffectResolver {
 
         int weakenTurns;
         int effectiveMinFlat = minFlatReduction;
-        if (consumedDodge >= 18) {
+        if (consumedDodge >= 12) {
             weakenTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
             effectiveMinFlat = Math.max(effectiveMinFlat, GameBalance.WIND_STRIKE_T3_MIN_WEAKEN_FLAT);
         } else if (consumedDodge >= 6) {
@@ -320,7 +328,8 @@ public class CardEffectResolver {
         }
     }
 
-    private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target) {
+    private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target, List<Enemy> allEnemies) {
+
         if (card.getCategory() == CardType.CardCategory.POISON) {
             target.applyPoison(card.rollDamage());
         } else {
@@ -339,6 +348,15 @@ public class CardEffectResolver {
                     target.applyPoison(1);
                 }
             }
+
+            if (isDirectAttack && player.isVenomSplashActive() && allEnemies != null) {
+                for (Enemy other : allEnemies) {
+                    if (other != null && other.isAlive() && other != target) {
+                        other.applyPoison(1);
+                    }
+                }
+            }
+
 
             if (!target.isAlive()) {
                 if (card == CardType.ELITE_NEBULA_MANTIS) {

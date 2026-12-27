@@ -185,6 +185,7 @@ public class Deck {
         }
         return selected;
     }
+
     public void applyPlayerClass(PlayerClass pClass) {
         if (pClass == null) return;
         List<CardType> startingCards = pClass.getStartingClassCards();
@@ -207,28 +208,33 @@ public class Deck {
         return switch (act) {
             case 1 -> (roll < 90) ? CardType.CardTier.TIER_1 : CardType.CardTier.TIER_2;
             case 2 -> (roll < 55) ? CardType.CardTier.TIER_1 : CardType.CardTier.TIER_2;
-            case 3 -> (roll < 25) ? CardType.CardTier.TIER_1 : (roll < 85 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
-            default -> (roll < 15) ? CardType.CardTier.TIER_1 : (roll < 65 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
+            case 3 ->
+                    (roll < 25) ? CardType.CardTier.TIER_1 : (roll < 85 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
+            default ->
+                    (roll < 15) ? CardType.CardTier.TIER_1 : (roll < 65 ? CardType.CardTier.TIER_2 : CardType.CardTier.TIER_3);
         };
     }
+
     private boolean isAllowedForClass(CardType card, PlayerClass playerClass) {
         if (card == null) return false;
         if (playerClass == null) return true;
-
-        if (card == CardType.UTILITY_FORTIFY_1 && playerClass != PlayerClass.IRON_VANGUARD) {
+        if ((card == CardType.UTILITY_FORTIFY_1 || card == CardType.UTILITY_FORTIFY_2) && playerClass != PlayerClass.IRON_VANGUARD) {
             return false;
         }
-        if (card == CardType.UTILITY_UPWIND_1 && playerClass != PlayerClass.PHANTOM_DANCER) {
+        if ((card == CardType.UTILITY_UPWIND_1 || card == CardType.UTILITY_UPWIND_2) && playerClass != PlayerClass.PHANTOM_DANCER) {
             return false;
         }
-        if (card == CardType.UTILITY_VENOMVEINS_1 && playerClass != PlayerClass.VENOMANCER) {
+        if ((card == CardType.UTILITY_VENOMVEINS_1 || card == CardType.UTILITY_VENOMVEINS_2) && playerClass != PlayerClass.VENOMANCER) {
             return false;
         }
         return true;
     }
 
-    public int size() { return playerDeck.size(); }
-    public List<CardType> getPlayerDeck() { return playerDeck; }
-    public List<CardType> getCombatDeck() { return combatDeck; }
-    public List<CardType> getDiscardPile() { return discardPile; }
+    public int size() {return playerDeck.size();}
+
+    public List<CardType> getPlayerDeck() {return playerDeck;}
+
+    public List<CardType> getCombatDeck() {return combatDeck;}
+
+    public List<CardType> getDiscardPile() {return discardPile;}
 }

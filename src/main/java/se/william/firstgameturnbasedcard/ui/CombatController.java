@@ -152,26 +152,20 @@ public class CombatController {
             case VENOMANCER -> {
                 if (ClassAbilityResolver.useVenomancerAbility(player, selectedTarget, encounter.getEnemies())) {
                     SoundManager.play(SoundManager.SoundEffect.POISON);
-                    refreshScreen("Venom Spread applied +1 Poison to other targets!");
-                    if (currentRefs != null && currentRefs.floatingTextLayer() != null) {
-                        for (Enemy e : encounter.getEnemies()) {
-                            if (e != null && e.isAlive() && e != selectedTarget) {
-                                Node en = currentRefs.enemyVisualMap().get(e);
-                                if (en != null) {
-                                    CombatAnimator.spawnFloatingText(
-                                            currentRefs.floatingTextLayer(),
-                                            en,
-                                            "+1 Poison",
-                                            "#9ece6a"
-                                    );
-                                }
-                            }
-                        }
+                    refreshScreen("Toxic Splash active! Direct attacks apply +1 Poison to all other enemies this turn!");
+                    if (currentRefs != null && currentRefs.heroVisualNode() != null) {
+                        CombatAnimator.spawnFloatingText(
+                                currentRefs.floatingTextLayer(),
+                                currentRefs.heroVisualNode(),
+                                "TOXIC SPLASH ACTIVE!",
+                                "#9ece6a"
+                        );
                     }
                 }
             }
         }
     }
+
 
     private void ensureValidTarget() {
         if (selectedTarget != null && selectedTarget.isAlive()) {
@@ -391,6 +385,26 @@ public class CombatController {
         if (isEnemyTurnRunning || isCardAnimationRunning) return;
         isEnemyTurnRunning = true;
         int playerPoisonDmg = player.endTurn();
+        if (player.getPlayerClass() == PlayerClass.VENOMANCER) {
+            int totalBoardPoison = encounter.getEnemies().stream()
+                    .filter(Enemy::isAlive)
+                    .mapToInt(Enemy::getPoison)
+                    .sum();
+            int siphonBlock = Math.min(8, totalBoardPoison / 3);
+            if (siphonBlock > 0) {
+                player.addBlock(siphonBlock);
+                if (currentRefs != null && currentRefs.heroVisualNode() != null) {
+                    CombatAnimator.playHeroBlockAnimation(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode());
+                    CombatAnimator.spawnHeroShieldZoneText(
+                            currentRefs.floatingTextLayer(),
+                            currentRefs.heroVisualNode(),
+                            "+" + siphonBlock + " Toxic Siphon",
+                            "#7aa2f7"
+                    );
+                }
+            }
+        }
+
         if (playerPoisonDmg > 0) {
             SoundManager.play(SoundManager.SoundEffect.POISON);
         }
