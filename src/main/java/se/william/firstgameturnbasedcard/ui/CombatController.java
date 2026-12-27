@@ -167,13 +167,33 @@ public class CombatController {
     }
 
 
+    private int getFirstTauntBlockingIndex() {
+        List<Enemy> enemies = encounter.getEnemies();
+        for (int i = 0; i < enemies.size(); i++) {
+            Enemy e = enemies.get(i);
+            if (e != null && e.isAlive() && e.hasActiveTaunt()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private boolean isTargetBlockedByTaunt(Enemy candidate) {
+        if (candidate == null || !candidate.isAlive()) return true;
+        int tauntIdx = getFirstTauntBlockingIndex();
+        if (tauntIdx == -1) return false;
+        int targetIdx = encounter.getEnemies().indexOf(candidate);
+        // Endast fiender som står BAKOM (högre index än) den första aktiva Tanken är blockerade
+        return targetIdx > tauntIdx;
+    }
+
     private void ensureValidTarget() {
-        if (selectedTarget != null && selectedTarget.isAlive()) {
+        if (selectedTarget != null && selectedTarget.isAlive() && !isTargetBlockedByTaunt(selectedTarget)) {
             return;
         }
         selectedTarget = null;
         for (Enemy e : encounter.getEnemies()) {
-            if (e.isAlive()) {
+            if (e != null && e.isAlive() && !isTargetBlockedByTaunt(e)) {
                 selectedTarget = e;
                 return;
             }
@@ -182,10 +202,18 @@ public class CombatController {
 
     private void handleSelectTarget(Enemy enemy) {
         if (isEnemyTurnRunning || isCardAnimationRunning || enemy == null || !enemy.isAlive()) return;
+        if (isTargetBlockedByTaunt(enemy)) {
+            int tauntIdx = getFirstTauntBlockingIndex();
+            Enemy blocker = encounter.getEnemies().get(tauntIdx);
+            SoundManager.play(SoundManager.SoundEffect.BLOCK);
+            refreshScreen("Protected by " + blocker.getDisplayName() + "'s TAUNT! Break its Block first!");
+            return;
+        }
         this.selectedTarget = enemy;
         SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
         refreshScreen("Targeted " + enemy.getDisplayName());
     }
+
 
     private void handlePlayCard(int handIndex) {
         if (isEnemyTurnRunning || isCardAnimationRunning) return;

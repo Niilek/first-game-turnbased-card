@@ -144,6 +144,9 @@ public class EncounterLogic {
                 activePool = new ArrayList<>(heavyOnly);
             }
         }
+        if (targetEnemyCount == 4) {
+            activePool.removeIf(t -> t.getRole() == EnemyType.EnemyRole.TANK);
+        }
 
         while (!activePool.isEmpty() && livingEnemies.size() < targetEnemyCount) {
             List<EnemyType> available = activePool.stream()
@@ -154,23 +157,25 @@ public class EncounterLogic {
                 break;
             }
 
-            // Prioritera en roll (TANK / BRUISER / SPECIALIST) som inte redan finns i striden
             List<EnemyType> distinctRoleCandidates = available.stream()
                     .filter(t -> !usedRoles.contains(t.getRole()))
                     .toList();
 
             List<EnemyType> pickFrom = !distinctRoleCandidates.isEmpty() ? distinctRoleCandidates : available;
 
-            // I Swarm (4 fiender) begränsar vi tunga 3-CP fiender till max 1 så att brädet inte blir helt omöjligt
+            // I Swarm (4 fiender): max 1 tung 2-3 CP Bruiser, resten lätta 1-CP Specialister
             if (targetEnemyCount == 4) {
-                long heavyCount = livingEnemies.stream().filter(e -> e.getType().getCp() >= 3).count();
-                if (heavyCount >= 1) {
-                    List<EnemyType> lighter = pickFrom.stream().filter(t -> t.getCp() <= 2).toList();
-                    if (!lighter.isEmpty()) {
-                        pickFrom = lighter;
+                long bruiserCount = livingEnemies.stream()
+                        .filter(e -> e.getType().getRole() == EnemyType.EnemyRole.BRUISER || e.getType().getCp() >= 2)
+                        .count();
+                if (bruiserCount >= 1) {
+                    List<EnemyType> lightOnly = pickFrom.stream().filter(t -> t.getCp() == 1).toList();
+                    if (!lightOnly.isEmpty()) {
+                        pickFrom = lightOnly;
                     }
                 }
             }
+
 
             EnemyType chosen = pickFrom.get(rand.nextInt(pickFrom.size()));
             livingEnemies.add(new Enemy(chosen));
@@ -191,6 +196,22 @@ public class EncounterLogic {
                 }
             }
         }
+        // Placera fiender taktiskt (vänster = frontlinje, höger = backline):
+        // Tanks & Bruisers står längst fram (slumpvis ordning sinsemellan), Specialister står alltid bakom!
+        final boolean tankFirst = rand.nextBoolean();
+        livingEnemies.sort((a, b) -> {
+            int rankA = switch (a.getType().getRole()) {
+                case TANK -> tankFirst ? 0 : 1;
+                case BRUISER -> tankFirst ? 1 : 0;
+                case SPECIALIST -> 2;
+            };
+            int rankB = switch (b.getType().getRole()) {
+                case TANK -> tankFirst ? 0 : 1;
+                case BRUISER -> tankFirst ? 1 : 0;
+                case SPECIALIST -> 2;
+            };
+            return Integer.compare(rankA, rankB);
+        });
     }
 
     // ==========================================

@@ -234,9 +234,17 @@ public class CombatViewBuilder {
 
         Map<Enemy, Node> enemyVisualMap = new HashMap<>();
         List<Enemy> aliveEnemies = new ArrayList<>();
+        boolean tauntBlockerSeen = false;
+
         for (Enemy enemy : encounter.getEnemies()) {
             if (!enemy.isAlive()) continue;
+            boolean isProtected = tauntBlockerSeen && enemy.getType() != EnemyType.ASTRAL_PORTAL;
+            if (enemy.hasActiveTaunt()) {
+                tauntBlockerSeen = true;
+            }
+
             int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
+            int poisonAuraBonus = encounter.getAllyPoisonAuraBonus(enemy);
             VBox enemyNode = EnemyArenaNode.create(
                     enemy,
                     isBossFight,
@@ -244,9 +252,12 @@ public class CombatViewBuilder {
                     enemyMaxHpMap,
                     isEnemyTurnRunning,
                     auraBonus,
+                    poisonAuraBonus,
                     player.getArmorPenetration(),
+                    isProtected,
                     onSelectTarget
             );
+
             enemyVisualMap.put(enemy, enemyNode);
 
             if (enemy.getType() == EnemyType.ASTRAL_PORTAL) {
@@ -726,21 +737,33 @@ public class CombatViewBuilder {
         holder.setMinSize(innerW, innerH);
         holder.setMaxSize(innerW, innerH);
         holder.setAlignment(Pos.CENTER);
+
         if (portrait instanceof ImageView iv && iv.getImage() != null) {
-            iv.setPreserveRatio(true);
             double imgW = iv.getImage().getWidth();
             double imgH = iv.getImage().getHeight();
-            double imgAspect = imgW / Math.max(1.0, imgH);
-            double cardAspect = innerW / innerH;
-            if (imgAspect > cardAspect) {
-                iv.setFitHeight(innerH);
-                iv.setFitWidth(0);
-            } else {
-                iv.setFitWidth(innerW);
-                iv.setFitHeight(0);
+            if (imgW > 0 && imgH > 0) {
+                double targetRatio = innerW / innerH;
+                double imgRatio = imgW / imgH;
+                double cropW = imgW;
+                double cropH = imgH;
+                double offsetX = 0;
+                double offsetY = 0;
+
+                if (imgRatio > targetRatio) {
+                    cropW = imgH * targetRatio;
+                    offsetX = (imgW - cropW) / 2.0;
+                } else {
+                    cropH = imgW / targetRatio;
+                    offsetY = (imgH - cropH) * 0.25;
+                }
+                iv.setViewport(new javafx.geometry.Rectangle2D(offsetX, offsetY, cropW, cropH));
             }
+            iv.setPreserveRatio(false);
+            iv.setFitWidth(innerW);
+            iv.setFitHeight(innerH);
+            iv.setSmooth(true);
         }
-        StackPane.setAlignment(portrait, Pos.CENTER);
+
         Rectangle clip = new Rectangle(innerW, innerH);
         clip.setArcWidth(14);
         clip.setArcHeight(14);
@@ -748,6 +771,7 @@ public class CombatViewBuilder {
         holder.getChildren().add(portrait);
         return holder;
     }
+
 
     private static void attachIntelCardHoverZoom(StackPane slot, StackPane card, String accentHex,
                                                  boolean isSelected) {

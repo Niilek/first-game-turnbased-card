@@ -562,7 +562,7 @@ public class Enemy {
                 || type == EnemyType.DIRE_BOAR
                 || type == EnemyType.MOSS_GOLEM
                 || type == EnemyType.CLOCKWORK_SCARAB
-                || type == EnemyType.FURNACE_GOLEM
+                || type == EnemyType.SIEGE_DRILL
                 || type == EnemyType.VOID_STALKER
                 || type == EnemyType.OGRE);
 
@@ -575,7 +575,7 @@ public class Enemy {
             } else if (armor < maxArmorCap && roll < 35) {
                 nextIntent = IntentType.BUFF_ARMOR;
                 intentValue = 1;
-                intentSecondary = 3 + type.getAct(); // Ger även Block så Taunt aktiveras!
+                intentSecondary = (type.getAct() >= 3) ? 4 : 3;
             } else if (roll < 70) {
                 nextIntent = IntentType.COMBO_STRIKE;
                 intentValue = Math.max(3, minDamage); // Aldrig svaga "2 dmg"-slag
@@ -807,7 +807,7 @@ public class Enemy {
         int reduction = Math.max(pctReduction, flatFloor);
         return Math.max(1, rawDamage - Math.max(0, reduction));
     }
-    private boolean isAttackIntent() {
+    public boolean isAttackIntent() {
         return nextIntent == IntentType.ATTACK
                 || nextIntent == IntentType.HEAVY_STRIKE
                 || nextIntent == IntentType.MULTI_STRIKE

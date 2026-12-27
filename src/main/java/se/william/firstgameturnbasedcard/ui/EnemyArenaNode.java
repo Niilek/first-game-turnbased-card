@@ -33,16 +33,30 @@ public class EnemyArenaNode {
             int playerArmorPen,
             Consumer<Enemy> onSelectTarget
     ) {
+        return create(enemy, isBossFight, selectedTarget, enemyMaxHpMap, isEnemyTurnRunning, auraDamageBonus, 0, playerArmorPen, false, onSelectTarget);
+    }
+
+    public static VBox create(
+            Enemy enemy,
+            boolean isBossFight,
+            Enemy selectedTarget,
+            Map<Enemy, Integer> enemyMaxHpMap,
+            boolean isEnemyTurnRunning,
+            int auraDamageBonus,
+            int poisonAuraBonus,
+            int playerArmorPen,
+            boolean isProtectedByTaunt,
+            Consumer<Enemy> onSelectTarget
+    ) {
         boolean isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
         boolean isSubmerged = enemy.isSubmerged();
         boolean isAnkylosaurus = (enemy.getType() == EnemyType.ANKYLOSAURUS);
         boolean isSelected = (enemy == selectedTarget);
-
         VBox box = new VBox(5);
         box.setAlignment(Pos.BOTTOM_CENTER);
         box.setPickOnBounds(true);
-        box.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
+        box.setStyle("-fx-background-color: transparent; -fx-cursor: " + (isProtectedByTaunt ? "not-allowed" : "hand") + ";");
 
         double targetHeight = isSubmerged ? 255 : (isBoss ? 385 : (isElite ? 255 : 225));
         String spriteKey = enemy.getEnemyName();
@@ -102,7 +116,7 @@ public class EnemyArenaNode {
 
         HBox intentBadge = null;
         if (enemy.getType() != EnemyType.ASTRAL_PORTAL) {
-            intentBadge = buildEnemyIntentBadge(enemy, auraDamageBonus);
+            intentBadge = buildEnemyIntentBadge(enemy, auraDamageBonus, poisonAuraBonus);
             intentBadge.setMouseTransparent(false);
             intentBadge.setMaxWidth(Region.USE_PREF_SIZE);
             intentBadge.setOnMouseClicked(ev -> {
@@ -172,6 +186,22 @@ public class EnemyArenaNode {
                     "#38bdf8"
             );
             statusIconRow.getChildren().add(tauntPill);
+        }
+        if (isProtectedByTaunt) {
+            HBox protectedPill = createSmallDebuffPill(
+                    "/images/icons/icon_block.png",
+                    "🔒",
+                    "PROTECTED",
+                    "#94a3b8"
+            );
+            UIUtils.attachRichTooltip(
+                    protectedPill,
+                    "Protected by Taunt",
+                    "BACKLINE TARGET",
+                    "Cannot be directly targeted while a front-line Tank has active Block.",
+                    "#94a3b8"
+            );
+            statusIconRow.getChildren().add(protectedPill);
         }
 
         if (enemy.getType() == EnemyType.THORNBACK_BEETLE && enemy.isAlive()) {
@@ -310,6 +340,7 @@ public class EnemyArenaNode {
         statsRow.setMaxHeight(27);
 
         VBox pedestalPlate = new VBox(4, hpTrack, statsRow);
+        pedestalPlate.setOpacity(isProtectedByTaunt ? 0.72 : 1.0);
         pedestalPlate.setAlignment(Pos.CENTER);
         pedestalPlate.setPadding(new Insets(4, 8, 5, 8));
         pedestalPlate.setMaxWidth(Region.USE_PREF_SIZE);
@@ -385,108 +416,121 @@ public class EnemyArenaNode {
         return pill;
     }
 
-    public static HBox buildEnemyIntentBadge(Enemy enemy, int auraDamageBonus) {
+    public static HBox buildEnemyIntentBadge(Enemy enemy, int auraDamageBonus, int poisonAuraBonus) {
         Enemy.IntentType intent = enemy.getNextIntent();
         if (intent == null) intent = Enemy.IntentType.ATTACK;
         int effectiveAura = (enemy.getDamageAuraBonus() > 0) ? 0 : auraDamageBonus;
         int val = enemy.getIntentValue();
         int sec = enemy.getIntentSecondary();
-        String iconPath;
-        String fallback;
-        String text;
-        String hex;
-        switch (intent) {
-            case LURE_CHARGE -> {
-                iconPath = "/images/icons/icon_energy.png";
-                fallback = "✦";
-                text = "Charge +" + val + " (" + enemy.getLureChargeStacks() + ")";
-                hex = "#38bdf8";
-            }
-            case DEFEND -> {
-                iconPath = "/images/icons/icon_block.png";
-                fallback = "⛨";
-                text = "+" + val + (sec > 0 ? " (+" + sec + " Arm)" : "");
-                hex = "#7aa2f7";
-            }
-            case BUFF_ARMOR -> {
-                iconPath = "/images/icons/icon_armor.png";
-                fallback = "◈";
-                text = "+" + val + " Armor" + (sec > 0 ? " + " + sec + "⛨" : "");
-                hex = "#7dcfff";
-            }
-            case BUFF_DAMAGE -> {
-                iconPath = "/images/icons/icon_attack.png";
-                fallback = "▲";
-                text = "+" + val + " DMG" + (sec > 0 ? " + " + sec + "⛨" : "");
-                hex = "#ff9e64";
-            }
-            case BUFF_ALLIES -> {
-                iconPath = "/images/icons/icon_block.png";
-                fallback = "✦";
-                text = "Allies +" + val + "⛨";
-                hex = "#38bdf8";
-            }
 
-            case MULTI_STRIKE -> {
-                iconPath = "/images/icons/icon_attack.png";
-                fallback = "⚔";
-                text = (val + effectiveAura) + " x" + sec;
-                hex = "#f7768e";
-            }
-            case HEAVY_STRIKE -> {
-                iconPath = "/images/icons/icon_attack.png";
-                fallback = "💥";
-                boolean hasShred = (enemy.getType() != EnemyType.ANGLERFISH && sec > 0);
-                text = (val + effectiveAura) + (hasShred ? " + -" + sec + "⛨" : "");
-                hex = "#ff9e64";
-            }
-            case POISON_ATTACK -> {
-                iconPath = "/images/icons/icon_poison.png";
-                fallback = "☠";
-                text = (val + effectiveAura) + " + " + sec + "☠";
-                hex = "#9ece6a";
-            }
-            // I buildEnemyIntentBadge(...):
-            case STARFIRE_BLAST -> {
-                iconPath = "/images/icons/armor_break.png";
-                fallback = "🔥";
-                text = (val + effectiveAura) + " + -2/-" + sec + "⛨";
-                hex = "#c084fc";
-            }
-            case COMBO_STRIKE -> {
-                iconPath = "/images/icons/icon_attack.png";
-                fallback = "⚔";
-                text = (val + effectiveAura) + " ⚔ + " + sec + " ⛨";
-                hex = "#bb9af7";
-            }
-            default -> {
-                iconPath = "/images/icons/icon_attack.png";
-                fallback = "⚔";
-                text = String.valueOf(val + effectiveAura);
-                hex = "#f7768e";
-            }
-        }
+        String iconPath = switch (intent) {
+            case LURE_CHARGE -> "/images/icons/icon_energy.png";
+            case DEFEND, BUFF_ALLIES -> "/images/icons/icon_block.png";
+            case BUFF_ARMOR -> "/images/icons/icon_armor.png";
+            case POISON_ATTACK -> "/images/icons/icon_poison.png";
+            case STARFIRE_BLAST -> "/images/icons/armor_break.png";
+            default -> "/images/icons/icon_attack.png";
+        };
+
+        String hex = switch (intent) {
+            case LURE_CHARGE, BUFF_ALLIES -> "#38bdf8";
+            case DEFEND -> "#7aa2f7";
+            case BUFF_ARMOR -> "#7dcfff";
+            case BUFF_DAMAGE, HEAVY_STRIKE -> "#ff9e64";
+            case POISON_ATTACK -> "#9ece6a";
+            case STARFIRE_BLAST -> "#c084fc";
+            case COMBO_STRIKE -> "#bb9af7";
+            default -> "#f7768e";
+        };
+
+        String borderHex = (poisonAuraBonus > 0 && enemy.isAttackIntent()) ? "#9ece6a" : hex;
+
         HBox badge = new HBox(4);
         badge.setAlignment(Pos.CENTER);
         badge.setPadding(new Insets(3, 9, 3, 9));
-        badge.setStyle("-fx-background-color: rgba(14, 18, 30, 0.78); "
-                + "-fx-border-color: " + hex + "; -fx-border-width: 1.4; "
+        badge.setMaxWidth(Region.USE_PREF_SIZE);
+        badge.setStyle("-fx-background-color: rgba(14, 18, 30, 0.84); "
+                + "-fx-border-color: " + borderHex + "; -fx-border-width: 1.4; "
                 + "-fx-border-radius: 10; -fx-background-radius: 10;");
         badge.setEffect(new DropShadow(6, Color.BLACK));
 
-        ImageView iv = UIUtils.loadImageView(iconPath, 13, 13);
-        if (iv != null) {
-            badge.getChildren().add(iv);
-        } else {
-            Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + hex + ";");
-            badge.getChildren().add(fb);
+        ImageView mainIcon = UIUtils.loadImageView(iconPath, 14, 14);
+        if (mainIcon != null) {
+            badge.getChildren().add(mainIcon);
         }
-        Label lbl = new Label(text);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + hex + ";");
-        badge.getChildren().add(lbl);
-        badge.setMaxWidth(Region.USE_PREF_SIZE);
+
+        switch (intent) {
+            case LURE_CHARGE -> badge.getChildren().add(makeIntentLabel("Charge +" + val + " (" + enemy.getLureChargeStacks() + ")", hex));
+            case DEFEND -> {
+                badge.getChildren().add(makeIntentLabel("+" + val, hex));
+                if (sec > 0) {
+                    badge.getChildren().add(makeIntentLabel("+" + sec, "#7dcfff"));
+                    badge.getChildren().add(makeInlineIntentIcon("/images/icons/icon_armor.png", "Arm"));
+                }
+            }
+            case BUFF_ARMOR -> {
+                badge.getChildren().add(makeIntentLabel("+" + val + " Armor", hex));
+                if (sec > 0) {
+                    badge.getChildren().add(makeIntentLabel("+", "#7aa2f7"));
+                    badge.getChildren().add(makeInlineIntentIcon("/images/icons/icon_block.png", "Blk"));
+                    badge.getChildren().add(makeIntentLabel(String.valueOf(sec), "#7aa2f7"));
+                }
+            }
+            case BUFF_DAMAGE -> {
+                badge.getChildren().add(makeIntentLabel("+" + val + " DMG", hex));
+                if (sec > 0) {
+                    badge.getChildren().add(makeIntentLabel("+", "#7aa2f7"));
+                    badge.getChildren().add(makeInlineIntentIcon("/images/icons/icon_block.png", "Blk"));
+                    badge.getChildren().add(makeIntentLabel(String.valueOf(sec), "#7aa2f7"));
+                }
+            }
+            case BUFF_ALLIES -> {
+                badge.getChildren().add(makeIntentLabel("Allies +" + val, hex));
+                badge.getChildren().add(makeInlineIntentIcon("/images/icons/icon_block.png", "Blk"));
+            }
+            case MULTI_STRIKE -> badge.getChildren().add(makeIntentLabel((val + effectiveAura) + " x" + sec, hex));
+            case HEAVY_STRIKE -> {
+                badge.getChildren().add(makeIntentLabel(String.valueOf(val + effectiveAura), hex));
+                boolean hasShred = (enemy.getType() != EnemyType.ANGLERFISH && sec > 0);
+                if (hasShred) {
+                    badge.getChildren().add(makeIntentLabel("-" + sec, "#c084fc"));
+                    badge.getChildren().add(makeInlineIntentIcon("/images/icons/armor_break.png", "Arm"));
+                }
+            }
+            case POISON_ATTACK -> {
+                badge.getChildren().add(makeIntentLabel((val + effectiveAura) + " + " + (sec + poisonAuraBonus), hex));
+                badge.getChildren().add(makeInlineIntentIcon("/images/icons/icon_poison.png", "Psn"));
+            }
+            case STARFIRE_BLAST -> {
+                badge.getChildren().add(makeIntentLabel((val + effectiveAura) + " -2/-" + sec, hex));
+                badge.getChildren().add(makeInlineIntentIcon("/images/icons/armor_break.png", "Arm"));
+            }
+            case COMBO_STRIKE -> {
+                badge.getChildren().add(makeIntentLabel((val + effectiveAura) + " +", hex));
+                badge.getChildren().add(makeInlineIntentIcon("/images/icons/icon_block.png", "Blk"));
+                badge.getChildren().add(makeIntentLabel(String.valueOf(sec), "#7aa2f7"));
+            }
+            default -> badge.getChildren().add(makeIntentLabel(String.valueOf(val + effectiveAura), hex));
+        }
+
+        if (poisonAuraBonus > 0 && enemy.isAttackIntent() && intent != Enemy.IntentType.POISON_ATTACK) {
+            badge.getChildren().add(makeIntentLabel("+" + poisonAuraBonus, "#9ece6a"));
+            badge.getChildren().add(makeInlineIntentIcon("/images/icons/icon_poison.png", "Psn"));
+        }
+
         return badge;
+    }
+
+    private static Label makeIntentLabel(String txt, String colorHex) {
+        Label lbl = new Label(txt);
+        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        return lbl;
+    }
+
+    private static Node makeInlineIntentIcon(String path, String fallback) {
+        ImageView iv = UIUtils.loadImageView(path, 13, 13);
+        if (iv != null) return iv;
+        return makeIntentLabel(fallback, "#cbd5e1");
     }
 
     public static String buildEnemyIntentDetails(Enemy enemy) {

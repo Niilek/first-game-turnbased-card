@@ -181,21 +181,18 @@ public class SpriteLoader {
         String compactName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
         String snakeName = enemyName.toLowerCase().trim().replaceAll("[^a-z0-9]+", "_");
 
-        ImageView img = loadFlexibleImageView("/images/portraits/" + compactName, width, height);
+        ImageView img = loadFlexibleImageView("/images/portraits/" + compactName, 0, 0);
         if (img == null && !snakeName.equals(compactName)) {
-            img = loadFlexibleImageView("/images/portraits/" + snakeName, width, height);
+            img = loadFlexibleImageView("/images/portraits/" + snakeName, 0, 0);
         }
         if (img == null && compactName.equals("velociraptor")) {
-            img = loadFlexibleImageView("/images/portraits/raptor", width, height);
+            img = loadFlexibleImageView("/images/portraits/raptor", 0, 0);
         }
 
         if (img != null) {
-            img.setPreserveRatio(false);
-            img.setFitWidth(width);
-            img.setFitHeight(height);
-            img.setSmooth(true);
             return img;
         }
         return loadEnemySprite(enemyName, height * 0.88);
     }
+
 }
