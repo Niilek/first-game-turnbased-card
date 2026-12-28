@@ -384,10 +384,14 @@ public class CardView extends StackPane {
             int perTurn = (card == CardType.UTILITY_UPWIND_1)
                     ? GameBalance.UPWIND_T1_DODGE_PER_TURN
                     : GameBalance.UPWIND_T2_DODGE_PER_TURN;
+            if (card.getMaxBlock() > 0) {
+                lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            }
             lines.add(makeIconValueRow("/images/icons/icon_dodge.png", "»", "+" + perTurn + "% / turn", "#9ece6a"));
             lines.add(makeDurationRow(GameBalance.UPWIND_TURNS, GameBalance.MAX_UPWIND_TURNS));
             return lines;
         }
+
         if (card.getCategory() == CardType.CardCategory.BLOCK) {
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             return lines;

@@ -241,7 +241,8 @@ public class CombatViewBuilder {
         // 1. STRIDSFÄLTETS NODER
         HBox battlefield = new HBox(20);
         battlefield.setAlignment(Pos.BOTTOM_LEFT);
-        battlefield.setPadding(new Insets(0, 75, 34, 290));
+        battlefield.setPadding(new Insets(0, 75, 8, 290));
+        battlefield.setMinHeight(0);
         battlefield.setPickOnBounds(false);
 
         VBox heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct, encounter.getEnemies());
@@ -307,6 +308,7 @@ public class CombatViewBuilder {
 
         StackPane centerBattleStack = new StackPane(portalsRow, battlefield);
         centerBattleStack.setAlignment(Pos.BOTTOM_CENTER);
+        centerBattleStack.setMinHeight(0);
         centerBattleStack.setPickOnBounds(false);
 
         if (encounter.isInAstralRift()) {
@@ -351,7 +353,7 @@ public class CombatViewBuilder {
 
         // 2. TOPP-SEKTOR: Intel-kort
         StackPane topHudStack = new StackPane();
-        topHudStack.setPadding(new Insets(62, 75, 0, 290));
+        topHudStack.setPadding(new Insets(54, 75, 0, 290));
         topHudStack.setPickOnBounds(false);
 
         Label bannerLabel = new Label(statusBannerText != null ? statusBannerText : "");

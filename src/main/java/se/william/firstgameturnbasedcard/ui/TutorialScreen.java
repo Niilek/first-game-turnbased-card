@@ -123,7 +123,6 @@ public class TutorialScreen extends VBox {
         return nav;
     }
 
-
     private Button createSkipButton() {
         String baseStyle = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-font-weight: bold; "
                 + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(14, 18, 30, 0.56); -fx-border-color: rgba(148, 163, 184, 0.45); "
@@ -145,7 +144,7 @@ public class TutorialScreen extends VBox {
         contentSlot.getChildren().clear();
 
         if (step == 0) {
-            stepIndicatorLbl.setText("STEP 1 OF 2  •  ARCHETYPES, PATHS & DECKBUILDING");
+            stepIndicatorLbl.setText("STEP 1 OF 2  •  CLASSES, PATHS & EVOLUTION");
             backBtn.setVisible(false);
             backBtn.setManaged(false);
             primaryNextBtn.setText("Next: Combat & Defense ➔");
@@ -154,7 +153,7 @@ public class TutorialScreen extends VBox {
             stepIndicatorLbl.setText("STEP 2 OF 2  •  COMBAT MECHANICS (CLICK ANY ICON TO INSPECT)");
             backBtn.setVisible(true);
             backBtn.setManaged(true);
-            primaryNextBtn.setText("Got it — Choose Your Archetype ➔");
+            primaryNextBtn.setText("Got it — Choose Your Class ➔");
             contentSlot.getChildren().add(buildCombatMechanicsStepView());
         }
     }
@@ -181,7 +180,7 @@ public class TutorialScreen extends VBox {
 
         TextFlow overviewFlow = buildRichTextFlow(new String[]{
                 "Choose a ",
-                "text:#e0af68|Starting Archetype",
+                "text:#e0af68|Starting Class",
                 " and survive ",
                 "text:#7dcfff|4 Escalating Acts",
                 " — keep your deck lean, upgrade in shops, and check ",
@@ -196,11 +195,11 @@ public class TutorialScreen extends VBox {
 
         VBox card1 = createJourneyCard(
                 "/images/icons/icon_attack.png", "⚔", "#f7768e",
-                "Archetypes, Elites & Drafts",
+                "Classes, Abilities & Drafts",
                 new BulletLine[]{
-                        new BulletLine("/images/cards/icon_draw.png", "🃏", "#7dcfff", "Start by picking a Class (2 signature cards) + 1 bonus card."),
+                        new BulletLine("/images/cards/icon_draw.png", "🃏", "#7dcfff", "Pick a Class (2 signature cards + a unique Class Ability) & 1 draft card."),
                         new BulletLine("/images/paths/path_elite.png", "💀", "#f7768e", "New card drafts unlock on Fight #2 & after each Act Boss."),
-                        new BulletLine("/images/icons/tier_elite.png", "★", "#e0af68", "Elites grant +5 Max HP, +60% Gold & a unique Elite Card.")
+                        new BulletLine("/images/icons/tier_elite.png", "★", "#e0af68", "Elites are dangerous 3-enemy squads granting +5 Max HP, +60% Gold & an Elite Card.")
                 }
         );
 
@@ -209,18 +208,18 @@ public class TutorialScreen extends VBox {
                 "Dodge Accumulation & Cash-In",
                 new BulletLine[]{
                         new BulletLine("/images/icons/icon_dodge.png", "»", "#9ece6a", "Every victory builds Saved Dodge up to your cap."),
-                        new BulletLine("/images/icons/icon_block.png", "🛡", "#7aa2f7", "High Dodge lets you evade enemy attacks completely."),
-                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#e0af68", "Cash in Saved Dodge after battle for permanent upgrades.")
+                        new BulletLine("/images/icons/icon_block.png", "🛡", "#7aa2f7", "High Dodge lets you evade enemy attacks and Poison completely."),
+                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#e0af68", "Cash in Saved Dodge after battle for permanent stats or +1 Energy.")
                 }
         );
 
         VBox card3 = createJourneyCard(
                 "/images/icons/tier_elite_plus.png", "👑", "#e0af68",
-                "Act Bosses & Evolution",
+                "Bosses & Astral Evolution",
                 new BulletLine[]{
-                        new BulletLine("/images/paths/path_boss.png", "☠", "#f7768e", "Every Act ends with a multi-phase Act Boss."),
+                        new BulletLine("/images/paths/path_boss.png", "☠", "#f7768e", "Every Act ends with a multi-phase Boss (+5 Max HP & a Boss Relic)."),
                         new BulletLine("/images/icons/icon_energy.png", "⚡", "#7dcfff", "Beating the Act 1 Boss permanently grants +1 Base Energy."),
-                        new BulletLine("/images/icons/tier_elite_plus.png", "👑", "#e0af68", "Every Boss grants +5 Max HP & a permanent Boss Relic.")
+                        new BulletLine("/images/icons/tier_elite_plus.png", "✦", "#bb9af7", "Every run earns Astral Shards for permanent upgrades (free respec anytime!).")
                 }
         );
         HBox.setHgrow(card1, Priority.ALWAYS);
@@ -296,61 +295,62 @@ public class TutorialScreen extends VBox {
         StatDetail[] stats = new StatDetail[]{
                 new StatDetail(
                         "dodge", "/images/icons/icon_dodge.png", "»",
-                        "Dodge", "Dodge, Cash-In & Wind Strike", "#9ece6a",
-                        "Evade hits or spend for Weaken",
+                        "Dodge & Wind", "Dodge, Wind Charges & Wind Strike", "#9ece6a",
+                        "Evade hits & build Wind Charges",
                         new String[]{
                                 "Gives a % chance to completely avoid enemy attacks and Poison.",
-                                "Wind Strike spends temporary Combat Dodge to deal extra damage and Weaken enemies.",
-                                "Saved Dodge builds up between battles and can be traded for permanent upgrades."
+                                "Phantom Dancer builds Wind Charges (max 6) from attacks & Dodge, granting passive Block each turn.",
+                                "Wind Strike spends Wind Charges for big damage and temporary Combat Dodge for Weaken."
                         },
                         new String[]{
                                 "Evades hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                                "Wind Strike / Gale Tempest consume temporary Combat Dodge above Base Dodge (+1 dmg & +3% Weaken per 3%).",
-                                "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Dodge per victory — spend " + GameBalance.CASH_IN_DODGE_EVOLUTION_COST + "%+ after battle for upgrades."
+                                "Phantom Dancer gains +1 passive Block per 3 Wind Charges at turn start and 1.25x Combat Dodge.",
+                                "Wind Strike consumes Wind Charges (+2/+3 dmg each) and temporary Combat Dodge for Weaken; Preparation applies max Weaken 1x/battle."
                         }
                 ),
                 new StatDetail(
                         "block", "/images/icons/icon_block.png", "◈",
-                        "Block", "Block & Thorns (Temporary Shield)", "#7aa2f7",
-                        "Absorbs hits, resets each turn",
+                        "Block & Taunt", "Block, Thorns & Enemy Taunt", "#7aa2f7",
+                        "Temporary shield & frontline rules",
                         new String[]{
-                                "Temporary shield that absorbs incoming damage before your HP is touched.",
-                                "Resets to 0 at the start of your next turn — use it or lose it!",
-                                "Thorns cards (like Iron Brace) reflect damage back whenever an enemy hits you."
+                                "Temporary shield that absorbs damage after Armor, then resets to 0 next turn.",
+                                "Iron Vanguard can convert excess Block into Thorns once per turn via Iron Retaliation.",
+                                "Frontline Tanks with Taunt and active Block protect enemies standing behind them."
                         },
                         new String[]{
-                                "Damage is first reduced by armor, then block comes in. Resets to 0 each turn.",
-                                "Iron Brace / Steel Brace also grant +2 / +3 Thorns for 1 turn, reflecting damage on every hit taken.",
-                                "Fully blocking an enemy's Poison Attack halves the incoming Poison stacks."
+                                "Damage is reduced by Armor first, then Block. Resets to 0 at the start of your next turn.",
+                                "Iron Retaliation (1x/turn) converts 6 / 10 / 14 Block into +1 / +2 / +4 Thorns for that turn.",
+                                "Enemies with active Taunt & Block block direct attacks against enemies behind them until their Block is broken."
                         }
                 ),
                 new StatDetail(
                         "armor", "/images/icons/icon_armor.png", "⛨",
-                        "Armor", "Armor & Poison Resistance", "#7dcfff",
-                        "Permanent reduction + Poison Res",
+                        "Armor", "Armor, Shifting (⇄) & Poison Res", "#7dcfff",
+                        "Permanent battle reduction",
                         new String[]{
-                                "Armor reduces incoming damage first; remaining damage is absorbed by Block before hitting HP.",
-                                "Stays active for the entire battle instead of resetting each turn.",
+                                "Reduces incoming physical damage first on every hit for the entire battle.",
+                                "Shifting Armor cards (⇄) grant battle Armor on first play, then shift into Block + Thorns.",
                                 "Also increases your Poison Resistance against toxic enemies."
                         },
                         new String[]{
                                 "Persists across turns for the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
-                                "Reduces every unblocked hit by 1 damage per Armor point.",
+                                "Shifting Armor cards (⇄) give +1/+2 battle Armor once, then become Block + Thorns for the rest of the fight.",
                                 "Grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resistance per point (max " + GameBalance.MAX_PLAYER_POISON_RESIST + "%)."
                         }
                 ),
-                new StatDetail("poison", "/images/icons/icon_poison.png", "☠",
-                        "Poison", "Poison (True Damage Over Time)", "#9ece6a",
-                        "Bypasses Block & Armor",
+                new StatDetail(
+                        "poison", "/images/icons/icon_poison.png", "☠",
+                        "Poison", "Poison, Venom Charges & Siphon", "#9ece6a",
+                        "True DoT & Venomancer mechanics",
                         new String[]{
-                                "Deals true damage every turn, completely ignoring Block and Armor.",
-                                "Armored enemies resist Poison easily — crack their Armor first for full effect!",
-                                "Healing Potions cure Poison on you in addition to restoring HP."
+                                "Deals true damage each turn, ignoring Block and Armor.",
+                                "Venomancer builds Venom Charges (+1 Poison on attacks) and siphons Block from poisoned foes.",
+                                "Toxic Splash (1x/battle) spreads Poison and Venom Charges to all enemies for one turn."
                         },
                         new String[]{
                                 "Ignores Block and Armor, dealing stack damage and ticking down by 1 each turn.",
-                                "Enemy Poison caps scale per Act (6 → 8 → 11 → 14; Venom Burst adds +" + GameBalance.CATALYST_EXTRA_CAP + "). Each enemy Armor adds +8% Poison Resist.",
-                                "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " stacks via Healing Potions)."
+                                "Venomancer gains +1 Block per 3 total board Poison at turn end (up to +8) via Toxic Siphon.",
+                                "Toxic Splash (1x/battle) makes attacks apply Poison equal to Energy cost + 1 per consumed Venom Charge to all other foes."
                         }
                 ),
                 new StatDetail(
@@ -359,8 +359,8 @@ public class TutorialScreen extends VBox {
                         "Shatters Armor & deals Block dmg",
                         new String[]{
                                 "Spends half of your current Block to slam an enemy and crack their Armor.",
-                                "Applies Armor Shred BEFORE dealing damage, making all follow-up attacks stronger.",
-                                "Best used as an opener before heavy physical attacks or Poison cards."
+                                "Applies Armor Shred BEFORE dealing damage, making follow-up attacks hit harder.",
+                                "Best used as an opener against armored Tanks and Bosses."
                         },
                         new String[]{
                                 "Consumes 50% of your current Block (leaving half to protect you).",
@@ -375,7 +375,6 @@ public class TutorialScreen extends VBox {
         inspectorBox.setMaxWidth(760);
         inspectorBox.setMinHeight(185);
         inspectorBox.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.7)));
-// Topp-rad med Overview/Detailed-toggle + Codex-knapp
         HBox topControlBar = new HBox(14);
         topControlBar.setAlignment(Pos.CENTER);
         topControlBar.setPrefWidth(CONTENT_MAX_WIDTH);

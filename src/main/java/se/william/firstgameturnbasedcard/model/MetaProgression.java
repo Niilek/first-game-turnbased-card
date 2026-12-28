@@ -11,11 +11,11 @@ import java.util.Properties;
 public final class MetaProgression {
 
     public enum Upgrade {
-        GOLD("Merchant's Favor", "+15 Starting Gold per rank", 4, 15, 15),
-        MAX_HP("Vitality Core", "+5 Max & Starting HP per rank", 4, 20, 15),
-        START_BLOCK("Vanguard Bulwark", "+3 Starting Block each turn per rank", 2, 25, 20),
-        ARMOR("Reinforced Plating", "+1 Starting Armor", 1, 45, 0),
-        ARMOR_PEN("Shatter Edge", "+1 Armor Penetration per rank", 3, 30, 30);
+        GOLD("Merchant's Favor", "+15 Starting Gold per rank", 4, 10, 15),
+        MAX_HP("Vitality Core", "+5 Max & Starting HP per rank", 4, 12, 18),
+        START_BLOCK("Vanguard Bulwark", "+3 Starting Block each turn per rank", 2, 15, 25),
+        ARMOR("Reinforced Plating", "+1 Starting Armor", 1, 35, 0),
+        ARMOR_PEN("Shatter Edge", "+1 Armor Penetration per rank", 3, 20, 30);
 
         private final String displayName;
         private final String description;
@@ -75,9 +75,10 @@ public final class MetaProgression {
         }
     }
 
-    public void applyDevOverride(int gold, int maxHp, int armor, int armorPen) {
+    public void applyDevOverride(int gold, int maxHp, int startBlock, int armor, int armorPen) {
         this.goldRank = Math.max(0, Math.min(Upgrade.GOLD.getMaxRank(), gold));
         this.maxHpRank = Math.max(0, Math.min(Upgrade.MAX_HP.getMaxRank(), maxHp));
+        this.startBlockRank = Math.max(0, Math.min(Upgrade.START_BLOCK.getMaxRank(), startBlock));
         this.armorRank = Math.max(0, Math.min(Upgrade.ARMOR.getMaxRank(), armor));
         this.armorPenRank = Math.max(0, Math.min(Upgrade.ARMOR_PEN.getMaxRank(), armorPen));
     }

@@ -127,7 +127,16 @@ public class Enemy {
         if (nextIntent == null) {
             rollNextIntent();
         }
+
+        // Boss i Submerge / Shell Lock kan aldrig utföra fysiska attacker – bara ladda Lure/Shell!
+        if (this.submerged && this.nextIntent != IntentType.LURE_CHARGE) {
+            this.nextIntent = IntentType.LURE_CHARGE;
+            this.intentValue = (this.type == EnemyType.ANKYLOSAURUS) ? 4 : 3;
+            this.intentSecondary = 0;
+        }
+
         int effectiveAura = (type == EnemyType.LUMINOUS_MINNOW) ? 0 : auraDamageBonus;
+
 
         if (type == EnemyType.FORGE_COLOSSUS) {
             addHeat(1);
@@ -160,7 +169,7 @@ public class Enemy {
                 if (type == EnemyType.ANGLERFISH && player.getPoison() > 0 && intentSecondary > 0) {
                     totalDmg += intentSecondary;
                 } else if (type == EnemyType.ANKYLOSAURUS && bossPhase != 3) {
-                    totalDmg = ((this.block > 0) ? 12 : 6) + permanentDamageBonus + effectiveAura;
+                    totalDmg = ((this.block > 0) ? 8 : 4) + permanentDamageBonus + effectiveAura;
                 } else if (type == EnemyType.FORGE_COLOSSUS) {
                     totalDmg += overheatBonusDamage;
                 }
@@ -373,17 +382,24 @@ public class Enemy {
             }
         } else {
             hp = Math.max(0, hp - dmg);
+            if (type == EnemyType.FORGE_COLOSSUS && isAlive()) {
+                addHeat(1);
+            }
         }
         poison = Math.max(0, poison - GameBalance.ENEMY_POISON_DECAY_PER_TURN);
         return dmg;
     }
+
     public void addPermanentDamageBonus(int amount) {
         if (amount <= 0) return;
         this.permanentDamageBonus += amount;
-        if (isAttackIntent()) {
+        if (nextIntent == IntentType.ATTACK || nextIntent == IntentType.HEAVY_STRIKE
+                || nextIntent == IntentType.MULTI_STRIKE || nextIntent == IntentType.POISON_ATTACK
+                || nextIntent == IntentType.STARFIRE_BLAST || nextIntent == IntentType.COMBO_STRIKE) {
             this.intentValue += amount;
         }
     }
+
     // ==========================================
 // HJÄLPMETODER & VISUELLT TILLSTÅND
 // ==========================================
@@ -422,7 +438,7 @@ public class Enemy {
     public String getSpriteKey() {
         if (type == EnemyType.ANGLERFISH && submerged) return "anglerfish_submerged";
         if (type == EnemyType.ANKYLOSAURUS && submerged) return "ankylosaurus_submerged";
-        if (type == EnemyType.FORGE_COLOSSUS && (overheated || heat >= CRITICAL_HEAT)) return "forge_colossus_overheat";
+        if (type == EnemyType.FORGE_COLOSSUS && (overheated || heat >= CRITICAL_HEAT)) return "forgecolossus_overheat";
         return enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
     }
     public String getDisplayName() {

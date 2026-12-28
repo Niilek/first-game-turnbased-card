@@ -192,8 +192,9 @@ public class EnemyTurnExecutor {
 
                         if (enemyNode != null && floatingTextLayer != null) {
                             String ventTag = forced
-                                    ? "EARLY VENT! -2 ARMOR (2t)"
-                                    : "STEAM VENT! -2 ARMOR (2t)";
+                                    ? "EARLY VENT! -2 ARMOR • +1 PERM DMG"
+                                    : "STEAM VENT! -2 ARMOR • +1 PERM DMG";
+
                             CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, ventTag, "#ff9e64");
                         }
                         if (bannerLabel != null) {

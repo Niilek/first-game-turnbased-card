@@ -58,7 +58,7 @@ public class EnemyArenaNode {
         box.setPickOnBounds(true);
         box.setStyle("-fx-background-color: transparent; -fx-cursor: " + (isProtectedByTaunt ? "not-allowed" : "hand") + ";");
 
-        double targetHeight = isSubmerged ? 255 : (isBoss ? 385 : (isElite ? 255 : 225));
+        double targetHeight = isSubmerged ? 245 : (isBoss ? 325 : (isElite ? 255 : 225));
         String spriteKey = enemy.getEnemyName();
         if (isSubmerged) {
             if (enemy.getType() == EnemyType.ANGLERFISH) {

@@ -33,13 +33,14 @@ public class DevLauncherConfig {
     public static void applyMetaPreset() {
         MetaProgression meta = MetaProgression.getInstance();
         switch (META_PRESET) {
-            case FRESH_SAVE -> meta.applyDevOverride(0, 0, 0, 0);
-            case MID_PROGRESSION -> meta.applyDevOverride(2, 2, 1, 1);
-            case MAXED_SAVE -> meta.applyDevOverride(4, 4, 2, 3);
+            case FRESH_SAVE -> meta.applyDevOverride(0, 0, 0, 0, 0);
+            case MID_PROGRESSION -> meta.applyDevOverride(2, 1, 1, 1, 1);
+            case MAXED_SAVE -> meta.applyDevOverride(4, 4, 2, 1, 3);
             case SAVED_FILE -> meta.load();
         }
     }
-    public static final MetaPreset META_PRESET = MetaPreset.FRESH_SAVE;
+
+    public static final MetaPreset META_PRESET = MetaPreset.SAVED_FILE;
     public static final int START_LEVEL = 0;
     public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
@@ -51,6 +52,16 @@ public class DevLauncherConfig {
     }
 
     public static void applyJump(Player player, EncounterLogic encounter) {
+        if (player.getPlayerClass() == null) {
+            PlayerClass defaultClass = switch (TEST_BUILD) {
+                case POISON -> PlayerClass.VENOMANCER;
+                case SHIELD_BASH -> PlayerClass.IRON_VANGUARD;
+                case WIND_DODGE -> PlayerClass.PHANTOM_DANCER;
+                default -> PlayerClass.values()[ThreadLocalRandom.current().nextInt(PlayerClass.values().length)];
+            };
+            player.setPlayerClass(PlayerClass.IRON_VANGUARD);
+        }
+
         int targetLevel = (START_SCREEN == StartScreenTarget.PATH_CHOICE && START_LEVEL > 1)
                 ? START_LEVEL - 1
                 : START_LEVEL;

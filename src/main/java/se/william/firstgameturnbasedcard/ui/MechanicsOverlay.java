@@ -46,7 +46,7 @@ public class MechanicsOverlay {
         Label titleLbl = new Label("Combat & Evolution Codex");
         titleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
 
-        Label subLbl = new Label("Complete reference for stats, defense layers, and combat mechanics");
+        Label subLbl = new Label("Complete reference for stats, class abilities, defense layers, and progression");
         subLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #cbd5e1;");
 
         VBox headerBox = new VBox(4, titleLbl, subLbl);
@@ -57,20 +57,20 @@ public class MechanicsOverlay {
         entriesBox.getChildren().addAll(
                 createMechanicRow(
                         "/images/icons/icon_dodge.png", "»", "#9ece6a",
-                        "Dodge, Cash-In & Wind Strike",
+                        "Dodge, Wind Charges & Wind Strike",
                         new String[]{
                                 "Evades incoming hits and Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                                "Wind Strike / Gale Tempest consume temporary Combat Dodge above Base Dodge (+1 dmg & +3% Weaken per 3%).",
-                                "Gain +" + GameBalance.BATTLE_VICTORY_DODGE_GAIN + "% Saved Run Dodge per victory — spend " + GameBalance.CASH_IN_DODGE_EVOLUTION_COST + "%+ after battle for permanent upgrades."
+                                "Phantom Dancer builds Wind Charges (max 6) from attacks & Dodge (1.25x Combat Dodge), gaining +1 passive Block per 3 charges at turn start.",
+                                "Wind Strike / Gale Tempest consume Wind Charges for bonus damage and temporary Combat Dodge for Weaken; Preparation (1x/battle) applies max Weaken."
                         }
                 ),
                 createMechanicRow(
                         "/images/icons/icon_block.png", "◈", "#7aa2f7",
-                        "Block & Thorns (Temporary Shield)",
+                        "Block, Iron Retaliation & Enemy Taunt",
                         new String[]{
                                 "Absorbs remaining damage AFTER Armor has reduced the hit, then resets to 0 next turn.",
-                                "Cards like Iron Brace (and shifted ⇄ Armor cards) grant Thorns for 1 turn, reflecting damage on every hit taken.",
-                                "Fully blocking an enemy Poison Attack halves the incoming Poison stacks."
+                                "Iron Vanguard's Iron Retaliation (1x/turn) converts 6 / 10 / 14 Block into +1 / +2 / +4 Thorns for that turn.",
+                                "Frontline enemies with active Taunt & Block protect all enemies standing behind them until their Block is broken."
                         }
                 ),
                 createMechanicRow(
@@ -84,11 +84,11 @@ public class MechanicsOverlay {
                 ),
                 createMechanicRow(
                         "/images/icons/icon_poison.png", "☠", "#9ece6a",
-                        "Poison (True Damage Over Time)",
+                        "Poison, Venom Charges & Toxic Splash",
                         new String[]{
-                                "Ignores Block and Armor, dealing stack damage and ticking down by 1 each turn.",
-                                "Enemy Poison caps scale per Act (6 → 8 → 11 → 14; Venom Burst adds +" + GameBalance.CATALYST_EXTRA_CAP + "). Each enemy Armor adds +8% Poison Resist.",
-                                "Ticks at end of turn on you (-" + GameBalance.POTION_POISON_CLEANSE + " stacks via Healing Potions)."
+                                "Ignores Block and Armor, dealing stack damage and ticking down by 1 each turn (caps scale per Act: 6 → 8 → 11 → 14).",
+                                "Venomancer builds Venom Charges (+1 Poison per attack) and gains up to +8 Block at turn end from total board Poison (Toxic Siphon).",
+                                "Toxic Splash (1x/battle) causes direct attacks for that turn to apply Poison equal to Energy cost + 1 per consumed Venom Charge to all other enemies."
                         }
                 ),
                 createMechanicRow(
@@ -102,11 +102,11 @@ public class MechanicsOverlay {
                 ),
                 createMechanicRow(
                         "/images/icons/icon_energy.png", "⚡", "#ff9e64",
-                        "Archetypes, Energy & Boss Evolution",
+                        "Progression, Elites & Astral Evolution Vault",
                         new String[]{
-                                "Choose a Starting Archetype (2 signature cards) + 1 bonus card; new card drafts appear on Fight #2 and after Act Bosses.",
                                 "Defeating the Act 1 Boss permanently grants +1 Base Energy (up to " + GameBalance.PLAYER_MAX_ENERGY + " max via Dodge Cash-In).",
-                                "Elites and Act Bosses grant +5 Max HP permanently; Bosses also reward a permanent Boss Relic."
+                                "Elites are dangerous 3-enemy synergy squads that reward +5 Max HP, +60% Gold, and a unique Elite Card.",
+                                "Every run awards Astral Shards based on progress — spend and respec them freely anytime in the Astral Evolution Vault on the start screen."
                         }
                 )
         );

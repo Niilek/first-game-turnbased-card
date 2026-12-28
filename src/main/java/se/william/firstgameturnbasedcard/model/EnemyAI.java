@@ -10,6 +10,11 @@ public final class EnemyAI {
     // 1. VÄLJ NÄSTA DRAG (INTENT)
     // ==========================================
     public static void rollNextIntent(Enemy enemy) {
+        if (enemy.isSubmerged()) {
+            int chargeStep = (enemy.getType() == EnemyType.ANKYLOSAURUS) ? 4 : 3;
+            enemy.setIntent(Enemy.IntentType.LURE_CHARGE, chargeStep, 0);
+            return;
+        }
         enemy.incrementTurnCount();
         int turnCount = enemy.getTurnCount();
         EnemyType type = enemy.getType();
@@ -44,7 +49,7 @@ public final class EnemyAI {
                 }
                 int phase = (turnCount - 1) % 3;
                 if (phase == 0) {
-                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 9, 4);
+                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 9, 3);
                 } else if (phase == 1) {
                     enemy.setIntent(Enemy.IntentType.DEFEND, 8, (enemy.getRawArmor() < 2) ? 1 : 0);
                 } else {
@@ -52,20 +57,17 @@ public final class EnemyAI {
                 }
             }
             case ANKYLOSAURUS -> {
-                if (enemy.isSubmerged()) {
-                    enemy.setIntent(Enemy.IntentType.LURE_CHARGE, 4, 0);
-                    return;
-                }
                 int phase = (turnCount - 1) % 3;
                 if (phase == 0) {
-                    enemy.setIntent(Enemy.IntentType.DEFEND, 10, (enemy.getRawArmor() < 3) ? 1 : 0);
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 8, 0);
                 } else if (phase == 1) {
-                    int dmg = ((enemy.getBlock() > 0) ? 12 : 6) + enemy.getPermanentDamageBonus();
-                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, dmg, 0);
+                    int dmg = (enemy.getBlock() > 0) ? 8 : 4;
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, dmg + enemy.getPermanentDamageBonus(), 0);
                 } else {
                     enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 5 + enemy.getPermanentDamageBonus(), 2);
                 }
             }
+
             case FORGE_COLOSSUS -> {
                 int phase = (turnCount - 1) % 3;
                 int totalBonus = enemy.getPermanentDamageBonus() + enemy.getOverheatBonusDamage();
