@@ -52,29 +52,14 @@ public class ArenaAtmosphereEffect {
             case SPACE -> spawnCosmicStars(layer, isBoss, activeAnimations);
         }
 
-        // Stoppa och frigör alla animationer direkt när lagret tas bort från skärmen
-        layer.sceneProperty().addListener((_, _, newScene) -> {
-            if (newScene == null) {
-                for (Animation anim : activeAnimations) {
-                    anim.stop();
-                }
-                activeAnimations.clear();
-                layer.getChildren().clear();
-            }
-        });
-
+        layer.getProperties().put("activeAnimations", activeAnimations);
         return layer;
     }
 
-    /**
-     * Skapar en lättviktig vinjett och en långsamt andande ljusglöd
-     * anpassad efter aktuell Biome för extra djup bakom karaktärerna.
-     */
     public static Pane createDepthLightingLayer(Biome biome, boolean isBoss) {
         Pane layer = new Pane();
         layer.setMouseTransparent(true);
 
-        // 1. Statisk kantvinjett som ramar in arenan och får figurerna att "poppa"
         Region vignette = new Region();
         vignette.prefWidthProperty().bind(layer.widthProperty());
         vignette.prefHeightProperty().bind(layer.heightProperty());
@@ -86,7 +71,6 @@ public class ArenaAtmosphereEffect {
                         "rgba(6,8,16,0.58) 100%);"
         );
 
-        // 2. Andande ljusglöd anpassad efter akt/biome (BlendMode.ADD)
         String glowCss = switch (biome) {
             case OCEAN ->
                     "radial-gradient(center 50% 5%, radius 55%, rgba(56,189,248,0.28) 0%, rgba(14,165,233,0.08) 45%, transparent 75%)";
@@ -105,7 +89,6 @@ public class ArenaAtmosphereEffect {
         Region ambientGlow = new Region();
         ambientGlow.prefWidthProperty().bind(layer.widthProperty());
         ambientGlow.prefHeightProperty().bind(layer.heightProperty());
-
         ambientGlow.setStyle("-fx-background-color: " + glowCss + ";");
 
         double minOp = isBoss ? 0.45 : 0.30;
@@ -118,17 +101,22 @@ public class ArenaAtmosphereEffect {
         breathe.play();
 
         layer.getChildren().addAll(vignette, ambientGlow);
-
-        // Städa upp animationen automatiskt när skärmen byts
-        layer.sceneProperty().addListener((_, _, newScene) -> {
-            if (newScene == null) {
-                breathe.stop();
-                layer.getChildren().clear();
-            }
-        });
-
+        layer.getProperties().put("activeAnimations", new ArrayList<>(List.of(breathe)));
         return layer;
     }
+
+    public static void stopLayerAnimations(Pane layer) {
+        if (layer == null) return;
+        Object obj = layer.getProperties().get("activeAnimations");
+        if (obj instanceof List<?> list) {
+            for (Object anim : list) {
+                if (anim instanceof Animation a) a.stop();
+            }
+            list.clear();
+        }
+        layer.getChildren().clear();
+    }
+
 
     /**
      * Hjälpmetod för en mjuk, pulserande RadialGradient-glöd bunden till procentuella koordinater.

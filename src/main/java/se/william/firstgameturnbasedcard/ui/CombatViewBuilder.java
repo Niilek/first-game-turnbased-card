@@ -35,6 +35,66 @@ public class CombatViewBuilder {
     ) {
     }
 
+    public record ArenaBackdropCache(
+            ImageView bgView,
+            Pane depthLighting,
+            Region floorMoodShadow,
+            Pane atmosphereParticles,
+            Pane fgProps,
+            ImageView fgOverlay
+    ) {
+    }
+
+    public static ArenaBackdropCache createBackdropCache(int currentAct, Biome currentBiome, boolean isBossFight) {
+        ImageView bgView = SpriteLoader.loadActBackgroundImage(currentAct, isBossFight);
+        if (bgView != null) {
+            bgView.setPreserveRatio(false);
+            bgView.setSmooth(true);
+            bgView.setOpacity(0.96);
+
+            ColorAdjust bgTone = new ColorAdjust();
+            bgTone.setBrightness(-0.05);
+            bgTone.setContrast(0.04);
+            bgTone.setSaturation(-0.14);
+            GaussianBlur bgDepthBlur = new GaussianBlur(2.3);
+            bgDepthBlur.setInput(bgTone);
+            bgView.setEffect(bgDepthBlur);
+            bgView.setCache(true);
+            bgView.setCacheHint(CacheHint.SPEED);
+        }
+
+        Pane depthLighting = ArenaAtmosphereEffect.createDepthLightingLayer(currentBiome, isBossFight);
+
+        Region floorMoodShadow = new Region();
+        floorMoodShadow.setMouseTransparent(true);
+        floorMoodShadow.setStyle(
+                "-fx-background-color: linear-gradient(to bottom, "
+                        + "rgba(6, 8, 14, 0.34) 0%, "
+                        + "rgba(6, 8, 14, 0.04) 42%, "
+                        + "rgba(6, 8, 14, 0.28) 68%, "
+                        + "rgba(6, 8, 14, 0.52) 100%);"
+        );
+        floorMoodShadow.setCache(true);
+        floorMoodShadow.setCacheHint(CacheHint.SPEED);
+
+        Pane atmosphereParticles = ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight);
+
+        Pane fgProps = ArenaAtmosphereEffect.createForegroundPropsLayer(currentBiome, isBossFight);
+        fgProps.setEffect(new GaussianBlur(1.6));
+
+        ImageView fgOverlay = SpriteLoader.loadBiomeForegroundImage(currentBiome, isBossFight);
+        if (fgOverlay != null) {
+            fgOverlay.setPreserveRatio(false);
+            fgOverlay.setSmooth(true);
+            fgOverlay.setMouseTransparent(true);
+            fgOverlay.setEffect(new GaussianBlur(1.4));
+            fgOverlay.setCache(true);
+            fgOverlay.setCacheHint(CacheHint.SPEED);
+        }
+
+        return new ArenaBackdropCache(bgView, depthLighting, floorMoodShadow, atmosphereParticles, fgProps, fgOverlay);
+    }
+
     private static StackPane createHeroIntelCard(Player player, int currentAct) {
         String accentHex = "#9ece6a";
         StackPane card = new StackPane();
@@ -135,6 +195,7 @@ public class CombatViewBuilder {
             Map<Enemy, Integer> enemyMaxHpMap,
             boolean isEnemyTurnRunning,
             String statusBannerText,
+            ArenaBackdropCache backdropCache,
             Consumer<Enemy> onSelectTarget,
             IntConsumer onPlayCard,
             Runnable onOpenInventory,
@@ -156,42 +217,24 @@ public class CombatViewBuilder {
 
         arenaStack.setStyle(UIUtils.getActBackgroundStyle(currentAct));
 
-        ImageView bgView = SpriteLoader.loadActBackgroundImage(currentAct, isBossFight);
-        if (bgView != null) {
-            bgView.fitWidthProperty().bind(arenaStack.widthProperty());
-            bgView.fitHeightProperty().bind(arenaStack.heightProperty());
-            bgView.setPreserveRatio(false);
-            bgView.setSmooth(true);
-            bgView.setOpacity(0.96);
+        // Återanvänd cachade bakgrunds- & partikellager så de aldrig ritas om vid kortspel/målval!
+        ArenaBackdropCache backdrop = (backdropCache != null)
+                ? backdropCache
+                : createBackdropCache(currentAct, currentBiome, isBossFight);
 
-            ColorAdjust bgTone = new ColorAdjust();
-            bgTone.setBrightness(-0.05);
-            bgTone.setContrast(0.04);
-            bgTone.setSaturation(-0.14);
-            GaussianBlur bgDepthBlur = new GaussianBlur(2.3);
-            bgDepthBlur.setInput(bgTone);
-            bgView.setEffect(bgDepthBlur);
-
-            arenaStack.getChildren().add(bgView);
+        if (backdrop.bgView() != null) {
+            backdrop.bgView().fitWidthProperty().bind(arenaStack.widthProperty());
+            backdrop.bgView().fitHeightProperty().bind(arenaStack.heightProperty());
+            arenaStack.getChildren().add(backdrop.bgView());
         }
 
-        Pane depthLighting = ArenaAtmosphereEffect.createDepthLightingLayer(currentBiome, isBossFight);
-        arenaStack.getChildren().add(depthLighting);
+        arenaStack.getChildren().add(backdrop.depthLighting());
 
-        Region floorMoodShadow = new Region();
-        floorMoodShadow.setMouseTransparent(true);
-        floorMoodShadow.prefWidthProperty().bind(arenaStack.widthProperty());
-        floorMoodShadow.prefHeightProperty().bind(arenaStack.heightProperty());
-        floorMoodShadow.setStyle(
-                "-fx-background-color: linear-gradient(to bottom, "
-                        + "rgba(6, 8, 14, 0.34) 0%, "
-                        + "rgba(6, 8, 14, 0.04) 42%, "
-                        + "rgba(6, 8, 14, 0.28) 68%, "
-                        + "rgba(6, 8, 14, 0.52) 100%);"
-        );
-        arenaStack.getChildren().add(floorMoodShadow);
+        backdrop.floorMoodShadow().prefWidthProperty().bind(arenaStack.widthProperty());
+        backdrop.floorMoodShadow().prefHeightProperty().bind(arenaStack.heightProperty());
+        arenaStack.getChildren().add(backdrop.floorMoodShadow());
 
-        arenaStack.getChildren().add(ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight));
+        arenaStack.getChildren().add(backdrop.atmosphereParticles());
 
         BorderPane arenaContent = new BorderPane();
 
@@ -201,7 +244,6 @@ public class CombatViewBuilder {
         battlefield.setPadding(new Insets(0, 75, 34, 290));
         battlefield.setPickOnBounds(false);
 
-
         VBox heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct, encounter.getEnemies());
         heroVisualNode.setViewOrder(-2.0);
 
@@ -209,19 +251,23 @@ public class CombatViewBuilder {
         heroEnemyGap.setMinWidth(140);
         heroEnemyGap.setPrefWidth(140);
         heroEnemyGap.setMouseTransparent(true);
+
         HBox enemiesRow = new HBox(14);
         enemiesRow.setAlignment(Pos.BOTTOM_LEFT);
         enemiesRow.setMaxHeight(Region.USE_PREF_SIZE);
         enemiesRow.setPickOnBounds(false);
+
         HBox portalsRow = new HBox(26);
         portalsRow.setAlignment(Pos.BOTTOM_CENTER);
         portalsRow.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         portalsRow.setTranslateY(-230);
         portalsRow.setTranslateX(140);
         portalsRow.setPickOnBounds(false);
+
         Map<Enemy, Node> enemyVisualMap = new HashMap<>();
-        List <Enemy>aliveEnemies = new ArrayList<>();
+        List<Enemy> aliveEnemies = new ArrayList<>();
         boolean tauntBlockerSeen = false;
+
         for (Enemy enemy : encounter.getEnemies()) {
             if (!enemy.isAlive()) continue;
             boolean isProtected = tauntBlockerSeen && enemy.getType() != EnemyType.ASTRAL_PORTAL;
@@ -252,13 +298,17 @@ public class CombatViewBuilder {
                 aliveEnemies.add(enemy);
             }
         }
+
         Region rightArenaSpacer = new Region();
         HBox.setHgrow(rightArenaSpacer, Priority.ALWAYS);
         rightArenaSpacer.setMouseTransparent(true);
+
         battlefield.getChildren().addAll(heroVisualNode, heroEnemyGap, enemiesRow, rightArenaSpacer);
+
         StackPane centerBattleStack = new StackPane(portalsRow, battlefield);
         centerBattleStack.setAlignment(Pos.BOTTOM_CENTER);
         centerBattleStack.setPickOnBounds(false);
+
         if (encounter.isInAstralRift()) {
             int turns = encounter.getAstralRiftTurns();
             boolean meltNext = ((turns + 1) % 3 == 0);
@@ -267,6 +317,7 @@ public class CombatViewBuilder {
                     ? "Starfire Dragon (Rift): RIFT MELT (-1 Armor, 2t) NEXT TURN!"
                     : "Starfire Dragon (Rift): Rift Melt in " + turnsUntilMelt + "t";
             String riftHex = meltNext ? "#c084fc" : "#94a3b8";
+
             HBox riftBadge = new HBox(6);
             riftBadge.setAlignment(Pos.CENTER);
             riftBadge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -274,13 +325,16 @@ public class CombatViewBuilder {
                     + "-fx-background-radius: 10; -fx-border-color: " + riftHex + "; "
                     + "-fx-border-width: " + (meltNext ? "1.8" : "1.3") + "; -fx-border-radius: 10;");
             riftBadge.setEffect(new DropShadow(meltNext ? 12 : 6, meltNext ? Color.web("#c084fc", 0.55) : Color.BLACK));
+
             ImageView meltIcon = UIUtils.loadImageView("/images/icons/armor_break.png", 18, 18);
             if (meltIcon != null) {
                 riftBadge.getChildren().add(meltIcon);
             }
+
             Label riftLbl = new Label(riftText);
             riftLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + riftHex + ";");
             riftBadge.getChildren().add(riftLbl);
+
             UIUtils.attachRichTooltip(
                     riftBadge,
                     "Astral Rift — Off-Screen Strike",
@@ -292,17 +346,22 @@ public class CombatViewBuilder {
             StackPane.setMargin(riftBadge, new Insets(10, 0, 0, 140));
             centerBattleStack.getChildren().add(riftBadge);
         }
+
         arenaContent.setCenter(centerBattleStack);
-// 2. TOPP-SEKTOR: Intel-kort
+
+        // 2. TOPP-SEKTOR: Intel-kort
         StackPane topHudStack = new StackPane();
         topHudStack.setPadding(new Insets(62, 75, 0, 290));
         topHudStack.setPickOnBounds(false);
+
         Label bannerLabel = new Label(statusBannerText != null ? statusBannerText : "");
         bannerLabel.setVisible(false);
         bannerLabel.setManaged(false);
+
         HBox alignedCardsRow = new HBox(20);
         alignedCardsRow.setAlignment(Pos.TOP_LEFT);
         alignedCardsRow.setPickOnBounds(false);
+
         StackPane heroIntelCard = createHeroIntelCard(player, currentAct);
         StackPane heroCardSlot = new StackPane(heroIntelCard);
         heroCardSlot.prefWidthProperty().bind(heroVisualNode.widthProperty());
@@ -311,12 +370,15 @@ public class CombatViewBuilder {
         heroCardSlot.setAlignment(Pos.TOP_CENTER);
         heroCardSlot.setPickOnBounds(false);
         attachIntelCardHoverZoom(heroCardSlot, heroIntelCard, "#9ece6a", false);
+
         Region topHeroEnemyGap = new Region();
         topHeroEnemyGap.setMinWidth(140);
         topHeroEnemyGap.setPrefWidth(140);
+
         HBox enemyCardsRow = new HBox(14);
         enemyCardsRow.setAlignment(Pos.TOP_LEFT);
         enemyCardsRow.setPickOnBounds(false);
+
         for (Enemy enemy : aliveEnemies) {
             VBox enemyNode = (VBox) enemyVisualMap.get(enemy);
             boolean isSel = (enemy == selectedTarget);
@@ -324,6 +386,7 @@ public class CombatViewBuilder {
             boolean isElite = !isBoss && enemy.getType().isElite();
             String accentHex = enemy.isSubmerged() ? "#38bdf8" : (isSel ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#7aa2f7")));
             int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
+
             StackPane enemyIntelCard = createEnemyIntelCard(enemy, isSel, isEnemyTurnRunning, auraBonus, onSelectTarget);
             StackPane enemyCardSlot = new StackPane(enemyIntelCard);
             enemyCardSlot.prefWidthProperty().bind(enemyNode.widthProperty());
@@ -334,6 +397,7 @@ public class CombatViewBuilder {
             attachIntelCardHoverZoom(enemyCardSlot, enemyIntelCard, accentHex, isSel);
             enemyCardsRow.getChildren().add(enemyCardSlot);
         }
+
         Region topRightSpacer = new Region();
         HBox.setHgrow(topRightSpacer, Priority.ALWAYS);
         alignedCardsRow.getChildren().addAll(heroCardSlot, topHeroEnemyGap, enemyCardsRow, topRightSpacer);
@@ -357,16 +421,11 @@ public class CombatViewBuilder {
         Pane floatingTextLayer = new Pane();
         floatingTextLayer.setMouseTransparent(true);
         floatingTextLayer.setViewOrder(-2.0);
-        Pane fgProps = ArenaAtmosphereEffect.createForegroundPropsLayer(currentBiome, isBossFight);
-        fgProps.setEffect(new GaussianBlur(1.6));
-        ImageView fgOverlay = SpriteLoader.loadBiomeForegroundImage(currentBiome, isBossFight);
+        Pane fgProps = backdrop.fgProps();
+        ImageView fgOverlay = backdrop.fgOverlay();
         if (fgOverlay != null) {
             fgOverlay.fitWidthProperty().bind(arenaStack.widthProperty());
             fgOverlay.fitHeightProperty().bind(arenaStack.heightProperty());
-            fgOverlay.setPreserveRatio(false);
-            fgOverlay.setSmooth(true);
-            fgOverlay.setMouseTransparent(true);
-            fgOverlay.setEffect(new GaussianBlur(1.4));
             if (ArenaAtmosphereEffect.shouldRenderPropsBehindOverlay(currentBiome, isBossFight)) {
                 arenaStack.getChildren().addAll(arenaContent, fgProps, fgOverlay, floatingTextLayer);
             } else {
@@ -379,6 +438,7 @@ public class CombatViewBuilder {
         contentPane.setBottom(null);
         return new CombatViewRefs(heroVisualNode, floatingTextLayer, bannerLabel, enemyVisualMap);
     }
+
     private static StackPane createEnemyIntelCard(
             Enemy enemy,
             boolean isSelected,
@@ -485,6 +545,7 @@ public class CombatViewBuilder {
         });
         return card;
     }
+
     private static HBox createMiniCornerPill(String iconPath, String fallback, String valueText, String accentHex) {
         HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
@@ -506,6 +567,7 @@ public class CombatViewBuilder {
         pill.getChildren().add(val);
         return pill;
     }
+
     private static HBox createTranslucentStatPill(String iconPath, String fallback, String valueText, String accentHex) {
         HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
@@ -527,10 +589,12 @@ public class CombatViewBuilder {
         pill.getChildren().add(val);
         return pill;
     }
+
     public static VBox createHudActionTile(String iconPath, String fallbackGlyph, String labelText,
                                            String accentHex, boolean disabled, Runnable onClick) {
         return CombatBottomBar.createHudActionTile(iconPath, fallbackGlyph, labelText, accentHex, disabled, onClick);
     }
+
     private static StackPane buildCoverPortrait(Node portrait, double innerW, double innerH) {
         StackPane holder = new StackPane();
         holder.setPrefSize(innerW, innerH);
@@ -568,6 +632,7 @@ public class CombatViewBuilder {
         holder.getChildren().add(portrait);
         return holder;
     }
+
     private static void attachIntelCardHoverZoom(StackPane slot, StackPane card, String accentHex, boolean isSelected) {
         card.setMouseTransparent(true);
         Region hitZone = new Region();

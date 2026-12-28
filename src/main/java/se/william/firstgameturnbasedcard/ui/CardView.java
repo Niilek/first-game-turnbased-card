@@ -2,6 +2,7 @@ package se.william.firstgameturnbasedcard.ui;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
@@ -21,7 +22,7 @@ import se.william.firstgameturnbasedcard.model.CardType;
 import se.william.firstgameturnbasedcard.model.GameBalance;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.List;import javafx.scene.CacheHint;
 
 public class CardView extends StackPane {
 
@@ -130,7 +131,12 @@ public class CardView extends StackPane {
             StackPane.setMargin(tierBadge, new Insets(0, -6, -6, 0));
             getChildren().add(tierBadge);
         }
+
+        // Cacha hela kortets grafik & DropShadow-effekter som en färdig textur
+        setCache(true);
+        setCacheHint(CacheHint.SPEED);
     }
+
 
     private StackPane createEnergyOrb(int cost) {
         StackPane energyOrb = new StackPane();

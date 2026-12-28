@@ -15,19 +15,21 @@ public class BalanceSimulator {
         System.out.println("Simuleringar per klass och preset: " + SIMULATIONS_PER_CLASS + "\n");
 
         // 1. FRESH SAVE (0 Meta)
-        runSuite("FRESH SAVE (0 Meta) — SAFE PATH (Skip Elites)", 0, 0, 0, 0, 0, false);
-        runSuite("FRESH SAVE (0 Meta) — GREEDY PATH (All Elites)", 0, 0, 0, 0, 0, true);
+        runSuite("FRESH SAVE (0 Meta) — SAFE PATH (Skip Elites)", 0, 0, 0, 0, 0, false, false);
+        runSuite("FRESH SAVE (0 Meta) — GREEDY PATH (All Elites)", 0, 0, 0, 0, 0, true, false);
 
         // 2. MID META (+10 HP, +3 Blk, +1 Pen)
-        runSuite("MID META — SAFE PATH (Skip Elites)", 2, 2, 1, 0, 1, false);
-        runSuite("MID META — GREEDY PATH (All Elites)", 2, 2, 1, 0, 1, true);
+        runSuite("MID META — SAFE PATH (Skip Elites)", 2, 2, 1, 0, 1, false, true);
+        runSuite("MID META — GREEDY PATH (All Elites)", 2, 2, 1, 0, 1, true, true);
 
-        // 3. MAXED META (+20 HP, +6 Blk, +1 Arm, +3 Pen)
-        runSuite("MAXED META — SAFE PATH (Skip Elites)", 4, 4, 2, 1, 3, false);
-        runSuite("MAXED META — GREEDY PATH (All Elites)", 4, 4, 2, 1, 3, true);
+        // 3. MAXED META — Jämförelse UTAN vs MED Dodge Cash-In
+        runSuite("MAXED META — GREEDY (UTAN Dodge Cash-In)", 4, 4, 2, 1, 3, true, false);
+        runSuite("MAXED META — GREEDY (MED Dodge Cash-In + 5th Energy)", 4, 4, 2, 1, 3, true, true);
+        runSuite("MAXED META — SAFE (MED Dodge Cash-In + 5th Energy)", 4, 4, 2, 1, 3, false, true);
     }
 
-    private static void runSuite(String label, int goldRank, int hpRank, int blockRank, int armorRank, int penRank, boolean takeElites) {
+    private static void runSuite(String label, int goldRank, int hpRank, int blockRank, int armorRank, int penRank,
+                                 boolean takeElites, boolean useDodgeCashIn) {
         System.out.println("--- " + label + " ---");
         System.out.printf("%-16s | %-10s | %-10s | %-10s | %-10s | %-12s%n",
                 "Klass", "Snitt Lvl", "Akt 1 Boss", "Akt 2 Boss", "Akt 3 Boss", "Akt 4 Clear");
@@ -41,7 +43,7 @@ public class BalanceSimulator {
             int act4Wins = 0;
 
             for (int sim = 0; sim < SIMULATIONS_PER_CLASS; sim++) {
-                int reached = simulateSingleRun(pClass, goldRank, hpRank, blockRank, armorRank, penRank, takeElites);
+                int reached = simulateSingleRun(pClass, goldRank, hpRank, blockRank, armorRank, penRank, takeElites, useDodgeCashIn);
                 totalLevel += reached;
                 if (reached >= 5) act1Wins++;
                 if (reached >= 9) act2Wins++;
@@ -61,7 +63,8 @@ public class BalanceSimulator {
         System.out.println();
     }
 
-    private static int simulateSingleRun(PlayerClass pClass, int goldRank, int hpRank, int blockRank, int armorRank, int penRank, boolean takeElites) {
+    private static int simulateSingleRun(PlayerClass pClass, int goldRank, int hpRank, int blockRank, int armorRank, int penRank,
+                                         boolean takeElites, boolean useDodgeCashIn) {
         Player player = new Player("SimHero");
         player.setPlayerClass(pClass);
 
@@ -88,13 +91,12 @@ public class BalanceSimulator {
             boolean fightEliteNow = isEliteNode && takeElites;
             encounter.setEliteBattle(fightEliteNow);
 
-            // Simulera Rest/Shop före Elite och Boss
+            // Simulera Rest/Shop före Boss (level 3, 7, 11, 15)
             if (level % 4 == 3) {
-                if (player.getHp() < player.getMaxHealth() * 0.65) {
+                if (player.getHp() < player.getMaxHealth() * 0.50) {
                     player.restoreHealth(GameBalance.REST_HEAL_AMOUNT);
-                } else if (player.getGold() >= GameBalance.getShopUpgradeCost(act)) {
-                    player.spendGold(GameBalance.getShopUpgradeCost(act));
-                    upgradeBestCardInDeck(player.getDeck());
+                } else {
+                    visitShop(player, act);
                 }
             }
 
@@ -109,6 +111,19 @@ public class BalanceSimulator {
             int gold = encounter.getBattleGoldReward();
             player.gainGold(gold);
             player.gainDodge(5);
+
+            // Dodge Cash-In: växla in sparad Dodge mot högre Max/Base Dodge eller 5:e Base Energy
+            if (useDodgeCashIn) {
+                if (player.getCurrentDodge() >= 35 && player.canUpgradeEnergyWithDodge()) {
+                    player.sacrificeDodgeForEnergy(35, 10);
+                    player.increaseBaseEnergy(1);
+                    player.incrementDodgeEnergyUpgrades();
+                } else if (player.getCurrentDodge() >= 15 && player.getMaxDodge() < GameBalance.PLAYER_ABSOLUTE_MAX_DODGE) {
+                    player.cashInDodge(15);
+                    player.increaseBaseDodge(3);
+                    player.increaseMaxDodge(4);
+                }
+            }
 
             if (fightEliteNow) {
                 player.increaseMaxHealth(GameBalance.ELITE_VICTORY_HP_BONUS);
@@ -142,6 +157,38 @@ public class BalanceSimulator {
         return 17;
     }
 
+    private static void visitShop(Player player, int act) {
+        if (!player.hasUniqueItem(ItemType.DRAGON_SCALE)) {
+            if (!player.hasUniqueItem(ItemType.CHAINMAIL) && player.getGold() >= ItemType.CHAINMAIL.getItemCost()) {
+                player.spendGold(ItemType.CHAINMAIL.getItemCost());
+                player.addItem(ItemType.CHAINMAIL);
+            } else if (player.hasUniqueItem(ItemType.CHAINMAIL) && player.getGold() >= ItemType.DRAGON_SCALE.getItemCost()) {
+                player.spendGold(ItemType.DRAGON_SCALE.getItemCost());
+                player.addItem(ItemType.DRAGON_SCALE);
+            }
+        }
+
+        if (!player.hasUniqueItem(ItemType.PIERCING_FANG) && player.getGold() >= ItemType.PIERCING_FANG.getItemCost()) {
+            player.spendGold(ItemType.PIERCING_FANG.getItemCost());
+            player.addItem(ItemType.PIERCING_FANG);
+        }
+        if (!player.hasUniqueItem(ItemType.RING_OF_REGEN) && player.getGold() >= ItemType.RING_OF_REGEN.getItemCost()) {
+            player.spendGold(ItemType.RING_OF_REGEN.getItemCost());
+            player.addItem(ItemType.RING_OF_REGEN);
+        }
+
+        int upgradeCost = GameBalance.getShopUpgradeCost(act);
+        if (player.getGold() >= upgradeCost) {
+            player.spendGold(upgradeCost);
+            upgradeBestCardInDeck(player.getDeck());
+        }
+
+        if (!player.hasItems() && player.getGold() >= ItemType.SMALL_HEALINGPOTION.getItemCost()) {
+            player.spendGold(ItemType.SMALL_HEALINGPOTION.getItemCost());
+            player.addItem(ItemType.SMALL_HEALINGPOTION);
+        }
+    }
+
     private static boolean simulateBattle(Player player, EncounterLogic encounter, List<Enemy> enemies) {
         int turnGuard = 0;
 
@@ -149,7 +196,6 @@ public class BalanceSimulator {
             turnGuard++;
             player.startNewTurn();
 
-            // Drick start-potion i nödläge (< 45% HP)
             if (player.getHp() < player.getMaxHealth() * 0.45 && player.hasItems() && !player.hasUsedItemThisBattle()) {
                 ItemType potion = player.getInventory().get(0);
                 player.useItem(potion);
@@ -181,20 +227,25 @@ public class BalanceSimulator {
                     }
                 }
             }
-
             if (player.getPlayerClass() == PlayerClass.IRON_VANGUARD && player.getBlock() >= 10) {
                 ClassAbilityResolver.useIronVanguardAbility(player);
             }
-
             if (!encounter.hasAliveEnemies()) return true;
-
             player.endTurn();
+            if (player.getPlayerClass() == PlayerClass.VENOMANCER) {
+                int totalBoardPoison = enemies.stream()
+                        .filter(Enemy::isAlive)
+                        .mapToInt(Enemy::getPoison)
+                        .sum();
+                int siphonBlock = Math.min(8, totalBoardPoison / 3);
+                if (siphonBlock > 0) {
+                    player.addBlock(siphonBlock);
+                }
+            }
             if (!player.isAlive()) return false;
-
             List<Enemy> snapshot = new ArrayList<>(enemies);
             for (Enemy enemy : snapshot) {
                 if (!enemy.isAlive() || !player.isAlive()) continue;
-
                 if (enemy.getType() == EnemyType.ASTRAL_PORTAL) {
                     long aliveAdds = enemies.stream().filter(e -> e.isAlive() && e.getType() != EnemyType.ASTRAL_PORTAL).count();
                     if (aliveAdds < 4) {
@@ -205,18 +256,15 @@ public class BalanceSimulator {
                     }
                     continue;
                 }
-
                 if (enemy.getPoison() > 0) {
                     boolean wasSubmerged = enemy.isSubmerged();
                     enemy.triggerPoison();
                     if (!enemy.isAlive() || (wasSubmerged && !enemy.isSubmerged())) continue;
                 }
-
                 Enemy.IntentType intent = enemy.getNextIntent();
                 int aura = encounter.getAllyDamageAuraBonus(enemy);
                 int poisonAura = encounter.getAllyPoisonAuraBonus(enemy);
                 enemy.performTurn(player, aura, poisonAura);
-
                 if (intent == Enemy.IntentType.BUFF_ALLIES) {
                     encounter.applyAllyBuff(enemy, Math.max(1, enemy.getIntentValue()), 0, false);
                 }

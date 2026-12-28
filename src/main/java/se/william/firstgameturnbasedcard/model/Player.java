@@ -174,7 +174,7 @@ public class Player {
 
     public int gainCombatDodge(int amount) {
         int scaledAmount = (playerClass == PlayerClass.PHANTOM_DANCER)
-                ? (int) Math.ceil(amount * 1.5)
+                ? (int) Math.ceil(amount * 1.25)
                 : amount;
         int before = combatDodge;
         combatDodge = Math.min(maxDodge, combatDodge + scaledAmount);
@@ -355,8 +355,8 @@ public class Player {
         energy = baseEnergy;
         block = 0;
         armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
-        if (this.playerClass == PlayerClass.PHANTOM_DANCER && this.windCharges >= 2) {
-            addBlock(this.windCharges / 2);
+        if (this.playerClass == PlayerClass.PHANTOM_DANCER && this.windCharges >= 3) {
+            addBlock(this.windCharges / 3);
         }
         // Meta-progression start-Block varje tur
         if (this.permanentTurnStartBlock > 0) {

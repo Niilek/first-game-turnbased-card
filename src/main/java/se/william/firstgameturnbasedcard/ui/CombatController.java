@@ -28,6 +28,10 @@ public class CombatController {
     private boolean isCardAnimationRunning = false;
     private String statusBannerText = "Your Turn — Select a card to play!";
     private CombatViewBuilder.CombatViewRefs currentRefs;
+    private CombatViewBuilder.ArenaBackdropCache backdropCache;
+    private Pane cachedAtmosphereLayer;
+    private Pane cachedLightingLayer;
+    private Pane cachedForegroundPropsLayer;
 
     public CombatController(
             BorderPane contentPane,
@@ -60,18 +64,29 @@ public class CombatController {
         statusBannerText = "Turn 1 — Choose your action!";
         boolean isBossBattle = (encounter.getLevel() % 4 == 0);
         SoundManager.playActMusic(encounter.getCurrentAct(), isBossBattle);
+
+        // Städa gamla stridens partikelanimationer och skapa 1 ny cache för hela denna strid
+        if (this.backdropCache != null) {
+            ArenaAtmosphereEffect.stopLayerAnimations(this.backdropCache.atmosphereParticles());
+            ArenaAtmosphereEffect.stopLayerAnimations(this.backdropCache.depthLighting());
+            ArenaAtmosphereEffect.stopLayerAnimations(this.backdropCache.fgProps());
+        }
+        this.backdropCache = CombatViewBuilder.createBackdropCache(
+                encounter.getCurrentAct(),
+                encounter.getCurrentBiome(),
+                isBossBattle
+        );
+
         refreshScreen(statusBannerText);
     }
 
     public void refreshScreen(String bannerText) {
         this.statusBannerText = bannerText;
-        // Se till att alla ny-spawnade fiender/portaler (t.ex. STAR_WISP) finns i maxHpMap
         for (Enemy e : encounter.getEnemies()) {
             enemyMaxHpMap.putIfAbsent(e, e.getHp());
         }
         ensureValidTarget();
 
-        // Spara pågående combat-texter så de inte försvinner när skärmen ritas om
         List<Node> activeFloatingBadges = (currentRefs != null && currentRefs.floatingTextLayer() != null)
                 ? currentRefs.floatingTextLayer().getChildren().stream()
                 .filter(n -> !(n instanceof CardView))
@@ -86,6 +101,7 @@ public class CombatController {
                 enemyMaxHpMap,
                 isEnemyTurnRunning || isCardAnimationRunning,
                 statusBannerText,
+                backdropCache,
                 this::handleSelectTarget,
                 this::handlePlayCard,
                 this::handleOpenInventory,
@@ -94,7 +110,6 @@ public class CombatController {
                 this::handleUseClassAbility
         );
 
-        // Lägg tillbaka dem i det nya lagret så de hinner synas i ~2.45s
         if (currentRefs != null && currentRefs.floatingTextLayer() != null && !activeFloatingBadges.isEmpty()) {
             currentRefs.floatingTextLayer().getChildren().addAll(activeFloatingBadges);
         }

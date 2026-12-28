@@ -21,14 +21,21 @@
 ---
 
 <!-- Mall för nästa speltestare:
-## Speltestare #2
-* **Datum:** ÅÅÅÅ-MM-DD
+## Speltestare #2 --- Tobbe ---
+* **Datum:** 2026-12-27
 * **Fokus / Spelstil:** 
 
 ### Observationer & Feedback
-1. **[Rubrik]:**
-   * *Upplevelse:* 
-   * *Designnotering:* 
+Mer levande animationer, feedback
 
+Synergi mellan fiender, buffar
+Companion, traits
+Crits
+
+Vägval - karta mellan världarna
+Olika utséenden
+Spara kort
+Fly fighten
 ---
 -->
+

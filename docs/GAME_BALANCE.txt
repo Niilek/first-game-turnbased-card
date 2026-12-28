@@ -45,7 +45,8 @@ GAME_BALANCE.txt - Evolution Ascendant (Synkad mot kod)
 - Klasser & Kortfiltrering (Deck.isAllowedForClass):
   * Iron Vanguard: Startar med UTILITY_FORTIFY_1 + UTILITY_SHIELD_BASH_1. Exklusiv tillgång till Armor-, Fortify- och Shield Bash-kedjorna.
   * Phantom Dancer: Startar med UTILITY_UPWIND_1 + UTILITY_WIND_STRIKE_1. Exklusiv tillgång till Dodge Step-, Dodge Draw-, Upwind-, Zephyr Dance- och Wind Strike-kedjorna.
-  * Venomancer: Startar med UTILITY_VENOMVEINS_1 + POISON_JAB_1. Exklusiv tillgång till samtliga Poison-kort, Poison Jab, Poison Darts, Venom Veins och Poison Catalyst.
+  - Combat Dodge-multiplikator 1.25x och passiv Block +1 per 3 Wind Charges (max +2 vid 6 charges).
+   * Venomancer: Startar med UTILITY_VENOMVEINS_1 + POISON_JAB_1. Exklusiv tillgång till samtliga Poison-kort, Poison Jab, Poison Darts, Venom Veins och Poison Catalyst.
 - Shifting Armor-kedja: ARMOR_1 (Chitin plating, +1 Armor / +1 Thorns), ARMOR_2 (Iron carapace, +1 Armor / +2 Thorns), ARMOR_3 (Adamantine plate, +2 Armor / +3 Thorns).
 - Draft & Lek-tak: Energy-kedjan max 1; Block+Draw, Dodge+Draw, Shield Bash och Wind Strike max 2.
 

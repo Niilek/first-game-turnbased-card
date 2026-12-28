@@ -34,18 +34,16 @@ PROJECT_ARCHITECTURE.txt - Evolution Ascendant (Uppdaterad 2026-12-28)
 3. KÄRNFILER & SENASTE STATUS
 - MetaProgression.java & MetaUpgradeDialog.java: Lokal sparning i ~/.firstgameturnbasedcard/meta.properties med Astral Shards, 5 permanenta stat-uppgraderingar (inkl. Vanguard Bulwark Start-Block och 1-rank Reinforced Plating) samt gratis obegränsad Respec.
 - EnemyAI.java, Enemy.java & ClassAbilityResolver.java: All fiende-AI/intent-rullning, unika Elite-mekaniker samt klass-abilities (inkl. UI-tillstånd och tooltips) ligger samlade i egna modellklasser.
-- CombatViewBuilder.java, CombatArenaComponents.java & CombatBottomBar.java: 2.5D-lagerbyggnad (hjälte i förgrunden med viewOrder -2.0), GaussianBlur-skärpedjup, helskarms-overlays, animerade props och modulär HUD-bottenpanel.
+- CombatViewBuilder.java, CombatController.java, ArenaAtmosphereEffect.java & CardView.java: Cachad ArenaBackdropCache per strid (bakgrundsblur, belysning, props och partikel-timelines skapas 1x/strid) samt CacheHint.SPEED på CardView.
 - SpriteLoader.java, CombatAnimator.java & CombatVfxEngine.java: Klass- och akt-specifika evolutions-sprites med poseshifts (_attack, _bash, _impact), 3-stegs melee-charge med biome-markspår och 3 röda klösmärken, samt separat Venomancer ranged-spott.
 - SoundManager.java: Automatisk laddning av multi-variant SFX-pooler (_2, _3, _4) med pitch-variation, separerade sköldbuffar (SHIELD_BUFF) från sköldblock (BLOCK) samt charge-fotsteg (CHARGE_RUN).
 - Player.java, Deck.java & CardEffectResolver.java: Strikt klassfiltrering i Deck.isAllowedForClass(), passiv Wind Charge-Block för Phantom Dancer, energiskalad Toxic Splash med Venom Charge-förbrukning för Venomancer, combatBonusArmor och Shifting Armor (⇄) + Thorns.
 - CardType.java & GameBalance.java: Samlade balanskonstanter, turn-1 startblock, Iron Retaliation-trappa och ARMOR_1 -> ARMOR_2 -> ARMOR_3.
 - EncounterLogic.java & EnemyTurnExecutor.java: MAX_ACTS = 4, CP-tak på vanliga strider, 3-fienders synergi-Elites, Boss Fas 2-spawns, Astral Rift (med engångsspärr & Wisp-devour) och Forge Colossus Steam Vent-spawns.
 - ShopScreen.java & BossRelicRewardScreen.java: Gear-kedja (Chainmail -> Dragon Scale), Burn/Upgrade-kort, boss-relikval och övergångsbakgrund.
+- BalanceSimulator.java: Fristående headless-simulator som kör 300 runs per klass och meta-preset (Safe vs. Greedy path) för snabb balansverifiering. (köper inte i shoppen i nuläget)
 
 4. AKTIV TODO-LISTA
-[Prestanda & Rendering — Nästa fokus]
-- Optimera JavaFX-rendering i CombatController / CombatViewBuilder / ArenaAtmosphereEffect: undvik att bygga om hela stridsscenen vid varje kortspel/målval, cacha statiska lager (CacheHint.SPEED) och återanvänd partikelpooler (bubblor/gnistor) istället för att starta om dem vid omritning.
-- Städa bort färdiga VFX-noder i CombatVfxEngine / CombatAnimator och minska tunga DropShadow-effekter på rörliga partiklar.
 
 [Test & Dev-verktyg]
 - Lägga till snabb-hopp i DevLauncherConfig (t.ex. starta direkt på valfri level/boss med färdig testlek) för snabba bosstester.
