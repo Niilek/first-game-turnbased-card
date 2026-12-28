@@ -13,7 +13,8 @@ import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
 import se.william.firstgameturnbasedcard.ui.*;
 
-import java.util.List;
+import java.util.List;import se.william.firstgameturnbasedcard.model.MetaProgression;
+
 
 public class GameUI extends StackPane {
 
@@ -44,7 +45,12 @@ public class GameUI extends StackPane {
 
     private void beginRun(String playerName) {
         player = new Player(playerName);
+        if (DevLauncherConfig.isDevJumpActive()) {
+            DevLauncherConfig.applyMetaPreset();
+        }
+        MetaProgression.getInstance().applyToNewRun(player);
         encounter = new EncounterLogic();
+
         combatController = new CombatController(
                 contentPane,
                 player,
@@ -137,6 +143,7 @@ public class GameUI extends StackPane {
         boolean campaignFinished = encounter.getLevel() >= EncounterLogic.MAX_ACTS * 4;
 
         if (campaignFinished) {
+            MetaProgression.getInstance().awardRunShards(encounter.getLevel(), EncounterLogic.MAX_ACTS, true);
             contentPane.setCenter(new CampaignVictoryScreen(
                     player,
                     () -> beginRun(player.getPlayerName()),
@@ -295,6 +302,8 @@ public class GameUI extends StackPane {
     private void showGameOverScreen() {
         inPathChoiceScreen = false;
         inTutorialScreen = false;
+        int bossesDefeated = Math.max(0, (encounter.getLevel() - 1) / 4);
+        MetaProgression.getInstance().awardRunShards(encounter.getLevel(), bossesDefeated, false);
         updateTopBar();
         contentPane.setCenter(new GameOverScreen(player.getPlayerName(), encounter.getLevel(), this::showStartScreen));
         contentPane.setBottom(null);

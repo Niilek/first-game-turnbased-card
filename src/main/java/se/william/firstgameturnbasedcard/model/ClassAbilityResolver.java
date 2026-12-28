@@ -13,22 +13,158 @@ public final class ClassAbilityResolver {
             boolean canUse
     ) {}
 
+    public record AbilityUIState(
+            String iconPath,
+            String fallbackGlyph,
+            String labelText,
+            boolean canUse,
+            String tooltipTitle,
+            String tooltipSubtitle,
+            String tooltipBody
+    ) {}
+
     // ==========================================
-    // IRON VANGUARD: Block -> Thorns (Trösklar: 6 / 10 / 14 -> +1 / +3 / +5)
+    // UI-TILLSTÅND & TOOLTIP (Används av CombatBottomBar)
+    // ==========================================
+    public static AbilityUIState getAbilityUIState(
+            Player player,
+            Enemy selectedTarget,
+            List<Enemy> allEnemies,
+            boolean isEnemyTurnRunning
+    ) {
+        PlayerClass pClass = player.getPlayerClass();
+        if (pClass == null) return null;
+
+        return switch (pClass) {
+            case IRON_VANGUARD -> {
+                BlockToThornsPreview preview = previewBlockToThorns(player);
+                boolean canUse = !isEnemyTurnRunning && preview.canUse();
+
+                String labelText;
+                if (player.hasUsedClassAbilityThisTurn()) {
+                    labelText = "USED";
+                } else if (!preview.canUse()) {
+                    labelText = "NEED 6 BLK";
+                } else if (preview.nextThreshold() > 0) {
+                    labelText = "-" + preview.thornsGain() + " BLK → +" + preview.thornsGain() + " THN";
+                } else {
+                    labelText = "MAX: +" + preview.thornsGain() + " THN";
+                }
+
+                String nextStepInfo = player.hasUsedClassAbilityThisTurn()
+                        ? "\nAlready used this turn."
+                        : (preview.nextThreshold() > 0
+                        ? "\nNext tier at " + preview.nextThreshold() + " Block."
+                        : "\nMaximum tier reached!");
+
+                String tierSummary = String.format(
+                        "\n\nTiers: %d Blk (+%d) • %d Blk (+%d) • %d Blk (+%d)",
+                        GameBalance.IRON_RETALIATION_T1_BLOCK, GameBalance.IRON_RETALIATION_T1_THORNS,
+                        GameBalance.IRON_RETALIATION_T2_BLOCK, GameBalance.IRON_RETALIATION_T2_THORNS,
+                        GameBalance.IRON_RETALIATION_T3_BLOCK, GameBalance.IRON_RETALIATION_T3_THORNS
+                );
+
+                String body = (preview.canUse()
+                        ? "Spend " + preview.thornsGain() + " Block to gain +" + preview.thornsGain() + " Thorns this turn."
+                        : "Reach " + GameBalance.IRON_RETALIATION_T1_BLOCK + " Block to unlock (+"
+                        + GameBalance.IRON_RETALIATION_T1_THORNS + " Thorns for "
+                        + GameBalance.IRON_RETALIATION_T1_THORNS + " Block).")
+                        + tierSummary
+                        + nextStepInfo;
+
+                String subTitle = String.format(
+                        "CLASS ABILITY • 1x PER TURN • THRESHOLDS: %d / %d / %d BLOCK",
+                        GameBalance.IRON_RETALIATION_T1_BLOCK,
+                        GameBalance.IRON_RETALIATION_T2_BLOCK,
+                        GameBalance.IRON_RETALIATION_T3_BLOCK
+                );
+
+                yield new AbilityUIState(
+                        "/images/icons/icon_shieldbash.png",
+                        "🛡",
+                        labelText,
+                        canUse,
+                        "Iron Retaliation",
+                        subTitle,
+                        body
+                );
+
+            }
+            case PHANTOM_DANCER -> {
+                boolean canUse = !isEnemyTurnRunning && canUsePhantomDancerAbility(player, selectedTarget);
+                String labelText = player.hasUsedClassAbilityThisBattle() ? "USED" : "PREPARE";
+                String body = "Deal " + GameBalance.WIND_STRIKE_T1_BASE_DMG
+                        + " damage and apply max Weaken without spending Combat Dodge.\nRequires a Wind Strike card in your deck or hand.";
+
+                yield new AbilityUIState(
+                        "/images/icons/wind_swirl.png",
+                        "🌪",
+                        labelText,
+                        canUse,
+                        "Preparation",
+                        "CLASS ABILITY • 1x PER BATTLE",
+                        body
+                );
+            }
+            case VENOMANCER -> {
+                boolean canUse = !isEnemyTurnRunning && canUseVenomancerAbility(player, selectedTarget, allEnemies);
+                String labelText = player.isVenomSplashActive()
+                        ? "ACTIVE"
+                        : (player.hasUsedClassAbilityThisBattle() ? "USED" : "SPLASH ☠");
+                String body = "For this turn, every direct attack also applies Poison equal to its Energy cost to all other alive enemies.";
+
+                yield new AbilityUIState(
+                        "/images/icons/icon_poison.png",
+                        "☠",
+                        labelText,
+                        canUse,
+                        "Toxic Splash",
+                        "CLASS ABILITY • 1x PER BATTLE",
+                        body
+                );
+            }
+        };
+    }
+
+    // ==========================================
+    // IRON VANGUARD: Block -> Thorns (1x/tur)
     // ==========================================
     public static BlockToThornsPreview previewBlockToThorns(Player player) {
-        int block = player.getBlock();
+        if (player.hasUsedClassAbilityThisTurn()) {
+            return new BlockToThornsPreview(GameBalance.IRON_RETALIATION_T1_BLOCK, 0, 0, false);
+        }
 
-        if (block >= 14) {
-            return new BlockToThornsPreview(14, 5, 0, true);
+        int block = player.getBlock();
+        if (block >= GameBalance.IRON_RETALIATION_T3_BLOCK) {
+            return new BlockToThornsPreview(
+                    GameBalance.IRON_RETALIATION_T3_BLOCK,
+                    GameBalance.IRON_RETALIATION_T3_THORNS,
+                    0,
+                    true
+            );
         }
-        if (block >= 10) {
-            return new BlockToThornsPreview(10, 3, 14, true);
+        if (block >= GameBalance.IRON_RETALIATION_T2_BLOCK) {
+            return new BlockToThornsPreview(
+                    GameBalance.IRON_RETALIATION_T2_BLOCK,
+                    GameBalance.IRON_RETALIATION_T2_THORNS,
+                    GameBalance.IRON_RETALIATION_T3_BLOCK,
+                    true
+            );
         }
-        if (block >= 6) {
-            return new BlockToThornsPreview(6, 1, 10, true);
+        if (block >= GameBalance.IRON_RETALIATION_T1_BLOCK) {
+            return new BlockToThornsPreview(
+                    GameBalance.IRON_RETALIATION_T1_BLOCK,
+                    GameBalance.IRON_RETALIATION_T1_THORNS,
+                    GameBalance.IRON_RETALIATION_T2_BLOCK,
+                    true
+            );
         }
-        return new BlockToThornsPreview(6, 0, 6, false);
+        return new BlockToThornsPreview(
+                GameBalance.IRON_RETALIATION_T1_BLOCK,
+                0,
+                GameBalance.IRON_RETALIATION_T1_BLOCK,
+                false
+        );
     }
 
     public static boolean useIronVanguardAbility(Player player) {
@@ -36,9 +172,9 @@ public final class ClassAbilityResolver {
         if (!preview.canUse()) {
             return false;
         }
-        int cost = preview.thornsGain(); // Spenderar lika mycket Block som Thorns man får (1, 3 eller 5)
-        player.consumeBlock(cost);
+        player.consumeBlock(preview.thornsGain());
         player.addThorns(preview.thornsGain());
+        player.markClassAbilityUsedThisTurn();
         return true;
     }
 
@@ -55,7 +191,6 @@ public final class ClassAbilityResolver {
     public static boolean usePhantomDancerAbility(Player player, Enemy target) {
         if (!canUsePhantomDancerAbility(player, target)) return false;
 
-        // Grundskada + max Weaken utan att spendera combat dodge
         target.applyWeakened(
                 GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT,
                 GameBalance.FINISHER_MID_DEBUFF_TURNS,

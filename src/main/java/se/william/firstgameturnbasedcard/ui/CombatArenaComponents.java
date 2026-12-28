@@ -25,6 +25,8 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
+import static se.william.firstgameturnbasedcard.ui.CombatAnimator.activeHideTimer;
+
 public class CombatArenaComponents {
 
     public static VBox createEnergyOrbNode(Player player) {
@@ -196,10 +198,9 @@ public class CombatArenaComponents {
     }
 
     public static VBox createHeroArenaNode(Player player, int currentAct, List<Enemy> enemies) {
-        double spriteHeight = 276;
         double barWidth = 196;
 
-        VBox wrapper = new VBox(3);
+        VBox wrapper = new VBox(4);
         wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
 
@@ -213,22 +214,26 @@ public class CombatArenaComponents {
         if (!buffRow.getChildren().isEmpty()) {
             topHeader.getChildren().add(buffRow);
         }
+        VBox.setMargin(topHeader, new Insets(0, 0, 34, 0));
 
         // 2. HJÄLTE-SPRITE + MARKSKUGGA
         StackPane figureStage = new StackPane();
         figureStage.setAlignment(Pos.BOTTOM_CENTER);
         figureStage.setPickOnBounds(false);
+        figureStage.setPrefSize(240, 200);
+        figureStage.setMinSize(240, 200);
+        figureStage.setMaxSize(240, 200);
 
         Ellipse groundShadow = new Ellipse(74, 15);
         groundShadow.setFill(Color.rgb(0, 0, 0, 0.58));
         groundShadow.setEffect(new GaussianBlur(11));
         groundShadow.setMouseTransparent(true);
-        StackPane.setMargin(groundShadow, new Insets(0, 0, 7, 0));
+        StackPane.setMargin(groundShadow, new Insets(0, 0, -14, 0));
 
-        Node heroSprite = SpriteLoader.loadHeroSprite(currentAct, 195);
+        Node heroSprite = SpriteLoader.loadHeroSprite(player.getPlayerClass(), currentAct, 195);
+        CombatAnimator.registerCurrentHeroSprite(heroSprite);
         heroSprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(255, 245, 228, 0.34), 9, 0.08, 1.2, 0.12));
-        heroSprite.setCache(true);
-        heroSprite.setCacheHint(CacheHint.QUALITY);
+        StackPane.setMargin(heroSprite, new Insets(0, 0, -24, 0));
 
         CombatAnimator.startIdleAnimation(heroSprite, currentAct == 1);
         CombatAnimator.startShadowPulseAnimation(groundShadow);
@@ -324,33 +329,10 @@ public class CombatArenaComponents {
         }
 
         statsFooter.getChildren().addAll(hpBar, defenseRow);
+        statsFooter.setViewOrder(-1.0);
+        VBox.setMargin(figureStage, new Insets(0, 0, 0, 0));
         wrapper.getChildren().addAll(topHeader, figureStage, statsFooter);
         return wrapper;
-    }
-
-    static HBox createCompactStatPill(String iconPath, String fallback, String valueText, String accentHex) {
-        HBox pill = new HBox(3);
-        pill.setAlignment(Pos.CENTER);
-        pill.setMinWidth(Region.USE_PREF_SIZE);
-        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 1 5 1 4; "
-                + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
-                + "-fx-border-width: 1.1; -fx-border-radius: 6;");
-
-        ImageView icon = UIUtils.loadImageView(iconPath, 18, 18);
-        if (icon != null) {
-            icon.setEffect(new DropShadow(4, Color.BLACK));
-            pill.getChildren().add(icon);
-        } else {
-            Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-            pill.getChildren().add(fb);
-        }
-
-        Label val = new Label(valueText);
-        val.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-        val.setEffect(new DropShadow(3, Color.BLACK));
-        pill.getChildren().add(val);
-        return pill;
     }
 
     public static VBox createEnemyArenaNode(Enemy enemy, boolean isBoss, Enemy selectedTarget,
@@ -505,4 +487,36 @@ public class CombatArenaComponents {
         fallback.setStyle("-fx-background-color: #1f2335; -fx-border-color: #e0af68; -fx-border-width: 1.5; -fx-border-radius: 8; -fx-background-radius: 8;");
         return fallback;
     }
+    public static void cancelHeroHideTimer() {
+        if (activeHideTimer != null) {
+            activeHideTimer.stop();
+            activeHideTimer = null;
+        }
+    }
+    private static HBox createCompactStatPill(String iconPath, String fallbackEmoji, String valueText, String accentHex) {
+        HBox pill = new HBox(4);
+        pill.setAlignment(Pos.CENTER);
+        pill.setPadding(new Insets(2, 6, 2, 6));
+        pill.setStyle("-fx-background-color: rgba(15, 20, 32, 0.88); "
+                + "-fx-background-radius: 6; "
+                + "-fx-border-color: " + accentHex + "66; "
+                + "-fx-border-width: 1.1; "
+                + "-fx-border-radius: 6;");
+
+        Node iconNode = UIUtils.loadImageView(iconPath, 14, 14);
+        if (iconNode != null) {
+            pill.getChildren().add(iconNode);
+        } else {
+            Label emojiLbl = new Label(fallbackEmoji);
+            emojiLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: " + accentHex + ";");
+            pill.getChildren().add(emojiLbl);
+        }
+
+        Label valLbl = new Label(valueText);
+        valLbl.setStyle("-fx-font-family: " + "\"Segoe UI\", sans-serif" + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        pill.getChildren().add(valLbl);
+
+        return pill;
+    }
+
 }

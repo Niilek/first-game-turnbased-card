@@ -82,16 +82,17 @@ public class CardDraftScreen extends VBox {
             }
         } else {
             List<CardType> options = new ArrayList<>();
+            PlayerClass pClass = player.getPlayerClass();
             if (isStartingDraft) {
-                options.addAll(player.getDeck().offerStartingDraft(3));
+                options.addAll(player.getDeck().offerStartingDraft(3, pClass));
             } else if (isElite) {
                 options.addAll(encounter.getActEliteCards());
             } else {
-                options.addAll(player.getDeck().offerWeightedCardReward(3, currentAct, isBoss));
+                options.addAll(player.getDeck().offerWeightedCardReward(3, currentAct, isBoss, pClass));
             }
 
             if (options.isEmpty()) {
-                options.addAll(player.getDeck().offerStartingDraft(3));
+                options.addAll(player.getDeck().offerStartingDraft(3, pClass));
             }
 
             for (CardType card : options) {
@@ -135,13 +136,13 @@ public class CardDraftScreen extends VBox {
     private VBox createClassChoiceCard(PlayerClass pClass, Runnable onSelect) {
         String accent = pClass.getAccentColor();
 
-        VBox box = new VBox(12);
+        VBox box = new VBox(10);
         box.setAlignment(Pos.TOP_CENTER);
-        box.setPadding(new Insets(16, 14, 18, 14));
-        box.setPrefWidth(345);
-        box.setMaxWidth(345);
+        box.setPadding(new Insets(16, 14, 16, 14));
+        box.setPrefWidth(355);
+        box.setMaxWidth(355);
 
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.72), rgba(11, 13, 22, 0.88)); "
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.78), rgba(11, 13, 22, 0.92)); "
                 + "-fx-border-color: " + accent + "77; -fx-border-width: 1.8; "
                 + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
 
@@ -168,28 +169,62 @@ public class CardDraftScreen extends VBox {
         Label descLbl = new Label(pClass.getDescription());
         descLbl.setWrapText(true);
         descLbl.setTextAlignment(TextAlignment.CENTER);
-        descLbl.setMinHeight(38);
+        descLbl.setMinHeight(36);
         descLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-text-fill: #cbd5e1;");
 
-        // Förhandsvisning av de 2 startkorten sida vid sida (skalade så att båda får plats snyggt)
+        // Visningsruta för klassens evolutionsform (IDLE -> IMPACT/ATTACK vid hover)
+        StackPane creatureShowcase = new StackPane();
+        creatureShowcase.setPrefSize(315, 132);
+        creatureShowcase.setMaxSize(315, 132);
+        creatureShowcase.setMouseTransparent(true);
+
+        String showcaseBase = "-fx-background-color: radial-gradient(center 50% 60%, radius 75%, " + accent + "28, rgba(10, 13, 22, 0.88)); "
+                + "-fx-border-color: " + accent + "55; -fx-border-width: 1.4; "
+                + "-fx-border-radius: 12; -fx-background-radius: 12;";
+        String showcaseHover = "-fx-background-color: radial-gradient(center 50% 60%, radius 85%, " + accent + "55, rgba(16, 20, 34, 0.95)); "
+                + "-fx-border-color: #fde047aa; -fx-border-width: 1.6; "
+                + "-fx-border-radius: 12; -fx-background-radius: 12;";
+        creatureShowcase.setStyle(showcaseBase);
+
+        javafx.scene.image.Image idleImg = SpriteLoader.loadHeroPoseImage(pClass, 1, SpriteLoader.HeroPose.IDLE);
+        javafx.scene.image.Image impactImg = SpriteLoader.loadHeroPoseImage(pClass, 1, SpriteLoader.HeroPose.IMPACT);
+        javafx.scene.image.Image attackImg = SpriteLoader.loadHeroPoseImage(pClass, 1, SpriteLoader.HeroPose.ATTACK);
+
+        // Prioritera IMPACT om en separat _impact-bild finns (skiljer sig från idle), annars ATTACK
+        javafx.scene.image.Image hoverImg = (impactImg != null && impactImg != idleImg)
+                ? impactImg
+                : attackImg;
+
+        javafx.scene.image.ImageView creatureView = new javafx.scene.image.ImageView();
+        if (idleImg != null) {
+            creatureView.setImage(idleImg);
+            creatureView.setPreserveRatio(true);
+            creatureView.setFitHeight(118);
+            creatureView.setFitWidth(290);
+            creatureView.setSmooth(true);
+            creatureView.setEffect(new DropShadow(12, Color.color(0, 0, 0, 0.85)));
+            creatureShowcase.getChildren().add(creatureView);
+        }
+
+        // Förhandsvisning av de 2 startkorten sida vid sida direkt under bilden
         HBox miniCardsRow = new HBox(10);
         miniCardsRow.setAlignment(Pos.CENTER);
         miniCardsRow.setMouseTransparent(true);
 
         for (CardType card : pClass.getStartingCards()) {
             CardView cv = new CardView(card, true);
-            double scale = 0.72;
+            double scale = 0.68;
             cv.setScaleX(scale);
             cv.setScaleY(scale);
 
             StackPane slot = new StackPane(cv);
-            slot.setPrefSize(148, 212);
-            slot.setMinSize(148, 212);
-            slot.setMaxSize(148, 212);
+            slot.setPrefSize(142, 198);
+            slot.setMinSize(142, 198);
+            slot.setMaxSize(142, 198);
             miniCardsRow.getChildren().add(slot);
         }
 
-        box.getChildren().addAll(subtitleLbl, nameLbl, descLbl, miniCardsRow);
+        box.getChildren().addAll(subtitleLbl, nameLbl, descLbl, creatureShowcase, miniCardsRow);
 
         box.setOnMouseEntered(_ -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
@@ -198,6 +233,14 @@ public class CardDraftScreen extends VBox {
             box.setScaleX(1.03);
             box.setScaleY(1.03);
             box.setTranslateY(-3);
+
+            creatureShowcase.setStyle(showcaseHover);
+            if (hoverImg != null) {
+                creatureView.setImage(hoverImg);
+                creatureView.setScaleX(1.06);
+                creatureView.setScaleY(1.06);
+                creatureView.setTranslateX(4);
+            }
         });
         box.setOnMouseExited(_ -> {
             box.setStyle(baseStyle);
@@ -205,6 +248,14 @@ public class CardDraftScreen extends VBox {
             box.setScaleX(1.0);
             box.setScaleY(1.0);
             box.setTranslateY(0);
+
+            creatureShowcase.setStyle(showcaseBase);
+            if (idleImg != null) {
+                creatureView.setImage(idleImg);
+                creatureView.setScaleX(1.0);
+                creatureView.setScaleY(1.0);
+                creatureView.setTranslateX(0);
+            }
         });
         box.setOnMouseClicked(_ -> onSelect.run());
 

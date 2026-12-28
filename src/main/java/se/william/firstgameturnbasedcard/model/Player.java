@@ -15,6 +15,7 @@ public class Player {
     private final List<ActiveBuff> activeBuffs = new ArrayList<>();
     private PlayerClass playerClass;
     private boolean usedClassAbilityThisBattle = false;
+    private boolean usedClassAbilityThisTurn = false;
     private int venomCharges = 0;
     public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
     public static final int MAX_VENOM_CHARGES = 5;
@@ -318,11 +319,11 @@ public class Player {
     public void prepareBattleFlags() {
         this.venomSplashActive = false;
         this.usedClassAbilityThisBattle = false;
+        this.usedClassAbilityThisTurn = false;
         this.usedDodgeBoost = false;
         this.dodgeDoubledActive = false;
         this.usedItemThisBattle = false;
         this.usedArmorCardThisBattle = false;
-        resetWindCharges();
         this.combatDodge = Math.max(baseDodge, savedRunDodge);
         this.venomCharges = 0;
         this.earnedCombatDodge = 0;
@@ -335,6 +336,7 @@ public class Player {
         this.nextTurnCardBlockBonus = 0;
         this.thorns = 0;
         activeBuffs.clear();
+        resetWindCharges();
     }
 
     public void startNewTurn() {
@@ -343,6 +345,7 @@ public class Player {
         energy = baseEnergy;
         block = 0;
         armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
+        this.usedClassAbilityThisTurn = false;
         this.activeCardBlockBonus = this.nextTurnCardBlockBonus;
         this.nextTurnCardBlockBonus = 0;
         drawCards(5);
@@ -544,4 +547,7 @@ public class Player {
     public boolean hasUniqueItem(ItemType item) { return uniqueItems.contains(item); }
     public boolean hasUsedItemThisBattle() { return usedItemThisBattle; }
     public int getCombatTurnCount() { return combatTurnCount; }
+    public boolean hasUsedClassAbilityThisTurn() { return usedClassAbilityThisTurn; }
+    public void markClassAbilityUsedThisTurn() { this.usedClassAbilityThisTurn = true; }
+
 }

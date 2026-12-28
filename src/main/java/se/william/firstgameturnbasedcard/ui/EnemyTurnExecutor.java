@@ -144,7 +144,7 @@ public class EnemyTurnExecutor {
                     if (currentIntent == Enemy.IntentType.BUFF_ALLIES) {
                         int allyBlock = Math.max(1, enemy.getIntentValue());
                         List<Enemy> buffedAllies = encounter.applyAllyBuff(enemy, allyBlock, 0, false);
-                        SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                        SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
                         if (floatingTextLayer != null && enemyMap != null) {
                             for (Enemy ally : buffedAllies) {
                                 Node allyNode = enemyMap.get(ally);
@@ -201,7 +201,7 @@ public class EnemyTurnExecutor {
                     int shredGained = player.getArmorShred() - shredBefore;
 
                     if (currentIntent == Enemy.IntentType.LURE_CHARGE) {
-                        SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                        SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
                         if (enemyNode != null && floatingTextLayer != null) {
                             if (enemy.isSubmerged()) {
                                 String chargeTag = (enemy.getType() == EnemyType.ANKYLOSAURUS)
@@ -216,20 +216,21 @@ public class EnemyTurnExecutor {
                             }
                         }
                     } else if (currentIntent == Enemy.IntentType.DEFEND || currentIntent == Enemy.IntentType.BUFF_ARMOR) {
-                        SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                        SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
                         if (enemyNode != null && floatingTextLayer != null) {
                             String buffMsg = (currentIntent == Enemy.IntentType.BUFF_ARMOR) ? "+Armor" : "+Block";
                             CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, buffMsg, "#7aa2f7");
                         }
                     } else if (currentIntent == Enemy.IntentType.BUFF_DAMAGE) {
-                        SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                        SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
                         if (enemyNode != null && floatingTextLayer != null) {
                             CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+DMG & Block!", "#ff9e64");
                         }
                         if (bannerLabel != null) {
                             bannerLabel.setText(enemy.getDisplayName() + " powers up its attacks!");
                         }
-                    } else {
+                    }
+                    else {
                         boolean isAttack = (currentIntent == Enemy.IntentType.ATTACK
                                 || currentIntent == Enemy.IntentType.HEAVY_STRIKE
                                 || currentIntent == Enemy.IntentType.MULTI_STRIKE

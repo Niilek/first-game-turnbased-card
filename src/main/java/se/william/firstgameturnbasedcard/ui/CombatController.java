@@ -113,7 +113,7 @@ public class CombatController {
                 if (!preview.canUse()) return;
                 int gain = preview.thornsGain();
                 if (ClassAbilityResolver.useIronVanguardAbility(player)) {
-                    SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                    SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
                     refreshScreen("Converted " + gain + " Block → +" + gain + " Thorns!");
                     if (currentRefs != null && currentRefs.heroVisualNode() != null) {
                         CombatAnimator.spawnFloatingText(
@@ -152,7 +152,7 @@ public class CombatController {
             case VENOMANCER -> {
                 if (ClassAbilityResolver.useVenomancerAbility(player, selectedTarget, encounter.getEnemies())) {
                     SoundManager.play(SoundManager.SoundEffect.POISON);
-                    refreshScreen("Toxic Splash active! Direct attacks apply +1 Poison to all other enemies this turn!");
+                    refreshScreen("Toxic Splash active! Direct attacks apply Poison equal to Energy cost to all other enemies!");
                     if (currentRefs != null && currentRefs.heroVisualNode() != null) {
                         CombatAnimator.spawnFloatingText(
                                 currentRefs.floatingTextLayer(),
@@ -258,18 +258,30 @@ public class CombatController {
         CombatVfxEngine.playCardActionVfx(
                 vfxLayer,
                 card,
+                player.getPlayerClass(),
                 null,
                 null,
                 heroSceneX,
                 heroSceneY,
                 targetSceneX,
                 targetSceneY,
+
                 // onLaunch: hjälten gör ett utfall med dammoln längs marken när attacken avfyras
                 () -> {
                     if (heroNode != null) {
-                        CombatAnimator.playHeroLungeAnimation(heroNode);
+                        boolean isShieldBash = card.isShieldBashChainCard();
                         if (card.requiresTarget()) {
-                            CombatAnimator.spawnGroundDustPuff(vfxLayer, heroNode, true);
+                            CombatAnimator.playHeroHeavyAttackAnimation(
+                                    vfxLayer,
+                                    heroNode,
+                                    targetNode,
+                                    player.getPlayerClass(),
+                                    encounter.getCurrentAct(),
+                                    encounter.getCurrentBiome(),
+                                    isShieldBash
+                            );
+                        } else {
+                            CombatAnimator.playHeroLungeAnimation(heroNode);
                         }
                     }
                 },
@@ -375,11 +387,22 @@ public class CombatController {
     }
 
     private void playCardSound(CardType card) {
+        boolean isMeleeHeavyCharge = card.requiresTarget()
+                && player.getPlayerClass() != PlayerClass.VENOMANCER;
+
         switch (card.getCategory()) {
-            case ATTACK, COMBO -> SoundManager.play(SoundManager.SoundEffect.ATTACK);
-            case BLOCK -> SoundManager.play(SoundManager.SoundEffect.BLOCK);
+            case ATTACK, COMBO -> {
+                if (!isMeleeHeavyCharge) {
+                    SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                }
+            }
+            case BLOCK -> SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
             case POISON -> SoundManager.play(SoundManager.SoundEffect.POISON);
-            default -> SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+            default -> {
+                if (!isMeleeHeavyCharge) {
+                    SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                }
+            }
         }
     }
 

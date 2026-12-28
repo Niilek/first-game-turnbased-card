@@ -8,8 +8,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import se.william.firstgameturnbasedcard.model.MetaProgression;
 
-import java.net.URL;
 import java.util.function.Consumer;
 
 public class StartScreen extends VBox {
@@ -17,11 +17,10 @@ public class StartScreen extends VBox {
     public StartScreen(String backgroundStyle, Consumer<String> onStartGame) {
         super(0);
         setAlignment(Pos.CENTER);
-        setPadding(new Insets(0, 40, 120, 40)); // Placerar rutan snyggt i mitten/övre delen!
+        setPadding(new Insets(0, 40, 120, 40));
 
         setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1));
 
-        // Luftig, halvtransparent panel som låter bakgrunden lysa igenom
         VBox titlePanel = new VBox(14);
         titlePanel.setAlignment(Pos.CENTER);
         titlePanel.setPadding(new Insets(24, 38, 28, 38));
@@ -50,7 +49,6 @@ public class StartScreen extends VBox {
                 + "-fx-text-fill: #f8fafc; -fx-border-color: rgba(125, 207, 255, 0.6); -fx-border-width: 1.5; "
                 + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8;");
 
-        // Kosmisk cyan/indigo-knapp med guldram som matchar bakgrunden
         Button startBtn = new Button("▶  BEGIN EVOLUTION");
         String btnNormal = "-fx-background-color: linear-gradient(to right, #1e3a8a, #0284c7); "
                 + "-fx-text-fill: #ffffff; -fx-font-size: 16px; "
@@ -63,26 +61,46 @@ public class StartScreen extends VBox {
 
         startBtn.setStyle(btnNormal);
         startBtn.setEffect(new DropShadow(12, Color.color(0, 0, 0, 0.7)));
-        startBtn.setOnMouseEntered(e -> {
+        startBtn.setOnMouseEntered(_ -> {
             startBtn.setStyle(btnHover);
             startBtn.setScaleX(1.03);
             startBtn.setScaleY(1.03);
         });
-        startBtn.setOnMouseExited(e -> {
+        startBtn.setOnMouseExited(_ -> {
             startBtn.setStyle(btnNormal);
             startBtn.setScaleX(1.0);
             startBtn.setScaleY(1.0);
         });
+
+        Button metaBtn = new Button();
+        Runnable updateMetaLabel = () -> metaBtn.setText(
+                "✦ ASTRAL UPGRADES  (◈ " + MetaProgression.getInstance().getAstralShards() + ")"
+        );
+        updateMetaLabel.run();
+
+        String metaNormal = "-fx-background-color: rgba(30, 27, 75, 0.78); "
+                + "-fx-text-fill: #e9d5ff; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-padding: 8 22; -fx-background-radius: 9; "
+                + "-fx-border-color: #bb9af7; -fx-border-width: 1.3; -fx-border-radius: 9; -fx-cursor: hand;";
+        String metaHover = "-fx-background-color: rgba(76, 29, 149, 0.88); "
+                + "-fx-text-fill: #ffffff; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-padding: 8 22; -fx-background-radius: 9; "
+                + "-fx-border-color: #fde047; -fx-border-width: 1.5; -fx-border-radius: 9; -fx-cursor: hand;";
+
+        metaBtn.setStyle(metaNormal);
+        metaBtn.setOnMouseEntered(_ -> metaBtn.setStyle(metaHover));
+        metaBtn.setOnMouseExited(_ -> metaBtn.setStyle(metaNormal));
+        metaBtn.setOnAction(_ -> MetaUpgradeDialog.show(updateMetaLabel));
 
         Runnable launchAction = () -> {
             String name = nameField.getText().trim().isEmpty() ? "Traveler" : nameField.getText().trim();
             onStartGame.accept(name);
         };
 
-        startBtn.setOnAction(e -> launchAction.run());
-        nameField.setOnAction(e -> launchAction.run());
+        startBtn.setOnAction(_ -> launchAction.run());
+        nameField.setOnAction(_ -> launchAction.run());
 
-        titlePanel.getChildren().addAll(badge, title, subtitle, nameField, startBtn);
+        titlePanel.getChildren().addAll(badge, title, subtitle, nameField, startBtn, metaBtn);
         getChildren().add(titlePanel);
     }
 }

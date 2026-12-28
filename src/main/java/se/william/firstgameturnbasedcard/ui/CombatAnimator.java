@@ -28,11 +28,23 @@ import javafx.scene.transform.Scale;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import se.william.firstgameturnbasedcard.SoundManager;
 
 
 public class CombatAnimator {
 
     private static final Random RAND = new Random();
+    private static Node currentHeroSprite = null;
+    private static boolean heroAnimationRunning = false;
+
+    public static void registerCurrentHeroSprite(Node sprite) {
+        currentHeroSprite = sprite;
+        if (sprite != null) {
+            sprite.setOpacity(heroAnimationRunning ? 0.0 : 1.0);
+        }
+    }
+
+    public static Timeline activeHideTimer = null;
 
     public static void startIdleAnimation(Node spriteNode, boolean isFloating) {
         if (spriteNode == null) return;
@@ -333,6 +345,340 @@ public class CombatAnimator {
         ParallelTransition recover = new ParallelTransition(back, tiltBack);
         new SequentialTransition(strike, recover).play();
     }
+    /**
+     * Tung attack- & Shield Bash-animation med:
+     * 1. Anticipation (hukar sig och drar sig bakåt)
+     * 2. Pose-swap (_bash / _attack) + snabb dash framåt med rörelseoskärpa & markspår
+     * 3. Hit-stop (45 ms frysning vid träff) + återgång till idle-pose
+     */
+    public static void playHeroHeavyAttackAnimation(
+            Pane vfxLayer,
+            Node heroNode,
+            Node targetNode,
+            se.william.firstgameturnbasedcard.model.PlayerClass playerClass,
+            int act,
+            se.william.firstgameturnbasedcard.model.Biome biome,
+            boolean isShieldBash
+    ) {
+        if (heroNode == null) return;
+
+        javafx.scene.image.ImageView spriteIv = findHeroImageView(heroNode);
+        javafx.scene.image.Image idleImg = (spriteIv != null) ? spriteIv.getImage() : null;
+
+        boolean isRanged = (playerClass == se.william.firstgameturnbasedcard.model.PlayerClass.VENOMANCER);
+        SpriteLoader.HeroPose chargePose = isShieldBash ? SpriteLoader.HeroPose.BASH : SpriteLoader.HeroPose.ATTACK;
+        javafx.scene.image.Image chargeImg = SpriteLoader.loadHeroPoseImage(playerClass, act, chargePose);
+
+        // ==========================================
+        // VENOMANCER (RANGED SPIT): Ren 2-stegs-pose utan storlekshopp
+        // ==========================================
+        // ==========================================
+        // VENOMANCER (RANGED SPIT): Ren 2-stegs-pose utan storlekshopp
+        // ==========================================
+        if (isRanged) {
+            double baseTranslateY = heroNode.getTranslateY();
+
+            TranslateTransition windUp = new TranslateTransition(Duration.millis(110), heroNode);
+            windUp.setToX(-10);
+            windUp.setInterpolator(Interpolator.EASE_OUT);
+            windUp.setOnFinished(_ -> {
+                if (spriteIv != null && chargeImg != null) {
+                    spriteIv.setImage(chargeImg);
+                }
+            });
+
+            TranslateTransition spitForward = new TranslateTransition(Duration.millis(130), heroNode);
+            spitForward.setToX(22);
+            spitForward.setInterpolator(Interpolator.EASE_OUT);
+
+            PauseTransition spitHold = new PauseTransition(Duration.millis(260));
+
+            TranslateTransition spitRecover = new TranslateTransition(Duration.millis(180), heroNode);
+            spitRecover.setToX(0);
+            spitRecover.setInterpolator(Interpolator.EASE_IN);
+            spitRecover.setOnFinished(_ -> {
+                heroNode.setTranslateX(0);
+                heroNode.setTranslateY(baseTranslateY);
+                if (spriteIv != null && idleImg != null) {
+                    spriteIv.setImage(idleImg);
+                }
+            });
+
+            new SequentialTransition(windUp, spitForward, spitHold, spitRecover).play();
+            return;
+        }
+
+
+        // ==========================================
+        // MELEE (IRON VANGUARD & PHANTOM DANCER): 3-stegs Charge -> Impact -> Returhopp
+        // ==========================================
+        javafx.scene.image.Image impactImg = SpriteLoader.loadHeroPoseImage(playerClass, act, SpriteLoader.HeroPose.IMPACT);
+
+        double dashDistance = 165.0;
+        if (targetNode != null) {
+            var heroBounds = heroNode.localToScene(heroNode.getBoundsInLocal());
+            var targetBounds = targetNode.localToScene(targetNode.getBoundsInLocal());
+            if (heroBounds.getWidth() > 10 && targetBounds.getWidth() > 10) {
+                double gap = targetBounds.getMinX() - heroBounds.getMaxX();
+                dashDistance = Math.max(60.0, gap - 14.0);
+            }
+        }
+
+        double chargeDurationMs = 220.0;
+
+        // STEG 1: Anticipation (IDLE - hukar sig)
+        TranslateTransition windUpX = new TranslateTransition(Duration.millis(110), heroNode);
+        windUpX.setToX(-22);
+        windUpX.setInterpolator(Interpolator.EASE_OUT);
+
+        ScaleTransition crouch = new ScaleTransition(Duration.millis(110), heroNode);
+        crouch.setToX(1.03);
+        crouch.setToY(0.93);
+
+        ParallelTransition anticipation = new ParallelTransition(windUpX, crouch);
+        final double finalDashDist = dashDistance;
+        anticipation.setOnFinished(_ -> {
+            if (spriteIv != null && chargeImg != null) spriteIv.setImage(chargeImg);
+            SoundManager.play(SoundManager.SoundEffect.CHARGE_RUN);
+            spawnContinuousChargeTrail(vfxLayer, heroNode, biome, finalDashDist, chargeDurationMs);
+        });
+
+        // STEG 2: Charge framåt (ATTACK / BASH-POSE)
+        TranslateTransition dashForward = new TranslateTransition(Duration.millis(chargeDurationMs), heroNode);
+        dashForward.setToX(dashDistance);
+        dashForward.setInterpolator(Interpolator.EASE_IN);
+
+        RotateTransition leanForward = new RotateTransition(Duration.millis(chargeDurationMs), heroNode);
+        leanForward.setToAngle(5.0);
+
+        ParallelTransition chargePhase = new ParallelTransition(dashForward, leanForward);
+
+        // STEG 3: Träff framme vid fienden (IMPACT-POSE + FREEZE)
+        ScaleTransition impactSettle = new ScaleTransition(Duration.millis(55), heroNode);
+        impactSettle.setToX(1.0);
+        impactSettle.setToY(1.0);
+
+        RotateTransition impactLevel = new RotateTransition(Duration.millis(55), heroNode);
+        impactLevel.setToAngle(0.0);
+
+        ParallelTransition impactPoseSnap = new ParallelTransition(impactSettle, impactLevel);
+
+        chargePhase.setOnFinished(_ -> {
+            if (spriteIv != null && impactImg != null) {
+                spriteIv.setImage(impactImg);
+            }
+            if (targetNode != null) {
+                SoundManager.play(isShieldBash
+                        ? SoundManager.SoundEffect.SHIELD_BASH
+                        : SoundManager.SoundEffect.ATTACK);
+                playShakeAnimation(targetNode);
+                spawnClawImpactStreaks(vfxLayer, targetNode, "#ef4444", isShieldBash);
+            }
+        });
+
+        PauseTransition impactHold = new PauseTransition(Duration.millis(420));
+        impactHold.setOnFinished(_ -> {
+            if (spriteIv != null && chargeImg != null) {
+                spriteIv.setImage(chargeImg);
+            }
+        });
+
+        // STEG 4: Returhopp tillbaka (ATTACK-POSE -> IDLE)
+        double returnDurationMs = 280.0;
+        TranslateTransition recoverX = new TranslateTransition(Duration.millis(returnDurationMs), heroNode);
+        recoverX.setToX(0);
+        recoverX.setInterpolator(Interpolator.EASE_OUT);
+
+        Timeline recoverHopY = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(heroNode.translateYProperty(), 0)),
+                new KeyFrame(Duration.millis(returnDurationMs * 0.45),
+                        new KeyValue(heroNode.translateYProperty(), -24, Interpolator.EASE_OUT)),
+                new KeyFrame(Duration.millis(returnDurationMs),
+                        new KeyValue(heroNode.translateYProperty(), 0, Interpolator.EASE_IN))
+        );
+
+        RotateTransition recoverAngle = new RotateTransition(Duration.millis(returnDurationMs), heroNode);
+        recoverAngle.setToAngle(0);
+
+        ParallelTransition recover = new ParallelTransition(recoverX, recoverHopY, recoverAngle);
+        recover.setOnFinished(_ -> {
+            heroNode.setTranslateX(0);
+            heroNode.setTranslateY(0);
+            heroNode.setRotate(0);
+            heroNode.setScaleX(1.0);
+            heroNode.setScaleY(1.0);
+            if (spriteIv != null && idleImg != null) {
+                spriteIv.setImage(idleImg);
+            }
+        });
+
+        new SequentialTransition(anticipation, chargePhase, impactPoseSnap, impactHold, recover).play();
+    }
+
+    /**
+     * Ritar 3 parallella, diagonala röda klösmärken som "ristas" snett nedåt över fienden!
+     */
+    public static void spawnClawImpactStreaks(Pane vfxLayer, Node targetNode, String colorHex, boolean isHeavyBash) {
+        if (vfxLayer == null || targetNode == null) return;
+        var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
+        double hitX = bounds.getMinX() + (bounds.getWidth() * 0.36);
+        var center = vfxLayer.sceneToLocal(hitX, bounds.getCenterY());
+
+        int clawCount = isHeavyBash ? 4 : 3;
+        javafx.scene.Group clawGroup = new javafx.scene.Group();
+        clawGroup.setMouseTransparent(true);
+
+        for (int i = 0; i < clawCount; i++) {
+            double idxOffset = (i - (clawCount - 1) / 2.0);
+            double offsetX = idxOffset * 18.0;
+            double offsetY = idxOffset * -15.0;
+            double lengthScale = 1.0 - (Math.abs(idxOffset) * 0.14);
+            double halfSpan = (isHeavyBash ? 62.0 : 54.0) * lengthScale;
+            double halfWidth = isHeavyBash ? 5.0 : 4.2;
+
+            double cx = center.getX() + offsetX;
+            double cy = center.getY() + offsetY;
+
+            // Vinkelrätt offset för bredd på klösmärket
+            double perpX = halfWidth * 0.7;
+            double perpY = -halfWidth * 0.7;
+
+            // Spetsig, böjd klösklinga (sylvass start & slut)
+            javafx.scene.shape.Polygon claw = new javafx.scene.shape.Polygon(
+                    cx - halfSpan, cy - halfSpan * 0.85,
+                    cx + perpX + 6.0, cy + perpY - 6.0,
+                    cx + halfSpan, cy + halfSpan * 0.85,
+                    cx - perpX + 6.0, cy - perpY - 6.0
+            );
+            claw.setFill(Color.web("#dc2626")); // Djup klöröd
+            claw.setStroke(Color.web("#fca5a5")); // Ljus röd kant
+            claw.setStrokeWidth(1.4);
+            claw.setEffect(new DropShadow(10, Color.web("#991b1b")));
+
+            clawGroup.getChildren().add(claw);
+        }
+
+        // Rista fram klösmärkena uppifrån-vänster till nedåt-höger med en rörlig clip-rektangel!
+        double boxSize = 220.0;
+        javafx.scene.shape.Rectangle revealClip = new javafx.scene.shape.Rectangle(
+                center.getX() - boxSize / 2.0,
+                center.getY() - boxSize / 2.0,
+                boxSize,
+                0.0
+        );
+        clawGroup.setClip(revealClip);
+        vfxLayer.getChildren().add(clawGroup);
+
+        Timeline slashSwipe = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(revealClip.heightProperty(), 0.0)),
+                new KeyFrame(Duration.millis(110), new KeyValue(revealClip.heightProperty(), boxSize, Interpolator.EASE_OUT))
+        );
+
+        PauseTransition holdMarks = new PauseTransition(Duration.millis(280));
+
+        FadeTransition fadeMarks = new FadeTransition(Duration.millis(220), clawGroup);
+        fadeMarks.setFromValue(1.0);
+        fadeMarks.setToValue(0.0);
+
+        SequentialTransition seq = new SequentialTransition(slashSwipe, holdMarks, fadeMarks);
+        seq.setOnFinished(_ -> vfxLayer.getChildren().remove(clawGroup));
+        seq.play();
+    }
+
+
+    /**
+             * Lägger ut ett kontinuerligt spår av partiklar längs hela charge-sträckan!
+             */
+    private static void spawnContinuousChargeTrail(
+            Pane vfxLayer,
+            Node heroNode,
+            se.william.firstgameturnbasedcard.model.Biome biome,
+            double distance,
+            double durationMs
+    ) {
+        if (vfxLayer == null || heroNode == null) return;
+        int steps = 6;
+        for (int s = 0; s < steps; s++) {
+            double delay = (durationMs / steps) * s;
+            PauseTransition stepTimer = new PauseTransition(Duration.millis(delay));
+            stepTimer.setOnFinished(_ -> spawnBiomeGroundTrail(vfxLayer, heroNode, biome, true));
+            stepTimer.play();
+        }
+    }
+
+
+    /**
+     * Skapar ett markspår av partiklar som anpassar färg och beteende efter arenans Biome!
+     */
+    public static void spawnBiomeGroundTrail(
+            Pane vfxLayer,
+            Node actorNode,
+            se.william.firstgameturnbasedcard.model.Biome biome,
+            boolean movingRight
+    ) {
+        if (vfxLayer == null || actorNode == null) return;
+        var bounds = actorNode.localToScene(actorNode.getBoundsInLocal());
+        var footPos = vfxLayer.sceneToLocal(bounds.getCenterX(), bounds.getMaxY() - 12);
+
+        Color primaryColor = switch (biome != null ? biome : se.william.firstgameturnbasedcard.model.Biome.FOREST) {
+            case OCEAN -> Color.rgb(125, 211, 252, 0.55);    // Vattenbubblor & havsskum
+            case FOREST -> Color.rgb(163, 145, 113, 0.52);   // Skogsjord & mossa
+            case FORGE -> Color.rgb(251, 146, 60, 0.72);     // Glödande smedjegnistor
+            case TEMPLE, SPACE -> Color.rgb(192, 132, 252, 0.60); // Astralt stjärndamm
+            case MOUNTAIN -> Color.rgb(203, 213, 225, 0.50); // Grus & klippdamm
+        };
+
+        boolean risesLikeBubbles = (biome == se.william.firstgameturnbasedcard.model.Biome.OCEAN
+                || biome == se.william.firstgameturnbasedcard.model.Biome.FORGE);
+
+        for (int i = 0; i < 10; i++) {
+            double radius = (biome == se.william.firstgameturnbasedcard.model.Biome.FORGE)
+                    ? (2.5 + RAND.nextDouble() * 3.0)
+                    : (4.0 + RAND.nextDouble() * 5.5);
+
+            Circle puff = new Circle(radius, primaryColor);
+            puff.setLayoutX(footPos.getX() + (RAND.nextDouble() * 34 - 17));
+            puff.setLayoutY(footPos.getY() + (RAND.nextDouble() * 10 - 5));
+            puff.setMouseTransparent(true);
+            vfxLayer.getChildren().add(puff);
+
+            double dir = movingRight ? -1.0 : 1.0;
+            TranslateTransition drift = new TranslateTransition(Duration.millis(380 + RAND.nextInt(160)), puff);
+            drift.setByX(dir * (30 + RAND.nextDouble() * 45));
+            drift.setByY(risesLikeBubbles ? (-22 - RAND.nextDouble() * 24) : (-8 - RAND.nextDouble() * 14));
+
+            ScaleTransition expand = new ScaleTransition(Duration.millis(440), puff);
+            expand.setToX(risesLikeBubbles ? 1.35 : 2.0);
+            expand.setToY(risesLikeBubbles ? 1.35 : 2.0);
+
+            FadeTransition fade = new FadeTransition(Duration.millis(440), puff);
+            fade.setFromValue(0.75);
+            fade.setToValue(0.0);
+
+            ParallelTransition anim = new ParallelTransition(drift, expand, fade);
+            anim.setOnFinished(_ -> vfxLayer.getChildren().remove(puff));
+            anim.play();
+        }
+    }
+
+    private static javafx.scene.image.ImageView findHeroImageView(Node node) {
+        if (node == null) return null;
+        if (node instanceof javafx.scene.image.ImageView iv) {
+            return iv;
+        }
+        if (node.getUserData() instanceof javafx.scene.image.ImageView userIv) {
+            return userIv;
+        }
+        if (node instanceof javafx.scene.Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                javafx.scene.image.ImageView found = findHeroImageView(child);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+
 
     public static void playLungeAnimation(Node node) {
         if (node == null) return;
@@ -365,39 +711,16 @@ public class CombatAnimator {
     public static void playShakeAnimation(Node node) {
         if (node == null) return;
 
-        TranslateTransition shake = new TranslateTransition(Duration.millis(52), node);
-        shake.setFromX(0);
-        shake.setByX(11);
-        shake.setCycleCount(4);
-        shake.setAutoReverse(true);
-
-        // Squash & stretch: trycks ihop kort och fjädrar tillbaka till normal storlek
-        ScaleTransition squash = new ScaleTransition(Duration.millis(65), node);
-        squash.setToX(1.08);
-        squash.setToY(0.90);
-        squash.setInterpolator(Interpolator.EASE_OUT);
-
-        ScaleTransition rebound = new ScaleTransition(Duration.millis(115), node);
-        rebound.setToX(1.0);
-        rebound.setToY(1.0);
-        rebound.setInterpolator(Interpolator.EASE_IN);
-
-        SequentialTransition squashStretch = new SequentialTransition(squash, rebound);
-
-        Effect originalEffect = node.getEffect();
-        ColorAdjust hitFlash = new ColorAdjust();
-        hitFlash.setHue(-0.06);
-        hitFlash.setSaturation(0.50);
-        hitFlash.setBrightness(0.32);
-        if (originalEffect != null) {
-            hitFlash.setInput(originalEffect);
-        }
-        node.setEffect(hitFlash);
-
-        PauseTransition flashTimer = new PauseTransition(Duration.millis(180));
-        flashTimer.setOnFinished(_ -> node.setEffect(originalEffect));
-
-        new ParallelTransition(shake, squashStretch, flashTimer).play();
+        Timeline tremor = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(node.translateXProperty(), 0)),
+                new KeyFrame(Duration.millis(45), new KeyValue(node.translateXProperty(), 8, Interpolator.EASE_OUT)),
+                new KeyFrame(Duration.millis(95), new KeyValue(node.translateXProperty(), -7, Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(145), new KeyValue(node.translateXProperty(), 5, Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(195), new KeyValue(node.translateXProperty(), -4, Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(240), new KeyValue(node.translateXProperty(), 2, Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(280), new KeyValue(node.translateXProperty(), 0, Interpolator.EASE_IN))
+        );
+        tremor.play();
     }
 
     public static void spawnPlayerCenterText(Pane floatingTextLayer, String text, String colorHex) {

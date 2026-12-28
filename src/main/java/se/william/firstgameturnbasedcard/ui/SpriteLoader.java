@@ -2,17 +2,37 @@ package se.william.firstgameturnbasedcard.ui;
 
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import se.william.firstgameturnbasedcard.model.ActTheme;
 import se.william.firstgameturnbasedcard.model.Biome;
+import se.william.firstgameturnbasedcard.model.PlayerClass;
 
 import java.net.URL;
 
 public class SpriteLoader {
 
     private static final String[] IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"};
+
+    public enum HeroPose {
+        IDLE(""),
+        ATTACK("_attack"),
+        BASH("_bash"),
+        IMPACT("_impact"),
+        BLOCK("_block");
+
+        private final String suffix;
+
+        HeroPose(String suffix) {
+            this.suffix = suffix;
+        }
+
+        public String getSuffix() {
+            return suffix;
+        }
+    }
 
     /**
      * Letar efter en bildresurs med stöd för .png, .jpg och .jpeg.
@@ -40,6 +60,15 @@ public class SpriteLoader {
             return UIUtils.loadImageView(resolvedPath, width, height);
         }
         return null;
+    }
+
+    private static String getClassPrefix(PlayerClass playerClass) {
+        if (playerClass == null) return "";
+        return switch (playerClass) {
+            case IRON_VANGUARD -> "vanguard_";
+            case PHANTOM_DANCER -> "dancer_";
+            case VENOMANCER -> "venom_";
+        };
     }
 
     public static ImageView loadActBackgroundImage(int act) {
@@ -97,30 +126,56 @@ public class SpriteLoader {
         return node;
     }
 
+    /**
+     * Hämtar råbilden (Image) för en specifik klass, akt och pose.
+     * Söker i ordning:
+     * 1. hero_<klass>_act<X>_<pose> (t.ex. hero_vanguard_act1_bash.png)
+     * 2. hero_<klass>_act<X>        (t.ex. hero_vanguard_act1.png)
+     * 3. hero_act<X>_<pose>         (t.ex. hero_act1_bash.png)
+     * 4. hero_act<X>                (din befintliga grundbild)
+     */
+    public static Image loadHeroPoseImage(PlayerClass playerClass, int act, HeroPose pose) {
+        int clampedAct = Math.max(1, Math.min(4, act));
+        String cls = getClassPrefix(playerClass);
+        String suffix = (pose != null) ? pose.getSuffix() : "";
+
+        String[] candidates = {
+                "/images/hero/hero_" + cls + "act" + clampedAct + suffix,
+                "/images/hero/hero_" + cls + "act" + clampedAct,
+                "/images/hero/hero_act" + clampedAct + suffix,
+                "/images/hero/hero_act" + clampedAct
+        };
+
+        for (String candidate : candidates) {
+            ImageView iv = loadFlexibleImageView(candidate, 0, 260);
+            if (iv != null && iv.getImage() != null) {
+                return iv.getImage();
+            }
+        }
+        return null;
+    }
+
     public static Node loadHeroSprite(int act) {
-        return loadHeroSprite(act, 235);
+        return loadHeroSprite(null, act, 260);
     }
 
     public static Node loadHeroSprite(int act, double targetHeight) {
-        targetHeight = 260; // <--- Lägg till denna rad här så blir hjälten större direkt!
-        String path = switch (act) {
-            case 1 -> "/images/hero/hero_act1";
-            case 2 -> "/images/hero/hero_act2";
-            case 3 -> "/images/hero/hero_act3";
-            default -> "/images/hero/hero_act4";
-        };
+        return loadHeroSprite(null, act, targetHeight);
+    }
 
-
-        ImageView iv = loadFlexibleImageView(path, 0, targetHeight);
-        if (iv != null) {
+    public static Node loadHeroSprite(PlayerClass playerClass, int act, double targetHeight) {
+        double finalHeight = 260;
+        Image img = loadHeroPoseImage(playerClass, act, HeroPose.IDLE);
+        if (img != null) {
+            ImageView iv = new ImageView(img);
             iv.setPreserveRatio(true);
-            iv.setFitHeight(targetHeight);
+            iv.setFitHeight(finalHeight);
             iv.setSmooth(true);
             return iv;
         }
 
         StackPane fallback = new StackPane();
-        fallback.setPrefSize(160, targetHeight);
+        fallback.setPrefSize(160, finalHeight);
         fallback.setStyle("-fx-background-color: #24283b; -fx-border-color: #7aa2f7; -fx-border-width: 2; -fx-border-radius: 16; -fx-background-radius: 16;");
         Label placeholder = new Label("HJÄLTE");
         placeholder.setStyle("-fx-text-fill: #a9b1d6; -fx-font-weight: bold;");
@@ -129,14 +184,17 @@ public class SpriteLoader {
     }
 
     public static Node loadHeroPortrait(int act, double width, double height) {
-        String path = switch (act) {
-            case 1 -> "/images/portraits/hero_act1";
-            case 2 -> "/images/portraits/hero_act2";
-            case 3 -> "/images/portraits/hero_act3";
-            default -> "/images/portraits/hero_act4";
-        };
+        return loadHeroPortrait(null, act, width, height);
+    }
 
-        ImageView iv = loadFlexibleImageView(path, width, height);
+    public static Node loadHeroPortrait(PlayerClass playerClass, int act, double width, double height) {
+        int clampedAct = Math.max(1, Math.min(4, act));
+        String cls = getClassPrefix(playerClass);
+
+        ImageView iv = loadFlexibleImageView("/images/portraits/hero_" + cls + "act" + clampedAct, width, height);
+        if (iv == null) {
+            iv = loadFlexibleImageView("/images/portraits/hero_act" + clampedAct, width, height);
+        }
         if (iv != null) {
             iv.setPreserveRatio(false);
             iv.setFitWidth(width);
@@ -144,7 +202,7 @@ public class SpriteLoader {
             iv.setSmooth(true);
             return iv;
         }
-        return loadHeroSprite(act, height * 0.92);
+        return loadHeroSprite(playerClass, clampedAct, height * 0.92);
     }
 
     public static Node loadEnemySprite(String enemyName, double targetHeight) {
@@ -194,5 +252,4 @@ public class SpriteLoader {
         }
         return loadEnemySprite(enemyName, height * 0.88);
     }
-
 }

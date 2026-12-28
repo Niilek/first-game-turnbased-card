@@ -1,23 +1,25 @@
-Project Architecture
+Project Architecture (Uppdaterad 2026-12-27)
 
 VEM ANROPAR VEM (Kärnkedjor & beroenden)
 - Start & Skalning:
-  HelloApplication -> GameUI (skalar 1580x840 med Scale, fångar F11/Alt+Enter)
+  HelloApplication -> GameUI (skalar 1580x840 med Scale, fångar F11/Alt+Enter, applicerar MetaProgression & DevLauncherConfig)
 - Skärmflöde & Run-state (nav):
-  GameUI -> StartScreen -> TutorialScreen -> CardDraftScreen
+  GameUI -> StartScreen -> TutorialScreen -> CardDraftScreen (klassval + kortdraft)
   GameUI -> CombatController (strid) | PathChoiceScreen -> RestScreen / ShopScreen
   GameUI -> VictoryOverlay -> DodgeCashInScreen / BossRelicRewardScreen / CampaignVictoryScreen / GameOverScreen
-  GameUI -> GameDialogs (deck viewer, burn/upgrade) & MechanicsOverlay ('?')
+  GameUI -> MetaUpgradeDialog (Astral Evolution Vault med gratis respec), GameDialogs (deck viewer, burn/upgrade) & MechanicsOverlay ('?')
 - Stridsloop & UI-rendering:
-  CombatController -> CombatViewBuilder -> CombatArenaComponents, EnemyArenaNode & CardView
+  CombatController -> CombatViewBuilder -> CombatArenaComponents, CombatBottomBar, EnemyArenaNode & CardView
+  CombatBottomBar -> ClassAbilityResolver (hämtar AbilityUIState, ikon, text & tooltip)
   EnemyArenaNode -> SpriteLoader, CombatAnimator & UIUtils (intent, debuffs, Heat, HP, tooltips)
+  CombatAnimator & CombatVfxEngine -> SpriteLoader & SoundManager (3-stegs melee-charge/impact/klösmärken, Venomancer ranged spit, biome-markspår)
   CardView -> GameBalance, UIUtils & SpriteLoader (ikonrader, Shifting Armor, full-art)
 - Modell & Regelkällor (single source of truth):
   ActTheme & Biome -> styr akt-namn, bakgrunder, musik & standardbiotoper (OCEAN, FOREST, FORGE, SPACE)
   EncounterLogic -> styr level/akt, fiendespawns, Elites, Astral Rift & Boss Fas 2
-  Player & Deck -> äger HP, energi, Dodge, Armor, combatBonusArmor, inventory & ActiveBuff
-  Enemy & EnemyTurnExecutor -> äger intent, Forge Colossus Heat/Steam Vent, submerge & auras
-  CardType, CardEffectResolver & GameBalance -> äger kortvärden, formler, priser & tak
+  Player, Deck & MetaProgression -> äger HP, energi, Dodge, Armor, combatBonusArmor, inventory, klassfiltrerade kortpooler & permanenta meta-bonusar
+  Enemy, EnemyAI & EnemyTurnExecutor -> äger intent-rullning, Forge Colossus Heat/Steam Vent, submerge & auras
+  CardType, CardEffectResolver, ClassAbilityResolver & GameBalance -> äger kortvärden, klass-abilities, formler, priser & tak
 
 1. Översikt & Tech Stack
 - Speltitel: Evolution Ascendant (first-game-turnbased-card)
@@ -25,17 +27,19 @@ VEM ANROPAR VEM (Kärnkedjor & beroenden)
 - Entry Points: Launcher -> HelloApplication -> GameUI
 
 2. Kärnfiler & Senaste status
-- CombatViewBuilder.java & ArenaAtmosphereEffect.java: 2.5D-lagerbyggnad med GaussianBlur-skärpedjup, createDepthLightingLayer (akt-ljus & vinjett), helskarms-overlays och animerade förgrunds-props (inkl. topVines i Forest).
-- CombatAnimator.java, CombatController.java & EnemyTurnExecutor.java: Pivot-förankrad andning i fötterna, tydlig Dodge-efterbild och Block-sköld vid fiendeattacker, dammpartiklar vid utfall, ~2.1s turtakt per fiende samt separata vertikala textzoner ovanför hjälten (buffs) och ovanför sköldzonen (Block/HP-skada).
-- Player.java & CardEffectResolver.java: combatBonusArmor sparas hela striden; usedArmorCardThisBattle styr Shifting Armor (⇄) + Thorns. addUniqueItem ersätter Chainmail vid köp av Dragon Scale.
-- CardType.java & GameBalance.java: ARMOR_1 -> ARMOR_2 -> ARMOR_3; CardTier.TIER_4 reserverad; ELITE_RELIC_SENTINEL & ELITE_OGRE_CHIEF saknar +_PLUS i getUpgradedCard().
-- EncounterLogic.java: MAX_ACTS = 4, CP-budget, Boss Fas 2-spawns och Astral Rift.
-- Enemy.java & EnemyTurnExecutor.java: Forge Colossus Heat/Steam Vent (inkl. forced vent), Anglerfish/Ankylosaurus submerge, Astral Portal spawns/Overcharge, Thornback Beetle & Spore Puff.
-- ShopScreen.java & BossRelicRewardScreen.java: Gear-kedja, Burn/Upgrade-kort, boss-relikval och övergångsbakgrund.
+- MetaProgression.java & MetaUpgradeDialog.java: Lokal sparning i ~/.firstgameturnbasedcard/meta.properties med Astral Shards, 4 permanenta stat-uppgraderingar och gratis obegränsad Respec. Kopplad till StartScreen, GameOverScreen, GameUI och DevLauncherConfig (MetaPreset).
+- EnemyAI.java & ClassAbilityResolver.java: All fiende-AI/intent-rullning samt klass-abilities (inkl. UI-tillstånd och tooltips) ligger samlade i egna modellklasser.
+- CombatViewBuilder.java, CombatArenaComponents.java & CombatBottomBar.java: 2.5D-lagerbyggnad (hjälte i förgrunden med viewOrder -2.0), GaussianBlur-skärpedjup, helskarms-overlays, animerade props och modulär HUD-bottenpanel.
+- SpriteLoader.java, CombatAnimator.java & CombatVfxEngine.java: Klass- och akt-specifika evolutions-sprites med poseshifts (_attack, _bash, _impact), 3-stegs melee-charge med biome-markspår och 3 röda klösmärken, samt separat Venomancer ranged-spott.
+- SoundManager.java: Automatisk laddning av multi-variant SFX-pooler (_2, _3, _4) med pitch-variation, separerade sköldbuffar (SHIELD_BUFF) från sköldblock (BLOCK) samt charge-fotsteg (CHARGE_RUN).
+- Player.java, Deck.java & CardEffectResolver.java: Strikt klassfiltrering i Deck.isAllowedForClass(), energiskalad combo-generering för Phantom Dancer och Venomancer, combatBonusArmor och Shifting Armor (⇄) + Thorns.
+- CardType.java & GameBalance.java: Samlade balanskonstanter, turn-1 startblock, Iron Retaliation-trappa och ARMOR_1 -> ARMOR_2 -> ARMOR_3.
+- EncounterLogic.java, Enemy.java & EnemyTurnExecutor.java: MAX_ACTS = 4, CP-budget, Boss Fas 2-spawns, Astral Rift, Forge Colossus Heat/Steam Vent och submerge.
+- ShopScreen.java & BossRelicRewardScreen.java: Gear-kedja (Chainmail -> Dragon Scale), Burn/Upgrade-kort, boss-relikval och övergångsbakgrund.
 
 3. Nästa steg / To-Dos
-- Bygga persistent halvtransparent energisköld framför hjälten när Block > 0 med egen blå Block-bar och fallande -X-siffror (CombatArenaComponents.java / CombatAnimator.java).
-- Fixa Forge Colossus Overheat-sprite-växling och låta Overheat spawna en Clockwork Scarab (Enemy.java / EncounterLogic.java / SpriteLoader.java).
-- Gå igenom ljus, props & placeringsdetaljer för Akt 1 (Ocean) och Akt 4 (Space), samt fixa konturer på topVines.
-- Speltesta Akt 1–4 med combatBonusArmor, Shifting Armor och Chainmail -> Dragon Scale.
-- Skapa dedikerad icon_thorns.png (fallback till icon_attack.png nu).
+- Implementera MarathonCheckpoint.java för att låsa in spelarens build (klass, kortlek, relics, stats) efter klarad Akt 1–4 inför Akt 5+ och Maratonläget.
+- Komplettera resterande klass-poser för Akt 2–4 (Phantom Dancer Act 2–4, Iron Vanguard Act 2–4 _bash/_impact) och kopiera IDLE-sprites till images/portraits/.
+- Bygga persistent halvtransparent energisköld framför hjälten när Block > 0 med egen blå Block-bar och fallande -X-siffror.
+- Fixa Forge Colossus Overheat-sprite-växling och låta Overheat spawna en Clockwork Scarab.
+- Speltesta balanskurvan över 10–15 runs (FRESH_SAVE -> MAXED_SAVE) och finjustera Venomancer/Phantom Dancer i Akt 3–4.

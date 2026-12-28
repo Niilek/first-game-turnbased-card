@@ -14,6 +14,7 @@ import javafx.scene.shape.*;
 import javafx.scene.transform.Rotate;
 import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.model.CardType;
+import se.william.firstgameturnbasedcard.model.PlayerClass;
 
 import java.util.Random;
 
@@ -24,6 +25,7 @@ public final class CombatVfxEngine {
     private CombatVfxEngine() {}
 
     public static void playCardActionVfx(Pane layer, CardType card,
+                                         se.william.firstgameturnbasedcard.model.PlayerClass playerClass,
                                          Double cardStartSceneX, Double cardStartSceneY,
                                          Double heroSceneX, Double heroSceneY,
                                          Double targetSceneX, Double targetSceneY,
@@ -90,7 +92,7 @@ public final class CombatVfxEngine {
         PauseTransition castWindup = new PauseTransition(Duration.millis(180));
         castWindup.setOnFinished(e -> {
             if (onLaunch != null) onLaunch.run();
-            triggerHeroAction(layer, card, heroSceneX, heroSceneY, targetSceneX, targetSceneY, accentHex, onImpact, onSequenceComplete);
+            triggerHeroAction(layer, card, heroSceneX, heroSceneY, targetSceneX, targetSceneY, accentHex, onImpact, onSequenceComplete, playerClass);
         });
         castWindup.play();
     }
@@ -100,7 +102,7 @@ public final class CombatVfxEngine {
                                           Double targetSceneX, Double targetSceneY,
                                           String accentHex,
                                           Runnable onImpact,
-                                          Runnable onSequenceComplete) {
+                                          Runnable onSequenceComplete, PlayerClass playerClass) {
         double heroX = layer.getWidth() * 0.24;
         double heroY = layer.getHeight() * 0.52;
         if (heroSceneX != null && heroSceneY != null) {
@@ -115,7 +117,7 @@ public final class CombatVfxEngine {
             playShockwaveRing(layer, heroX - 38, heroY + 10, accentHex, 3.0, 4.5);
             spawnParticleBurst(layer, heroX - 38, heroY + 10, accentHex, 12);
             PauseTransition buffWindup = new PauseTransition(Duration.millis(200));
-            buffWindup.setOnFinished(ev -> {
+            buffWindup.setOnFinished(_ -> {
                 if (onImpact != null) onImpact.run();
                 scheduleUnlock(350, onSequenceComplete);
             });
@@ -128,13 +130,14 @@ public final class CombatVfxEngine {
         double targetY = localTarget.getY();
 
         boolean isShieldBash = (card == CardType.UTILITY_SHIELD_BASH_1 || card == CardType.UTILITY_SHIELD_BASH_2);
-        boolean isRanged = (card.getCategory() == CardType.CardCategory.POISON
-                || card == CardType.POISON_DARTS_1
-                || card == CardType.UTILITY_WIND_STRIKE_1
-                || card == CardType.UTILITY_WIND_STRIKE_2
-                || card == CardType.POISON_CATALYST);
+        boolean isRanged = (playerClass == se.william.firstgameturnbasedcard.model.PlayerClass.VENOMANCER)
+                || (card.getCategory() == CardType.CardCategory.POISON)
+                || (card == CardType.POISON_DARTS_1)
+                || (card == CardType.POISON_DARTS_2)
+                || (card == CardType.UTILITY_WIND_STRIKE_1)
+                || (card == CardType.UTILITY_WIND_STRIKE_2)
+                || (card == CardType.POISON_CATALYST);
 
-        // Förberett för Steg 2 (Magic/Elemental): sätt till true för framtida magikort
         boolean isOverheadMagic = card.name().contains("MAGIC") || card.name().contains("ARCANE") || card.name().contains("METEOR");
 
         String vfxColor = (card == CardType.UTILITY_WIND_STRIKE_1 || card == CardType.UTILITY_WIND_STRIKE_2)
@@ -148,30 +151,35 @@ public final class CombatVfxEngine {
                 scheduleUnlock(380, onSequenceComplete);
             });
         } else if (isShieldBash) {
-            Node shield = createSpectralShield("#7aa2f7");
-            playShieldBashRush(layer, shield, heroX, heroY, targetX, targetY, () -> {
-                playShockwaveRing(layer, targetX, targetY, "#7aa2f7", 3.6, 5.5);
-                playShockwaveRing(layer, targetX, targetY, "#ffffff", 2.2, 3.0);
-                spawnParticleBurst(layer, targetX, targetY, "#7aa2f7", 16);
+            PauseTransition chargeImpactDelay = new PauseTransition(Duration.millis(720));
+            chargeImpactDelay.setOnFinished(_ -> {
                 if (onImpact != null) onImpact.run();
-                scheduleUnlock(360, onSequenceComplete);
+                scheduleUnlock(280, onSequenceComplete);
             });
+            chargeImpactDelay.play();
         } else if (isRanged) {
-            Node arrow = createArrowProjectile(vfxColor);
-            playRangedArrowFlight(layer, arrow, heroX, heroY, targetX, targetY, () -> {
-                playShockwaveRing(layer, targetX, targetY, vfxColor, 3.4, 5.0);
-                playShockwaveRing(layer, targetX, targetY, "#ffffff", 2.1, 2.5);
-                spawnParticleBurst(layer, targetX, targetY, vfxColor, 16);
-                if (onImpact != null) onImpact.run();
-                scheduleUnlock(360, onSequenceComplete);
+            final double startX = heroX + 78;
+            final double startY = heroY - 52;
+            PauseTransition spitWindup = new PauseTransition(Duration.millis(160));
+            spitWindup.setOnFinished(_ -> {
+                String venomHex = "#9ece6a";
+                Node venomOrb = createArrowProjectile(venomHex);
+                playRangedArrowFlight(layer, venomOrb, startX, startY, targetX, targetY, () -> {
+                    playShockwaveRing(layer, targetX, targetY, venomHex, 3.6, 5.2);
+                    playShockwaveRing(layer, targetX, targetY, "#4ade80", 2.2, 3.0);
+                    spawnParticleBurst(layer, targetX, targetY, venomHex, 20);
+                    if (onImpact != null) onImpact.run();
+                    scheduleUnlock(360, onSequenceComplete);
+                });
             });
+            spitWindup.play();
         } else {
-            Node sword = createMeleeSword(vfxColor, card.getCategory() == CardType.CardCategory.COMBO);
-            playMeleeSwordSweep(layer, sword, heroX, heroY, targetX, targetY, vfxColor, () -> {
-                spawnParticleBurst(layer, targetX, targetY, vfxColor, 15);
+            PauseTransition meleeChargeDelay = new PauseTransition(Duration.millis(720));
+            meleeChargeDelay.setOnFinished(_ -> {
                 if (onImpact != null) onImpact.run();
-                scheduleUnlock(360, onSequenceComplete);
+                scheduleUnlock(280, onSequenceComplete);
             });
+            meleeChargeDelay.play();
         }
     }
 
@@ -239,6 +247,7 @@ public final class CombatVfxEngine {
         sword.getChildren().addAll(aura, hilt, guard, blade);
         return sword;
     }
+
     private static void playMeleeSwordSweep(Pane layer, Node sword,
                                             double startX, double startY,
                                             double targetX, double targetY,
@@ -293,6 +302,7 @@ public final class CombatVfxEngine {
         phase3FollowThrough.setOnFinished(e -> layer.getChildren().remove(sword));
         new SequentialTransition(phase1Approach, phase2Sweep, phase3FollowThrough).play();
     }
+
     private static void spawnSweepingSlashTrail(Pane layer, double targetX, double targetY, String colorHex) {
         Arc outerTrail = new Arc(targetX - 10, targetY, 78, 56, 115, 135);
         outerTrail.setType(ArcType.OPEN);
@@ -333,6 +343,7 @@ public final class CombatVfxEngine {
         trailAnim.setOnFinished(e -> layer.getChildren().removeAll(outerTrail, innerEdge));
         trailAnim.play();
     }
+
     // =========================================================================
 // 2. SHIELD BASH: ETERISK ENERGISKÖLD SOM STÖTER FRAM
 // =========================================================================
@@ -352,6 +363,7 @@ public final class CombatVfxEngine {
         shield.getChildren().add(body);
         return shield;
     }
+
     private static void playShieldBashRush(Pane layer, Node shield,
                                            double startX, double startY,
                                            double targetX, double targetY,
@@ -379,6 +391,7 @@ public final class CombatVfxEngine {
         });
         charge.play();
     }
+
     // =========================================================================
 // 3. RANGED: GLÖDANDE ENERGIPIL MED SPÅR & GNISTOR
 // =========================================================================
@@ -407,6 +420,7 @@ public final class CombatVfxEngine {
         container.getChildren().addAll(trail, shaft, head);
         return container;
     }
+
     private static void playRangedArrowFlight(Pane layer, Node arrow,
                                               double startX, double startY,
                                               double targetX, double targetY,
@@ -431,6 +445,7 @@ public final class CombatVfxEngine {
         });
         flight.play();
     }
+
     // =========================================================================
 // 4. OVERHEAD MAGIC: RUNCIRKEL OVANFÖR FIENDEN + ENERGIBLIXT (STEG 2-REDO)
 // =========================================================================
@@ -490,6 +505,7 @@ public final class CombatVfxEngine {
         spin.play();
         summonPhase.play();
     }
+
     // =========================================================================
 // 5. CHOCKVÅGOR & GNISTOR
 // =========================================================================
@@ -512,6 +528,7 @@ public final class CombatVfxEngine {
         anim.setOnFinished(e -> layer.getChildren().remove(ring));
         anim.play();
     }
+
     public static void spawnParticleBurst(Pane layer, double centerX, double centerY, String colorHex, int count) {
         for (int i = 0; i < count; i++) {
             double radius = 3.0 + RAND.nextDouble() * 3.0;
@@ -535,6 +552,7 @@ public final class CombatVfxEngine {
             pAnim.play();
         }
     }
+
     private static String getCategoryColor(CardType card) {
         return switch (card.getCategory()) {
             case ATTACK -> "#f7768e";

@@ -5,11 +5,12 @@ import javafx.geometry.Pos;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.effect.ColorAdjust;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import se.william.firstgameturnbasedcard.model.*;
 
@@ -19,10 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-
-import javafx.scene.effect.BlendMode;
-import javafx.scene.effect.ColorAdjust;
-import javafx.scene.effect.GaussianBlur;
 
 public class CombatViewBuilder {
 
@@ -53,10 +50,11 @@ public class CombatViewBuilder {
         double innerW = INTEL_CARD_W - 4;
         double innerH = INTEL_CARD_H - 4;
         StackPane portraitHolder = buildCoverPortrait(
-                SpriteLoader.loadHeroPortrait(currentAct, innerW, innerH),
+                SpriteLoader.loadHeroPortrait(player.getPlayerClass(), currentAct, innerW, innerH),
                 innerW,
                 innerH
         );
+
         card.getChildren().add(portraitHolder);
         Region vignette = new Region();
         vignette.setPrefSize(innerW, innerH);
@@ -166,7 +164,6 @@ public class CombatViewBuilder {
             bgView.setSmooth(true);
             bgView.setOpacity(0.96);
 
-            // Subtilt skärpedjup: mjukar upp bakgrunden en aning så figurerna kliver fram
             ColorAdjust bgTone = new ColorAdjust();
             bgTone.setBrightness(-0.05);
             bgTone.setContrast(0.04);
@@ -178,11 +175,9 @@ public class CombatViewBuilder {
             arenaStack.getChildren().add(bgView);
         }
 
-        // Vinjett + andande akt-ljus (varmt lavasken i Forge, solgläntor i Forest, djuphavsljus i Ocean)
         Pane depthLighting = ArenaAtmosphereEffect.createDepthLightingLayer(currentBiome, isBossFight);
         arenaStack.getChildren().add(depthLighting);
 
-        // Riktad inomhus-/golvskugga: mörkar ner golvplanet där figurerna står så bakgrundsljuset strålar fram
         Region floorMoodShadow = new Region();
         floorMoodShadow.setMouseTransparent(true);
         floorMoodShadow.prefWidthProperty().bind(arenaStack.widthProperty());
@@ -196,53 +191,43 @@ public class CombatViewBuilder {
         );
         arenaStack.getChildren().add(floorMoodShadow);
 
-        // Partiklar (bubblor, eldflugor, gnistor, stjärnor/svart hål)
-        arenaStack.getChildren().add(ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight));
-
-        // Partiklar (bubblor, eldflugor, gnistor, stjärnor/svart hål)
         arenaStack.getChildren().add(ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight));
 
         BorderPane arenaContent = new BorderPane();
-        // 1. BYGG STRIDSFÄLTETS NODER FÖRST
+
+        // 1. STRIDSFÄLTETS NODER
         HBox battlefield = new HBox(20);
         battlefield.setAlignment(Pos.BOTTOM_LEFT);
-        // Ändra sista siffran (vänster-padding) från 175 till 290:
-        battlefield.setPadding(new Insets(0, 75, 32, 290));
-        battlefield.setPickOnBounds(false); // <--- VIKTIGT! Släpper igenom klick till portalerna
+        battlefield.setPadding(new Insets(0, 75, 34, 290));
+        battlefield.setPickOnBounds(false);
+
 
         VBox heroVisualNode = CombatArenaComponents.createHeroArenaNode(player, currentAct, encounter.getEnemies());
+        heroVisualNode.setViewOrder(-2.0);
 
-
-        // Fast lucka mellan hjälte och främsta fiende
         Region heroEnemyGap = new Region();
         heroEnemyGap.setMinWidth(140);
         heroEnemyGap.setPrefWidth(140);
-        heroEnemyGap.setMouseTransparent(true); // <--- Släpper igenom klick
-
+        heroEnemyGap.setMouseTransparent(true);
         HBox enemiesRow = new HBox(14);
         enemiesRow.setAlignment(Pos.BOTTOM_LEFT);
         enemiesRow.setMaxHeight(Region.USE_PREF_SIZE);
-        enemiesRow.setPickOnBounds(false); // <--- Släpper igenom klick mellan fiender
-
-        // Eget bakgrundslager för Astral Portals (svävar bakom förgrundens fiender)
+        enemiesRow.setPickOnBounds(false);
         HBox portalsRow = new HBox(26);
         portalsRow.setAlignment(Pos.BOTTOM_CENTER);
         portalsRow.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         portalsRow.setTranslateY(-230);
         portalsRow.setTranslateX(140);
         portalsRow.setPickOnBounds(false);
-
         Map<Enemy, Node> enemyVisualMap = new HashMap<>();
-        List<Enemy> aliveEnemies = new ArrayList<>();
+        List <Enemy>aliveEnemies = new ArrayList<>();
         boolean tauntBlockerSeen = false;
-
         for (Enemy enemy : encounter.getEnemies()) {
             if (!enemy.isAlive()) continue;
             boolean isProtected = tauntBlockerSeen && enemy.getType() != EnemyType.ASTRAL_PORTAL;
             if (enemy.hasActiveTaunt()) {
                 tauntBlockerSeen = true;
             }
-
             int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
             int poisonAuraBonus = encounter.getAllyPoisonAuraBonus(enemy);
             VBox enemyNode = EnemyArenaNode.create(
@@ -257,9 +242,7 @@ public class CombatViewBuilder {
                     isProtected,
                     onSelectTarget
             );
-
             enemyVisualMap.put(enemy, enemyNode);
-
             if (enemy.getType() == EnemyType.ASTRAL_PORTAL) {
                 enemyNode.setScaleX(0.86);
                 enemyNode.setScaleY(0.86);
@@ -269,30 +252,21 @@ public class CombatViewBuilder {
                 aliveEnemies.add(enemy);
             }
         }
-
-        // Spacer EFTER fienderna så att de fylls på bakåt (åt höger)
         Region rightArenaSpacer = new Region();
         HBox.setHgrow(rightArenaSpacer, Priority.ALWAYS);
-        rightArenaSpacer.setMouseTransparent(true); // <--- Släpper igenom klick till portalerna
-
+        rightArenaSpacer.setMouseTransparent(true);
         battlefield.getChildren().addAll(heroVisualNode, heroEnemyGap, enemiesRow, rightArenaSpacer);
-
-        // Lägg portal-lagret BAKOM battlefield, och förgrunds-overlayen FRAMFÖR striden (men bakom HUD och kort!)
         StackPane centerBattleStack = new StackPane(portalsRow, battlefield);
         centerBattleStack.setAlignment(Pos.BOTTOM_CENTER);
         centerBattleStack.setPickOnBounds(false);
-
-        // Off-screen intent-badge för Starfire Dragon under Astral Rift (Fas 2)
         if (encounter.isInAstralRift()) {
             int turns = encounter.getAstralRiftTurns();
             boolean meltNext = ((turns + 1) % 3 == 0);
             int turnsUntilMelt = 3 - ((turns + 1) % 3);
-
             String riftText = meltNext
                     ? "Starfire Dragon (Rift): RIFT MELT (-1 Armor, 2t) NEXT TURN!"
                     : "Starfire Dragon (Rift): Rift Melt in " + turnsUntilMelt + "t";
             String riftHex = meltNext ? "#c084fc" : "#94a3b8";
-
             HBox riftBadge = new HBox(6);
             riftBadge.setAlignment(Pos.CENTER);
             riftBadge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -300,16 +274,13 @@ public class CombatViewBuilder {
                     + "-fx-background-radius: 10; -fx-border-color: " + riftHex + "; "
                     + "-fx-border-width: " + (meltNext ? "1.8" : "1.3") + "; -fx-border-radius: 10;");
             riftBadge.setEffect(new DropShadow(meltNext ? 12 : 6, meltNext ? Color.web("#c084fc", 0.55) : Color.BLACK));
-
             ImageView meltIcon = UIUtils.loadImageView("/images/icons/armor_break.png", 18, 18);
             if (meltIcon != null) {
                 riftBadge.getChildren().add(meltIcon);
             }
-
             Label riftLbl = new Label(riftText);
             riftLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + riftHex + ";");
             riftBadge.getChildren().add(riftLbl);
-
             UIUtils.attachRichTooltip(
                     riftBadge,
                     "Astral Rift — Off-Screen Strike",
@@ -317,28 +288,21 @@ public class CombatViewBuilder {
                     "Every 3rd turn during the Astral Rift phase, Starfire Dragon melts 1 Armor for 2 turns (0 damage).",
                     riftHex
             );
-
             StackPane.setAlignment(riftBadge, Pos.TOP_CENTER);
             StackPane.setMargin(riftBadge, new Insets(10, 0, 0, 140));
             centerBattleStack.getChildren().add(riftBadge);
         }
-
         arenaContent.setCenter(centerBattleStack);
-
-        // 2. TOPP-SEKTOR: Korten bundna 1:1 till varje figurs exakta bredd på arenan
+// 2. TOPP-SEKTOR: Intel-kort
         StackPane topHudStack = new StackPane();
-        // Ändra sista siffran från 175 till samma siffra (290) så att hjältens Intel-kort linjerar rakt ovanför:
         topHudStack.setPadding(new Insets(62, 75, 0, 290));
         topHudStack.setPickOnBounds(false);
-
         Label bannerLabel = new Label(statusBannerText != null ? statusBannerText : "");
         bannerLabel.setVisible(false);
         bannerLabel.setManaged(false);
-
         HBox alignedCardsRow = new HBox(20);
         alignedCardsRow.setAlignment(Pos.TOP_LEFT);
         alignedCardsRow.setPickOnBounds(false);
-
         StackPane heroIntelCard = createHeroIntelCard(player, currentAct);
         StackPane heroCardSlot = new StackPane(heroIntelCard);
         heroCardSlot.prefWidthProperty().bind(heroVisualNode.widthProperty());
@@ -347,22 +311,18 @@ public class CombatViewBuilder {
         heroCardSlot.setAlignment(Pos.TOP_CENTER);
         heroCardSlot.setPickOnBounds(false);
         attachIntelCardHoverZoom(heroCardSlot, heroIntelCard, "#9ece6a", false);
-
         Region topHeroEnemyGap = new Region();
         topHeroEnemyGap.setMinWidth(140);
         topHeroEnemyGap.setPrefWidth(140);
-
         HBox enemyCardsRow = new HBox(14);
         enemyCardsRow.setAlignment(Pos.TOP_LEFT);
         enemyCardsRow.setPickOnBounds(false);
-
         for (Enemy enemy : aliveEnemies) {
             VBox enemyNode = (VBox) enemyVisualMap.get(enemy);
             boolean isSel = (enemy == selectedTarget);
             boolean isBoss = enemy.isBoss();
             boolean isElite = !isBoss && enemy.getType().isElite();
             String accentHex = enemy.isSubmerged() ? "#38bdf8" : (isSel ? "#f7768e" : (isBoss ? "#fde047" : (isElite ? "#bb9af7" : "#7aa2f7")));
-
             int auraBonus = encounter.getAllyDamageAuraBonus(enemy);
             StackPane enemyIntelCard = createEnemyIntelCard(enemy, isSel, isEnemyTurnRunning, auraBonus, onSelectTarget);
             StackPane enemyCardSlot = new StackPane(enemyIntelCard);
@@ -374,118 +334,31 @@ public class CombatViewBuilder {
             attachIntelCardHoverZoom(enemyCardSlot, enemyIntelCard, accentHex, isSel);
             enemyCardsRow.getChildren().add(enemyCardSlot);
         }
-
         Region topRightSpacer = new Region();
         HBox.setHgrow(topRightSpacer, Priority.ALWAYS);
-
         alignedCardsRow.getChildren().addAll(heroCardSlot, topHeroEnemyGap, enemyCardsRow, topRightSpacer);
         topHudStack.getChildren().add(alignedCardsRow);
         arenaContent.setTop(topHudStack);
-
-        // 3. LUFTIG HALVGENOMSKINLIG BOTTENPANEL
-        BorderPane bottomBar = new BorderPane();
-        bottomBar.setPrefHeight(168);
-        bottomBar.setMaxHeight(168);
-        bottomBar.setPadding(new Insets(6, 26, 6, 26));
-        bottomBar.setMaxWidth(Double.MAX_VALUE);
-        bottomBar.setStyle("-fx-font-family: " + FONT_STACK + "; "
-                + "-fx-background-color: linear-gradient(to top, rgba(10, 14, 24, 0.86) 0%, rgba(10, 14, 24, 0.58) 88%, rgba(10, 14, 24, 0.0) 100%); "
-                + "-fx-border-color: rgba(122, 162, 247, 0.38); "
-                + "-fx-border-width: 1.5 0 0 0;");
-
-        HBox leftBottomBox = new HBox(18);
-        leftBottomBox.setAlignment(Pos.CENTER);
-        leftBottomBox.setPadding(new Insets(0, 6, 0, 6));
-        leftBottomBox.setMaxHeight(Region.USE_PREF_SIZE);
-        leftBottomBox.getChildren().addAll(
-                CombatArenaComponents.createEnergyOrbNode(player),
-                CombatArenaComponents.createDrawPileNode(player, () -> GameDialogs.showDeckViewerDialog(player))
-        );
-        BorderPane.setAlignment(leftBottomBox, Pos.CENTER_LEFT);
-        bottomBar.setLeft(leftBottomBox);
-
-        Pane fanHand = CombatArenaComponents.createFanHandNode(player, isEnemyTurnRunning, onPlayCard);
-        fanHand.setDisable(isEnemyTurnRunning);
-        BorderPane.setAlignment(fanHand, Pos.CENTER);
-        bottomBar.setCenter(fanHand);
-
-        HBox rightSection = new HBox(16);
-        rightSection.setAlignment(Pos.CENTER_RIGHT);
-        rightSection.setPadding(new Insets(0, 8, 0, 0));
-
-        VBox goldColumn = new VBox(5);
-        goldColumn.setAlignment(Pos.CENTER);
-
-        ImageView goldIcon = UIUtils.loadImageView("/images/icons/icon_gold.png", 74, 74);
-        Label goldValLbl = new Label(String.valueOf(player.getCredits()));
-        goldValLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #fde047;");
-        goldValLbl.setEffect(new DropShadow(6, Color.BLACK));
-
-        if (goldIcon != null) {
-            goldIcon.setEffect(new DropShadow(10, Color.BLACK));
-            goldColumn.getChildren().addAll(goldIcon, goldValLbl);
-        } else {
-            goldColumn.getChildren().add(goldValLbl);
-        }
-
-        boolean itemUsed = player.hasUsedItemThisBattle();
-        int itemCount = player.getInventory().size();
-        boolean bagDisabled = isEnemyTurnRunning || itemUsed || itemCount == 0;
-
-        VBox bagNode = createHudActionTile(
-                "/images/icons/icon_backpack.png",
-                "🎒",
-                itemUsed ? "USED" : "ITEMS (" + itemCount + ")",
-                "#38bdf8",
-                bagDisabled,
-                onOpenInventory
-        );
-
-        VBox endTurnNode = createHudActionTile(
-                "/images/icons/icon_end_turn.png",
-                "⏳",
-                "END TURN",
-                "#f7768e",
-                isEnemyTurnRunning,
-                onEndTurn
-        );
-
-        rightSection.getChildren().addAll(endTurnNode, bagNode);
-
-        if (player.isHasDodgeBoost() && !player.isUsedDodgeBoost()) {
-            VBox dodgeNode = createHudActionTile(
-                    "/images/icons/icon_dodge.png",
-                    "»",
-                    "2X DODGE", "#bb9af7",
-                    isEnemyTurnRunning,
-                    onActivateDodgeBoost
-            );
-            rightSection.getChildren().add(dodgeNode);
-        }
-        VBox classAbilityNode = createClassAbilityTile(
+// 3. BOTTENPANEL (Delegerad till CombatBottomBar)
+        BorderPane bottomBar = CombatBottomBar.build(
                 player,
                 selectedTarget,
                 encounter.getEnemies(),
                 isEnemyTurnRunning,
+                onPlayCard,
+                onOpenInventory,
+                onEndTurn,
+                onActivateDodgeBoost,
                 onUseClassAbility
         );
-        if (classAbilityNode != null) {
-            rightSection.getChildren().add(classAbilityNode);
-        }
-
-        rightSection.getChildren().add(goldColumn);
-        bottomBar.setRight(rightSection);
         arenaContent.setBottom(bottomBar);
         arenaContent.setPickOnBounds(false);
-        arenaContent.setViewOrder(-1.0); // Lyfter hela UI:t (Intel-kort, spelkort & bottomBar) framför fgOverlay!
-
+        arenaContent.setViewOrder(-1.0);
         Pane floatingTextLayer = new Pane();
         floatingTextLayer.setMouseTransparent(true);
-        floatingTextLayer.setViewOrder(-2.0); // Skadetext flyger allra längst fram
-        //foreground props
+        floatingTextLayer.setViewOrder(-2.0);
         Pane fgProps = ArenaAtmosphereEffect.createForegroundPropsLayer(currentBiome, isBossFight);
         fgProps.setEffect(new GaussianBlur(1.6));
-
         ImageView fgOverlay = SpriteLoader.loadBiomeForegroundImage(currentBiome, isBossFight);
         if (fgOverlay != null) {
             fgOverlay.fitWidthProperty().bind(arenaStack.widthProperty());
@@ -494,7 +367,6 @@ public class CombatViewBuilder {
             fgOverlay.setSmooth(true);
             fgOverlay.setMouseTransparent(true);
             fgOverlay.setEffect(new GaussianBlur(1.4));
-
             if (ArenaAtmosphereEffect.shouldRenderPropsBehindOverlay(currentBiome, isBossFight)) {
                 arenaStack.getChildren().addAll(arenaContent, fgProps, fgOverlay, floatingTextLayer);
             } else {
@@ -503,19 +375,17 @@ public class CombatViewBuilder {
         } else {
             arenaStack.getChildren().addAll(arenaContent, fgProps, floatingTextLayer);
         }
-
         contentPane.setCenter(arenaStack);
         contentPane.setBottom(null);
         return new CombatViewRefs(heroVisualNode, floatingTextLayer, bannerLabel, enemyVisualMap);
-
     }
-
     private static StackPane createEnemyIntelCard(
             Enemy enemy,
             boolean isSelected,
             boolean isEnemyTurnRunning,
             int auraDamageBonus,
             Consumer<Enemy> onSelectTarget
+
     ) {
         boolean isBoss = enemy.isBoss();
         boolean isElite = !isBoss && enemy.getType().isElite();
@@ -535,7 +405,6 @@ public class CombatViewBuilder {
         card.setEffect(shadow);
         card.setCache(true);
         card.setCacheHint(CacheHint.QUALITY);
-
         double innerW = INTEL_CARD_W - 4;
         double innerH = INTEL_CARD_H - 4;
         StackPane portraitHolder = buildCoverPortrait(
@@ -616,7 +485,6 @@ public class CombatViewBuilder {
         });
         return card;
     }
-
     private static HBox createMiniCornerPill(String iconPath, String fallback, String valueText, String accentHex) {
         HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
@@ -638,9 +506,7 @@ public class CombatViewBuilder {
         pill.getChildren().add(val);
         return pill;
     }
-
-    private static HBox createTranslucentStatPill(String iconPath, String fallback, String valueText, String
-            accentHex) {
+    private static HBox createTranslucentStatPill(String iconPath, String fallback, String valueText, String accentHex) {
         HBox pill = new HBox(3);
         pill.setAlignment(Pos.CENTER);
         pill.setMinWidth(Region.USE_PREF_SIZE);
@@ -661,83 +527,16 @@ public class CombatViewBuilder {
         pill.getChildren().add(val);
         return pill;
     }
-
     public static VBox createHudActionTile(String iconPath, String fallbackGlyph, String labelText,
                                            String accentHex, boolean disabled, Runnable onClick) {
-        VBox tile = new VBox(5);
-        tile.setAlignment(Pos.CENTER);
-        tile.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        tile.setStyle("-fx-background-color: transparent; "
-                + "-fx-opacity: " + (disabled ? "0.42" : "1.0") + "; "
-                + "-fx-cursor: " + (disabled ? "default" : "hand") + ";");
-        String borderColor = disabled ? "rgba(148, 163, 184, 0.35)" : accentHex;
-        String baseCircleStyle = "-fx-background-color: rgba(14, 18, 30, 0.42); "
-                + "-fx-border-color: " + borderColor + "; -fx-border-width: 1.8; "
-                + "-fx-border-radius: 34; -fx-background-radius: 34;";
-        String hoverCircleStyle = "-fx-background-color: rgba(20, 26, 42, 0.62); "
-                + "-fx-border-color: #fde047; -fx-border-width: 2.2; "
-                + "-fx-border-radius: 34; -fx-background-radius: 34;";
-        DropShadow baseShadow = new DropShadow(10, Color.color(0, 0, 0, 0.75));
-        DropShadow hoverShadow = new DropShadow(18, Color.web(accentHex, 0.72));
-        hoverShadow.setSpread(0.18);
-        Region outerRing = new Region();
-        outerRing.setPrefSize(76, 76);
-        outerRing.setMinSize(76, 76);
-        outerRing.setMaxSize(76, 76);
-        outerRing.setMouseTransparent(true);
-        outerRing.setStyle("-fx-background-color: transparent; "
-                + "-fx-border-color: " + (disabled ? "rgba(148, 163, 184, 0.18)" : accentHex + "55") + "; "
-                + "-fx-border-width: 1.3; -fx-border-radius: 38;");
-        StackPane iconCircle = new StackPane();
-        iconCircle.setPrefSize(66, 66);
-        iconCircle.setMinSize(66, 66);
-        iconCircle.setMaxSize(66, 66);
-        iconCircle.setStyle(baseCircleStyle);
-        iconCircle.setEffect(baseShadow);
-        Circle innerClip = new Circle(31, 31, 31);
-        iconCircle.setClip(innerClip);
-        ImageView iconView = UIUtils.loadImageView(iconPath, 52, 52);
-        if (iconView != null) {
-            iconView.setEffect(new DropShadow(6, Color.BLACK));
-            iconCircle.getChildren().add(iconView);
-        } else {
-            Label glyph = new Label(fallbackGlyph);
-            glyph.setStyle("-fx-font-size: 32px; -fx-text-fill: " + accentHex + ";");
-            iconCircle.getChildren().add(glyph);
-        }
-        StackPane orbHolder = new StackPane(outerRing, iconCircle);
-        Label lbl = new Label(labelText);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; "
-                + "-fx-text-fill: " + (disabled ? "#94a3b8" : accentHex) + "; -fx-letter-spacing: 0.6px;");
-        lbl.setEffect(new DropShadow(6, Color.BLACK));
-        tile.getChildren().addAll(orbHolder, lbl);
-        if (!disabled) {
-            tile.setOnMouseEntered(_ -> {
-                iconCircle.setStyle(hoverCircleStyle);
-                iconCircle.setEffect(hoverShadow);
-                outerRing.setStyle("-fx-background-color: transparent; -fx-border-color: #fde04799; -fx-border-width: 1.5; -fx-border-radius: 38;");
-                tile.setScaleX(1.06);
-                tile.setScaleY(1.06);
-            });
-            tile.setOnMouseExited(_ -> {
-                iconCircle.setStyle(baseCircleStyle);
-                iconCircle.setEffect(baseShadow);
-                outerRing.setStyle("-fx-background-color: transparent; -fx-border-color: " + accentHex + "55; -fx-border-width: 1.3; -fx-border-radius: 38;");
-                tile.setScaleX(1.0);
-                tile.setScaleY(1.0);
-            });
-            tile.setOnMouseClicked(_ -> onClick.run());
-        }
-        return tile;
+        return CombatBottomBar.createHudActionTile(iconPath, fallbackGlyph, labelText, accentHex, disabled, onClick);
     }
-
     private static StackPane buildCoverPortrait(Node portrait, double innerW, double innerH) {
         StackPane holder = new StackPane();
         holder.setPrefSize(innerW, innerH);
         holder.setMinSize(innerW, innerH);
         holder.setMaxSize(innerW, innerH);
         holder.setAlignment(Pos.CENTER);
-
         if (portrait instanceof ImageView iv && iv.getImage() != null) {
             double imgW = iv.getImage().getWidth();
             double imgH = iv.getImage().getHeight();
@@ -748,7 +547,6 @@ public class CombatViewBuilder {
                 double cropH = imgH;
                 double offsetX = 0;
                 double offsetY = 0;
-
                 if (imgRatio > targetRatio) {
                     cropW = imgH * targetRatio;
                     offsetX = (imgW - cropW) / 2.0;
@@ -763,7 +561,6 @@ public class CombatViewBuilder {
             iv.setFitHeight(innerH);
             iv.setSmooth(true);
         }
-
         Rectangle clip = new Rectangle(innerW, innerH);
         clip.setArcWidth(14);
         clip.setArcHeight(14);
@@ -771,10 +568,7 @@ public class CombatViewBuilder {
         holder.getChildren().add(portrait);
         return holder;
     }
-
-
-    private static void attachIntelCardHoverZoom(StackPane slot, StackPane card, String accentHex,
-                                                 boolean isSelected) {
+    private static void attachIntelCardHoverZoom(StackPane slot, StackPane card, String accentHex, boolean isSelected) {
         card.setMouseTransparent(true);
         Region hitZone = new Region();
         hitZone.setPrefSize(INTEL_CARD_W, INTEL_CARD_H);
@@ -817,86 +611,4 @@ public class CombatViewBuilder {
             hitZone.setOnMouseClicked(card.getOnMouseClicked());
         }
     }
-    private static VBox createClassAbilityTile(
-            Player player,
-            Enemy selectedTarget,
-            List<Enemy> allEnemies,
-            boolean isEnemyTurnRunning,
-            Runnable onUseClassAbility
-    ) {
-        PlayerClass pClass = player.getPlayerClass();
-        if (pClass == null) return null;
-
-        String iconPath;
-        String fallback;
-        String labelText;
-        boolean canUse;
-        String tooltipTitle;
-        String tooltipSub;
-        String tooltipBody;
-
-        switch (pClass) {
-            case IRON_VANGUARD -> {
-                var preview = ClassAbilityResolver.previewBlockToThorns(player);
-                iconPath = "/images/icons/icon_shieldbash.png";
-                fallback = "🛡";
-                canUse = !isEnemyTurnRunning && preview.canUse();
-
-                if (!preview.canUse()) {
-                    labelText = "NEED 6 BLK";
-                } else if (preview.nextThreshold() > 0) {
-                    labelText = "-" + preview.thornsGain() + " BLK → +" + preview.thornsGain() + " THN";
-                } else {
-                    labelText = "MAX: +" + preview.thornsGain() + " THN";
-                }
-
-                tooltipTitle = "Iron Retaliation";
-                tooltipSub = "CLASS ABILITY • THRESHOLDS: 6 / 10 / 14 BLOCK";
-                String nextStepInfo = (preview.nextThreshold() > 0)
-                        ? "\nNext tier at " + preview.nextThreshold() + " Block."
-                        : "\nMaximum tier reached!";
-                tooltipBody = (preview.canUse()
-                        ? "Spend " + preview.thornsGain() + " Block to gain +" + preview.thornsGain() + " Thorns this turn."
-                        : "Reach 6 Block to unlock (+1 Thorns for 1 Block).")
-                        + "\n\nTiers: 6 Blk (+1) • 10 Blk (+3) • 14 Blk (+5)"
-                        + nextStepInfo;
-            }
-            case PHANTOM_DANCER -> {
-                iconPath = "/images/icons/wind_swirl.png";
-                fallback = "🌪";
-                canUse = !isEnemyTurnRunning && ClassAbilityResolver.canUsePhantomDancerAbility(player, selectedTarget);
-                labelText = player.hasUsedClassAbilityThisBattle() ? "USED" : "PREPARE";
-                tooltipTitle = "Preparation";
-                tooltipSub = "CLASS ABILITY • 1x PER BATTLE";
-                tooltipBody = "Deal " + GameBalance.WIND_STRIKE_T1_BASE_DMG + " damage and apply max Weaken without spending Combat Dodge.\nRequires a Wind Strike card in your deck or hand.";
-            }
-            case VENOMANCER -> {
-                iconPath = "/images/icons/icon_poison.png";
-                fallback = "☠";
-                canUse = !isEnemyTurnRunning && ClassAbilityResolver.canUseVenomancerAbility(player, selectedTarget, allEnemies);
-                labelText = player.isVenomSplashActive() ? "ACTIVE" : (player.hasUsedClassAbilityThisBattle() ? "USED" : "SPLASH ☠");
-                tooltipTitle = "Toxic Splash";
-                tooltipSub = "CLASS ABILITY • 1x PER BATTLE";
-                tooltipBody = "For this turn, every direct attack also applies +1 Poison to all other alive enemies.";
-            }
-
-            default -> {
-                return null;
-            }
-        }
-
-        VBox tile = createHudActionTile(
-                iconPath,
-                fallback,
-                labelText,
-                pClass.getAccentColor(),
-                !canUse,
-                onUseClassAbility
-        );
-        UIUtils.attachRichTooltip(tile, tooltipTitle, tooltipSub, tooltipBody, pClass.getAccentColor());
-        return tile;
-    }
-
-
-
 }

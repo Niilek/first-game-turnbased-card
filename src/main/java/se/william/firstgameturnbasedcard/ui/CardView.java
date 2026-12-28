@@ -300,8 +300,8 @@ public class CardView extends StackPane {
         lbl.setEffect(new DropShadow(8, Color.BLACK));
         return lbl;
     }
-    private List buildRichEffectLines(CardType card, boolean armorShifted) {
-        List lines = new ArrayList<>();
+    private List<Node> buildRichEffectLines(CardType card, boolean armorShifted) {
+        List<Node> lines = new ArrayList<>();
         if (card.getTier() == CardType.CardTier.ELITE || card.getTier() == CardType.CardTier.ELITE_EVOLVED) {
             if (card.getCategory() == CardType.CardCategory.POISON) {
                 lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison", "#9ece6a"));
@@ -333,11 +333,12 @@ public class CardView extends StackPane {
             lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
             return lines;
         }
-        // Rustningskedjan (ARMOR_1, ARMOR_2, ARMOR_3) som skiftar skepnad i strid
         if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2 || card == CardType.ARMOR_3) {
-            int armorGain = (card == CardType.ARMOR_3)
-                    ? GameBalance.ADAMANTINE_PLATE_ARMOR
-                    : GameBalance.CHITIN_PLATING_ARMOR;
+            int armorGain = switch (card) {
+                case ARMOR_1 -> GameBalance.CHITIN_PLATING_ARMOR;
+                case ARMOR_2 -> GameBalance.IRON_CARAPACE_ARMOR;
+                default -> GameBalance.ADAMANTINE_PLATE_ARMOR;
+            };
             int thornsGain = switch (card) {
                 case ARMOR_1 -> GameBalance.CHITIN_PLATING_REPEAT_THORNS;
                 case ARMOR_2 -> GameBalance.IRON_CARAPACE_REPEAT_THORNS;
@@ -360,7 +361,7 @@ public class CardView extends StackPane {
             return lines;
         }
         if (card == CardType.DODGE_STEP_1 || card == CardType.DODGE_STEP_2) {
-            int dodgeGain = (card == CardType.DODGE_STEP_1) ? 4 : 6;
+            int dodgeGain = (card == CardType.DODGE_STEP_1) ? GameBalance.DODGE_STEP_T1_DODGE : GameBalance.DODGE_STEP_T2_DODGE;
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             lines.add(makeIconValueRow("/images/icons/icon_dodge.png", "»", "+" + dodgeGain + "% dodge", "#9ece6a"));
             return lines;
@@ -386,19 +387,22 @@ public class CardView extends StackPane {
             return lines;
         }
         if (card == CardType.POISON_JAB_1 || card == CardType.POISON_JAB_2) {
-            int charges = (card == CardType.POISON_JAB_1) ? 1 : 2;
+            int charges = (card == CardType.POISON_JAB_1)
+                    ? GameBalance.POISON_JAB_T1_VENOM_CHARGES
+                    : GameBalance.POISON_JAB_T2_VENOM_CHARGES;
             lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
             lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison • +" + charges + " chg", "#9ece6a"));
             return lines;
         }
         if (card == CardType.POISON_DARTS_1 || card == CardType.POISON_DARTS_2) {
-            int darts = (card == CardType.POISON_DARTS_1) ? 3 : 5;
-            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", darts + "x 3 poison", "#9ece6a"));
+            int darts = (card == CardType.POISON_DARTS_1) ? GameBalance.POISON_DARTS_T1_COUNT : GameBalance.POISON_DARTS_T2_COUNT;
+            int stacks = (card == CardType.POISON_DARTS_1) ? GameBalance.POISON_DARTS_T1_STACKS : GameBalance.POISON_DARTS_T2_STACKS;
+            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", darts + "x " + stacks + " poison", "#9ece6a"));
             lines.add(makeText("Random targets"));
             return lines;
         }
         if (card == CardType.UTILITY_VENOMVEINS_1 || card == CardType.UTILITY_VENOMVEINS_2) {
-            int charges = (card == CardType.UTILITY_VENOMVEINS_1) ? 3 : 5;
+            int charges = (card == CardType.UTILITY_VENOMVEINS_1) ? GameBalance.VENOM_VEINS_T1_CHARGES : GameBalance.VENOM_VEINS_T2_CHARGES;
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", "+" + charges + " venom", "#9ece6a"));
             return lines;
@@ -410,7 +414,6 @@ public class CardView extends StackPane {
             }
             return lines;
         }
-
         if (card.isDodgeDrawChainCard()) {
             int drawCount = switch (card) {
                 case UTILITY_DODGE_DRAW_1 -> GameBalance.DODGE_DRAW_T1_CARDS;
@@ -424,6 +427,13 @@ public class CardView extends StackPane {
             };
             lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", "Draw " + drawCount + " cards", "#7dcfff"));
             lines.add(makeIconValueRow("/images/icons/icon_dodge.png", "»", "+" + dodgeGain + "% dodge", "#9ece6a"));
+            return lines;
+        }
+        if (card.isEnergyChainCard()) {
+            int energy = (card == CardType.UTILITY_ENERGY_1) ? GameBalance.ENERGY_CARD_T1_ENERGY : GameBalance.ENERGY_CARD_T2_ENERGY;
+            int draw = (card == CardType.UTILITY_ENERGY_1) ? GameBalance.ENERGY_CARD_T1_DRAW : GameBalance.ENERGY_CARD_T2_DRAW;
+            lines.add(makeIconValueRow("/images/icons/icon_energy.png", "⚡", "+" + energy + " energy", "#e0af68"));
+            lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", draw == 1 ? "Draw 1 card" : "Draw " + draw + " cards", "#7dcfff"));
             return lines;
         }
         if (card.isShieldBashChainCard()) {
@@ -447,7 +457,7 @@ public class CardView extends StackPane {
                     makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
                     makeText("•"),
                     makeInlineIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
-                    makeText("1-3")
+                    makeText(GameBalance.FINISHER_LOW_DEBUFF_TURNS + "-" + GameBalance.FINISHER_HIGH_DEBUFF_TURNS)
             );
             lines.add(subRow);
             return lines;
@@ -458,7 +468,6 @@ public class CardView extends StackPane {
             int dmgPerCharge = isT1 ? GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE : GameBalance.WIND_STRIKE_T2_DMG_PER_CHARGE;
             int maxCharges = isT1 ? GameBalance.WIND_STRIKE_T1_MAX_CHARGES : GameBalance.WIND_STRIKE_T2_MAX_CHARGES;
             int maxConsume = isT1 ? GameBalance.WIND_STRIKE_T1_MAX_CONSUME : GameBalance.WIND_STRIKE_T2_MAX_CONSUME;
-
             HBox dmgRow = new HBox(2);
             dmgRow.setAlignment(Pos.CENTER);
             dmgRow.getChildren().addAll(
@@ -468,7 +477,6 @@ public class CardView extends StackPane {
                     makeText(" max " + maxCharges + ")")
             );
             lines.add(dmgRow);
-
             HBox consumeRow = new HBox(3);
             consumeRow.setAlignment(Pos.CENTER);
             consumeRow.getChildren().addAll(
@@ -479,36 +487,20 @@ public class CardView extends StackPane {
             return lines;
         }
         if (card == CardType.POISON_CATALYST) {
+            int consumePct = (int) Math.round(GameBalance.POISON_CATALYST_CONSUME_RATIO * 100);
             HBox dmgRow = new HBox(2);
             dmgRow.setAlignment(Pos.CENTER);
             dmgRow.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText("2x (50%"),
+                    makeText(GameBalance.POISON_CATALYST_DMG_MULT + "x (" + consumePct + "%"),
                     makeInlineIcon("/images/icons/icon_poison.png", "☠", "#9ece6a"),
                     makeText(")")
             );
             lines.add(dmgRow);
-
             Label killLbl = new Label("Kill: spread rest ☠");
             killLbl.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
             lines.add(killLbl);
             return lines;
-        }
-
-        if (card.getCategory() == CardType.CardCategory.UTILITY || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
-            String desc = card.getDescription().toLowerCase();
-            if (desc.contains("energy")) {
-                String energyVal = desc.replaceAll(".?(\\+?\\d+).", "$1");
-                lines.add(makeIconValueRow("/images/icons/icon_energy.png", "⚡", energyVal + " energy", "#e0af68"));
-            }
-            if (desc.contains("draw")) {
-                String drawCount = desc.replaceAll(".?draw\\s+(\\d+).", "$1");
-                String label = drawCount.equals("1") ? "Draw 1 card" : "Draw " + drawCount + " cards";
-                lines.add(makeIconValueRow("/images/cards/icon_draw.png", "🃏", label, "#7dcfff"));
-            }
-            if (!lines.isEmpty()) {
-                return lines;
-            }
         }
         Label descLbl = new Label(buildCardEffectText(card));
         descLbl.setWrapText(true);

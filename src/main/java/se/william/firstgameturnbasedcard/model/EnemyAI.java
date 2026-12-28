@@ -1,0 +1,353 @@
+package se.william.firstgameturnbasedcard.model;
+
+import java.util.concurrent.ThreadLocalRandom;
+
+public final class EnemyAI {
+
+    private EnemyAI() {}
+
+    // ==========================================
+    // 1. VÄLJ NÄSTA DRAG (INTENT)
+    // ==========================================
+    public static void rollNextIntent(Enemy enemy) {
+        enemy.incrementTurnCount();
+        int turnCount = enemy.getTurnCount();
+        EnemyType type = enemy.getType();
+        int roll = ThreadLocalRandom.current().nextInt(100);
+
+        // 1. BOSS-MÖNSTER (Unika taktiska cykler)
+        if (type.isBoss()) {
+            rollBossIntent(enemy, type, turnCount);
+            return;
+        }
+
+        // 2. ELITE-MÖNSTER
+        if (type.isElite()) {
+            rollEliteIntent(enemy, type, turnCount);
+            return;
+        }
+
+        // 3. SPAWN-ONLY ADDS & VANLIGA FIENDER
+        if (rollSpecialEnemyIntent(enemy, type, turnCount)) {
+            return;
+        }
+
+        rollStandardEnemyIntent(enemy, type, turnCount, roll);
+    }
+
+    private static void rollBossIntent(Enemy enemy, EnemyType type, int turnCount) {
+        switch (type) {
+            case ANGLERFISH -> {
+                if (enemy.isSubmerged()) {
+                    enemy.setIntent(Enemy.IntentType.LURE_CHARGE, 3, 0);
+                    return;
+                }
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 9, 4);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 8, (enemy.getRawArmor() < 2) ? 1 : 0);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 10, 5); // +5 bonusdmg om spelaren är förgiftad
+                }
+            }
+            case ANKYLOSAURUS -> {
+                if (enemy.isSubmerged()) {
+                    enemy.setIntent(Enemy.IntentType.LURE_CHARGE, 4, 0);
+                    return;
+                }
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 10, (enemy.getRawArmor() < 3) ? 1 : 0);
+                } else if (phase == 1) {
+                    int dmg = ((enemy.getBlock() > 0) ? 12 : 6) + enemy.getPermanentDamageBonus();
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, dmg, 0);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 5 + enemy.getPermanentDamageBonus(), 2);
+                }
+            }
+            case FORGE_COLOSSUS -> {
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 10, (enemy.getRawArmor() < 5) ? 1 : 0);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 5 + enemy.getOverheatBonusDamage(), 3);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 16 + enemy.getOverheatBonusDamage(), 0);
+                }
+            }
+            case STARFIRE_DRAGON -> {
+                int phase = (turnCount - 1) % 4;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.STARFIRE_BLAST, 18 + enemy.getPermanentDamageBonus(), 3);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 7 + enemy.getPermanentDamageBonus(), 3);
+                } else if (phase == 2) {
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 16, (enemy.getRawArmor() < 5) ? 1 : 0);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 26 + enemy.getPermanentDamageBonus(), 0);
+                }
+            }
+            default -> {
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0 && enemy.getRawArmor() < 6) {
+                    enemy.setIntent(Enemy.IntentType.BUFF_ARMOR, 1, 0);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 7, 2);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, enemy.getMaxDamage() + 3, 0);
+                }
+            }
+        }
+    }
+
+    private static void rollEliteIntent(Enemy enemy, EnemyType type, int turnCount) {
+        switch (type) {
+            case LIONFISH -> {
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 5, 2);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 4, 2);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+                }
+            }
+            case SABRE_TOOTH -> {
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 5 + enemy.getPermanentDamageBonus(), 3);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, 5 + enemy.getPermanentDamageBonus(), 4);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 4 + enemy.getPermanentDamageBonus(), 2);
+                }
+            }
+            case ARCH_MECHANIC -> {
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 13, 2);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 6, 2);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, 8, 7);
+                }
+            }
+            case NEBULA_MANTIS -> {
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 8, 2);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 11, 0);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 19, 0);
+                }
+            }
+            default -> enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+        }
+    }
+
+    private static boolean rollSpecialEnemyIntent(Enemy enemy, EnemyType type, int turnCount) {
+        switch (type) {
+            case ABYSSAL_JELLY -> {
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 3, 2);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 3, 0);
+                }
+                return true;
+            }
+            case LUMINOUS_MINNOW -> {
+                enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+                return true;
+            }
+            case ELECTRIC_EEL -> {
+                int phase = (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.BUFF_DAMAGE, 2, 2);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 2 + enemy.getPermanentDamageBonus(), 2);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+                }
+                return true;
+            }
+            case THORNBACK_BEETLE -> {
+                if (turnCount % 2 == 1) {
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 5, 0);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+                }
+                return true;
+            }
+            case SPORE_PUFF -> {
+                if (turnCount == 1) {
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 2, 0);
+                } else if (turnCount % 2 == 0) {
+                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 2, 2);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+                }
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    private static void rollStandardEnemyIntent(Enemy enemy, EnemyType type, int turnCount, int roll) {
+        int minDamage = enemy.getMinDamage();
+        int maxDamage = enemy.getMaxDamage();
+        Enemy.IntentType prevIntent = enemy.getNextIntent();
+
+        boolean isAggressiveHunter = (type == EnemyType.VELOCIRAPTOR
+                || type == EnemyType.ELECTRIC_EEL
+                || type == EnemyType.STEAM_HOUND
+                || type == EnemyType.VOID_STALKER);
+
+        boolean canPoison = (type == EnemyType.MORAY
+                || type == EnemyType.VENOM_VIPER
+                || type == EnemyType.TEMPLE_BASILISK
+                || type == EnemyType.ASTRAL_OCTOPUS);
+
+        int maxArmorCap = switch (type.getAct()) {
+            case 1 -> 2;
+            case 2 -> 3;
+            case 3 -> 4;
+            default -> 5;
+        };
+
+        boolean isDefensiveOrBuff = (prevIntent == Enemy.IntentType.DEFEND
+                || prevIntent == Enemy.IntentType.BUFF_ARMOR
+                || prevIntent == Enemy.IntentType.COMBO_STRIKE);
+
+        // A. Aggressiva jägare
+        if (isAggressiveHunter) {
+            if (turnCount > 1 && prevIntent != Enemy.IntentType.MULTI_STRIKE && roll < 30) {
+                enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, Math.max(2, (int) Math.round(minDamage * 0.6)), 2);
+            } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 45) {
+                enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, Math.max(2, (int) Math.round(minDamage * 0.75)), 2);
+            } else {
+                enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+            }
+            return;
+        }
+// B. Tank
+        boolean isTank = (type == EnemyType.RAZOR_CRAB
+                || type == EnemyType.ENRAGED_BEAR
+                || type == EnemyType.CLOCKWORK_SCARAB
+                || type == EnemyType.TEMPLE_GOLEM
+                || type == EnemyType.STAR_PANGOLIN);
+        if (isTank) {
+            if (isDefensiveOrBuff) {
+                enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + 1, (type.getAct() >= 3) ? 2 : 1);
+            } else if (enemy.getRawArmor() < maxArmorCap && roll < 35) {
+                enemy.setIntent(Enemy.IntentType.BUFF_ARMOR, 1, (type.getAct() >= 3) ? 4 : 3);
+            } else if (roll < 70) {
+                enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, Math.max(3, minDamage), Math.max(3, enemy.getBaseBlock() + 1));
+            } else {
+                enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+            }
+            return;
+        }
+// C. Bruiser
+        boolean isBruiser = (type == EnemyType.REEF_SHARK
+                || type == EnemyType.DIRE_BOAR
+                || type == EnemyType.MOSS_GOLEM
+                || type == EnemyType.CLOCKWORK_SCARAB
+                || type == EnemyType.SIEGE_DRILL
+                || type == EnemyType.VOID_STALKER
+                || type == EnemyType.OGRE);
+        if (isBruiser) {
+            if (prevIntent != Enemy.IntentType.BUFF_DAMAGE && turnCount % 2 == 1 && roll < 55) {
+                enemy.setIntent(Enemy.IntentType.BUFF_DAMAGE, (type.getAct() >= 3) ? 3 : 2, 2);
+            } else if (prevIntent == Enemy.IntentType.BUFF_DAMAGE || roll < 45) {
+                enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + enemy.getPermanentDamageBonus(), (type.getAct() >= 3) ? 1 : 0);
+            } else {
+                enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
+            }
+            return;
+        }
+// D. Specialist / Buffer
+        if (canPoison && roll < 45) {
+            enemy.setIntent(
+                    Enemy.IntentType.POISON_ATTACK,
+                    Math.max(2, minDamage / 2),
+                    GameBalance.getEnemyPoisonStacksForAct(type.getAct())
+            );
+        } else if (turnCount > 1 && prevIntent != Enemy.IntentType.BUFF_ALLIES && roll < 68) {
+            enemy.setIntent(Enemy.IntentType.BUFF_ALLIES, (type.getAct() >= 3) ? 3 : 2, 1);
+        } else {
+            enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
+        }
+    }
+    private static int randomDamage(Enemy enemy) {
+        int min = enemy.getMinDamage();
+        int max = Math.max(min, enemy.getMaxDamage());
+        return ThreadLocalRandom.current().nextInt(min, max + 1);
+    }
+    // ==========================================
+// 2. BOSSFASER & SPECIALMEKANIKER
+// ==========================================
+    public static boolean shouldTriggerSubmergePhase(Enemy enemy) {
+        EnemyType type = enemy.getType();
+        return (type == EnemyType.ANGLERFISH || type == EnemyType.ANKYLOSAURUS)
+                && enemy.getBossPhase() == 1
+                && enemy.isAlive()
+                && enemy.getHp() <= (type.getMaxHp() / 2);
+    }
+    public static void enterSubmergePhase(Enemy enemy) {
+        enemy.setBossPhase(2);
+        enemy.setSubmerged(true);
+        enemy.setLureChargeStacks(0);
+        enemy.setSubmergedTurns(0);
+        if (enemy.getType() == EnemyType.ANKYLOSAURUS) {
+            enemy.setLureMaxHp(18);
+            enemy.setLureHp(18);
+            enemy.gainBlock(6);
+            enemy.setIntent(Enemy.IntentType.LURE_CHARGE, 4, 0);
+        } else {
+            enemy.setLureMaxHp(13);
+            enemy.setLureHp(13);
+            enemy.gainBlock(4);
+            enemy.setIntent(Enemy.IntentType.LURE_CHARGE, 3, 0);
+        }
+    }
+    public static void surfaceFromAbyss(Enemy enemy) {
+        if (!enemy.isSubmerged()) return;
+        enemy.setSubmerged(false);
+        enemy.setBossPhase(3);
+        enemy.setLureHp(0);
+        if (enemy.getType() == EnemyType.ANKYLOSAURUS) {
+            enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 5 + enemy.getPermanentDamageBonus(), 2);
+        } else {
+            enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 5 + enemy.getLureChargeStacks(), 0);
+        }
+    }
+    public static void addHeat(Enemy enemy, int amount) {
+        if (enemy.getType() != EnemyType.FORGE_COLOSSUS || amount <= 0) return;
+        int prevHeat = enemy.getHeat();
+        int newHeat = Math.min(Enemy.MAX_HEAT, prevHeat + amount);
+        enemy.setHeat(newHeat);
+        if (prevHeat < Enemy.CRITICAL_HEAT && newHeat >= Enemy.CRITICAL_HEAT) {
+            enemy.addOverheatBonusDamage(2);
+        }
+        if (newHeat >= Enemy.MAX_HEAT && !enemy.isOverheated()) {
+            enemy.setOverheated(true);
+            enemy.addOverheatBonusDamage(2);
+        }
+    }
+    public static void triggerSteamVent(Enemy enemy, boolean forcedByPlayer) {
+        if (enemy.getType() != EnemyType.FORGE_COLOSSUS) return;
+        enemy.setHeat(0);
+        enemy.setOverheated(false);
+        enemy.setOverheatBonusDamage(0);
+        enemy.setBlock(0);
+        enemy.applyArmorShred(2, 2);
+        enemy.setSteamVentFlags(true, forcedByPlayer);
+    }
+}

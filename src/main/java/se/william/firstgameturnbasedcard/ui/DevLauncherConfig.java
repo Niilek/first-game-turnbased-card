@@ -1,13 +1,17 @@
 package se.william.firstgameturnbasedcard.ui;
 
-import se.william.firstgameturnbasedcard.model.CardType;
-import se.william.firstgameturnbasedcard.model.EncounterLogic;
-import se.william.firstgameturnbasedcard.model.ItemType;
-import se.william.firstgameturnbasedcard.model.Player;
+import se.william.firstgameturnbasedcard.model.*;
 
 import java.util.concurrent.ThreadLocalRandom;
 
 public class DevLauncherConfig {
+
+    public enum MetaPreset {
+        SAVED_FILE,       // Använder din vanliga sparfil (meta.properties)
+        FRESH_SAVE,       // Simulerar 0 meta-uppgraderingar (helt ny spelare)
+        MID_PROGRESSION,  // Simulerar halvvägs uppgraderad (bra för Akt 3-test)
+        MAXED_SAVE        // Simulerar maxade meta-uppgraderingar (bra för Akt 4-test)
+    }
 
     public enum StartScreenTarget {
         COMBAT,         // Hoppar direkt till striden på START_LEVEL
@@ -26,8 +30,17 @@ public class DevLauncherConfig {
         WIND_DODGE,   // Wind Cloak, Shadow Step, Phantom Veil & Wind Strike / Gale Tempest
         TEMPO_COMBO   // Energy, Draw, Combo & Elite-kort
     }
-
-    public static final int START_LEVEL = 5;
+    public static void applyMetaPreset() {
+        MetaProgression meta = MetaProgression.getInstance();
+        switch (META_PRESET) {
+            case FRESH_SAVE -> meta.applyDevOverride(0, 0, 0, 0);
+            case MID_PROGRESSION -> meta.applyDevOverride(2, 2, 1, 1);
+            case MAXED_SAVE -> meta.applyDevOverride(4, 4, 2, 3);
+            case SAVED_FILE -> meta.load();
+        }
+    }
+    public static final MetaPreset META_PRESET = MetaPreset.FRESH_SAVE;
+    public static final int START_LEVEL = 0;
     public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
     public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
 

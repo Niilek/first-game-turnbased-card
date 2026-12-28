@@ -14,13 +14,14 @@ public class SoundManager {
 
 
     private static long lastHoverPlayMs = 0L;
-    private static final Map<SoundEffect, AudioClip> CLIP_CACHE = new EnumMap<>(SoundEffect.class);
+    private static final Map<SoundEffect, List<AudioClip>> CLIP_POOL_CACHE = new EnumMap<>(SoundEffect.class);
     private static final Random RAND = new Random();
     private static boolean muted = false;
 
-    // Separata volymer för musik och ljudeffekter (musiken något höjd)
-    private static double musicVolume = 0.45;
-    private static double sfxVolume = 0.50;
+    // Separata volymer för musik och ljudeffekter
+    private static double musicVolume = 0.55;
+    private static double sfxVolume = 0.28;
+
 
     private static MediaPlayer bgmPlayer;
     private static MediaPlayer ambientPlayer;
@@ -33,11 +34,12 @@ public class SoundManager {
         CARD_HOVER("card_hover.wav", 1150, 20, true),
         CARD_PICK("card_pick.wav", 640, 65, true),
         CARD_FAN("card_fan.wav", 500, 180, false),
+        CHARGE_RUN("charge_run.wav", 180, 120, true),
         ATTACK("attack.wav", 220, 90, true),
-        SHIELD_BASH("attack.wav", 150, 160, false),
-        BLOCK("block.wav", 440, 110, true),
-        POISON("poison.wav", 680, 140, true),
+        SHIELD_BASH("shield_bash.wav", 150, 160, false),
         DODGE("dodge.wav", 880, 80, true),
+        BLOCK("block.wav", 440, 110, true),
+        SHIELD_BUFF("shield_buff.wav", 540, 150, true), POISON("poison.wav", 680, 140, true),
         HEAL("heal.wav", 520, 150, false),
         ENERGY("energy.wav", 740, 100, true),
         COIN("coin.wav", 980, 75, true),
@@ -45,8 +47,10 @@ public class SoundManager {
         VICTORY("victory.wav", 580, 260, false),
         SHOP_OPEN("shop.wav", 440, 180, false),
         REST_CAMPFIRE("rest.wav", 330, 220, false),
+
         // Environment
         THUNDER("rainthunder.wav", 95, 450, true);
+
 
         private final String fileName;
         private final double fallbackFreq;
@@ -70,7 +74,7 @@ public class SoundManager {
             }
             lastHoverPlayMs = now;
         }
-        // Långa miljöljud (som thunder.wav på 32s) spelas via MediaPlayer istället för AudioClip
+        // Långa miljöljud (som rainthunder.wav på 32s) spelas via MediaPlayer istället för AudioClip
         if (effect == SoundEffect.THUNDER) {
             playLongAmbientEffect(effect.fileName, 0.55);
             return;
@@ -84,18 +88,19 @@ public class SoundManager {
             return;
         }
 
-
         try {
-            AudioClip clip = CLIP_CACHE.computeIfAbsent(effect, SoundManager::loadClip);
-            if (clip != null) {
-                double rate = effect.varyPitch ? (0.90 + RAND.nextDouble() * 0.20) : 1.0;
+            List<AudioClip> pool = CLIP_POOL_CACHE.computeIfAbsent(effect, SoundManager::loadClipPool);
+            if (!pool.isEmpty()) {
+                AudioClip clip = pool.get(RAND.nextInt(pool.size()));
+                double rate = effect.varyPitch ? (0.92 + RAND.nextDouble() * 0.16) : 1.0;
                 double baseVol = 1.0;
 
                 if (effect == SoundEffect.CARD_HOVER) {
                     rate = 1.08 + RAND.nextDouble() * 0.14;
                     baseVol = 0.14;
-                } else if (effect == SoundEffect.SHIELD_BASH) {
-                    rate = 0.72;
+                } else if (effect == SoundEffect.SHIELD_BASH && pool.size() == 1) {
+                    // Om shield_bash saknar egen fil, sänk pitchen på attackljudet för tyngre duns
+                    rate = 0.74 + RAND.nextDouble() * 0.08;
                 }
 
                 clip.setRate(rate);
@@ -133,9 +138,24 @@ public class SoundManager {
         }
     }
 
-    private static AudioClip loadClip(SoundEffect effect) {
-        URL resource = SoundManager.class.getResource("/sounds/" + effect.fileName);
-        return resource != null ? new AudioClip(resource.toExternalForm()) : null;
+    /**
+     * Laddar grundfilen (t.ex. attack.wav) samt eventuella varianter (attack_2.wav, attack_3.wav, attack_4.wav).
+     */
+    private static List<AudioClip> loadClipPool(SoundEffect effect) {
+        List<AudioClip> clips = new ArrayList<>();
+        String baseName = effect.fileName.replaceFirst("\\.(wav|mp3)$", "");
+
+        String[] suffixes = {"", "_2", "_3", "_4"};
+        for (String suffix : suffixes) {
+            for (String ext : new String[]{".wav", ".mp3"}) {
+                URL resource = SoundManager.class.getResource("/sounds/" + baseName + suffix + ext);
+                if (resource != null) {
+                    clips.add(new AudioClip(resource.toExternalForm()));
+                    break;
+                }
+            }
+        }
+        return clips;
     }
 
     public static void setMuted(boolean isMuted) {

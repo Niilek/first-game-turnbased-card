@@ -215,20 +215,42 @@ public class Deck {
         };
     }
 
-    private boolean isAllowedForClass(CardType card, PlayerClass playerClass) {
+    public boolean isAllowedForClass(CardType card, PlayerClass playerClass) {
         if (card == null) return false;
         if (playerClass == null) return true;
-        if ((card == CardType.UTILITY_FORTIFY_1 || card == CardType.UTILITY_FORTIFY_2) && playerClass != PlayerClass.IRON_VANGUARD) {
-            return false;
+
+        // Iron Vanguard-exklusiva kort (Armor, Fortify, Shield Bash)
+        boolean isVanguardCard = card == CardType.ARMOR_1 || card == CardType.ARMOR_2 || card == CardType.ARMOR_3
+                || card == CardType.UTILITY_FORTIFY_1 || card == CardType.UTILITY_FORTIFY_2
+                || card.isShieldBashChainCard();
+        if (isVanguardCard) {
+            return playerClass == PlayerClass.IRON_VANGUARD;
         }
-        if ((card == CardType.UTILITY_UPWIND_1 || card == CardType.UTILITY_UPWIND_2) && playerClass != PlayerClass.PHANTOM_DANCER) {
-            return false;
+
+        // Phantom Dancer-exklusiva kort (Dodge Step, Dodge Draw, Upwind, Zephyr Dance, Wind Strike)
+        boolean isDancerCard = card == CardType.DODGE_STEP_1 || card == CardType.DODGE_STEP_2
+                || card.isDodgeDrawChainCard()
+                || card == CardType.UTILITY_UPWIND_1 || card == CardType.UTILITY_UPWIND_2
+                || card == CardType.UTILITY_ZEPHYR_DANCE
+                || card.isWindStrikeChainCard();
+        if (isDancerCard) {
+            return playerClass == PlayerClass.PHANTOM_DANCER;
         }
-        if ((card == CardType.UTILITY_VENOMVEINS_1 || card == CardType.UTILITY_VENOMVEINS_2) && playerClass != PlayerClass.VENOMANCER) {
-            return false;
+
+        // Venomancer-exklusiva kort (alla Poison-kort + Venom Veins)
+        boolean isVenomCard = card.getCategory() == CardType.CardCategory.POISON
+                || card == CardType.POISON_JAB_1 || card == CardType.POISON_JAB_2
+                || card == CardType.POISON_DARTS_1 || card == CardType.POISON_DARTS_2
+                || card == CardType.UTILITY_VENOMVEINS_1 || card == CardType.UTILITY_VENOMVEINS_2
+                || card == CardType.POISON_CATALYST;
+        if (isVenomCard) {
+            return playerClass == PlayerClass.VENOMANCER;
         }
+
+        // Övriga (Attack, Block, Combo, Energy, Block+Draw) är universella för alla klasser
         return true;
     }
+
 
     public int size() {return playerDeck.size();}
 

@@ -1,4 +1,4 @@
-ASSETS_MANIFEST.txt - Evolution Ascendant
+ASSETS_MANIFEST.txt - Evolution Ascendant (Uppdaterad 2026-12-27)
 
 Exakta Resurssokvagar (src/main/resources/)
 
@@ -7,11 +7,24 @@ Bakgrunder (images/backgrounds/):
 - Act 2 (FOREST): bg_forest.png, bg_forestboss.png
 - Act 3 (FORGE): bg_forge.png, bg_forgeboss.png
 - Act 4 (SPACE): bg_space.png, bg_spaceboss.png
+- Overgangar: transition_ocean_to_forest.png, transition_forest_to_forge.png, transition_forge_to_space.png, bg_victory.png
 - Framtida biotoper: bg_mountain.png, bg_temple.png, bg_templeboss.png
 - Ovriga skarmar: bg_title.png, bg_shop.jpg (inkl. vaggskylten "Drinking in shop is allowed"), bg_rest.jpg
 
-Hjaltar (images/hero/):
-- hero_act1.png, hero_act2.png, hero_act3.png, hero_act4.png
+Hjaltar & Evolutions-poser (images/hero/):
+Regel i SpriteLoader: Soker automatiskt efter klasspecifik akt-sprite (t.ex. hero_vanguard_act1.png) och poser (_attack, _bash, _impact, _block) med automatisk fallback till hero_act<X>.png.
+- Bas-fallbacks: hero_act1.png, hero_act2.png, hero_act3.png, hero_act4.png
+- Iron Vanguard (vanguard_):
+  * Act 1: hero_vanguard_act1.png, hero_vanguard_act1_bash.png, hero_vanguard_act1_impact.png
+  * Act 3: hero_vanguard_act3.png
+  * Act 4: hero_vanguard_act4.png
+- Phantom Dancer (dancer_):
+  * Act 1: hero_dancer_act1.png, hero_dancer_act1_attack.png
+  * Act 3: hero_dancer_act3.png
+  * Act 4: hero_dancer_act4_attack.png
+- Venomancer (venom_):
+  * Act 1–4: hero_venom_act1.png (+ _attack), hero_venom_act2.png (+ _attack), hero_venom_act3.png (+ _attack), hero_venom_act4.png (+ _attack)
+
 Fiender (images/enemies/):
 Regel i SpriteLoader: Letar automatiskt efter bade kompakt namn (brasssentinel.png) och snake_case (brass_sentinel.png), samt mappar velociraptor -> raptor.png.
 - Act 1: razorcrab.png, moray.png, electriceel.png, lionfish.png, anglerfish.png, anglerfish_submerged.png (Fas 2 Lure), abyssaljelly.png (Fas 2), luminousminnow.png (Fas 2)
@@ -42,9 +55,10 @@ Vagval (images/paths/):
 - path_battle.png, path_elite.png, path_boss.png, path_rest.png, path_shop.png
 
 Ljud (sounds/):
+Regel i SoundManager: Laddar automatiskt grundfil + upp till 3 varianter (_2, _3, _4) per ljudeffekt med slumpmassig pitch-variation.
 - Musik: bgm_title.wav, bgm_act1.wav, bgm_act1_boss.wav, bgm_act2.wav, bgm_act2_boss.wav, bgm_act3.wav, bgm_act3_boss.wav, bgm_act4.wav, bgm_act4_boss.wav
-- SFX: attack.wav, block.wav, card_fan.wav, card_hover.wav, card_pick.wav, coin.wav, dodge.wav, energy.wav, heal.wav, hit.wav, poison.wav, rainthunder.wav, rest.wav, shop.wav, victory.wav
+- SFX: attack.wav (_2, _3, _4), block.wav (_2, _3), shield_buff.wav, shield_bash.wav (valfri, faller tillbaka pa nedpitchad attack), charge_run.wav (valfri), card_fan.wav, card_hover.wav, card_pick.wav, coin.wav, dodge.wav, energy.wav, heal.wav, hit.wav (_2, _3, _4), poison.wav (_2), rainthunder.wav, rest.wav, shop.wav, victory.wav
 
 Karaktersportratt (images/portraits/):
-- Hjalte: hero_act1.png, hero_act2.png, hero_act3.png, hero_act4.png
+- Hjalte: Soker forst hero_<klass>_act<X>.png och faller tillbaka pa hero_act1.png – hero_act4.png (eller hjaltens sprite).
 - Fiender: <fiendenamn>.png i kompakt gemener utan mellanslag (inkl. thornbackbeetle.png, sporepuff.png). Faller automatiskt tillbaka pa frilagd sprite i images/enemies/ om portratt saknas (inkl. under Fas 2 sa toppkortet forblir statiskt).
