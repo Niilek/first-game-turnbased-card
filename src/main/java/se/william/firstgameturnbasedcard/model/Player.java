@@ -362,10 +362,6 @@ public class Player {
         if (this.permanentTurnStartBlock > 0) {
             addBlock(this.permanentTurnStartBlock);
         }
-        // Phantom Dancer: +1 Block per 2 Wind Charges vid start av tur
-        if (this.playerClass == PlayerClass.PHANTOM_DANCER && this.windCharges >= 2) {
-            addBlock(this.windCharges / 2);
-        }
         this.usedClassAbilityThisTurn = false;
         this.activeCardBlockBonus = this.nextTurnCardBlockBonus;
         this.nextTurnCardBlockBonus = 0;

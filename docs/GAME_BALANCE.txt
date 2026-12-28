@@ -1,14 +1,15 @@
-GAME_BALANCE.txt - Evolution Ascendant (Synkad mot kod 2026-12-27)
+GAME_BALANCE.txt - Evolution Ascendant (Synkad mot kod)
 
 1. Spelarens Kärnsystem & Resurser (GameBalance.java / Player.java)
-- Grundvärden: Start-HP 30, Start-Energi 3 (PLAYER_MAX_ENERGY = 5), Start-Max-Dodge 20% (absolut tak 60%), Max-Armor 50, Start-Armor Penetration 0, Turn-1 Start-Block +5 (PLAYER_TURN_1_START_BLOCK).
+- Grundvärden: Start-HP 30, Start-Energi 3 (PLAYER_MAX_ENERGY = 5), Start-Max-Dodge 20% (absolut tak 45%, temp boost tak 60%), Max-Armor 10, Start-Armor Penetration 0, Turn-1 Start-Block +5 (PLAYER_TURN_1_START_BLOCK).
 - Meta-Progression (MetaProgression.java / MetaUpgradeDialog.java):
   * Sparas lokalt i ~/.firstgameturnbasedcard/meta.properties.
   * Astral Shards delas ut efter varje run skalat efter nådd Akt (Akt 1: 2/lvl, Akt 2: 3/lvl, Akt 3: 6/lvl, Akt 4: 9/lvl), Elites (+5/st), Bossar (+6 / +12 / +22 / +32) och kampanjseger (+25).
   * Uppgraderingar (med gratis obegränsad Respec):
     - Merchant's Favor (GOLD): +15 Startguld/rank (Max 4, kostnad 15/30/45/60).
     - Vitality Core (MAX_HP): +5 Max & Start-HP/rank (Max 4, kostnad 20/35/50/65).
-    - Reinforced Plating (ARMOR): +1 Base Armor/rank (Max 2, kostnad 40/80).
+    - Vanguard Bulwark (START_BLOCK): +3 Start-Block varje tur/rank (Max 2, kostnad 25/45).
+    - Reinforced Plating (ARMOR): +1 Base Armor (Max 1, kostnad 45).
     - Shatter Edge (ARMOR_PEN): +1 Armor Penetration/rank (Max 3, kostnad 30/60/90).
   * DevLauncherConfig stöder MetaPreset (SAVED_FILE, FRESH_SAVE, MID_PROGRESSION, MAXED_SAVE) för isolerade balanstester.
 - Dodge Cash-In (Evolution): Kostnad 15% Dodge -> +3% Base Dodge, +4% Max Dodge (behåller buffert mot Start-Max-Dodge 20%).
@@ -20,7 +21,7 @@ GAME_BALANCE.txt - Evolution Ascendant (Synkad mot kod 2026-12-27)
   * Automatiskt: +5 Max HP permanent vid besegrad Akt-boss.
   * Val (1 st): +1 Base Armor, +1 Armor Penetration, +8% Base & Max Dodge eller Full Heal + 25g.
 - Elite-isolering & Vinstbonus (EncounterLogic.java / VictoryOverlay.java):
-  * Enbart vid Elite-noden (level % 4 == 2) med följeslagare. Ger +60% guld, +5 Max HP permanent samt val mellan alla 3 tematiska Elite-kort för respektive akts Elite-fiende.
+  * Enbart vid Elite-noden (level % 4 == 2) med 3-fienders synergi-formation. Ger +60% guld, +5 Max HP permanent samt val mellan alla 3 tematiska Elite-kort för respektive akts Elite-fiende.
 
 2. Försvarslager, Klass-Abilities & Offermekaniker
 - Skadeordning: Armor reducerar inkommande skada först per träff; därefter Block; därefter HP.
@@ -30,37 +31,40 @@ GAME_BALANCE.txt - Evolution Ascendant (Synkad mot kod 2026-12-27)
 - Klass-Abilities (ClassAbilityResolver.java):
   * Iron Vanguard — Iron Retaliation (1x per tur): Konsumerar Block för att ge Thorns enligt trappan 6 Block (+1 Thorns), 10 Block (+2 Thorns), 14 Block (+4 Thorns).
   * Phantom Dancer — Preparation (1x per strid): Gör 4 skada och applicerar max Weaken utan att förbruka Combat Dodge (kräver Wind Strike i lek/hand).
-  * Venomancer — Toxic Splash (1x per strid): Under resten av turen applicerar varje direkt attackkort även Poison lika med kortets energikostnad på samtliga övriga levande fiender.
-- Wind Charges (combo-poäng): Max 6 (MAX_WIND_CHARGES). Phantom Dancer får nu +1 Wind Charge per spenderad energi på direkta ATTACK/COMBO-kort (utöver aktiva Dodge-kort). Nollställs per strid.
+  * Venomancer — Toxic Splash (1x per strid): Under resten av turen applicerar varje attack/giftkort Poison lika med kortets energikostnad + 1 bonus-Poison per konsumerad Venom Charge (upp till energikostnaden) på samtliga övriga levande fiender.
+- Wind Charges (combo-poäng): Max 6 (MAX_WIND_CHARGES). Phantom Dancer får +1 Wind Charge per spenderad energi på direkta ATTACK/COMBO-kort (utöver aktiva Dodge-kort), samt får +1 passiv Block per 2 Wind Charges i början av varje runda. Nollställs per strid.
 - Wind strike (1E, Tier 1) / Gale tempest (2E, Tier 2):
-  * Base damage T1: 4. Konsumerar Wind Charges (T1 max 3, T2 max 5; +1 dmg & +3% Weaken per charge) samt sekundärt earnedCombatDodge.
+  * Base damage T1: 4 (T2: 8). Konsumerar Wind Charges (T1 max 3, T2 max 5; +2/+3 dmg per charge) samt sekundärt earnedCombatDodge för Weaken.
   * Weaken använder Math.max med fast reduktionsgolv (1 / 2 / 3 beroende på nivå) så att låga slag aldrig får noll-effekt.
 - Shield bash (1E, Tier 1) / Reckless assault (1E, Tier 2): Konsumerar 50% Block; skada baseras på Block-kvot + Armor; applicerar Armor Shred (-1 till -3 / -4, 1–3t).
 - Upwind (1E) / Upwind+ (1E): +3% / +5% Combat Dodge i början av nästa 3 turer (stackar upp till 4t).
 
 3. Klassystem, Startlek & Kortmatris (PlayerClass.java / Deck.java / CardType.java)
-- Startlek: 12 kort totalt (10 universella + 2 signaturkort). Handstorlek: 5.
+- Startlek: 12 kort totalt (10 universella + 2 signaturkort) + 1 startdraftkort (13 kort). Handstorlek: 5.
   * Universell bas (10): 3x ATTACK_1, 1x ATTACK_2, 3x BLOCK_1, 1x BLOCK_2, 2x COMBO_1.
 - Klasser & Kortfiltrering (Deck.isAllowedForClass):
-  * Iron Vanguard: Startar med ARMOR_1 + UTILITY_SHIELD_BASH_1. Exklusiv tillgång till Armor-, Fortify- och Shield Bash-kedjorna.
-  * Phantom Dancer: Startar med DODGE_STEP_1 + UTILITY_WIND_STRIKE_1. Exklusiv tillgång till Dodge Step-, Dodge Draw-, Upwind-, Zephyr Dance- och Wind Strike-kedjorna.
-  * Venomancer: Startar med POISON_1 + POISON_JAB_1. Exklusiv tillgång till samtliga Poison-kort, Poison Jab, Poison Darts, Venom Veins och Poison Catalyst.
+  * Iron Vanguard: Startar med UTILITY_FORTIFY_1 + UTILITY_SHIELD_BASH_1. Exklusiv tillgång till Armor-, Fortify- och Shield Bash-kedjorna.
+  * Phantom Dancer: Startar med UTILITY_UPWIND_1 + UTILITY_WIND_STRIKE_1. Exklusiv tillgång till Dodge Step-, Dodge Draw-, Upwind-, Zephyr Dance- och Wind Strike-kedjorna.
+  * Venomancer: Startar med UTILITY_VENOMVEINS_1 + POISON_JAB_1. Exklusiv tillgång till samtliga Poison-kort, Poison Jab, Poison Darts, Venom Veins och Poison Catalyst.
 - Shifting Armor-kedja: ARMOR_1 (Chitin plating, +1 Armor / +1 Thorns), ARMOR_2 (Iron carapace, +1 Armor / +2 Thorns), ARMOR_3 (Adamantine plate, +2 Armor / +3 Thorns).
 - Draft & Lek-tak: Energy-kedjan max 1; Block+Draw, Dodge+Draw, Shield Bash och Wind Strike max 2.
-- Kända kodavvikelser att notera:
-  * UTILITY_BULWARK_PREP finns fortfarande i CardType.java.
-  * POISON_JAB_1/2 applicerar Poison lika med rullad skada (target.applyPoison(dmg)).
 
 4. Akt-rosters, AI-roller & Bossförmågor (EnemyType.java / Enemy.java / EnemyAI.java / EnemyTurnExecutor.java)
-- Max 4 fiender i strid, max 2 av samma typ. Aggressiva jägare rullar ej ren Defend/BuffArmor; tunga tanks kan göra Heavy Strike med Armor Shred (-1 i Akt 1–2, -2 i Akt 3–4).
-- Akt 1 (OCEAN): Razor crab (13 HP), Moray (10 HP), Electric eel (14 HP). Elite: Lionfish (26 HP) + Abyssal jelly (13 HP). Boss: Anglerfish (34 HP, 15% Res; öppnar med 7 dmg + 3 Poison) — Fas 2 (<=50% HP): Lure 13 HP, spawnar Abyssal jelly & Luminous minnow (9 HP, +1 Aura Dmg), ytar efter 3 rundor eller när Lure bryts.
-- Akt 2 (FOREST): Primal bear (28 HP), Velociraptor (16 HP), Venom viper (15 HP), Spore puff (12 HP; Spore Cloud +2 Poison i bossfight). Elite: Sabre tooth (35 HP) + Thornback beetle (20 HP, 3-4 dmg, +1 Enrage/tur). Boss: Ankylosaurus (48 HP, 30% Res, startar med Velociraptor) — Fas 2 (<=50% HP): Shell Lock 18 HP, +6 Block, +4 Charge/runda, spawnar Thornback beetle & Velociraptor.
-- Akt 3 (FORGE): Steam hound (21 HP), Clockwork scarab (30 HP), Brass sentinel (32 HP, 9-13 dmg). Elite: Arch mechanic (44 HP). Boss: Forge colossus (80 HP, 45% Res) — Heat 0–6 (+1/tur & träff; 4+ Critical +2 dmg; 6 Overheat +2 dmg till; block-break vid >=4 Heat tvingar fram Steam Vent med -2 Armor 2t).
-- Akt 4 (SPACE): Star wisp (16 HP), Void stalker (33 HP), Astral octopus (35 HP), Star pangolin (40 HP). Elite: Nebula mantis (58 HP). Boss: Starfire dragon (96 HP, 17-22 dmg, 40% Res) — 4-stegs cykel (STARFIRE_BLAST, MULTI_STRIKE, DEFEND, HEAVY_STRIKE). Fas 2 (<=50% HP): Astral Rift (stashedStarfireDragon + 3 Astral portals 20 HP; var 3:e runda Rift Melt -1 Armor 2t; spawnar Star wisp eller Overcharge +1 dmg vid 4 fiender). Fas 3: återvänder med astralCharge (max +3 dmg).
+- Encounter-regler (EncounterLogic.java): Max 4 fiender i strid, max 2 av samma typ. Vanliga Trio/Duo-strider har max 1 tung fiende (CP >= 3). Swarm (4 fiender) förekommer tidigast från level 6 med 0 Tanks och max 1 Bruiser.
+- Akt 1 (OCEAN): Razor crab (13 HP), Moray (10 HP), Reef shark (18 HP), Electric eel (12 HP).
+  * Elite: Razor crab (Taunt) + Lionfish (34 HP, startar med 2 Thorns / Toxic Spines) + Luminous minnow (9 HP, +1 Aura Dmg).
+  * Boss: Anglerfish (44 HP, 15% Res) — Fas 2 (<=50% HP): Lure 17 HP, spawnar Abyssal jelly & Luminous minnow, ytar efter 3 rundor eller när Lure bryts.
+- Akt 2 (FOREST): Primal bear (32 HP), Dire boar (26 HP), Velociraptor (19 HP), Venom viper (18 HP), Moss golem (38 HP), Thornback beetle (22 HP), Spore puff (14 HP).
+  * Elite: Primal bear (Taunt) + Sabre tooth (52 HP, Blood Frenzy: +1 permanent dmg vid HP-träff) + Thornback beetle (buffar Sabre tooth +1 dmg/tur).
+  * Boss: Ankylosaurus (70 HP, 25% Res, startar med Dire boar bakom sig) — Fas 2 (<=50% HP): Shell Lock 24 HP, +8 Block, +4 Charge/runda, spawnar Thornback beetle & Velociraptor. Fas 3 (Surface): +2 permanent dmg & 8x2 Multi-Strike.
+- Akt 3 (FORGE): Clockwork scarab (28 HP), Brass sentinel (30 HP), Steam hound (20 HP), Siege drill (42 HP, 8-12 dmg).
+  * Elite: Brass sentinel (Taunt) + Arch mechanic (60 HP, Overclock Ally: +5 Block & +1 dmg till allierad vid Combo Strike) + Steam hound.
+  * Boss: Forge colossus (92 HP, 35% Res) — Heat 0–6 (+1/tur & träff; 4+ Critical +2 dmg; 6 Overheat +2 dmg till); Multi-Strike 8x2; Steam Vent vid Overheat eller Block-break vid >=4 Heat ger -2 Armor (2t), +1 permanent dmg och spawnar en Steam hound (max 2).
+- Akt 4 (SPACE): Star pangolin (40 HP), Astral octopus (35 HP, 10-13 dmg), Void stalker (33 HP, 9-13 dmg).
+  * Elite: Star pangolin (Taunt, 4 Armor) + Nebula mantis (76 HP, Apex Predator: +2 permanent dmg för varje fallen allierad) + Void stalker.
+  * Boss: Starfire dragon (115 HP, 17-22 dmg, 40% Res) — Fas 2 (<=50% HP, 1x per strid): Astral Rift (3 Astral portals 20 HP; var 3:e runda Rift Melt -1 Armor 2t; spawnar Star wisp 12 HP med attack/combo-AI). Fas 3: Portaler rensas bort, draken slukar ev. kvarvarande Star Wisps (+2 dmg & +8 Block) och återvänder med astralCharge (max +3 dmg).
 - Sparade alt-fiender i EnemyType.java: Biome.TEMPLE (Temple golem, Temple basilisk, Relic sentinel, Solar archon) & Biome.MOUNTAIN (Ogre, Mountain yeti, Ogre chief, Warrior monk).
-- Taunt & BUFF_ALLIES: Tank-roller (t.ex. Razor crab, Thornback beetle, Clockwork scarab, Brass sentinel, Star pangolin, Temple golem, samt Ankylosaurus ovan ytan) har aktiv Taunt när block > 0. Support/buffer-roller (Abyssal jelly, Luminous minnow, Brass sentinel) kan rulla BUFF_ALLIES (+1/+2 Block till allierade, +2 eget Block).
 
 5. Ekonomi, Shop & Rest (ShopScreen.java / GameBalance.java)
 - Shop Burn: 14 + (act-1)*4 g | Shop Upgrade: 22 + (act-1)*5 g | Rest Burn: 10 g | Rest Heal: 10 HP.
-- Unika items: Piercing fang (32g, +1 Pen), Ring of regeneration (26g, +1 HP/tur i 3 rundor i Player.java), Wind cloak (38g, +5% Base/Max Dodge).
-- Gear-kedja: Chainmail (36g, +1 Base Armor) -> Dragon scale (44g, ersätter Chainmail, totalt +2 Base Armor).
+- Unika items: Piercing fang (32g, +1 Pen), Ring of regeneration (26g, +1 HP/tur i 3 rundor), Chainmail (36g, +1 Base Armor) -> Dragon scale (44g, ersätter Chainmail, totalt +2 Base Armor).
