@@ -81,6 +81,8 @@ public class CombatController {
     }
 
     public void refreshScreen(String bannerText) {
+        CombatAnimator.stopAllIdleAnimations();
+        UIUtils.hideAndClearAllTooltips();
         this.statusBannerText = bannerText;
         for (Enemy e : encounter.getEnemies()) {
             enemyMaxHpMap.putIfAbsent(e, e.getHp());
@@ -112,6 +114,17 @@ public class CombatController {
 
         if (currentRefs != null && currentRefs.floatingTextLayer() != null && !activeFloatingBadges.isEmpty()) {
             currentRefs.floatingTextLayer().getChildren().addAll(activeFloatingBadges);
+        }
+    }
+
+    public void disposeBattleBackdrop() {
+        CombatAnimator.stopAllIdleAnimations();
+        UIUtils.hideAndClearAllTooltips();
+        if (this.backdropCache != null) {
+            ArenaAtmosphereEffect.stopLayerAnimations(this.backdropCache.atmosphereParticles());
+            ArenaAtmosphereEffect.stopLayerAnimations(this.backdropCache.depthLighting());
+            ArenaAtmosphereEffect.stopLayerAnimations(this.backdropCache.fgProps());
+            this.backdropCache = null;
         }
     }
 
@@ -159,7 +172,10 @@ public class CombatController {
                     }
                     if (!encounter.hasAliveEnemies()) {
                         PauseTransition winPause = new PauseTransition(Duration.millis(400));
-                        winPause.setOnFinished(_ -> onBattleVictory.run());
+                        winPause.setOnFinished(_ -> {
+                            CombatAnimator.stopAllIdleAnimations();
+                            onBattleVictory.run();
+                        });
                         winPause.play();
                     }
                 }
@@ -404,7 +420,11 @@ public class CombatController {
                 // onSequenceComplete: lås upp kontrollerna, kolla Starfire Dragon återkomst, eller gå vidare till vinst
                 () -> {
                     isCardAnimationRunning = false;
-                    if (!player.isAlive()) { onPlayerDefeat.run(); return; }
+                    if (!player.isAlive()) {
+                        CombatAnimator.stopAllIdleAnimations();
+                        onPlayerDefeat.run();
+                        return;
+                    }
                     if (encounter.checkAndReturnStarfireDragon()) {
                         statusBannerText = "All portals shattered! Starfire Dragon returns to the battlefield!";
                         SoundManager.play(SoundManager.SoundEffect.ATTACK);
@@ -412,12 +432,16 @@ public class CombatController {
 
                     if (!encounter.hasAliveEnemies()) {
                         PauseTransition winPause = new PauseTransition(Duration.millis(400));
-                        winPause.setOnFinished(_ -> onBattleVictory.run());
+                        winPause.setOnFinished(_ -> {
+                            CombatAnimator.stopAllIdleAnimations();
+                            onBattleVictory.run();
+                        });
                         winPause.play();
                     } else {
                         refreshScreen(statusBannerText);
                     }
                 }
+
         );
     }
 

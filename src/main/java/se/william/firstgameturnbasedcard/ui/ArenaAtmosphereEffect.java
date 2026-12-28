@@ -557,11 +557,12 @@ public class ArenaAtmosphereEffect {
     public static Pane createForegroundPropsLayer(Biome biome, boolean isBoss) {
         Pane layer = new Pane();
         layer.setMouseTransparent(true);
+        List<Animation> activeAnimations = new ArrayList<>();
 
         switch (biome) {
             case OCEAN -> {
-                addCornerProp(layer, "/images/props/prop_coral_left.png", 0.01, 0.72, 175, false, false, null);
-                addCornerProp(layer, "/images/props/prop_starfish_right.png", 0.87, 0.76, 130, false, false, null);
+                addCornerProp(layer, "/images/props/prop_coral_left.png", 0.01, 0.72, 175, false, false, null, activeAnimations);
+                addCornerProp(layer, "/images/props/prop_starfish_right.png", 0.87, 0.76, 130, false, false, null, activeAnimations);
             }
             case FOREST -> {
                 ImageView topCanopy = UIUtils.loadImageView("/images/props/prop_vines_top.png", 0, 0);
@@ -569,7 +570,7 @@ public class ArenaAtmosphereEffect {
                     topCanopy.setPreserveRatio(true);
                     topCanopy.setSmooth(true);
                     topCanopy.setMouseTransparent(true);
-                    topCanopy.setFitHeight(0); // VIKTIGT: låt bredden ensam styra skalan!
+                    topCanopy.setFitHeight(0);
                     topCanopy.fitWidthProperty().bind(layer.widthProperty());
                     topCanopy.setLayoutX(0);
                     topCanopy.setLayoutY(-350);
@@ -580,33 +581,32 @@ public class ArenaAtmosphereEffect {
 
                     layer.getChildren().add(topCanopy);
                 }
-                // Svampar nere till höger med mjukt pulserande bioluminiscent sken
-                addCornerProp(layer, "/images/props/prop_mushrooms_right.png", 0.88, 0.74, 135, false, false, "#fbbf24");
+                addCornerProp(layer, "/images/props/prop_mushrooms_right.png", 0.88, 0.74, 135, false, false, "#fbbf24", activeAnimations);
             }
-
             case FORGE -> {
-                addCornerProp(layer, "/images/props/prop_chain_left.png", 0.52, 0.82, 175, false, false, null);
+                addCornerProp(layer, "/images/props/prop_chain_left.png", 0.52, 0.82, 175, false, false, null, activeAnimations);
                 if (!layer.getChildren().isEmpty()) {
                     javafx.scene.effect.ColorAdjust chainTone = new javafx.scene.effect.ColorAdjust();
-                    chainTone.setBrightness(0.1); // Sänk för mörkare järn (t.ex. -0.25 till -0.45)
+                    chainTone.setBrightness(0.1);
                     chainTone.setContrast(0.04);
                     layer.getChildren().getLast().setEffect(chainTone);
                 }
-            addCornerProp(layer, "/images/props/prop_anvil_shards_right.png", 0.04, 0.60, 175, false, false, null);
+                addCornerProp(layer, "/images/props/prop_anvil_shards_right.png", 0.04, 0.60, 175, false, false, null, activeAnimations);
                 if (!layer.getChildren().isEmpty()) {
                     javafx.scene.effect.ColorAdjust chainTone = new javafx.scene.effect.ColorAdjust();
-                    chainTone.setBrightness(-0.05); // Sänk för mörkare järn (t.ex. -0.25 till -0.45)
+                    chainTone.setBrightness(-0.05);
                     chainTone.setContrast(0.04);
                     layer.getChildren().getLast().setEffect(chainTone);
                 }
             }
             case SPACE -> {
-                addCornerProp(layer, "/images/props/prop_crystal_left.png", 0.02, 0.68, 155, true, false, "#c084fc");
-                addCornerProp(layer, "/images/props/prop_rune_rock_right.png", 0.88, 0.70, 145, true, false, "#38bdf8");
+                addCornerProp(layer, "/images/props/prop_crystal_left.png", 0.02, 0.68, 155, true, false, "#c084fc", activeAnimations);
+                addCornerProp(layer, "/images/props/prop_rune_rock_right.png", 0.88, 0.70, 145, true, false, "#38bdf8", activeAnimations);
             }
             default -> {}
         }
 
+        layer.getProperties().put("activeAnimations", activeAnimations);
         return layer;
     }
     public static boolean shouldRenderPropsBehindOverlay(Biome biome, boolean isBoss) {
@@ -617,7 +617,8 @@ public class ArenaAtmosphereEffect {
     }
 
     private static void addCornerProp(Pane layer, String path, double pctX, double pctY,
-                                      double targetHeight, boolean floating, boolean swaying, String glowHex) {
+                                      double targetHeight, boolean floating, boolean swaying, String glowHex,
+                                      List<Animation> animations) {
         javafx.scene.image.ImageView iv = UIUtils.loadImageView(path, 0, targetHeight);
         if (iv == null) return;
 
@@ -625,13 +626,11 @@ public class ArenaAtmosphereEffect {
         iv.setSmooth(true);
         iv.setMouseTransparent(true);
         iv.setCache(true);
-        iv.setCacheHint(CacheHint.QUALITY);
+        iv.setCacheHint(floating || swaying ? CacheHint.SPEED : CacheHint.QUALITY);
         iv.layoutXProperty().bind(layer.widthProperty().multiply(pctX));
         iv.layoutYProperty().bind(layer.heightProperty().multiply(pctY));
 
         layer.getChildren().add(iv);
-
-        List<Animation> propAnims = new ArrayList<>();
 
         if (floating) {
             TranslateTransition hover = new TranslateTransition(Duration.seconds(2.8 + RAND.nextDouble()), iv);
@@ -641,11 +640,10 @@ public class ArenaAtmosphereEffect {
             hover.setAutoReverse(true);
             hover.setCycleCount(Animation.INDEFINITE);
             hover.play();
-            propAnims.add(hover);
+            animations.add(hover);
         }
 
         if (swaying) {
-            // Subtil vindrörelse i sidled för hängande lianer
             TranslateTransition sway = new TranslateTransition(Duration.seconds(4.2 + RAND.nextDouble() * 1.4), iv);
             sway.setFromX(-4);
             sway.setToX(4);
@@ -653,7 +651,7 @@ public class ArenaAtmosphereEffect {
             sway.setAutoReverse(true);
             sway.setCycleCount(Animation.INDEFINITE);
             sway.play();
-            propAnims.add(sway);
+            animations.add(sway);
         }
 
         if (glowHex != null) {
@@ -668,15 +666,7 @@ public class ArenaAtmosphereEffect {
             pulse.setAutoReverse(true);
             pulse.setCycleCount(Animation.INDEFINITE);
             pulse.play();
-            propAnims.add(pulse);
-        }
-
-        if (!propAnims.isEmpty()) {
-            iv.sceneProperty().addListener((_, _, newScene) -> {
-                if (newScene == null) {
-                    propAnims.forEach(Animation::stop);
-                }
-            });
+            animations.add(pulse);
         }
     }
 

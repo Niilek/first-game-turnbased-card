@@ -42,6 +42,8 @@ PROJECT_ARCHITECTURE.txt - Evolution Ascendant (Uppdaterad 2026-12-28)
 - EncounterLogic.java & EnemyTurnExecutor.java: MAX_ACTS = 4, CP-tak på vanliga strider, 3-fienders synergi-Elites, Boss Fas 2-spawns, Astral Rift (med engångsspärr & Wisp-devour) och Forge Colossus Steam Vent-spawns.
 - ShopScreen.java & BossRelicRewardScreen.java: Gear-kedja (Chainmail -> Dragon Scale), Burn/Upgrade-kort, boss-relikval och övergångsbakgrund.
 - BalanceSimulator.java: Fristående headless-simulator som kör 300 runs per klass och meta-preset (Safe vs. Greedy path) för snabb balansverifiering. (köper inte i shoppen i nuläget)
+- CombatAnimator.java, UIUtils.java, SpriteLoader.java & SoundManager.java: Centralt register (stopAllIdleAnimations / hideAndClearAllTooltips) som stoppar alla oändliga idle-/skugg-/bubbel-animationer, DoubleBindings och Tooltip-popups vid refreshScreen() och stridsslut, CacheHint.SPEED på animerade fiendesprites, resurs-path-cache i SpriteLoader samt single-thread ExecutorService i SoundManager.
+- CombatAnimator.java, ArenaAtmosphereEffect.java, CombatController.java, GameUI.java, UIUtils.java, SpriteLoader.java & SoundManager.java: Centralt animation- och resursregister (stopAllIdleAnimations / hideAndClearAllTooltips / disposeBattleBackdrop) som stoppar alla INDEFINITE-loopar (idle, skugga, orb/HP-bubblor, förgrunds-props), DoubleBindings och Tooltip-popups vid refreshScreen() och stridsslut, CacheHint.SPEED på animerade sprites, resurs-path-cache i SpriteLoader samt single-thread ExecutorService i SoundManager.
 
 4. AKTIV TODO-LISTA
 

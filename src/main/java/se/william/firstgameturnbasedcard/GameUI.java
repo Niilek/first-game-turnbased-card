@@ -85,9 +85,16 @@ public class GameUI extends StackPane {
             getChildren().set(1, topBarContainer);
         }
     }
-
+    private void cleanupActiveCombatIfAny() {
+        CombatAnimator.stopAllIdleAnimations();
+        UIUtils.hideAndClearAllTooltips();
+        if (combatController != null) {
+            combatController.disposeBattleBackdrop();
+        }
+    }
     // ==================== 1. START SCREEN ====================
     private void showStartScreen() {
+        cleanupActiveCombatIfAny();
         inPathChoiceScreen = false;
         inTutorialScreen = false;
         player = null;
@@ -210,6 +217,7 @@ public class GameUI extends StackPane {
     }
 
     private void showDodgeCashInScreen(int earnedCredits, int gainedDodge) {
+        cleanupActiveCombatIfAny();
         inPathChoiceScreen = false;
         inTutorialScreen = false;
         Runnable nextStep = this::proceedAfterBattle;
@@ -300,6 +308,7 @@ public class GameUI extends StackPane {
     }
 
     private void showGameOverScreen() {
+        cleanupActiveCombatIfAny();
         inPathChoiceScreen = false;
         inTutorialScreen = false;
         int bossesDefeated = Math.max(0, (encounter.getLevel() - 1) / 4);
@@ -314,6 +323,7 @@ public class GameUI extends StackPane {
     }
 
     private void proceedAfterBattle() {
+        cleanupActiveCombatIfAny();
         int stepInAct = ((encounter.getLevel() - 1) % 4) + 1;
         if (stepInAct == 1) {
             visitedPreElitePrep = false;

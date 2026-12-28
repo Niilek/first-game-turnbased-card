@@ -29,6 +29,16 @@ public class UIUtils {
 
     private static final Map<String, Image> IMAGE_CACHE = new ConcurrentHashMap<>();
     private static final Image MISSING_IMAGE_SENTINEL = new javafx.scene.image.WritableImage(1, 1);
+    private static final java.util.List<javafx.stage.Popup> ACTIVE_TOOLTIP_POPUPS = new java.util.ArrayList<>();
+
+    public static void hideAndClearAllTooltips() {
+        for (javafx.stage.Popup p : ACTIVE_TOOLTIP_POPUPS) {
+            if (p != null && p.isShowing()) {
+                p.hide();
+            }
+        }
+        ACTIVE_TOOLTIP_POPUPS.clear();
+    }
 
     public static Button createStyledButton(String label, String accentHex) {
         Button b = new Button(label);
@@ -163,13 +173,7 @@ public class UIUtils {
                 drift.setCycleCount(Animation.INDEFINITE);
                 drift.setDelay(Duration.seconds(i * 0.45));
                 drift.play();
-
-                // Stoppa animationen automatiskt när HP-baren tas bort ur scenen
-                container.sceneProperty().addListener((_, _, newScene) -> {
-                    if (newScene == null) {
-                        drift.stop();
-                    }
-                });
+                CombatAnimator.registerIdleAnimation(drift);
             }
         }
 
@@ -360,6 +364,7 @@ public class UIUtils {
         popup.setAutoFix(false); // Vi sköter placeringen själva så den aldrig hamnar under musen
         popup.setConsumeAutoHidingEvents(false);
         popup.getContent().add(card);
+        ACTIVE_TOOLTIP_POPUPS.add(popup);
 
         final double[] lastScreenPos = {0, 0};
 

@@ -29,6 +29,12 @@ public class SoundManager {
     private static final List<String> currentActTracks = new ArrayList<>();
     private static int currentTrackIndex = 0;
     private static final Random trackRandom = new Random();
+    private static final java.util.concurrent.ExecutorService SYNTH_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "SynthAudioWorker");
+                t.setDaemon(true);
+                return t;
+            });
 
     public enum SoundEffect {
         CARD_HOVER("card_hover.wav", 1150, 20, true),
@@ -200,7 +206,7 @@ public class SoundManager {
     }
 
     private static void playSynthTone(double hz, int durationMs) {
-        new Thread(() -> {
+        SYNTH_EXECUTOR.submit(() -> {
             try {
                 float sampleRate = 22050f;
                 byte[] buf = new byte[(int) (sampleRate * durationMs / 1000)];
@@ -219,7 +225,7 @@ public class SoundManager {
                 }
             } catch (Exception ignored) {
             }
-        }).start();
+        });
     }
 
     private static void addTrackIfExists(List<String> pool, String baseName) {

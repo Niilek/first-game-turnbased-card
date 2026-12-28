@@ -24,12 +24,24 @@ public class DevLauncherConfig {
     }
 
     public enum TestBuild {
-        RANDOM,       // Slumpar en av de 4 arketyperna varje testkörning
-        POISON,       // Venom Blade, Toxic Fangs, Poison Darts, Venom Burst & Lionfish Spine
-        SHIELD_BASH,  // Chitin Plating, Iron Carapace, Block & Shield Bash / Reckless Assault
-        WIND_DODGE,   // Wind Cloak, Shadow Step, Phantom Veil & Wind Strike / Gale Tempest
-        TEMPO_COMBO   // Energy, Draw, Combo & Elite-kort
+        AUTO_FOR_CLASS, // Väljer automatiskt den arketyp som hör till TEST_CLASS
+        POISON,         // Venomancer: Poison, Darts, Catalyst & Lionfish
+        SHIELD_BASH,    // Iron Vanguard: Armor, Block, Shield Bash & Sabre Tooth
+        WIND_DODGE,     // Phantom Dancer: Upwind, Wind Strike, Combo & Nebula Mantis
+        TEMPO_COMBO     // Phantom Dancer: Snabb energi, Draw & Combo
     }
+
+    // =========================================================================
+    // SNABB-INSTÄLLNINGAR FÖR TEST (Sätt START_LEVEL = 0 för vanligt spel)
+    // =========================================================================
+    public static final MetaPreset META_PRESET = MetaPreset.SAVED_FILE;
+    public static final int START_LEVEL = 0; // T.ex. 4 = Ocean Boss, 8 = Forest Boss, 12 = Forge Boss, 16 = Space Boss
+    public static final boolean FORCE_ELITE = false; // Sätt true för att tvinga Elite-strid på valfri level
+    public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
+    public static final PlayerClass TEST_CLASS = null; // null = väljs automatiskt utifrån TEST_BUILD
+    public static final TestBuild TEST_BUILD = TestBuild.AUTO_FOR_CLASS;
+    public static final boolean REALISTIC_ACT_GEAR = true;
+
     public static void applyMetaPreset() {
         MetaProgression meta = MetaProgression.getInstance();
         switch (META_PRESET) {
@@ -40,34 +52,44 @@ public class DevLauncherConfig {
         }
     }
 
-    public static final MetaPreset META_PRESET = MetaPreset.SAVED_FILE;
-    public static final int START_LEVEL = 0;
-    public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
-    public static final TestBuild TEST_BUILD = TestBuild.RANDOM;
-
-    public static final boolean REALISTIC_ACT_GEAR = true;
-
     public static boolean isDevJumpActive() {
         return START_LEVEL >= 1 && !(START_LEVEL == 1 && START_SCREEN == StartScreenTarget.BOSS_RELIC);
     }
 
     public static void applyJump(Player player, EncounterLogic encounter) {
-        if (player.getPlayerClass() == null) {
-            PlayerClass defaultClass = switch (TEST_BUILD) {
+        // 1. Bestäm klass & arketyp så de alltid hänger ihop
+        PlayerClass resolvedClass = TEST_CLASS;
+        TestBuild resolvedBuild = TEST_BUILD;
+
+        if (resolvedClass == null) {
+            resolvedClass = switch (resolvedBuild) {
                 case POISON -> PlayerClass.VENOMANCER;
                 case SHIELD_BASH -> PlayerClass.IRON_VANGUARD;
-                case WIND_DODGE -> PlayerClass.PHANTOM_DANCER;
-                default -> PlayerClass.values()[ThreadLocalRandom.current().nextInt(PlayerClass.values().length)];
+                case WIND_DODGE, TEMPO_COMBO -> PlayerClass.PHANTOM_DANCER;
+                case AUTO_FOR_CLASS -> PlayerClass.values()[ThreadLocalRandom.current().nextInt(PlayerClass.values().length)];
             };
-            player.setPlayerClass(PlayerClass.IRON_VANGUARD);
         }
 
+        if (resolvedBuild == TestBuild.AUTO_FOR_CLASS) {
+            resolvedBuild = switch (resolvedClass) {
+                case VENOMANCER -> TestBuild.POISON;
+                case IRON_VANGUARD -> TestBuild.SHIELD_BASH;
+                case PHANTOM_DANCER -> TestBuild.WIND_DODGE;
+            };
+        }
+
+        player.setPlayerClass(resolvedClass);
+
+        // 2. Stega fram encounter-level
         int targetLevel = (START_SCREEN == StartScreenTarget.PATH_CHOICE && START_LEVEL > 1)
                 ? START_LEVEL - 1
                 : START_LEVEL;
 
         while (encounter.getLevel() < targetLevel) {
             encounter.lvlIncrease();
+        }
+        if (FORCE_ELITE) {
+            encounter.setEliteBattle(true);
         }
 
         if (START_SCREEN == StartScreenTarget.SHOP && player.getGold() < 120) {
@@ -85,17 +107,8 @@ public class DevLauncherConfig {
         int act = encounter.getCurrentAct();
         int completedActs = act - 1;
 
-        TestBuild chosenBuild = (TEST_BUILD == TestBuild.RANDOM)
-                ? switch (ThreadLocalRandom.current().nextInt(4)) {
-            case 0 -> TestBuild.POISON;
-            case 1 -> TestBuild.SHIELD_BASH;
-            case 2 -> TestBuild.WIND_DODGE;
-            default -> TestBuild.TEMPO_COMBO;
-        }
-                : TEST_BUILD;
-
         if (completedActs >= 1) {
-            player.increaseMaxHealth(5 * completedActs);
+            player.increaseMaxHealth(6 * completedActs);
             player.increaseBaseEnergy(Math.min(2, completedActs));
             player.increaseMaxDodge(10 * completedActs);
             player.increaseBaseDodge(5 * completedActs);
@@ -115,27 +128,31 @@ public class DevLauncherConfig {
             player.addItem(ItemType.ADRENALINE_VIAL);
         }
 
-        applyBuildDeck(player, act, chosenBuild);
+        applyBuildDeck(player, act, resolvedBuild);
         player.getDeck().shuffleDeck();
     }
 
     private static void applyBuildDeck(Player player, int act, TestBuild build) {
         switch (build) {
             case POISON -> {
+                // Balanserad Venomancer-build: direkta attacker (för Toxic Splash) + Poison + Block/Draw
                 player.getDeck().addCard(CardType.POISON_1);
-                player.getDeck().addCard(CardType.ELITE_LIONFISH);
+                player.getDeck().addCard(CardType.ATTACK_3);
+                player.getDeck().addCard(CardType.BLOCK_3);
                 player.getDeck().addCard(CardType.UTILITY_DRAW_1);
                 if (act >= 2) {
-                    player.getDeck().addCard(CardType.POISON_2);
-                    player.getDeck().addCard(CardType.BLOCK_3);
+                    player.getDeck().addCard(CardType.COMBO_3);
+                    player.getDeck().addCard(CardType.ELITE_LIONFISH);
                 }
                 if (act >= 3) {
                     player.getDeck().addCard(CardType.POISON_DARTS_1);
-                    player.getDeck().addCard(CardType.ELITE_LIONFISH_PLUS);
+                    player.getDeck().addCard(CardType.BLOCK_4);
+                    player.getDeck().addCard(CardType.UTILITY_ENERGY_1);
                 }
                 if (act >= 4) {
+                    player.getDeck().addCard(CardType.ATTACK_5);
                     player.getDeck().addCard(CardType.POISON_CATALYST);
-                    player.getDeck().addCard(CardType.BLOCK_4);
+                    player.getDeck().addCard(CardType.ELITE_LIONFISH_PLUS);
                 }
             }
             case SHIELD_BASH -> {
@@ -143,6 +160,7 @@ public class DevLauncherConfig {
                 player.getDeck().addCard(CardType.UTILITY_SHIELD_BASH_1);
                 player.getDeck().addCard(CardType.ARMOR_1);
                 player.getDeck().addCard(CardType.BLOCK_3);
+                player.getDeck().addCard(CardType.ATTACK_3);
                 if (act >= 2) {
                     player.getDeck().addCard(CardType.ARMOR_2);
                     player.getDeck().addCard(CardType.ELITE_SABRE_TOOTH);
@@ -156,41 +174,25 @@ public class DevLauncherConfig {
                     player.getDeck().addCard(CardType.ELITE_ARCH_MECHANIC_PLUS);
                 }
             }
-            case WIND_DODGE -> {
+            case WIND_DODGE, TEMPO_COMBO -> {
                 player.getDeck().addCard(CardType.UTILITY_UPWIND_1);
                 player.getDeck().addCard(CardType.UTILITY_WIND_STRIKE_1);
+                player.getDeck().addCard(CardType.COMBO_3);
                 player.getDeck().addCard(CardType.UTILITY_DRAW_1);
                 if (act >= 2) {
                     player.getDeck().addCard(CardType.UTILITY_UPWIND_2);
-                    player.getDeck().addCard(CardType.ELITE_SABRE_TOOTH);
+                    player.getDeck().addCard(CardType.BLOCK_3);
                 }
                 if (act >= 3) {
                     player.getDeck().addCard(CardType.UTILITY_WIND_STRIKE_2);
                     player.getDeck().addCard(CardType.UTILITY_ENERGY_1);
                 }
                 if (act >= 4) {
-                    player.getDeck().addCard(CardType.UTILITY_UPWIND_2);
-                    player.getDeck().addCard(CardType.ELITE_NEBULA_MANTIS_PLUS);
-                }
-            }
-            case TEMPO_COMBO -> {
-                player.gainDodge(10);
-                player.getDeck().addCard(CardType.UTILITY_UPWIND_1);
-                player.getDeck().addCard(CardType.UTILITY_ENERGY_1);
-                player.getDeck().addCard(CardType.COMBO_3);
-                if (act >= 2) {
-                    player.getDeck().addCard(CardType.ATTACK_3);
-                    player.getDeck().addCard(CardType.ELITE_SABRE_TOOTH);
-                }
-                if (act >= 3) {
-                    player.getDeck().addCard(CardType.UTILITY_UPWIND_2);
                     player.getDeck().addCard(CardType.COMBO_4);
-                }
-                if (act >= 4) {
-                    player.getDeck().addCard(CardType.ATTACK_5);
                     player.getDeck().addCard(CardType.ELITE_NEBULA_MANTIS_PLUS);
                 }
             }
+            default -> {}
         }
     }
 }

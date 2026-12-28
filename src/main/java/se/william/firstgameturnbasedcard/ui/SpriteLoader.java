@@ -15,6 +15,8 @@ import java.net.URL;
 public class SpriteLoader {
 
     private static final String[] IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"};
+    private static final java.util.Map<String, String> RESOLVED_PATH_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final String MISSING_PATH = "__MISSING__";
 
     public enum HeroPose {
         IDLE(""),
@@ -35,20 +37,20 @@ public class SpriteLoader {
     }
 
     /**
-     * Letar efter en bildresurs med stöd för .png, .jpg och .jpeg.
-     * Exempel: findImageResource("/images/backgrounds/bg_ocean.png") -> hittar bg_ocean.jpg
+     * Letar efter en bildresurs med stöd för .png, .jpg och .jpeg (med cache så disken bara söks en gång).
      */
     private static String findImageResourcePath(String pathWithOrWithoutExtension) {
         String cleanBase = pathWithOrWithoutExtension.replaceFirst("\\.(png|jpg|jpeg)$", "");
-
-        for (String ext : IMAGE_EXTENSIONS) {
-            String candidate = cleanBase + ext;
-            URL url = SpriteLoader.class.getResource(candidate);
-            if (url != null) {
-                return candidate;
+        String cached = RESOLVED_PATH_CACHE.computeIfAbsent(cleanBase, base -> {
+            for (String ext : IMAGE_EXTENSIONS) {
+                String candidate = base + ext;
+                if (SpriteLoader.class.getResource(candidate) != null) {
+                    return candidate;
+                }
             }
-        }
-        return null;
+            return MISSING_PATH;
+        });
+        return MISSING_PATH.equals(cached) ? null : cached;
     }
 
     /**
@@ -208,7 +210,6 @@ public class SpriteLoader {
     public static Node loadEnemySprite(String enemyName, double targetHeight) {
         String compactName = enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
         String snakeName = enemyName.toLowerCase().trim().replaceAll("[^a-z0-9]+", "_");
-        System.out.println("Laddar fiende-sprite: enemyName='" + enemyName + "' -> compact='" + compactName + "', snake='" + snakeName + "'");
         if (compactName.equals("velociraptor")) {
             compactName = "raptor";
             snakeName = "raptor";

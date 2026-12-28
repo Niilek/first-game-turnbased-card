@@ -18,16 +18,11 @@ public class CardEffectResolver {
         }
 
         switch (card) {
-            case ARMOR_1 -> {
-                player.addThorns(GameBalance.CHITIN_PLATING_REPEAT_THORNS);
-                return;
-            }
-            case ARMOR_2 -> {
-                player.addThorns(GameBalance.IRON_CARAPACE_REPEAT_THORNS);
-                return;
-            }
-            case ARMOR_3 -> {
-                player.addThorns(GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS);
+            case ARMOR_1, ARMOR_2, ARMOR_3 -> {
+                if (!player.hasUsedArmorCardThisBattle()) {
+                    player.increaseArmor(1);
+                    player.markArmorCardUsedThisBattle();
+                }
                 return;
             }
 

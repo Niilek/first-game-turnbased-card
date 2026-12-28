@@ -79,7 +79,7 @@ public class EnemyArenaNode {
         }
 
         sprite.setCache(true);
-        sprite.setCacheHint(CacheHint.QUALITY);
+        sprite.setCacheHint(CacheHint.SPEED);
 
         double shadowRx = isBoss ? 110 : (isElite ? 82 : 68);
         double shadowRy = isBoss ? 20 : 14;

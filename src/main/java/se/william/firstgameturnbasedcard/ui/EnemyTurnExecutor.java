@@ -275,8 +275,7 @@ public class EnemyTurnExecutor {
                         if (bannerLabel != null) {
                             bannerLabel.setText(enemy.getDisplayName() + " powers up its attacks!");
                         }
-                    }
-                    else {
+                    } else {
                         boolean isAttack = (currentIntent == Enemy.IntentType.ATTACK
                                 || currentIntent == Enemy.IntentType.HEAVY_STRIKE
                                 || currentIntent == Enemy.IntentType.MULTI_STRIKE
@@ -319,6 +318,7 @@ public class EnemyTurnExecutor {
                                     }
                                 } else {
                                     // HP-SKADA (ev. delvis reducerad av Block): Röd träffskakning
+
                                     SoundManager.play(SoundManager.SoundEffect.HIT_TAKEN);
                                     if (bannerLabel != null) {
                                         String blockNote = (blockLost > 0) ? " (" + blockLost + " blocked)" : "";
@@ -326,6 +326,10 @@ public class EnemyTurnExecutor {
                                     }
                                     if (heroVisualNode != null && floatingTextLayer != null) {
                                         CombatAnimator.playShakeAnimation(heroVisualNode);
+                                        var hb = floatingTextLayer.sceneToLocal(heroVisualNode.localToScene(heroVisualNode.getBoundsInLocal()));
+                                        CombatVfxEngine.playShockwaveRing(floatingTextLayer, hb.getCenterX(), hb.getCenterY(), "#f7768e", 2.6, 3.8);
+                                        CombatVfxEngine.spawnParticleBurst(floatingTextLayer, hb.getCenterX(), hb.getCenterY(), "#f7768e", 10);
+
                                         if (hpLost > 0) {
                                             CombatAnimator.spawnHeroShieldZoneText(floatingTextLayer, heroVisualNode, "-" + hpLost + " HP", "#f7768e");
                                         }

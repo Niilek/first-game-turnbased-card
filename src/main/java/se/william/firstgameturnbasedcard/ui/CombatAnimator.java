@@ -34,6 +34,36 @@ import se.william.firstgameturnbasedcard.SoundManager;
 public class CombatAnimator {
 
     private static final Random RAND = new Random();
+    private static final java.util.List<Animation> ACTIVE_IDLE_ANIMATIONS = new java.util.ArrayList<>();
+    private static final java.util.List<javafx.beans.binding.DoubleBinding> ACTIVE_BINDINGS = new java.util.ArrayList<>();
+
+    public static void registerIdleAnimation(Animation anim) {
+        if (anim != null) {
+            ACTIVE_IDLE_ANIMATIONS.add(anim);
+        }
+    }
+
+    public static void stopAllIdleAnimations() {
+        for (Animation anim : ACTIVE_IDLE_ANIMATIONS) {
+            if (anim != null) {
+                anim.stop();
+            }
+        }
+        ACTIVE_IDLE_ANIMATIONS.clear();
+
+        for (javafx.beans.binding.DoubleBinding binding : ACTIVE_BINDINGS) {
+            if (binding != null) {
+                binding.dispose();
+            }
+        }
+        ACTIVE_BINDINGS.clear();
+    }
+    public static void logMemoryDiagnostics(String context) {
+        long usedMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024);
+        System.out.println("[PERF " + context + "] Active idle anims: " + ACTIVE_IDLE_ANIMATIONS.size()
+                + " | Active bindings: " + ACTIVE_BINDINGS.size()
+                + " | Used RAM: " + usedMb + " MB");
+    }
     private static Node currentHeroSprite = null;
     private static boolean heroAnimationRunning = false;
 
@@ -50,75 +80,105 @@ public class CombatAnimator {
         if (spriteNode == null) return;
 
         long now = System.currentTimeMillis();
-        double breathPeriod = 2100.0;
+        // Liten slumpvariation per figur så att flera fiender aldrig rör sig helt synkroniserat
+        double jitter = 0.92 + RAND.nextDouble() * 0.16;
+        double breathPeriod = 2100.0 * jitter;
 
         if (!isFloating) {
-            // Jordad andning: förankra pivot längst ner vid fötterna så figuren aldrig "svävar"
+            // Jordad andning + subtilt tyngdpunkts-svaj förankrat längst ner vid fötterna
             Scale breathScale = new Scale(1.0, 1.0);
-            breathScale.pivotXProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
-                    () -> spriteNode.getBoundsInLocal().getWidth() / 2.0, spriteNode.boundsInLocalProperty()));
-            breathScale.pivotYProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
-                    () -> spriteNode.getBoundsInLocal().getHeight(), spriteNode.boundsInLocalProperty()));
-            spriteNode.getTransforms().add(breathScale);
+            Rotate weightShift = new Rotate(0.0);
+
+            var pivotXBinding = javafx.beans.binding.Bindings.createDoubleBinding(
+                    () -> spriteNode.getBoundsInLocal().getWidth() / 2.0, spriteNode.boundsInLocalProperty());
+            var pivotYBinding = javafx.beans.binding.Bindings.createDoubleBinding(
+                    () -> spriteNode.getBoundsInLocal().getHeight(), spriteNode.boundsInLocalProperty());
+
+            breathScale.pivotXProperty().bind(pivotXBinding);
+            breathScale.pivotYProperty().bind(pivotYBinding);
+            weightShift.pivotXProperty().bind(pivotXBinding);
+            weightShift.pivotYProperty().bind(pivotYBinding);
+
+            ACTIVE_BINDINGS.add(pivotXBinding);
+            ACTIVE_BINDINGS.add(pivotYBinding);
+
+            spriteNode.getTransforms().addAll(breathScale, weightShift);
 
             Timeline groundedBreath = new Timeline(
                     new KeyFrame(Duration.ZERO,
-                            new KeyValue(breathScale.yProperty(), 1.0),
-                            new KeyValue(breathScale.xProperty(), 1.0)),
+                            new KeyValue(breathScale.yProperty(), 0.992),
+                            new KeyValue(breathScale.xProperty(), 1.006)),
                     new KeyFrame(Duration.millis(breathPeriod),
-                            new KeyValue(breathScale.yProperty(), 1.022, Interpolator.EASE_BOTH),
-                            new KeyValue(breathScale.xProperty(), 0.992, Interpolator.EASE_BOTH))
+                            new KeyValue(breathScale.yProperty(), 1.028, Interpolator.EASE_BOTH),
+                            new KeyValue(breathScale.xProperty(), 0.988, Interpolator.EASE_BOTH))
             );
             groundedBreath.setAutoReverse(true);
             groundedBreath.setCycleCount(Animation.INDEFINITE);
             groundedBreath.play();
             groundedBreath.jumpTo(Duration.millis(now % (breathPeriod * 2)));
+            registerIdleAnimation(groundedBreath);
 
-            spriteNode.sceneProperty().addListener((_, _, newScene) -> {
-                if (newScene == null) groundedBreath.stop();
-            });
+            double shiftPeriod = 3300.0 * jitter;
+            Timeline groundedSway = new Timeline(
+                    new KeyFrame(Duration.ZERO,
+                            new KeyValue(weightShift.angleProperty(), -1.35, Interpolator.EASE_BOTH)),
+                    new KeyFrame(Duration.millis(shiftPeriod),
+                            new KeyValue(weightShift.angleProperty(), 1.35, Interpolator.EASE_BOTH))
+            );
+            groundedSway.setAutoReverse(true);
+            groundedSway.setCycleCount(Animation.INDEFINITE);
+            groundedSway.play();
+            groundedSway.jumpTo(Duration.millis((now + 900) % (shiftPeriod * 2)));
+            registerIdleAnimation(groundedSway);
             return;
         }
 
         // Äkta flygande/svävande varelser (Starwisp, Dragon, Portals, Abyssal Jelly)
         ScaleTransition breathe = new ScaleTransition(Duration.millis(breathPeriod), spriteNode);
-        breathe.setFromY(1.0);
-        breathe.setToY(1.024);
-        breathe.setFromX(1.0);
-        breathe.setToX(0.992);
+        breathe.setFromY(0.99);
+        breathe.setToY(1.03);
+        breathe.setFromX(1.01);
+        breathe.setToX(0.985);
         breathe.setInterpolator(Interpolator.EASE_BOTH);
         breathe.setAutoReverse(true);
         breathe.setCycleCount(Animation.INDEFINITE);
         breathe.play();
         breathe.jumpTo(Duration.millis(now % (breathPeriod * 2)));
 
-        double swayPeriod = 2600.0;
+        double swayPeriod = 2700.0 * jitter;
         TranslateTransition sway = new TranslateTransition(Duration.millis(swayPeriod), spriteNode);
-        sway.setFromX(-3.5);
-        sway.setToX(3.5);
+        sway.setFromX(-4.5);
+        sway.setToX(4.5);
         sway.setInterpolator(Interpolator.EASE_BOTH);
         sway.setAutoReverse(true);
         sway.setCycleCount(Animation.INDEFINITE);
         sway.play();
         sway.jumpTo(Duration.millis(now % (swayPeriod * 2)));
 
-        double hoverPeriod = 2200.0;
+        double hoverPeriod = 2150.0 * jitter;
         TranslateTransition hover = new TranslateTransition(Duration.millis(hoverPeriod), spriteNode);
-        hover.setFromY(-5.0);
-        hover.setToY(5.0);
+        hover.setFromY(-6.5);
+        hover.setToY(6.5);
         hover.setInterpolator(Interpolator.EASE_BOTH);
         hover.setAutoReverse(true);
         hover.setCycleCount(Animation.INDEFINITE);
         hover.play();
-        hover.jumpTo(Duration.millis(now % (hoverPeriod * 2)));
+        hover.jumpTo(Duration.millis((now + 600) % (hoverPeriod * 2)));
 
-        spriteNode.sceneProperty().addListener((_, _, newScene) -> {
-            if (newScene == null) {
-                breathe.stop();
-                sway.stop();
-                hover.stop();
-            }
-        });
+        double tiltPeriod = 3100.0 * jitter;
+        RotateTransition floatTilt = new RotateTransition(Duration.millis(tiltPeriod), spriteNode);
+        floatTilt.setFromAngle(-3.2);
+        floatTilt.setToAngle(3.2);
+        floatTilt.setInterpolator(Interpolator.EASE_BOTH);
+        floatTilt.setAutoReverse(true);
+        floatTilt.setCycleCount(Animation.INDEFINITE);
+        floatTilt.play();
+        floatTilt.jumpTo(Duration.millis((now + 1200) % (tiltPeriod * 2)));
+
+        registerIdleAnimation(breathe);
+        registerIdleAnimation(sway);
+        registerIdleAnimation(hover);
+        registerIdleAnimation(floatTilt);
     }
 
     /**
@@ -314,6 +374,7 @@ public class CombatAnimator {
         pulse.setCycleCount(Animation.INDEFINITE);
         pulse.play();
         pulse.jumpTo(Duration.millis(now % (period * 2)));
+        registerIdleAnimation(pulse);
 
         shadowNode.sceneProperty().addListener((_, _, newScene) -> {
             if (newScene == null) {
@@ -683,30 +744,50 @@ public class CombatAnimator {
     public static void playLungeAnimation(Node node) {
         if (node == null) return;
 
-        TranslateTransition windUp = new TranslateTransition(Duration.millis(90), node);
-        windUp.setFromX(0);
-        windUp.setToX(16);
+        // 1. Laddar upp bakåt
+        TranslateTransition windUpX = new TranslateTransition(Duration.millis(110), node);
+        windUpX.setFromX(0);
+        windUpX.setToX(24);
+        windUpX.setInterpolator(Interpolator.EASE_OUT);
 
-        TranslateTransition strike = new TranslateTransition(Duration.millis(115), node);
-        strike.setFromX(16);
-        strike.setToX(-48);
+        RotateTransition tiltWindUp = new RotateTransition(Duration.millis(110), node);
+        tiltWindUp.setFromAngle(0);
+        tiltWindUp.setToAngle(6);
 
-        RotateTransition tiltStrike = new RotateTransition(Duration.millis(115), node);
-        tiltStrike.setFromAngle(0);
-        tiltStrike.setToAngle(-6);
+        ParallelTransition windUp = new ParallelTransition(windUpX, tiltWindUp);
 
-        TranslateTransition recover = new TranslateTransition(Duration.millis(165), node);
-        recover.setFromX(-48);
-        recover.setToX(0);
+        // 2. Kastar sig långt fram mot hjälten i en liten båge
+        TranslateTransition strikeX = new TranslateTransition(Duration.millis(130), node);
+        strikeX.setFromX(24);
+        strikeX.setToX(-135);
+        strikeX.setInterpolator(Interpolator.EASE_IN);
 
-        RotateTransition tiltBack = new RotateTransition(Duration.millis(165), node);
-        tiltBack.setFromAngle(-6);
+        Timeline strikeArcY = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(node.translateYProperty(), node.getTranslateY())),
+                new KeyFrame(Duration.millis(65), new KeyValue(node.translateYProperty(), node.getTranslateY() - 16, Interpolator.EASE_OUT)),
+                new KeyFrame(Duration.millis(130), new KeyValue(node.translateYProperty(), node.getTranslateY(), Interpolator.EASE_IN))
+        );
+
+        RotateTransition tiltStrike = new RotateTransition(Duration.millis(130), node);
+        tiltStrike.setFromAngle(6);
+        tiltStrike.setToAngle(-9);
+
+        ParallelTransition lungePhase = new ParallelTransition(strikeX, strikeArcY, tiltStrike);
+
+        // 3. Återvänder till sin plats
+        TranslateTransition recoverX = new TranslateTransition(Duration.millis(210), node);
+        recoverX.setFromX(-135);
+        recoverX.setToX(0);
+        recoverX.setInterpolator(Interpolator.EASE_OUT);
+
+        RotateTransition tiltBack = new RotateTransition(Duration.millis(210), node);
+        tiltBack.setFromAngle(-9);
         tiltBack.setToAngle(0);
 
-        ParallelTransition lungePhase = new ParallelTransition(strike, tiltStrike);
-        ParallelTransition recoverPhase = new ParallelTransition(recover, tiltBack);
+        ParallelTransition recoverPhase = new ParallelTransition(recoverX, tiltBack);
         new SequentialTransition(windUp, lungePhase, recoverPhase).play();
     }
+
 
     public static void playShakeAnimation(Node node) {
         if (node == null) return;
