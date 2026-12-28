@@ -96,15 +96,11 @@ public class ShopScreen extends Pane {
                 ItemType.PIERCING_FANG,
                 ItemType.RING_OF_REGEN,
                 ItemType.CHAINMAIL,
-                ItemType.DRAGON_SCALE
+                //ItemType.DRAGON_SCALE
         };
 
             for (ItemType item : orderedItems) {
                 if (player.hasUniqueItem(item)) continue;
-                // Chainmail är redan passerad om spelaren äger Dragon Scale
-                if (item == ItemType.CHAINMAIL && player.hasUniqueItem(ItemType.DRAGON_SCALE)) continue;
-                // Dragon Scale låses upp först när spelaren äger Chainmail
-                if (item == ItemType.DRAGON_SCALE && !player.hasUniqueItem(ItemType.CHAINMAIL)) continue;
             if (item.getCategory() == ItemType.ItemCategory.POTION && potionIdx < potionCoords.length) {
                 VBox spot = createShelfItemNode(item, player, onRefreshShop);
                 spot.setLayoutX(potionCoords[potionIdx][0]);
@@ -366,9 +362,8 @@ public class ShopScreen extends Pane {
         Color glowColor = item.isUnique() ? Color.web("#bb9af7") : Color.web("#fde047");
         String borderHex = item.isUnique() ? "#bb9af7" : "#e0af68";
         String tagText = item.getItemCost() + " Gold  •  "
-                + (item == ItemType.DRAGON_SCALE ? "UPGRADE FROM CHAINMAIL"
-                : (item.isUnique() ? "UNIQUE PASSIVE"
-                : (item.getCategory() == ItemType.ItemCategory.POTION ? "POTION (USABLE IN SHOP OR COMBAT)" : "COMBAT CONSUMABLE")));
+                + (item.isUnique() ? "UNIQUE PASSIVE"
+                : (item.getCategory() == ItemType.ItemCategory.POTION ? "POTION (USABLE IN SHOP OR COMBAT)" : "COMBAT CONSUMABLE"));
         VBox box = new VBox(2);
         box.setAlignment(Pos.CENTER);
         box.setPrefWidth(92);

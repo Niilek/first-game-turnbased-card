@@ -99,8 +99,8 @@ public class EncounterLogic {
 
             switch (eliteType) {
                 case LIONFISH -> {
-                    livingEnemies.add(new Enemy(EnemyType.RAZOR_CRAB));
                     livingEnemies.add(new Enemy(EnemyType.LIONFISH));
+                    livingEnemies.add(new Enemy(EnemyType.MORAY));
                     livingEnemies.add(new Enemy(EnemyType.LUMINOUS_MINNOW));
                 }
                 case SABRE_TOOTH -> {

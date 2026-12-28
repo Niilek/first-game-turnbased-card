@@ -11,11 +11,11 @@ import java.util.Properties;
 public final class MetaProgression {
 
     public enum Upgrade {
-        GOLD("Merchant's Favor", "+15 Starting Gold per rank", 4, 10, 15),
-        MAX_HP("Vitality Core", "+5 Max & Starting HP per rank", 4, 12, 18),
-        START_BLOCK("Vanguard Bulwark", "+3 Starting Block each turn per rank", 2, 15, 25),
-        ARMOR("Reinforced Plating", "+1 Starting Armor", 1, 35, 0),
-        ARMOR_PEN("Shatter Edge", "+1 Armor Penetration per rank", 3, 20, 30);
+        GOLD("Merchant's Favor", "+15 Starting Gold per rank", 4, 8, 10),           // 8 -> 18 -> 28 -> 38 (Totalt: 92)
+        MAX_HP("Vitality Core", "+5 Max & Starting HP per rank", 4, 10, 12),        // 10 -> 22 -> 34 -> 46 (Totalt: 112)
+        START_BLOCK("Vanguard Bulwark", "+3 Starting Block each turn per rank", 2, 12, 18), // 12 -> 30 (Totalt: 42)
+        ARMOR("Reinforced Plating", "+1 Starting Armor per rank", 2, 30, 50),       // 30 -> 80 (Totalt: 110)
+        ARMOR_PEN("Shatter Edge", "+1 Armor Penetration per rank", 2, 25, 45);      // 25 -> 70 (Totalt: 95)
 
         private final String displayName;
         private final String description;

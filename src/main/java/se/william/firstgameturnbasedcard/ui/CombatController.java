@@ -476,7 +476,7 @@ public class CombatController {
                     .filter(Enemy::isAlive)
                     .mapToInt(Enemy::getPoison)
                     .sum();
-            int siphonBlock = Math.min(8, totalBoardPoison / 3);
+            int siphonBlock = Math.min(10, totalBoardPoison / 2);
             if (siphonBlock > 0) {
                 player.addBlock(siphonBlock);
                 if (currentRefs != null && currentRefs.heroVisualNode() != null) {

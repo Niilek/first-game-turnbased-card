@@ -13,6 +13,7 @@ public class Player {
     private final List<ItemType> inventory;
     private final List<ItemType> uniqueItems = new ArrayList<>();
     private final List<ActiveBuff> activeBuffs = new ArrayList<>();
+    private final java.util.Map<String, Integer> claimedBossRelicCounts = new java.util.HashMap<>();
     private PlayerClass playerClass;
     private boolean usedClassAbilityThisBattle = false;
     private boolean usedClassAbilityThisTurn = false;
@@ -20,7 +21,6 @@ public class Player {
     public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
     public static final int MAX_VENOM_CHARGES = 5;
     private boolean venomSplashActive = false;
-
     private int combatTurnCount = 0;
     private int maxHealth;
     private int hp;
@@ -335,7 +335,7 @@ public class Player {
         this.usedItemThisBattle = false;
         this.usedArmorCardThisBattle = false;
         this.combatDodge = Math.max(baseDodge, savedRunDodge);
-        this.venomCharges = 0;
+        this.venomCharges = (this.playerClass == PlayerClass.VENOMANCER) ? 2 : 0;
         this.earnedCombatDodge = 0;
         this.combatTurnCount = 0;
         this.poison = 0;
@@ -381,7 +381,7 @@ public class Player {
             buff.tickDown();
             if (!buff.isExpired()) {
                 if (buff.getType() == ItemType.ItemCategory.ARMOR) {
-                    increaseArmor(buff.getPower());
+                    this.armor = Math.min(maxArmor, this.armor + buff.getPower());
                 } else if (buff.getType() == ItemType.ItemCategory.ENERGY) {
                     increaseCurrentEnergy(buff.getPower());
                 } else if (buff.getType() == ItemType.ItemCategory.BLOCK) {
@@ -433,7 +433,7 @@ public class Player {
             }
             case ENERGY -> increaseCurrentEnergy(item.getEffectPower());
             case DODGE -> gainCombatDodge(item.getEffectPower());
-            case ARMOR -> increaseArmor(item.getEffectPower());
+            case ARMOR -> this.armor = Math.min(maxArmor, this.armor + item.getEffectPower());
             case BASE_ARMOR -> increaseBaseArmor(item.getEffectPower());
             case ARMOR_PEN_GEAR -> increaseArmorPenetration(item.getEffectPower());
             case BLOCK -> addBlock(item.getEffectPower());
@@ -452,9 +452,6 @@ public class Player {
     }
     public void addUniqueItem(ItemType item) {
         if (!hasUniqueItem(item)) {
-            if (item == ItemType.DRAGON_SCALE) {
-                uniqueItems.remove(ItemType.CHAINMAIL);
-            }
             uniqueItems.add(item);
             if (item.getCategory() == ItemType.ItemCategory.BASE_ARMOR) {
                 increaseBaseArmor(item.getEffectPower());
@@ -493,6 +490,7 @@ public class Player {
     public void setPlayerClass(PlayerClass playerClass) {
         this.playerClass = playerClass;
         this.deck.applyPlayerClass(playerClass);
+        this.venomCharges = (playerClass == PlayerClass.VENOMANCER) ? 2 : 0;
     }
 
     public boolean hasUsedClassAbilityThisBattle() { return usedClassAbilityThisBattle; }
@@ -515,6 +513,13 @@ public class Player {
     }
     public void activateVenomSplash() { this.venomSplashActive = true; }
 
+    public int getClaimedBossRelicCount(String relicId) {
+        return claimedBossRelicCounts.getOrDefault(relicId, 0);
+    }
+
+    public void claimBossRelic(String relicId) {
+        claimedBossRelicCounts.put(relicId, getClaimedBossRelicCount(relicId) + 1);
+    }
     // ==========================================
     // ALL GETTERS & BOOLEAN CHECKS
     // ==========================================

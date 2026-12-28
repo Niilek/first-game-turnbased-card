@@ -18,7 +18,7 @@ public enum CardType {
     // TIER 1 (Early Campaign: Act 1–2)
     // ==========================================
     UTILITY_DRAW_1("Tactical draw", 1, 0, 0, 3, 3, CardTier.TIER_1, CardCategory.UTILITY, "Draw 2 cards & gain 3 Block"),
-    UTILITY_DODGE_DRAW_1("Feint draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Draw 2 cards & gain +4% Combat Dodge"),
+    UTILITY_DODGE_DRAW_1("Feint draw", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY, "Draw 1 card & gain +4% Combat Dodge"),
     UTILITY_SHIELD_BASH_1("Shield bash", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume 50% Block: deal that + Armor dmg, -1 to -3 Enemy Armor (1-3t)"),
     UTILITY_FORTIFY_1("Iron fortification", 1, 0, 3, CardTier.TIER_1, CardCategory.BLOCK,
             "Gain 3 Block immediately & +3 Block at the start of your next 3 turns (stacks up to 4t)"),
@@ -29,7 +29,7 @@ public enum CardType {
     UTILITY_WIND_STRIKE_1("Wind strike", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Deal 4 dmg & Weaken 15%. Consumes up to 12% temp Dodge & 3 Wind Charges"),
     POISON_CATALYST("Venom burst", 1, 0, 0, CardTier.TIER_1, CardCategory.UTILITY_TARGET, "Consume 50% Poison: deal 2x consumed as true dmg. On kill: spread remaining Poison to other enemies"),
     DODGE_STEP_1("Sidestep", 1, 0, 0, 3, 3, CardTier.TIER_1, CardCategory.UTILITY, "Gain 3 Block & +4% Combat Dodge"),
-    ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "First play: +" + GameBalance.CHITIN_PLATING_ARMOR + " Armor this battle. Otherwise: +" + GameBalance.CHITIN_PLATING_REPEAT_THORNS + " Thorns (1t)"),
+    ARMOR_1("Chitin plating", 2, 0, 0, 5, 6, CardTier.TIER_1, CardCategory.BLOCK, "+" + GameBalance.CHITIN_PLATING_REPEAT_THORNS + " Thorns (1t)"),
     POISON_1("Venom Blade", 2, 4, 6, 0, 0, CardTier.TIER_1, CardCategory.POISON),
     POISON_JAB_1("Toxic jab", 1, 2, 2, 0, 0, CardTier.TIER_1, CardCategory.POISON, "Deal 2 dmg & apply 2 Poison"),
     ATTACK_3("Heavy blows", 3, 13, 16, 0, 0, CardTier.TIER_1, CardCategory.ATTACK),
@@ -40,7 +40,7 @@ public enum CardType {
     // TIER 2 (Mid Campaign: Act 2–3)
     // ==========================================
     UTILITY_DRAW_2("Masterful draw", 1, 0, 0, 5, 5, CardTier.TIER_2, CardCategory.UTILITY, "Draw 3 cards & gain 5 Block"),
-    UTILITY_DODGE_DRAW_2("Agile draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Draw 3 cards & gain +6% Combat Dodge"),
+    UTILITY_DODGE_DRAW_2("Agile draw", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Draw 2 cards & gain +6% Combat Dodge"),
     UTILITY_ENERGY_1("Adrenaline rush", 0, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Energy +1 & Draw 1 card"),
     UTILITY_SHIELD_BASH_2("Reckless assault", 1, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Consume 50% Block: deal 65% of total Block + Armor dmg, -1 to -4 Enemy Armor (1-3t)"),
     UTILITY_FORTIFY_2("Aegis fortification", 2, 0, 5, CardTier.TIER_2, CardCategory.BLOCK,
@@ -51,11 +51,10 @@ public enum CardType {
             "Gain 5 Block & +5 Venom Charges (your next 5 direct attacks apply +1 Poison, max 5)"),
     UTILITY_WIND_STRIKE_2("Gale tempest", 2, 0, 0, CardTier.TIER_2, CardCategory.UTILITY_TARGET, "Deal 8 dmg & Weaken 20%. Consumes up to 24% temp Dodge & 5 Wind Charges"),
     DODGE_STEP_2("Blur step", 1, 0, 0, 5, 5, CardTier.TIER_2, CardCategory.UTILITY, "Gain 5 Block & +6% Combat Dodge"),
-    ARMOR_2("Iron carapace", 2, 0, 0, 7, 8, CardTier.TIER_2, CardCategory.BLOCK,
-            "First play: +" + GameBalance.IRON_CARAPACE_ARMOR + " Armor this battle. Otherwise: +" + GameBalance.IRON_CARAPACE_REPEAT_THORNS + " Thorns (1t)"),
-    POISON_2("Toxic fangs", 2, 7, 9, 0, 0, CardTier.TIER_2, CardCategory.POISON),
+    ARMOR_2("Iron carapace", 2, 0, 0, 7, 8, CardTier.TIER_2, CardCategory.BLOCK, "+" + GameBalance.IRON_CARAPACE_REPEAT_THORNS + " Thorns (1t)"),
+    POISON_2("Toxic fangs", 2, 7, 9, 4, 4, CardTier.TIER_2, CardCategory.POISON),
     POISON_JAB_2("Viper strike", 1, 3, 3, 0, 0, CardTier.TIER_2, CardCategory.POISON, "Deal 3 dmg & apply 3 Poison"),
-    POISON_DARTS_1("Poison darts", 2, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets, applying 3 Poison each (max 2 per enemy)"),
+    POISON_DARTS_1("Poison darts", 2, 0, 0, CardTier.TIER_2, CardCategory.UTILITY, "Throw 3 poison darts at random targets, applying 4 Poison each (max 2 per enemy)"),
     ATTACK_4("Crushing strike", 4, 19, 22, 0, 0, CardTier.TIER_2, CardCategory.ATTACK),
     BLOCK_4("Fortress wall", 4, 0, 0, 20, 23, CardTier.TIER_2, CardCategory.BLOCK),
     COMBO_4("Apex assault", 4, 11, 13, 10, 12, CardTier.TIER_2, CardCategory.COMBO),
@@ -63,12 +62,12 @@ public enum CardType {
     // ==========================================
     // TIER 3 (Shop Upgrade Exclusive)
     // ==========================================
-    UTILITY_DRAW_3("Deep draw", 1, 0, 0, 7, 7, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain 7 Block"),
-    UTILITY_DODGE_DRAW_3("Phantom draw", 1, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain +8% Combat Dodge"),
+    UTILITY_DRAW_3("Deep draw", 2, 0, 0, 7, 7, CardTier.TIER_3, CardCategory.UTILITY, "Draw 4 cards & gain 7 Block"),
+    UTILITY_DODGE_DRAW_3("Phantom draw", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Draw 3 cards & gain +8% Combat Dodge"),
     UTILITY_OVERDRIVE("Overdrive", 0, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Energy +1 & Draw 2 cards"),
-    ARMOR_3("Adamantine plate", 2, 0, 0, 9, 11, CardTier.TIER_3, CardCategory.BLOCK, "First play: +" + GameBalance.ADAMANTINE_PLATE_ARMOR + " Armor this battle. Otherwise: +" + GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS + " Thorns (1t)"),
-    UTILITY_ZEPHYR_DANCE("Zephyr dance", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "+20% Combat Dodge & double your Dodge for 1 turn"),
-    POISON_DARTS_2("Venom volley", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Throw 5 poison darts at random targets, applying 3 Poison each (max 3 per enemy)"),
+    ARMOR_3("Adamantine plate", 2, 0, 0, 9, 11, CardTier.TIER_3, CardCategory.BLOCK, "+" + GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS + " Thorns (1t)"),
+    UTILITY_ZEPHYR_DANCE("Zephyr dance", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "+12% Combat Dodge, +3 Wind Charges & Draw 1 card"),
+    POISON_DARTS_2("Venom volley", 2, 0, 0, CardTier.TIER_3, CardCategory.UTILITY, "Throw 5 poison darts at random targets, applying 5 Poison each (max 3 per enemy)"),
     ATTACK_5("Cosmic annihilation", 4, 21, 24, 0, 0, CardTier.TIER_3, CardCategory.ATTACK),
     BLOCK_5("Aegis barrier", 4, 0, 0, 22, 25, CardTier.TIER_3, CardCategory.BLOCK),
     COMBO_5("Transcendent fury", 4, 13, 15, 11, 13, CardTier.TIER_3, CardCategory.COMBO),

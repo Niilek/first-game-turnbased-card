@@ -170,6 +170,22 @@ public class EnemyArenaNode {
             );
             statusIconRow.getChildren().add(sporePill);
         }
+        if (enemy.getThorns() > 0 && enemy.isAlive()) {
+            HBox thornsPill = createSmallDebuffPill(
+                    "/images/icons/icon_thorns.png",
+                    "❖",
+                    "Thorns " + enemy.getThorns(),
+                    "#ff9e64"
+            );
+            UIUtils.attachRichTooltip(
+                    thornsPill,
+                    "Toxic Spines (Thorns)",
+                    "DAMAGE REFLECT",
+                    "Reflects " + enemy.getThorns() + " damage back to you every time you hit this enemy with an attack.",
+                    "#ff9e64"
+            );
+            statusIconRow.getChildren().add(thornsPill);
+        }
 
         if (enemy.hasActiveTaunt()) {
             HBox tauntPill = createSmallDebuffPill(
@@ -641,6 +657,10 @@ public class EnemyArenaNode {
             } else {
                 sb.append("\n");
             }
+        }
+        if (enemy.getThorns() > 0) {
+            sb.append("Thorns: ").append(enemy.getThorns())
+                    .append(" (reflects ").append(enemy.getThorns()).append(" dmg per hit taken)\n");
         }
         int resPct = (int) Math.round(enemy.getPoisonResistance() * 100);
         sb.append("Poison Resistance: ").append(resPct).append("%\n");

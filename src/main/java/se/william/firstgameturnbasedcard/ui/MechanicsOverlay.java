@@ -87,7 +87,7 @@ public class MechanicsOverlay {
                         "Poison, Venom Charges & Toxic Splash",
                         new String[]{
                                 "Ignores Block and Armor, dealing stack damage and ticking down by 1 each turn (caps scale per Act: 6 → 8 → 11 → 14).",
-                                "Venomancer builds Venom Charges (+1 Poison per attack) and gains up to +8 Block at turn end from total board Poison (Toxic Siphon).",
+                                "Venomancer builds Venom Charges (+1 Poison per attack) and gains up to +10 Block at turn end from total board Poison (Toxic Siphon).",
                                 "Toxic Splash (1x/battle) causes direct attacks for that turn to apply Poison equal to Energy cost + 1 per consumed Venom Charge to all other enemies."
                         }
                 ),

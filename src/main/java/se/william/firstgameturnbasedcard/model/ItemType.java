@@ -18,8 +18,8 @@ public enum ItemType {
     IRON_JUICE("Iron juice", 22, 3, ItemCategory.ARMOR, 3),
     RING_OF_REGEN("Ring of regeneration", 26, 1, ItemCategory.REGEN_GEAR, 1, true),
     CHAINMAIL("Chainmail", 36, 1, ItemCategory.BASE_ARMOR, 1, true),
-    DRAGON_SCALE("Dragon scale", 44, 1, ItemCategory.BASE_ARMOR, 1, true),
     PIERCING_FANG("Piercing fang", 32, 1, ItemCategory.ARMOR_PEN_GEAR, 1 ,true);
+    //DRAGON_SCALE("Dragon scale", 44, 1, ItemCategory.BASE_ARMOR, 1, true),
 
     private final String itemName;
     private final int itemCost;

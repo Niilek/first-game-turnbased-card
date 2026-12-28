@@ -19,13 +19,13 @@ public class BalanceSimulator {
         runSuite("FRESH SAVE (0 Meta) — GREEDY PATH (All Elites)", 0, 0, 0, 0, 0, true, false);
 
         // 2. MID META (+10 HP, +3 Blk, +1 Pen)
-        runSuite("MID META — SAFE PATH (Skip Elites)", 2, 2, 1, 0, 1, false, true);
-        runSuite("MID META — GREEDY PATH (All Elites)", 2, 2, 1, 0, 1, true, true);
+        runSuite("MID META — SAFE PATH (Skip Elites)", 2, 1, 1, 1, 1, false, true);
+        runSuite("MID META — GREEDY PATH (All Elites)", 2, 1, 1, 1, 1, true, true);
 
         // 3. MAXED META — Jämförelse UTAN vs MED Dodge Cash-In
-        runSuite("MAXED META — GREEDY (UTAN Dodge Cash-In)", 4, 4, 2, 1, 3, true, false);
-        runSuite("MAXED META — GREEDY (MED Dodge Cash-In + 5th Energy)", 4, 4, 2, 1, 3, true, true);
-        runSuite("MAXED META — SAFE (MED Dodge Cash-In + 5th Energy)", 4, 4, 2, 1, 3, false, true);
+        runSuite("MAXED META — GREEDY (UTAN Dodge Cash-In)", 4, 4, 2, 2, 2, true, false);
+        runSuite("MAXED META — GREEDY (MED Dodge Cash-In + 5th Energy)", 4, 4, 2, 2, 2, true, true);
+        runSuite("MAXED META — SAFE (MED Dodge Cash-In + 5th Energy)", 4, 4, 2, 2, 2, false, true);
     }
 
     private static void runSuite(String label, int goldRank, int hpRank, int blockRank, int armorRank, int penRank,
@@ -136,16 +136,19 @@ public class BalanceSimulator {
                 if (act == 1 && player.getBaseEnergy() < player.getMaxEnergy()) {
                     player.increaseBaseEnergy(1);
                 }
-                if (player.getBaseArmor() < 4) {
+                if (player.getClaimedBossRelicCount("ARMOR") < 2) {
+                    player.claimBossRelic("ARMOR");
                     player.increaseBaseArmor(1);
-                } else {
+                } else if (player.getClaimedBossRelicCount("ARMOR_PEN") < 2) {
+                    player.claimBossRelic("ARMOR_PEN");
                     player.increaseArmorPenetration(1);
                 }
                 List<CardType> bossCards = player.getDeck().offerWeightedCardReward(3, act, true, pClass);
                 if (!bossCards.isEmpty()) {
                     player.getDeck().addCard(bossCards.get(0));
                 }
-            } else {
+            }
+            else {
                 List<CardType> reward = player.getDeck().offerWeightedCardReward(3, act, false, pClass);
                 if (!reward.isEmpty() && player.getDeck().size() < 22) {
                     player.getDeck().addCard(reward.get(0));
@@ -158,14 +161,9 @@ public class BalanceSimulator {
     }
 
     private static void visitShop(Player player, int act) {
-        if (!player.hasUniqueItem(ItemType.DRAGON_SCALE)) {
-            if (!player.hasUniqueItem(ItemType.CHAINMAIL) && player.getGold() >= ItemType.CHAINMAIL.getItemCost()) {
-                player.spendGold(ItemType.CHAINMAIL.getItemCost());
-                player.addItem(ItemType.CHAINMAIL);
-            } else if (player.hasUniqueItem(ItemType.CHAINMAIL) && player.getGold() >= ItemType.DRAGON_SCALE.getItemCost()) {
-                player.spendGold(ItemType.DRAGON_SCALE.getItemCost());
-                player.addItem(ItemType.DRAGON_SCALE);
-            }
+        if (!player.hasUniqueItem(ItemType.CHAINMAIL) && player.getGold() >= ItemType.CHAINMAIL.getItemCost()) {
+            player.spendGold(ItemType.CHAINMAIL.getItemCost());
+            player.addUniqueItem(ItemType.CHAINMAIL);
         }
 
         if (!player.hasUniqueItem(ItemType.PIERCING_FANG) && player.getGold() >= ItemType.PIERCING_FANG.getItemCost()) {
@@ -192,6 +190,8 @@ public class BalanceSimulator {
     private static boolean simulateBattle(Player player, EncounterLogic encounter, List<Enemy> enemies) {
         int turnGuard = 0;
 
+        boolean usedBattleAbility = false;
+
         while (player.isAlive() && encounter.hasAliveEnemies() && turnGuard < 40) {
             turnGuard++;
             player.startNewTurn();
@@ -202,11 +202,18 @@ public class BalanceSimulator {
             }
 
             Enemy primary = pickBestTarget(enemies);
-            if (player.getPlayerClass() == PlayerClass.VENOMANCER && enemies.stream().filter(Enemy::isAlive).count() >= 2) {
-                ClassAbilityResolver.useVenomancerAbility(player, primary, enemies);
-            } else if (player.getPlayerClass() == PlayerClass.PHANTOM_DANCER && primary != null && primary.getIntentValue() >= 10) {
-                ClassAbilityResolver.usePhantomDancerAbility(player, primary);
+            if (!usedBattleAbility) {
+                if (player.getPlayerClass() == PlayerClass.VENOMANCER && enemies.stream().filter(Enemy::isAlive).count() >= 2) {
+                    if (ClassAbilityResolver.useVenomancerAbility(player, primary, enemies)) {
+                        usedBattleAbility = true;
+                    }
+                } else if (player.getPlayerClass() == PlayerClass.PHANTOM_DANCER && primary != null && primary.getIntentValue() >= 10) {
+                    if (ClassAbilityResolver.usePhantomDancerAbility(player, primary)) {
+                        usedBattleAbility = true;
+                    }
+                }
             }
+
 
             boolean playedSomething = true;
             while (playedSomething && player.isAlive() && encounter.hasAliveEnemies()) {
@@ -237,7 +244,7 @@ public class BalanceSimulator {
                         .filter(Enemy::isAlive)
                         .mapToInt(Enemy::getPoison)
                         .sum();
-                int siphonBlock = Math.min(8, totalBoardPoison / 3);
+                int siphonBlock = Math.min(10, totalBoardPoison / 2);
                 if (siphonBlock > 0) {
                     player.addBlock(siphonBlock);
                 }

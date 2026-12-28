@@ -35,7 +35,7 @@ public class DevLauncherConfig {
         switch (META_PRESET) {
             case FRESH_SAVE -> meta.applyDevOverride(0, 0, 0, 0, 0);
             case MID_PROGRESSION -> meta.applyDevOverride(2, 1, 1, 1, 1);
-            case MAXED_SAVE -> meta.applyDevOverride(4, 4, 2, 1, 3);
+            case MAXED_SAVE -> meta.applyDevOverride(4, 4, 2, 2, 2);
             case SAVED_FILE -> meta.load();
         }
     }
@@ -107,12 +107,10 @@ public class DevLauncherConfig {
             player.addItem(ItemType.CHAINMAIL);
             player.addItem(ItemType.MEDIUM_HEALINGPOTION);
         } else if (act == 3) {
-            player.addItem(ItemType.DRAGON_SCALE);
             player.addItem(ItemType.MEDIUM_HEALINGPOTION);
             player.addItem(ItemType.ENERGY_STIM);
         } else if (act >= 4) {
             player.addItem(ItemType.CHAINMAIL);
-            player.addItem(ItemType.DRAGON_SCALE);
             player.addItem(ItemType.LARGE_HEALINGPOTION);
             player.addItem(ItemType.ADRENALINE_VIAL);
         }

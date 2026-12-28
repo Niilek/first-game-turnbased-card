@@ -51,11 +51,11 @@ public final class GameBalance {
     public static final int BLOCK_DRAW_T3_CARDS = 4;
     public static final int BLOCK_DRAW_T3_BLOCK = 7;
 
-    public static final int DODGE_DRAW_T1_CARDS = 2;
+    public static final int DODGE_DRAW_T1_CARDS = 1;
     public static final int DODGE_DRAW_T1_DODGE = 4;
-    public static final int DODGE_DRAW_T2_CARDS = 3;
+    public static final int DODGE_DRAW_T2_CARDS = 2;
     public static final int DODGE_DRAW_T2_DODGE = 6;
-    public static final int DODGE_DRAW_T3_CARDS = 4;
+    public static final int DODGE_DRAW_T3_CARDS = 3;
     public static final int DODGE_DRAW_T3_DODGE = 8;
 
     public static final int ENERGY_CARD_T1_ENERGY = 1;
@@ -68,15 +68,15 @@ public final class GameBalance {
     public static final int DODGE_STEP_T2_DODGE = 6;
     public static final int DODGE_STEP_T2_WIND_CHARGES = 1;
 
-    public static final int ZEPHYR_DANCE_COMBAT_DODGE = 20;
-
+    public static final int ZEPHYR_DANCE_COMBAT_DODGE = 12;
+    public static final int ZEPHYR_DANCE_WIND_CHARGES = 2;
     // ==========================================
     // FINISHER & ARMOR CARD BALANCE
     // ==========================================
     public static final int WIND_STRIKE_T1_MAX_CHARGES = 3;
     public static final int WIND_STRIKE_T2_MAX_CHARGES = 5;
     public static final int WIND_STRIKE_T1_DMG_PER_CHARGE = 2;
-    public static final int WIND_STRIKE_T2_DMG_PER_CHARGE = 3;
+    public static final int WIND_STRIKE_T2_DMG_PER_CHARGE = 2;
     public static final int WIND_STRIKE_WEAKEN_PCT_PER_CHARGE = 3;
 
     public static final int WIND_STRIKE_T1_BASE_DMG = 4;
@@ -84,9 +84,9 @@ public final class GameBalance {
     public static final int WIND_STRIKE_T1_MAX_WEAKEN_PCT = 25;
     public static final int WIND_STRIKE_T1_MIN_WEAKEN_FLAT = 1;
 
-    public static final int WIND_STRIKE_T2_BASE_DMG = 8;
+    public static final int WIND_STRIKE_T2_BASE_DMG = 6;
     public static final int WIND_STRIKE_T2_MAX_CONSUME = 12;
-    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 40;
+    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 25;
     public static final int WIND_STRIKE_T2_MIN_WEAKEN_FLAT = 2;
     public static final int WIND_STRIKE_T2_WEAKEN_PER_STEP = 5;
 
@@ -151,12 +151,12 @@ public final class GameBalance {
     public static final int VENOM_VEINS_T1_CHARGES = 3;
     public static final int VENOM_VEINS_T2_CHARGES = 5;
 
-    public static final int POISON_DARTS_T1_COUNT = 3;
-    public static final int POISON_DARTS_T1_STACKS = 3;
+    public static final int POISON_DARTS_T1_COUNT = 4;
+    public static final int POISON_DARTS_T1_STACKS = 4;
     public static final int POISON_DARTS_T1_MAX_HITS = 2;
 
     public static final int POISON_DARTS_T2_COUNT = 5;
-    public static final int POISON_DARTS_T2_STACKS = 3;
+    public static final int POISON_DARTS_T2_STACKS = 5;
     public static final int POISON_DARTS_T2_MAX_HITS = 3;
 
     public static final double POISON_CATALYST_CONSUME_RATIO = 0.50;
@@ -227,7 +227,7 @@ public final class GameBalance {
     public static final int ENEMY_POISON_DECAY_PER_TURN = 2;
     public static final int CATALYST_EXTRA_CAP = 5;
     public static final int ARMOR_POISON_RESIST_PER_POINT = 20;
-    public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.08;
+    public static final double ENEMY_ARMOR_POISON_RESIST_PER_POINT = 0.04;
     public static final double MAX_ENEMY_POISON_RESIST = 0.75;
     public static final int MAX_PLAYER_POISON_RESIST = 75;
     public static final int POTION_POISON_CLEANSE = 3;

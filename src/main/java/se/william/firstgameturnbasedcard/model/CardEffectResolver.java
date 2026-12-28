@@ -19,32 +19,18 @@ public class CardEffectResolver {
 
         switch (card) {
             case ARMOR_1 -> {
-                if (!player.hasUsedArmorCardThisBattle()) {
-                    player.increaseArmor(GameBalance.CHITIN_PLATING_ARMOR);
-                    player.markArmorCardUsedThisBattle();
-                } else {
-                    player.addThorns(GameBalance.CHITIN_PLATING_REPEAT_THORNS);
-                }
+                player.addThorns(GameBalance.CHITIN_PLATING_REPEAT_THORNS);
                 return;
             }
             case ARMOR_2 -> {
-                if (!player.hasUsedArmorCardThisBattle()) {
-                    player.increaseArmor(GameBalance.IRON_CARAPACE_ARMOR);
-                    player.markArmorCardUsedThisBattle();
-                } else {
-                    player.addThorns(GameBalance.IRON_CARAPACE_REPEAT_THORNS);
-                }
+                player.addThorns(GameBalance.IRON_CARAPACE_REPEAT_THORNS);
                 return;
             }
             case ARMOR_3 -> {
-                if (!player.hasUsedArmorCardThisBattle()) {
-                    player.increaseArmor(GameBalance.ADAMANTINE_PLATE_ARMOR);
-                    player.markArmorCardUsedThisBattle();
-                } else {
-                    player.addThorns(GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS);
-                }
+                player.addThorns(GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS);
                 return;
             }
+
             case DODGE_STEP_1 -> {
                 player.gainCombatDodge(GameBalance.DODGE_STEP_T1_DODGE);
                 player.gainWindCharges(GameBalance.DODGE_STEP_T1_WIND_CHARGES);
@@ -221,8 +207,10 @@ public class CardEffectResolver {
                     player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T2_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
             case UTILITY_ZEPHYR_DANCE -> {
                 player.gainCombatDodge(GameBalance.ZEPHYR_DANCE_COMBAT_DODGE);
-                player.activateDodgeBoost();
+                player.gainWindCharges(GameBalance.ZEPHYR_DANCE_WIND_CHARGES);
+                player.drawCards(1);
             }
+
             case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(
                     player, target,
                     GameBalance.WIND_STRIKE_T1_BASE_DMG,

@@ -65,42 +65,50 @@ public class BossRelicRewardScreen extends VBox {
         HBox optionsRow = new HBox(18);
         optionsRow.setAlignment(Pos.CENTER);
 
-        if (player.getBaseArmor() < player.getMaxArmor()) {
+        int armorPicked = player.getClaimedBossRelicCount("ARMOR");
+        if (armorPicked < 2 && player.getBaseArmor() < player.getMaxArmor()) {
             optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/icon_armor.png", "⛨", "#7dcfff",
-                    "CARAPACE MUTATION",
+                    "CARAPACE MUTATION (" + armorPicked + "/2)",
                     "+1 Base Armor",
                     "Reduce all unblocked damage by +1 permanently\n(Current: " + player.getBaseArmor() + " → " + (player.getBaseArmor() + 1) + ")",
                     () -> {
                         SoundManager.play(SoundManager.SoundEffect.BLOCK);
+                        player.claimBossRelic("ARMOR");
                         player.increaseBaseArmor(1);
                         onComplete.run();
                     }
             ));
         }
 
-        optionsRow.getChildren().add(createRelicCard(
-                "/images/icons/armor_break.png", "⚔", "#f7768e",
-                "PIERCING MUTATION",
-                "+1 Armor Penetration",
-                "Your attacks ignore +1 enemy Armor permanently\n(Current: " + player.getArmorPenetration() + " → " + (player.getArmorPenetration() + 1) + ")",
-                () -> {
-                    SoundManager.play(SoundManager.SoundEffect.ATTACK);
-                    player.increaseArmorPenetration(1);
-                    onComplete.run();
-                }
-        ));
+        int penPicked = player.getClaimedBossRelicCount("ARMOR_PEN");
+        if (penPicked < 2) {
+            optionsRow.getChildren().add(createRelicCard(
+                    "/images/icons/armor_break.png", "⚔", "#f7768e",
+                    "PIERCING MUTATION (" + penPicked + "/2)",
+                    "+1 Armor Penetration",
+                    "Your attacks ignore +1 enemy Armor permanently\n(Current: " + player.getArmorPenetration() + " → " + (player.getArmorPenetration() + 1) + ")",
+                    () -> {
+                        SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                        player.claimBossRelic("ARMOR_PEN");
+                        player.increaseArmorPenetration(1);
+                        onComplete.run();
+                    }
+            ));
+        }
 
+        int dodgePicked = player.getClaimedBossRelicCount("DODGE");
         int maxDodgeCap = GameBalance.PLAYER_ABSOLUTE_MAX_DODGE;
         int dodgeBonus = GameBalance.BOSS_RELIC_DODGE_BONUS;
-        if (player.getMaxDodge() < maxDodgeCap) {
+        if (dodgePicked < 2 && player.getMaxDodge() < maxDodgeCap) {
             optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/icon_dodge.png", "»", "#bb9af7",
-                    "ZEPHYR SWIFTNESS",
+                    "ZEPHYR SWIFTNESS (" + dodgePicked + "/2)",
                     "+" + dodgeBonus + "% Base & Max Dodge",
                     "Increase both your Dodge floor and cap by +" + dodgeBonus + "%\n(Cap: " + player.getMaxDodge() + "% → " + Math.min(maxDodgeCap, player.getMaxDodge() + dodgeBonus) + "%)",
                     () -> {
                         SoundManager.play(SoundManager.SoundEffect.DODGE);
+                        player.claimBossRelic("DODGE");
                         player.increaseMaxDodge(dodgeBonus);
                         player.increaseBaseDodge(dodgeBonus);
                         onComplete.run();

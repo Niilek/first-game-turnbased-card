@@ -111,20 +111,8 @@ public class CardView extends StackPane {
         StackPane.setMargin(energyOrb, new Insets(-2, 0, 0, -2));
         getChildren().add(energyOrb);
 
-        // 4. SHIFTING-BADGE (⇄) UPPE TILL HÖGER FÖR RUSTNINGSKORT
-        if (isArmorShiftCard) {
-            Label shiftPill = new Label(armorShifted ? "⇄ THORNS" : "⇄ SHIFT");
-            shiftPill.setStyle("-fx-font-size: 8px; -fx-font-weight: bold; "
-                    + "-fx-text-fill: " + (armorShifted ? "#ff9e64" : "#fde047") + "; "
-                    + "-fx-background-color: rgba(12, 16, 28, 0.90); "
-                    + "-fx-border-color: " + (armorShifted ? "#ff9e64" : "#fde047") + "; "
-                    + "-fx-border-width: 1; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 1 4;");
-            StackPane.setAlignment(shiftPill, Pos.TOP_RIGHT);
-            StackPane.setMargin(shiftPill, new Insets(-2, -2, 0, 0));
-            getChildren().add(shiftPill);
-        }
 
-        // 5. DISKRET EVOLUTION TIER-INDIKATOR I NEDRE KANTEN
+        // 4. DISKRET EVOLUTION TIER-INDIKATOR I NEDRE KANTEN
         Node tierBadge = createTierBadge(card.getTier());
         if (tierBadge != null) {
             StackPane.setAlignment(tierBadge, Pos.BOTTOM_RIGHT);
@@ -228,9 +216,9 @@ public class CardView extends StackPane {
             ));
             return holder;
         } else if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2 || card == CardType.ARMOR_3) {
-            iconPath = armorShifted ? "/images/icons/icon_attack.png" : "/images/icons/icon_armor.png";
-            fallback = armorShifted ? "⚔" : "◈";
-            catColor = armorShifted ? "#ff9e64" : "#7dcfff";
+            iconPath = "/images/icons/icon_block.png";
+            fallback = "⛨";
+            catColor = "#7aa2f7";
         } else if (card.isWindStrikeChainCard()) {
             int baseWeaken = (card == CardType.UTILITY_WIND_STRIKE_1)
                     ? GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT
@@ -340,32 +328,16 @@ public class CardView extends StackPane {
             return lines;
         }
         if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2 || card == CardType.ARMOR_3) {
-            int armorGain = switch (card) {
-                case ARMOR_1 -> GameBalance.CHITIN_PLATING_ARMOR;
-                case ARMOR_2 -> GameBalance.IRON_CARAPACE_ARMOR;
-                default -> GameBalance.ADAMANTINE_PLATE_ARMOR;
-            };
             int thornsGain = switch (card) {
                 case ARMOR_1 -> GameBalance.CHITIN_PLATING_REPEAT_THORNS;
                 case ARMOR_2 -> GameBalance.IRON_CARAPACE_REPEAT_THORNS;
                 default -> GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS;
             };
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
-            if (armorShifted) {
-                lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", "+" + thornsGain + " thorns (1t)", "#ff9e64"));
-            } else {
-                HBox shiftRow = new HBox(3);
-                shiftRow.setAlignment(Pos.CENTER);
-                shiftRow.getChildren().addAll(
-                        makeInlineIcon("/images/icons/icon_armor.png", "◈", "#7dcfff"),
-                        makeText("+" + armorGain + " ⇄"),
-                        makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#ff9e64"),
-                        makeText("+" + thornsGain)
-                );
-                lines.add(shiftRow);
-            }
+            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", "+" + thornsGain + " thorns (1t)", "#ff9e64"));
             return lines;
         }
+
         if (card == CardType.DODGE_STEP_1 || card == CardType.DODGE_STEP_2) {
             int dodgeGain = (card == CardType.DODGE_STEP_1) ? GameBalance.DODGE_STEP_T1_DODGE : GameBalance.DODGE_STEP_T2_DODGE;
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));

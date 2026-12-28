@@ -349,7 +349,7 @@ public class TutorialScreen extends VBox {
                         },
                         new String[]{
                                 "Ignores Block and Armor, dealing stack damage and ticking down by 1 each turn.",
-                                "Venomancer gains +1 Block per 3 total board Poison at turn end (up to +8) via Toxic Siphon.",
+                                "Venomancer gains +1 Block per 2 total board Poison at turn end (up to +10) via Toxic Siphon.",
                                 "Toxic Splash (1x/battle) makes attacks apply Poison equal to Energy cost + 1 per consumed Venom Charge to all other foes."
                         }
                 ),
