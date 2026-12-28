@@ -19,6 +19,7 @@ public class EncounterLogic {
     // Starfire Dragon Fas 2 — Astral Rift
     private Enemy stashedStarfireDragon = null;
     private int astralRiftTurns = 0;
+    private boolean astralRiftTriggered = false;
 
     public EncounterLogic() {
         this.livingEnemies = new ArrayList<>();
@@ -43,6 +44,7 @@ public class EncounterLogic {
         livingEnemies.clear();
         this.stashedStarfireDragon = null;
         this.astralRiftTurns = 0;
+        this.astralRiftTriggered = false;
 
         Random rand = new Random();
         Biome currentBiome = getCurrentBiome();
@@ -68,7 +70,8 @@ public class EncounterLogic {
                 return;
             }
             if (bossInstance != null && bossInstance.getType() == EnemyType.ANKYLOSAURUS) {
-                livingEnemies.add(0, new Enemy(EnemyType.VELOCIRAPTOR));
+                // Ankylosaurus längst fram (Taunt), Dire Boar (Bruiser) längst bak
+                livingEnemies.add(new Enemy(EnemyType.DIRE_BOAR));
                 return;
             }
 
@@ -90,27 +93,41 @@ public class EncounterLogic {
             }
         }
 
-        // 2. ELITE-STRIDER (Level 2, 6, 10, 14 — Unik Elite + 1 följeslagare)
+        // 2. ELITE-STRIDER (3-fienders synergi-formationer)
         if (eliteBattle) {
             EnemyType eliteType = getActEliteEnemy();
-            livingEnemies.add(new Enemy(eliteType));
 
-            if (eliteType == EnemyType.LIONFISH) {
-                livingEnemies.add(new Enemy(EnemyType.ABYSSAL_JELLY));
-            } else if (eliteType == EnemyType.SABRE_TOOTH) {
-                livingEnemies.add(new Enemy(EnemyType.THORNBACK_BEETLE));
-            } else if (!regularPool.isEmpty()) {
-
-                regularPool.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
-                List<EnemyType> companionPool = regularPool.subList(0, Math.min(2, regularPool.size()));
-                EnemyType companion = companionPool.get(rand.nextInt(companionPool.size()));
-                livingEnemies.add(new Enemy(companion));
+            switch (eliteType) {
+                case LIONFISH -> {
+                    livingEnemies.add(new Enemy(EnemyType.RAZOR_CRAB));
+                    livingEnemies.add(new Enemy(EnemyType.LIONFISH));
+                    livingEnemies.add(new Enemy(EnemyType.LUMINOUS_MINNOW));
+                }
+                case SABRE_TOOTH -> {
+                    livingEnemies.add(new Enemy(EnemyType.ENRAGED_BEAR));
+                    livingEnemies.add(new Enemy(EnemyType.SABRE_TOOTH));
+                    livingEnemies.add(new Enemy(EnemyType.THORNBACK_BEETLE));
+                }
+                case ARCH_MECHANIC -> {
+                    livingEnemies.add(new Enemy(EnemyType.BRASS_SENTINEL));
+                    livingEnemies.add(new Enemy(EnemyType.ARCH_MECHANIC));
+                    livingEnemies.add(new Enemy(EnemyType.STEAM_HOUND));
+                }
+                case NEBULA_MANTIS -> {
+                    livingEnemies.add(new Enemy(EnemyType.STAR_PANGOLIN));
+                    livingEnemies.add(new Enemy(EnemyType.NEBULA_MANTIS));
+                    livingEnemies.add(new Enemy(EnemyType.VOID_STALKER));
+                }
+                default -> {
+                    livingEnemies.add(new Enemy(eliteType));
+                    if (!regularPool.isEmpty()) {
+                        regularPool.sort((a, b) -> Integer.compare(a.getCp(), b.getCp()));
+                        livingEnemies.add(new Enemy(regularPool.get(0)));
+                    }
+                }
             }
-
-            Collections.shuffle(livingEnemies);
             return;
         }
-
 
         // 3. VANLIGA STRIDER (Standard Trio 65%, Swarm 20%, Heavy Duo 15%)
         int stepInAct = ((level - 1) % 4) + 1;
@@ -124,8 +141,8 @@ public class EncounterLogic {
             targetEnemyCount = 2;
         } else if (rollArchetype < 65) {
             targetEnemyCount = 3; // Standard Trio: 1 Tank + 1 Bruiser + 1 Specialist
-        } else if (rollArchetype < 85 && act >= 2) {
-            targetEnemyCount = 4; // Swarm: 4 fiender (testar AoE & Thorns)
+        } else if (rollArchetype < 85 && level >= 6) {
+            targetEnemyCount = 4; // Swarm: först från mitten av Akt 2
         } else {
             targetEnemyCount = 2; // Heavy Duo: 2 tunga fiender (Tank/Bruiser)
             heavyDuoMode = true;
@@ -176,6 +193,18 @@ public class EncounterLogic {
                 }
             }
 
+            // I vanlig strid (Trio/Duo): max 1 tung fiende med CP >= 3 så Akt 3-4 inte staplar tre boss-liknande fiender
+            if (targetEnemyCount <= 3) {
+                long heavyCount = livingEnemies.stream()
+                        .filter(e -> e.getType().getCp() >= 3)
+                        .count();
+                if (heavyCount >= 1) {
+                    List<EnemyType> lighterOnly = pickFrom.stream().filter(t -> t.getCp() <= 2).toList();
+                    if (!lighterOnly.isEmpty()) {
+                        pickFrom = lighterOnly;
+                    }
+                }
+            }
 
             EnemyType chosen = pickFrom.get(rand.nextInt(pickFrom.size()));
             livingEnemies.add(new Enemy(chosen));
@@ -196,7 +225,6 @@ public class EncounterLogic {
                 }
             }
         }
-        // Placera fiender taktiskt (vänster = frontlinje, höger = backline):
         // Tanks & Bruisers står längst fram (slumpvis ordning sinsemellan), Specialister står alltid bakom!
         final boolean tankFirst = rand.nextBoolean();
         livingEnemies.sort((a, b) -> {
@@ -218,7 +246,8 @@ public class EncounterLogic {
     // BOSS FAS 2 — STARFIRE DRAGON (ASTRAL RIFT)
     // ==========================================
     public void enterAstralRift(Enemy dragon) {
-        if (dragon == null || dragon.getType() != EnemyType.STARFIRE_DRAGON) return;
+        if (dragon == null || dragon.getType() != EnemyType.STARFIRE_DRAGON || astralRiftTriggered) return;
+        this.astralRiftTriggered = true;
         this.stashedStarfireDragon = dragon;
         this.astralRiftTurns = 0;
         livingEnemies.remove(dragon);
@@ -228,6 +257,11 @@ public class EncounterLogic {
             livingEnemies.add(new Enemy(EnemyType.ASTRAL_PORTAL));
         }
     }
+
+    public boolean hasTriggeredAstralRift() {
+        return astralRiftTriggered;
+    }
+
 
     public boolean isInAstralRift() {
         return stashedStarfireDragon != null;
@@ -255,10 +289,34 @@ public class EncounterLogic {
         }
 
         if (!portalsAlive) {
+            // 1. Städa bort de förstörda portalerna från listan
+            livingEnemies.removeIf(e -> e.getType() == EnemyType.ASTRAL_PORTAL);
+
+            // 2. Tidspress-bonus från hur många rundor portalerna stod kvar
             int chargeBonus = Math.min(3, astralRiftTurns / 2);
             if (chargeBonus > 0) {
                 stashedStarfireDragon.addPermanentDamageBonus(chargeBonus);
             }
+
+            // 3. Om det finns 4 levande Star Wisps (eller minst 1 levande Wisp och ont om plats),
+            //    slukar draken en Star Wisp för att ta dess plats och stärka sig!
+            long aliveWisps = livingEnemies.stream()
+                    .filter(e -> e.isAlive() && e.getType() == EnemyType.STAR_WISP)
+                    .count();
+
+            if (aliveWisps >= 4) {
+                Enemy victimWisp = livingEnemies.stream()
+                        .filter(e -> e.isAlive() && e.getType() == EnemyType.STAR_WISP)
+                        .findFirst()
+                        .orElse(null);
+
+                if (victimWisp != null) {
+                    livingEnemies.remove(victimWisp);
+                    stashedStarfireDragon.addPermanentDamageBonus(2);
+                    stashedStarfireDragon.gainBlock(8);
+                }
+            }
+
             livingEnemies.add(stashedStarfireDragon);
             this.stashedStarfireDragon = null;
             this.astralRiftTurns = 0;
@@ -266,6 +324,7 @@ public class EncounterLogic {
         }
         return false;
     }
+
 
     public List<Enemy> spawnBossPhase2Adds(Enemy boss) {
         if (boss == null) return Collections.emptyList();
@@ -279,6 +338,16 @@ public class EncounterLogic {
     // Behålls för bakåtkompatibilitet med nuvarande CombatController-anrop
     public List<Enemy> spawnAnglerfishLureAdds() {
         return spawnAddTypes(EnemyType.ABYSSAL_JELLY, EnemyType.LUMINOUS_MINNOW);
+    }
+
+    public List<Enemy> spawnForgeColossusVentAdd() {
+        long aliveHounds = livingEnemies.stream()
+                .filter(e -> e.isAlive() && e.getType() == EnemyType.STEAM_HOUND)
+                .count();
+        if (aliveHounds >= 2) {
+            return Collections.emptyList();
+        }
+        return spawnAddTypes(EnemyType.STEAM_HOUND);
     }
 
     private List<Enemy> spawnAddTypes(EnemyType... addTypes) {

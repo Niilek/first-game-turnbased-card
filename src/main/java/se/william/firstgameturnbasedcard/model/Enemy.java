@@ -40,6 +40,8 @@ public class Enemy {
     private final double poisonResistance;
     private int turnCount = 0;
     private int permanentDamageBonus = 0;
+    private int thorns = 0;
+    private boolean overclockAllyPending = false;
 
     // Boss Fas 2 — Anglerfish (Abyssal Lure) & Ankylosaurus (Shell Lock)
     private int bossPhase = 1;
@@ -74,6 +76,10 @@ public class Enemy {
         this.armor = type.getArmor();
         this.isBoss = type.isBoss();
         this.poisonResistance = type.getPoisonResistance();
+        // Lionfish startar med Toxic Spines (+2 Thorns)
+        if (type == EnemyType.LIONFISH) {
+            this.thorns = 2;
+        }
 
         rollNextIntent();
     }
@@ -140,11 +146,15 @@ public class Enemy {
             }
             case ATTACK -> {
                 int bonusHeat = (type == EnemyType.FORGE_COLOSSUS) ? overheatBonusDamage : 0;
-                player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
+                int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
+                if (type == EnemyType.SABRE_TOOTH && dmgTaken > 0) {
+                    this.permanentDamageBonus += 1; // Blood Frenzy
+                }
                 if (isBoss && intentSecondary > 0) {
                     this.armor += intentSecondary;
                 }
             }
+
             case HEAVY_STRIKE -> {
                 int totalDmg = intentValue + effectiveAura;
                 if (type == EnemyType.ANGLERFISH && player.getPoison() > 0 && intentSecondary > 0) {
@@ -165,20 +175,37 @@ public class Enemy {
                 int perHitDmg = applyWeakenedModifier(intentValue + effectiveAura + bonusHeat);
                 for (int i = 0; i < hits; i++) {
                     if (!player.isAlive()) break;
-                    player.takeDamage(perHitDmg);
+                    int dmgTaken = player.takeDamage(perHitDmg);
+                    if (type == EnemyType.SABRE_TOOTH && dmgTaken > 0) {
+                        this.permanentDamageBonus += 1;
+                    }
+                }
+                if (type == EnemyType.LIONFISH) {
+                    this.thorns = Math.max(this.thorns, 2); // Återställer Toxic Spines
                 }
             }
+
             case COMBO_STRIKE -> {
                 int bonusHeat = (type == EnemyType.FORGE_COLOSSUS) ? overheatBonusDamage : 0;
-                player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
+                int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
+                if (type == EnemyType.SABRE_TOOTH && dmgTaken > 0) {
+                    this.permanentDamageBonus += 1;
+                }
                 if (intentSecondary > 0) {
                     this.block += intentSecondary;
                 }
+                if (type == EnemyType.ARCH_MECHANIC) {
+                    this.overclockAllyPending = true;
+                }
             }
+
             case POISON_ATTACK -> {
                 int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura));
                 if (dmgTaken > 0) {
                     player.addPoison(intentSecondary);
+                    if (type == EnemyType.SABRE_TOOTH) {
+                        this.permanentDamageBonus += 1;
+                    }
                 } else if (dmgTaken == 0) {
                     int reducedPoison = intentSecondary / 2;
                     if (reducedPoison > 0) {
@@ -186,6 +213,7 @@ public class Enemy {
                     }
                 }
             }
+
             case STARFIRE_BLAST -> {
                 player.applyArmorShred(2, 3);
                 int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura));
@@ -443,9 +471,18 @@ public class Enemy {
         this.intentValue = value;
         this.intentSecondary = secondary;
     }
+
+    public boolean consumeOverclockAllyFlag() {
+        boolean flag = overclockAllyPending;
+        overclockAllyPending = false;
+        return flag;
+    }
+
     // ==========================================
 // PUBLIKA GETTERS & SETTERS
 // ==========================================
+    public int getThorns() { return thorns; }
+    public void addThorns(int amount) { if (amount > 0) this.thorns += amount; }
     public EnemyType getType() { return type; }
     public String getEnemyName() { return enemyName; }
     public int getAttackDamage() { return isAttackIntent() ? applyWeakenedModifier(intentValue) : intentValue; }

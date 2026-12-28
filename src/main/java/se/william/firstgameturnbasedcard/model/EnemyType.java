@@ -10,9 +10,8 @@ public enum EnemyType {
     MORAY("Moray", 3, 5, 10, 0, 0, 1, Biome.OCEAN, false, false, false, 0.15),
     REEF_SHARK("Reef shark", 4, 6, 18, 0, 0, 2, Biome.OCEAN, false, false, false, 0.0),
     ELECTRIC_EEL("Electric eel", 2, 3, 12, 0, 0, 1, Biome.OCEAN, false, false, false, 0.0),
-    LIONFISH("Lionfish", 4, 6, 26, 1, 4, 2, Biome.OCEAN, true, false, false, 0.25),
-    ANGLERFISH("Anglerfish", 5, 8, 34, 1, 0, 4, Biome.OCEAN, false, true, false, 0.15),
-
+    LIONFISH("Lionfish", 4, 6, 34, 1, 4, 2, Biome.OCEAN, true, false, false, 0.25),
+    ANGLERFISH("Anglerfish", 5, 8, 44, 1, 0, 4, Biome.OCEAN, false, true, false, 0.15),
     // Anglerfish Fas 2 — Spawnade djuphavsfiender (dyker ej upp i vanliga strider)
     ABYSSAL_JELLY("Abyssal jelly", 3, 5, 13, 0, 1, 1, Biome.OCEAN, false, false, true, 0.25),
     LUMINOUS_MINNOW("Luminous minnow", 4, 5, 9, 0, 0, 1, Biome.OCEAN, false, false, true, 0.0),
@@ -25,26 +24,27 @@ public enum EnemyType {
     MOSS_GOLEM("Moss golem", 8, 11, 38, 2, 3, 3, Biome.FOREST, false, false, false, 0.15),
     THORNBACK_BEETLE("Thornback beetle", 4, 5, 22, 1, 2, 1, Biome.FOREST, false, false, false, 0.10),
     SPORE_PUFF("Spore puff", 3, 4, 14, 0, 0, 1, Biome.FOREST, false, false, false, 0.20),
-    SABRE_TOOTH("Sabre tooth", 7, 10, 40, 1, 5, 3, Biome.FOREST, true, false, false, 0.10),
-    ANKYLOSAURUS("Ankylosaurus", 7, 12, 56, 2, 7, 5, Biome.FOREST, false, true, false, 0.25),
+    SABRE_TOOTH("Sabre tooth", 7, 10, 52, 1, 5, 3, Biome.FOREST, true, false, false, 0.10),
+    ANKYLOSAURUS("Ankylosaurus", 7, 12, 70, 2, 7, 5, Biome.FOREST, false, true, false, 0.25),
 
     // Act 3 — Clockwork Forge (Mycket tuff, men första 1–2 striderna är överkomliga innan Forge Colossus)
     CLOCKWORK_SCARAB("Clockwork scarab", 7, 11, 28, 1, 0, 2, Biome.FORGE, false, false, false, 0.25),
     BRASS_SENTINEL("Brass sentinel", 8, 12, 30, 2, 5, 3, Biome.FORGE, false, false, false, 0.25),
     STEAM_HOUND("Steam hound", 6, 9, 20, 0, 0, 1, Biome.FORGE, false, false, false, 0.20),
-    SIEGE_DRILL("Siege drill", 10, 14, 42, 2, 4, 3, Biome.FORGE, false, false, false, 0.25),
-    ARCH_MECHANIC("Arch mechanic", 9, 13, 44, 2, 5, 4, Biome.FORGE, true, false, false, 0.25),
-    FORGE_COLOSSUS("Forge colossus", 12, 16, 78, 3, 6, 6, Biome.FORGE, false, true, false, 0.35),
+    SIEGE_DRILL("Siege drill", 8, 12, 42, 2, 4, 3, Biome.FORGE, false, false, false, 0.25),
+    ARCH_MECHANIC("Arch mechanic", 9, 13, 60, 2, 5, 4, Biome.FORGE, true, false, false, 0.25),
+    FORGE_COLOSSUS("Forge colossus", 12, 16, 92, 3, 6, 6, Biome.FORGE, false, true, false, 0.35),
 
     // Act 4 — Cosmic Nebula (Space)
     STAR_PANGOLIN("Star pangolin", 9, 12, 40, 4, 0, 4, Biome.SPACE, false, false, false, 0.20),
-    ASTRAL_OCTOPUS("Astral octopus", 12, 15, 35, 1, 6, 4, Biome.SPACE, false, false, false, 0.25),
-    VOID_STALKER("Void stalker", 11, 15, 33, 0, 2, 2, Biome.SPACE, false, false, false, 0.25),
+    ASTRAL_OCTOPUS("Astral octopus", 10, 13, 35, 1, 6, 4, Biome.SPACE, false, false, false, 0.25),
+    VOID_STALKER("Void stalker", 9, 13, 33, 0, 2, 2, Biome.SPACE, false, false, false, 0.25),
     NEBULA_MANTIS("Nebula mantis", 16, 22, 58, 1, 4, 5, Biome.SPACE, true, false, false, 0.15),
-    STARFIRE_DRAGON("Starfire dragon", 17, 22, 96, 3, 8, 7, Biome.SPACE, false, true, false, 0.40),
+    STARFIRE_DRAGON("Starfire dragon", 17, 22, 115, 3, 8, 7, Biome.SPACE, false, true, false, 0.40),
     // Starfire Dragon Fas 2 — Astral Rift (Portaler & spawnade fiender)
     ASTRAL_PORTAL("Astral portal", 0, 0, 20, 0, 0, 0, Biome.SPACE, false, false, true, 1.0),
-    STAR_WISP("Star wisp", 5, 7, 16, 0, 0, 1, Biome.SPACE, false, false, false, 0.25),
+    STAR_WISP("Star wisp", 5, 7, 12, 0, 0, 1, Biome.SPACE, false, false, false, 0.25),
+
 
 
     // ==========================================

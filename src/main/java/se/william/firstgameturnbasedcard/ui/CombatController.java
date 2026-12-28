@@ -297,6 +297,10 @@ public class CombatController {
                     int poisonBefore = (targetBefore != null) ? targetBefore.getPoison() : 0;
 
                     boolean played = player.playCard(handIndex, targetBefore, encounter.getEnemies());
+                    if (targetBefore != null && targetBefore.getType() == EnemyType.FORGE_COLOSSUS
+                            && targetBefore.consumeSteamVentPendingFlag()) {
+                        encounter.spawnForgeColossusVentAdd();
+                    }
                     if (!played) return;
 
                     playCardSound(card);
@@ -326,6 +330,22 @@ public class CombatController {
                                 } else {
                                     String dmgTag = wasSubmergedBefore ? "-" + totalDmg + " Shield" : "-" + totalDmg + " HP";
                                     CombatAnimator.spawnFloatingText(fxLayer, fxTarget, dmgTag, "#f7768e");
+                                }
+
+                                // Fiendens Thorns (t.ex. Lionfish Toxic Spines) slår tillbaka på spelaren
+                                boolean isDirectPhysicalHit = (card.getCategory() == CardType.CardCategory.ATTACK
+                                        || card.getCategory() == CardType.CardCategory.COMBO
+                                        || card.getCategory() == CardType.CardCategory.UTILITY_TARGET);
+                                if (isDirectPhysicalHit && targetBefore.getThorns() > 0 && fxHero != null) {
+                                    int enemyThornsDmg = targetBefore.getThorns();
+                                    int playerDmgTaken = player.takeDamage(enemyThornsDmg);
+                                    if (playerDmgTaken > 0) {
+                                        CombatAnimator.playShakeAnimation(fxHero);
+                                        CombatAnimator.spawnFloatingText(fxLayer, fxHero, "-" + playerDmgTaken + " Thorns", "#ff9e64");
+                                    } else if (playerDmgTaken == 0) {
+                                        CombatAnimator.spawnFloatingText(fxLayer, fxHero, "Blocked Thorns", "#7aa2f7");
+                                    }
+                                    refreshScreen("Hit by " + targetBefore.getDisplayName() + "'s Thorns!");
                                 }
                             }
 
@@ -369,7 +389,7 @@ public class CombatController {
                 // onSequenceComplete: lås upp kontrollerna, kolla Starfire Dragon återkomst, eller gå vidare till vinst
                 () -> {
                     isCardAnimationRunning = false;
-
+                    if (!player.isAlive()) { onPlayerDefeat.run(); return; }
                     if (encounter.checkAndReturnStarfireDragon()) {
                         statusBannerText = "All portals shattered! Starfire Dragon returns to the battlefield!";
                         SoundManager.play(SoundManager.SoundEffect.ATTACK);
@@ -510,6 +530,7 @@ public class CombatController {
                             break;
                         }
                         if (enemy.getType() == EnemyType.STARFIRE_DRAGON
+                                && !encounter.hasTriggeredAstralRift()
                                 && !encounter.isInAstralRift()
                                 && enemy.isAlive()
                                 && enemy.getHp() <= (enemy.getType().getMaxHp() / 2)) {

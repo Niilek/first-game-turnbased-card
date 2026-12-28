@@ -72,17 +72,11 @@ public class CardEffectResolver {
                             ? GameBalance.POISON_JAB_T1_VENOM_CHARGES
                             : GameBalance.POISON_JAB_T2_VENOM_CHARGES;
                     player.gainVenomCharges(charges);
-                    if (player.isVenomSplashActive() && allEnemies != null) {
-                        int splashPoison = Math.max(1, card.getEnergyCost());
-                        for (Enemy other : allEnemies) {
-                            if (other != null && other.isAlive() && other != target) {
-                                other.applyPoison(splashPoison);
-                            }
-                        }
-                    }
+                    applyVenomAndSplash(player, card, target, allEnemies);
                 }
                 return;
             }
+
             case POISON_DARTS_1 -> {
                 applyPoisonDarts(allEnemies,
                         GameBalance.POISON_DARTS_T1_COUNT,
@@ -350,6 +344,7 @@ public class CardEffectResolver {
     private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target, List<Enemy> allEnemies) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
             target.applyPoison(card.rollDamage());
+            applyVenomAndSplash(player, card, target, allEnemies);
         } else {
             dealPhysicalDamage(player, target, card.rollDamage());
 
@@ -363,18 +358,8 @@ public class CardEffectResolver {
                 player.gainWindCharges(energySpent);
             }
 
-            if (isDirectAttack && target.isAlive() && player.getVenomCharges() > 0 && player.getPlayerClass() == PlayerClass.VENOMANCER) {
-                if (player.consumeVenomCharge()) {
-                    target.applyPoison(1);
-                }
-            }
-
-            if (isDirectAttack && player.isVenomSplashActive() && allEnemies != null) {
-                for (Enemy other : allEnemies) {
-                    if (other != null && other.isAlive() && other != target) {
-                        other.applyPoison(energySpent);
-                    }
-                }
+            if (isDirectAttack) {
+                applyVenomAndSplash(player, card, target, allEnemies);
             }
 
             if (!target.isAlive()) {
@@ -386,7 +371,33 @@ public class CardEffectResolver {
             }
         }
     }
+    private static void applyVenomAndSplash(Player player, CardType card, Enemy primaryTarget, List<Enemy> allEnemies) {
+        if (player.getPlayerClass() != PlayerClass.VENOMANCER) return;
 
+        int energyCost = Math.max(1, card.getEnergyCost());
+
+        if (primaryTarget != null && primaryTarget.isAlive() && player.consumeVenomCharge()) {
+            primaryTarget.applyPoison(1);
+        }
+
+        if (player.isVenomSplashActive() && allEnemies != null) {
+            int bonusChargesSpent = 0;
+            for (int i = 0; i < energyCost; i++) {
+                if (player.consumeVenomCharge()) {
+                    bonusChargesSpent++;
+                } else {
+                    break;
+                }
+            }
+            int splashPoison = energyCost + bonusChargesSpent;
+            for (Enemy other : allEnemies) {
+                if (other != null && other.isAlive() && other != primaryTarget
+                        && other.getType() != EnemyType.ASTRAL_PORTAL) {
+                    other.applyPoison(splashPoison);
+                }
+            }
+        }
+    }
 
     private static void dealPhysicalDamage(Player player, Enemy target, int baseDamage) {
         if (target == null) return;

@@ -13,7 +13,8 @@ public final class MetaProgression {
     public enum Upgrade {
         GOLD("Merchant's Favor", "+15 Starting Gold per rank", 4, 15, 15),
         MAX_HP("Vitality Core", "+5 Max & Starting HP per rank", 4, 20, 15),
-        ARMOR("Reinforced Plating", "+1 Starting Armor per rank", 2, 40, 40),
+        START_BLOCK("Vanguard Bulwark", "+3 Starting Block each turn per rank", 2, 25, 20),
+        ARMOR("Reinforced Plating", "+1 Starting Armor", 1, 45, 0),
         ARMOR_PEN("Shatter Edge", "+1 Armor Penetration per rank", 3, 30, 30);
 
         private final String displayName;
@@ -38,7 +39,7 @@ public final class MetaProgression {
 
     private static final MetaProgression INSTANCE = new MetaProgression();
     private final Path savePath;
-
+    private int startBlockRank = 0;
     private int astralShards = 0;
     private int goldRank = 0;
     private int maxHpRank = 0;
@@ -59,7 +60,7 @@ public final class MetaProgression {
     // ==========================================
     public void applyToNewRun(Player player) {
         if (player == null) return;
-
+        if (startBlockRank > 0) player.increaseTurnStartBlock(startBlockRank * 3);
         if (goldRank > 0) {
             player.gainGold(goldRank * 15);
         }
@@ -133,6 +134,7 @@ public final class MetaProgression {
         return switch (upgrade) {
             case GOLD -> goldRank;
             case MAX_HP -> maxHpRank;
+            case START_BLOCK -> startBlockRank;
             case ARMOR -> armorRank;
             case ARMOR_PEN -> armorPenRank;
         };
@@ -178,6 +180,7 @@ public final class MetaProgression {
         switch (upgrade) {
             case GOLD -> goldRank++;
             case MAX_HP -> maxHpRank++;
+            case START_BLOCK -> startBlockRank++;
             case ARMOR -> armorRank++;
             case ARMOR_PEN -> armorPenRank++;
         }

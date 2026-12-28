@@ -128,8 +128,32 @@ public class EnemyTurnExecutor {
                         return;
                     }
 
+                    if (!enemy.isAlive() || !player.isAlive()) return;
+                    // Om bossen precis bröt ytan av gift: den har nu laddat upp sin stora attack,
+                    // men väntar till nästa runda så spelaren hinner se intentet!
+                    if (surfacedFromPoison) {
+                        return;
+                    }
 
                     if (!enemy.isAlive() || !player.isAlive()) return;
+
+                    // Nebula Mantis: Apex Predator (+2 permanent DMG för varje död allierad)
+                    if (enemy.getType() == EnemyType.NEBULA_MANTIS) {
+                        long deadAllies = encounter.getEnemies().stream()
+                                .filter(e -> e != enemy && !e.isAlive())
+                                .count();
+                        int expectedBonus = (int) deadAllies * 2;
+                        if (enemy.getPermanentDamageBonus() < expectedBonus) {
+                            int gain = expectedBonus - enemy.getPermanentDamageBonus();
+                            enemy.addPermanentDamageBonus(gain);
+                            if (enemyNode != null && floatingTextLayer != null) {
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "APEX: +" + gain + " DMG!", "#f7768e");
+                            }
+                            if (bannerLabel != null) {
+                                bannerLabel.setText("Nebula Mantis feeds on the fallen (+" + gain + " permanent damage)!");
+                            }
+                        }
+                    }
 
                     // 2. Utför fiendens intent (inkl. aura-bonus från allierade & Lure/Shell-laddning)
                     Enemy.IntentType currentIntent = enemy.getNextIntent();
@@ -160,10 +184,12 @@ public class EnemyTurnExecutor {
                             bannerLabel.setText(enemy.getDisplayName() + " rallies allies (+" + allyBlock + " Block)!");
                         }
                     }
-                    // 2b. Forge Colossus: självutlöst Steam Vent efter överhettad tur
+                    // 2b. Forge Colossus: självutlöst Steam Vent + spawna Steam Hound
                     if (enemy.getType() == EnemyType.FORGE_COLOSSUS && enemy.consumeSteamVentPendingFlag()) {
                         boolean forced = enemy.consumeSteamVentForcedFlag();
+                        List<Enemy> spawned = encounter.spawnForgeColossusVentAdd();
                         SoundManager.play(SoundManager.SoundEffect.POISON);
+
                         if (enemyNode != null && floatingTextLayer != null) {
                             String ventTag = forced
                                     ? "EARLY VENT! -2 ARMOR (2t)"
@@ -171,9 +197,28 @@ public class EnemyTurnExecutor {
                             CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, ventTag, "#ff9e64");
                         }
                         if (bannerLabel != null) {
-                            bannerLabel.setText(forced
+                            String spawnNote = spawned.isEmpty() ? "" : " A Steam hound emerges from the vents!";
+                            bannerLabel.setText((forced
                                     ? "Forge Colossus vents early — its armor is compromised!"
-                                    : "Forge Colossus vents scalding steam — its armor is compromised!");
+                                    : "Forge Colossus vents scalding steam — its armor is compromised!") + spawnNote);
+                        }
+                    }
+
+                    // 2c. Arch Mechanic: Overclock Ally (ger +5 Block & +1 permanent DMG till allierad)
+                    if (enemy.getType() == EnemyType.ARCH_MECHANIC && enemy.consumeOverclockAllyFlag()) {
+                        for (Enemy ally : encounter.getEnemies()) {
+                            if (ally != enemy && ally.isAlive() && ally.getType() != EnemyType.ASTRAL_PORTAL) {
+                                ally.gainBlock(5);
+                                ally.addPermanentDamageBonus(1);
+                                Node allyNode = enemyMap != null ? enemyMap.get(ally) : null;
+                                if (allyNode != null && floatingTextLayer != null) {
+                                    CombatAnimator.spawnFloatingText(floatingTextLayer, allyNode, "OVERCLOCK: +5 Blk / +1 Dmg!", "#ff9e64");
+                                }
+                                if (bannerLabel != null) {
+                                    bannerLabel.setText("Arch Mechanic overclocks " + ally.getDisplayName() + " (+5 Block & +1 damage)!");
+                                }
+                                break;
+                            }
                         }
                     }
 

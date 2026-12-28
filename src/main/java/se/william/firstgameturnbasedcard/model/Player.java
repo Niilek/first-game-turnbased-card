@@ -43,6 +43,7 @@ public class Player {
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
     private boolean dodgeDoubledActive;
+    private int permanentTurnStartBlock = 0;
 
     // Wind Charges (combo-poäng för Wind Strike / Gale Tempest)
     public static final int MAX_WIND_CHARGES = 6;
@@ -241,6 +242,15 @@ public class Player {
 
     public void addNextTurnCardBlockBonus(int amount) { this.nextTurnCardBlockBonus += amount; }
 
+    public void increaseTurnStartBlock(int amount) {
+        if (amount > 0) {
+            this.permanentTurnStartBlock += amount;
+        }
+    }
+
+    public int getPermanentTurnStartBlock() {
+        return permanentTurnStartBlock;
+    }
     public void increaseArmor(int amount) {
         combatBonusArmor += amount;
         armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
@@ -345,6 +355,17 @@ public class Player {
         energy = baseEnergy;
         block = 0;
         armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
+        if (this.playerClass == PlayerClass.PHANTOM_DANCER && this.windCharges >= 2) {
+            addBlock(this.windCharges / 2);
+        }
+        // Meta-progression start-Block varje tur
+        if (this.permanentTurnStartBlock > 0) {
+            addBlock(this.permanentTurnStartBlock);
+        }
+        // Phantom Dancer: +1 Block per 2 Wind Charges vid start av tur
+        if (this.playerClass == PlayerClass.PHANTOM_DANCER && this.windCharges >= 2) {
+            addBlock(this.windCharges / 2);
+        }
         this.usedClassAbilityThisTurn = false;
         this.activeCardBlockBonus = this.nextTurnCardBlockBonus;
         this.nextTurnCardBlockBonus = 0;
@@ -549,5 +570,4 @@ public class Player {
     public int getCombatTurnCount() { return combatTurnCount; }
     public boolean hasUsedClassAbilityThisTurn() { return usedClassAbilityThisTurn; }
     public void markClassAbilityUsedThisTurn() { this.usedClassAbilityThisTurn = true; }
-
 }

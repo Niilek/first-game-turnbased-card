@@ -68,14 +68,16 @@ public final class EnemyAI {
             }
             case FORGE_COLOSSUS -> {
                 int phase = (turnCount - 1) % 3;
+                int totalBonus = enemy.getPermanentDamageBonus() + enemy.getOverheatBonusDamage();
                 if (phase == 0) {
                     enemy.setIntent(Enemy.IntentType.DEFEND, 10, (enemy.getRawArmor() < 5) ? 1 : 0);
                 } else if (phase == 1) {
-                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 5 + enemy.getOverheatBonusDamage(), 3);
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 8 + totalBonus, 2);
                 } else {
-                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 16 + enemy.getOverheatBonusDamage(), 0);
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 16 + totalBonus, 0);
                 }
             }
+
             case STARFIRE_DRAGON -> {
                 int phase = (turnCount - 1) % 4;
                 if (phase == 0) {
@@ -196,6 +198,15 @@ public final class EnemyAI {
             default -> {
                 return false;
             }
+            case STAR_WISP -> {
+                // Varannan tur ren attack, varannan tur en liten själv-block + attack (Combo Strike)
+                if (turnCount % 2 == 1) {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, enemy.getMinDamage(), 3);
+                }
+                return true;
+            }
         }
     }
 
@@ -285,11 +296,13 @@ public final class EnemyAI {
             enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
         }
     }
+
     private static int randomDamage(Enemy enemy) {
         int min = enemy.getMinDamage();
         int max = Math.max(min, enemy.getMaxDamage());
         return ThreadLocalRandom.current().nextInt(min, max + 1);
     }
+
     // ==========================================
 // 2. BOSSFASER & SPECIALMEKANIKER
 // ==========================================
@@ -300,6 +313,7 @@ public final class EnemyAI {
                 && enemy.isAlive()
                 && enemy.getHp() <= (type.getMaxHp() / 2);
     }
+
     public static void enterSubmergePhase(Enemy enemy) {
         enemy.setBossPhase(2);
         enemy.setSubmerged(true);
@@ -317,17 +331,20 @@ public final class EnemyAI {
             enemy.setIntent(Enemy.IntentType.LURE_CHARGE, 3, 0);
         }
     }
+
     public static void surfaceFromAbyss(Enemy enemy) {
         if (!enemy.isSubmerged()) return;
         enemy.setSubmerged(false);
         enemy.setBossPhase(3);
         enemy.setLureHp(0);
         if (enemy.getType() == EnemyType.ANKYLOSAURUS) {
-            enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 5 + enemy.getPermanentDamageBonus(), 2);
+            enemy.addPermanentDamageBonus(2); // Skalet är borta -> slåss vildare!
+            enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 6 + enemy.getPermanentDamageBonus(), 2);
         } else {
             enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 5 + enemy.getLureChargeStacks(), 0);
         }
     }
+
     public static void addHeat(Enemy enemy, int amount) {
         if (enemy.getType() != EnemyType.FORGE_COLOSSUS || amount <= 0) return;
         int prevHeat = enemy.getHeat();
@@ -341,6 +358,7 @@ public final class EnemyAI {
             enemy.addOverheatBonusDamage(2);
         }
     }
+
     public static void triggerSteamVent(Enemy enemy, boolean forcedByPlayer) {
         if (enemy.getType() != EnemyType.FORGE_COLOSSUS) return;
         enemy.setHeat(0);
@@ -348,6 +366,7 @@ public final class EnemyAI {
         enemy.setOverheatBonusDamage(0);
         enemy.setBlock(0);
         enemy.applyArmorShred(2, 2);
+        enemy.addPermanentDamageBonus(1); // <-- Blir +1 permanent starkare efter varje Steam Vent!
         enemy.setSteamVentFlags(true, forcedByPlayer);
     }
 }
