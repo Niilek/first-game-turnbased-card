@@ -34,14 +34,15 @@ GAME_BALANCE.txt - Evolution Ascendant (Synkad mot kod 2026-12-30)
 - Klass-Abilities (ClassAbilityResolver.java):
   * Iron Vanguard — Shield Charge (1x per tur): Konsumerar Block för bonus-crit tills nästa crit enligt trappan 8 Block (-3 Blk -> +20% Crit), 12 Block (-4 Blk -> +30% Crit), 16 Block (-5 Blk -> +40% Crit).
   * Phantom Dancer — Preparation (1x per strid): Gör 5 skada och applicerar max Weaken utan att förbruka Combat Dodge (kräver Wind Strike i lek/hand).
-  * Venomancer — Toxic Splash (1x per strid): Under resten av turen applicerar varje direkt attack/giftkort Poison lika med kortets energikostnad (max 2) + 1 bonus-Poison per konsumerad Venom Charge (upp till energikostnaden; 2 charges vid crit) på samtliga övriga levande fiender (ej Astral Portal). Passiv Toxic Siphon: halva brädets totala Poison i Block vid rundans slut (max 10 Block).
+    * Venomancer — Toxic Splash (1x per strid): Under resten av turen applicerar varje direkt attack/giftkort Poison lika med kortets energikostnad (max 2) + upp till 1 konsumerad Venom Charge (+1 extra vid Crit) på samtliga övriga levande fiender (ej Astral Portal).
+    Passiv Toxic Siphon: halva brädets totala Poison i Block vid rundans slut (max 10 Block).
 - Wind Charges (Phantom Dancer): Max 6 Wind Charges (MAX_WIND_CHARGES). Genereras (+1) av direkta ATTACK/COMBO-kort (ej Dodge Step/Upwind/Zephyr Aura). Driver skadeskalningen på Wind Strike / Gale Tempest.
 - Wind strike (1E, Tier 1) / Gale tempest (2E, Tier 2):
   * Base damage T1: 5 (+1/charge, max 3 Wind Charges = 8 dmg), T2: 5 (+2/charge, max 4 Wind Charges = 13 dmg). Konsumerar upp till 16% / 24% earnedCombatDodge för Weaken (12–16% / 16–22% Weaken, 1–3t, med fast reduktionsgolv 2 / 3 / 4).
 - Shield bash (1E, Tier 1) / Reckless assault (1E, Tier 2): Konsumerar 50% Block; skada baseras på Block-kvot (50% / 65%) + Armor; applicerar Armor Shred (-1 till -3 / -4, 1–3t) och återger 40% / 50% av konsumerat Block vid kill.
 - Upwind (1E) / Upwind+ (1E) / Zephyr aura (1E, Tier 3): 2 Block +2% Dodge (3t, cap 3/3%) / 3 Block +3% Dodge (3t, cap 3/3%) / 4 Block +4% Dodge (4t, cap 4/4%).
 - Sidestep (1E, Tier 1) / Blur step (1E, Tier 2): 3 Block +3% Dodge +5% Crit (tills nästa Crit) / 4 Block +3% Dodge +8% Crit (tills nästa Crit). Max 2 kopior per lek.
-- Toxic jab (1E, Tier 1) -> Viper strike (2E, Tier 2) -> Cobra punch (2E, Tier 3): 3 dmg + 3 Poison (+1 Venom Charge) / 5 dmg + 5 Poison (+2 Venom Charges) / 7 dmg + 7 Poison (+3 Venom Charges).
+- - Toxic jab (1E, Tier 1) -> Viper strike (2E, Tier 2) -> Cobra punch (2E, Tier 3): Räknas som fysiska närstridsträffar (utlöser fiendens Thorns). Ger 3 dmg + 2 Poison (0 Venom Charges) / 4 dmg + 4 Poison (+1 Venom Charge) / 5 dmg + 5 Poison (+2 Venom Charges).
 
 3. Klassystem, Startlek & Kortmatris (PlayerClass.java / Deck.java / CardType.java)
 - Startlek: 12 kort totalt (10 universella + 2 signaturkort) + 1 startdraftkort (13 kort). Handstorlek: 5.

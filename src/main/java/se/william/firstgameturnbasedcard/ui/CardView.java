@@ -355,7 +355,7 @@ public class CardView extends StackPane {
             };
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             if (armorShifted) {
-                lines.add(makeIconValueRow("/images/icons/icon_attack.png", "✦", "+" + repeatCrit + "% crit", "#ff9e64"));
+                lines.add(makeIconValueRow("/images/icons/icon_crit.png", "✦", "+" + repeatCrit + "% crit", "#ff9e64"));
             } else {
                 lines.add(makeIconValueRow("/images/icons/icon_armor.png", "◈", "+" + armorGain + " armor (+" + repeatCrit + "%)", "#7dcfff"));
             }
@@ -373,9 +373,10 @@ public class CardView extends StackPane {
                     makeText("+" + dodgeGain + "%")
             );
             lines.add(row1);
-            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "✦", "+" + critGain + "% next crit", "#e0af68"));
+            lines.add(makeIconValueRow("/images/icons/icon_crit.png", "✦", "+" + critGain + "% next crit", "#ff9e64"));
             return lines;
         }
+
         if (card == CardType.UTILITY_FORTIFY_1 || card == CardType.UTILITY_FORTIFY_2 || card == CardType.UTILITY_FORTIFY_3) {
             int perTurn = switch (card) {
                 case UTILITY_FORTIFY_1 -> GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN;
@@ -449,14 +450,29 @@ public class CardView extends StackPane {
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             return lines;
         }
-        if (card == CardType.POISON_JAB_1 || card == CardType.POISON_JAB_2 || card == CardType.POISON_JAB_3) {
+        if (card.isPoisonJabChainCard()) {
+            int poisonStacks = switch (card) {
+                case POISON_JAB_1 -> GameBalance.POISON_JAB_T1_POISON;
+                case POISON_JAB_2 -> GameBalance.POISON_JAB_T2_POISON;
+                default -> GameBalance.POISON_JAB_T3_POISON;
+            };
             int charges = switch (card) {
                 case POISON_JAB_1 -> GameBalance.POISON_JAB_T1_VENOM_CHARGES;
                 case POISON_JAB_2 -> GameBalance.POISON_JAB_T2_VENOM_CHARGES;
                 default -> GameBalance.POISON_JAB_T3_VENOM_CHARGES;
             };
-            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", formatDamageText(card, bonusDamage) + " dmg", "#f7768e"));
-            lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " • +" + charges + " chg", "#9ece6a"));
+            HBox row1 = new HBox(3);
+            row1.setAlignment(Pos.CENTER);
+            row1.getChildren().addAll(
+                    makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
+                    makeText(card.getDamageText() + " •"),
+                    makeInlineIcon("/images/icons/icon_poison.png", "☠", "#9ece6a"),
+                    makeText("+" + poisonStacks + " poison")
+            );
+            lines.add(row1);
+            if (charges > 0) {
+                lines.add(makeIconValueRow("/images/icons/icon_crit.png", "✦", "+" + charges + " venom charge" + (charges > 1 ? "s" : ""), "#bef264"));
+            }
             return lines;
         }
 

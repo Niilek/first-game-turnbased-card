@@ -969,29 +969,60 @@ public class CombatAnimator {
     private static HBox buildFloatingBadge(String text, String colorHex) {
         String lower = text.toLowerCase();
         boolean isCrit = lower.contains("crit");
+        boolean isThorns = lower.contains("thorn") || lower.contains("reflect");
 
-        String glyph = "";
-        if (lower.contains("hp") || isCrit) glyph = "⚔";
-        else if (lower.contains("block") || lower.contains("siphon")) glyph = "⛨";
-        else if (lower.contains("poison")) glyph = "☠";
-        else if (lower.contains("dodge")) glyph = "»";
-        else if (lower.contains("resist")) glyph = "🛡";
-        else if (lower.contains("energy")) glyph = "⚡";
-        else if (lower.contains("armor")) glyph = "◈";
+        String iconPath = null;
+        String fallbackGlyph = "";
+
+        if (isCrit) {
+            iconPath = "/images/icons/icon_crit.png";
+            fallbackGlyph = "✦";
+        } else if (isThorns) {
+            iconPath = "/images/icons/icon_thorns.png";
+            fallbackGlyph = "❖";
+        } else if (lower.contains("block") || lower.contains("siphon")) {
+            iconPath = "/images/icons/icon_block.png";
+            fallbackGlyph = "⛨";
+        } else if (lower.contains("poison")) {
+            iconPath = "/images/icons/icon_poison.png";
+            fallbackGlyph = "☠";
+        } else if (lower.contains("dodge")) {
+            iconPath = "/images/icons/icon_dodge.png";
+            fallbackGlyph = "»";
+        } else if (lower.contains("energy")) {
+            iconPath = "/images/icons/icon_energy.png";
+            fallbackGlyph = "⚡";
+        } else if (lower.contains("armor")) {
+            iconPath = "/images/icons/icon_armor.png";
+            fallbackGlyph = "◈";
+        } else if (lower.contains("hp") || lower.contains("dmg")) {
+            iconPath = "/images/icons/icon_attack.png";
+            fallbackGlyph = "⚔";
+        } else if (lower.contains("resist")) {
+            iconPath = "/images/icons/icon_poison_res.png";
+            fallbackGlyph = "🛡";
+        }
 
         String displayText = isCrit ? ("★ " + text.toUpperCase() + " ★") : text;
-        String effectiveColor = isCrit ? "#fde047" : colorHex;
+        String effectiveColor = isCrit ? "#ff9e64" : colorHex;
         double fontSize = isCrit ? 24.0 : 19.5;
+        double iconSize = isCrit ? 22.0 : 18.0;
 
         HBox row = new HBox(5);
         row.setAlignment(Pos.CENTER);
         row.setMouseTransparent(true);
 
-        if (!glyph.isEmpty()) {
-            Label iconLbl = new Label(glyph);
-            iconLbl.setStyle("-fx-font-size: " + (fontSize - 1) + "px; -fx-font-weight: bold; -fx-text-fill: " + effectiveColor + ";");
-            iconLbl.setEffect(createCrispTextOutline());
-            row.getChildren().add(iconLbl);
+        if (iconPath != null) {
+            javafx.scene.image.ImageView iconView = UIUtils.loadImageView(iconPath, iconSize, iconSize);
+            if (iconView != null) {
+                iconView.setEffect(createCrispTextOutline());
+                row.getChildren().add(iconView);
+            } else if (!fallbackGlyph.isEmpty()) {
+                Label iconLbl = new Label(fallbackGlyph);
+                iconLbl.setStyle("-fx-font-size: " + (fontSize - 1) + "px; -fx-font-weight: bold; -fx-text-fill: " + effectiveColor + ";");
+                iconLbl.setEffect(createCrispTextOutline());
+                row.getChildren().add(iconLbl);
+            }
         }
 
         Label textLbl = new Label(displayText);
@@ -1009,6 +1040,7 @@ public class CombatAnimator {
         row.getChildren().add(textLbl);
         return row;
     }
+
 
     private static void animateBadgeFloat(Pane floatingTextLayer, HBox badge) {
         boolean isCrit = badge.getChildren().stream()

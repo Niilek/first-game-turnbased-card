@@ -119,7 +119,13 @@ public class CardEffectResolver {
                 if (target != null) {
                     int base = card.rollDamage();
                     dealPhysicalDamage(player, target, applyCritIfRolled(player, card, base + player.getPermanentBonusDamage()));
-                    target.applyPoison(base);
+
+                    int poisonStacks = switch (card) {
+                        case POISON_JAB_1 -> GameBalance.POISON_JAB_T1_POISON;
+                        case POISON_JAB_2 -> GameBalance.POISON_JAB_T2_POISON;
+                        default -> GameBalance.POISON_JAB_T3_POISON;
+                    };
+                    target.applyPoison(poisonStacks);
 
                     int charges = switch (card) {
                         case POISON_JAB_1 -> GameBalance.POISON_JAB_T1_VENOM_CHARGES;
@@ -431,10 +437,11 @@ public class CardEffectResolver {
     private static void applyVenomAndSplash(Player player, CardType card, Enemy primaryTarget, List<Enemy> allEnemies) {
         if (player.getPlayerClass() != PlayerClass.VENOMANCER) return;
 
+        boolean wasCrit = player.wasLastAttackCrit();
         int cappedSplashEnergy = Math.min(2, Math.max(1, card.getEnergyCost()));
 
         if (primaryTarget != null && primaryTarget.isAlive()) {
-            int maxChargesToSpend = player.wasLastAttackCrit() ? 2 : 1;
+            int maxChargesToSpend = wasCrit ? 2 : 1;
             int chargesSpent = 0;
             for (int i = 0; i < maxChargesToSpend; i++) {
                 if (player.consumeVenomCharge()) {
@@ -449,15 +456,10 @@ public class CardEffectResolver {
         }
 
         if (player.isVenomSplashActive() && allEnemies != null) {
-            int bonusChargesSpent = 0;
-            for (int i = 0; i < cappedSplashEnergy; i++) {
-                if (player.consumeVenomCharge()) {
-                    bonusChargesSpent++;
-                } else {
-                    break;
-                }
-            }
-            int splashPoison = cappedSplashEnergy + bonusChargesSpent;
+            // Konsumera max 1 Venom Charge för att boosta splash; Crit ger +1 extra splash-spridning
+            int bonusChargeSpent = player.consumeVenomCharge() ? 1 : 0;
+            int critSplashBonus = wasCrit ? 1 : 0;
+            int splashPoison = cappedSplashEnergy + bonusChargeSpent + critSplashBonus;
             for (Enemy other : allEnemies) {
                 if (other != null && other.isAlive() && other != primaryTarget
                         && other.getType() != EnemyType.ASTRAL_PORTAL) {
@@ -466,6 +468,7 @@ public class CardEffectResolver {
             }
         }
     }
+
     private static void dealPhysicalDamage(Player player, Enemy target, int baseDamage) {
         if (target == null) return;
         int pen = player.getArmorPenetration();

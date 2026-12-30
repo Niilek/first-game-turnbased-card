@@ -397,7 +397,8 @@ public class TutorialScreen extends VBox {
                 + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.8; "
                 + "-fx-border-radius: 16; -fx-background-radius: 16;");
         card.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.75)));
-// 16:9 illustration i toppen av kortet
+
+        // 16:9 illustration i toppen av kortet
         double imgW = 362;
         double imgH = 148;
         StackPane artFrame = new StackPane();
@@ -405,15 +406,29 @@ public class TutorialScreen extends VBox {
         artFrame.setMaxSize(imgW, imgH);
         artFrame.setStyle("-fx-background-color: #0b0e18; -fx-border-color: " + accentHex + "55; "
                 + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10;");
+
         ImageView artView = null;
         String basePath = artPath.replaceFirst("\\.(png|jpg|jpeg)$", "");
         for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
             artView = UIUtils.loadImageView(basePath + ext, imgW, imgH);
             if (artView != null && artView.getImage() != null) break;
         }
+        if (artView != null && artView.getImage() != null) {
+            artView.setPreserveRatio(false);
+            artView.setSmooth(true);
+            artView.setFitWidth(imgW - 2);
+            artView.setFitHeight(imgH - 2);
+            Rectangle clip = new Rectangle(imgW - 2, imgH - 2);
+            clip.setArcWidth(18);
+            clip.setArcHeight(18);
+            artView.setClip(clip);
+            artFrame.getChildren().add(artView);
+        }
+
         Label title = new Label(heading);
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
         title.setEffect(new DropShadow(6, Color.BLACK));
+
         VBox bullets = new VBox(7);
         bullets.setAlignment(Pos.CENTER_LEFT);
         for (BulletLine line : lines) {
@@ -430,9 +445,11 @@ public class TutorialScreen extends VBox {
             row.getChildren().add(flow);
             bullets.getChildren().add(row);
         }
+
         card.getChildren().addAll(artFrame, title, bullets);
         return card;
     }
+
     private TextFlow buildRichTextFlow(String[] tokens, double fontSize) {
         TextFlow flow = new TextFlow();
         flow.setLineSpacing(3.0);

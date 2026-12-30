@@ -228,38 +228,53 @@ public class CombatArenaComponents {
                 new Stop(1.0, Color.web("#4d7c2b"))));
         fills.getChildren().add(hpFill);
 
-        // Blå Block-överlagring (visar sköldmängden i proportion till Max HP från höger)
+        // Blå Block-överlagring från höger
         if (block > 0) {
             double blockRatio = Math.min(1.0, (double) block / maxHp);
-            double blockW = Math.max(12, (width - 2) * blockRatio);
+            double blockW = Math.max(38, (width - 2) * blockRatio);
             Rectangle blockOverlay = new Rectangle((width - 2) - blockW, 0, blockW, height - 2);
             blockOverlay.setFill(new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-                    new Stop(0.0, Color.web("#7aa2f7", 0.72)),
-                    new Stop(1.0, Color.web("#1d4ed8", 0.78))));
+                    new Stop(0.0, Color.web("#7aa2f7", 0.78)),
+                    new Stop(1.0, Color.web("#1d4ed8", 0.85))));
             fills.getChildren().add(blockOverlay);
         }
 
-        HBox textRow = new HBox(6);
-        textRow.setAlignment(Pos.CENTER);
+        // Skarp gemensam textstil & kontur
+        // Skarp gemensam textstil & kontur (samma som i bottenpanelen)
+        String sharedTextStyle = "-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
+                + "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #ffffff;";
+        DropShadow crispOutline = new DropShadow(5, Color.rgb(4, 6, 12, 0.98));
+        crispOutline.setSpread(0.5);
 
+        // Centrerad HP-text
         Label hpLbl = new Label(hp + "/" + maxHp + " HP");
-        hpLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
-        hpLbl.setEffect(new DropShadow(4, Color.BLACK));
-        textRow.getChildren().add(hpLbl);
+        hpLbl.setStyle(sharedTextStyle);
+        hpLbl.setEffect(crispOutline);
+        StackPane.setAlignment(hpLbl, Pos.CENTER);
 
+        bar.getChildren().addAll(fills, hpLbl);
+
+        // Sköldikon + "+Block" dikt an i högerkanten
         if (block > 0) {
-            HBox blockTag = new HBox(2);
-            blockTag.setAlignment(Pos.CENTER);
-            Node shieldIcon = UIUtils.loadImageView("/images/icons/icon_block.png", 12, 12);
-            if (shieldIcon != null) blockTag.getChildren().add(shieldIcon);
-            Label blkLbl = new Label("+" + block);
-            blkLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #bfdbfe;");
-            blkLbl.setEffect(new DropShadow(4, Color.BLACK));
-            blockTag.getChildren().add(blkLbl);
-            textRow.getChildren().add(blockTag);
-        }
+            HBox blockTag = new HBox(3);
+            blockTag.setAlignment(Pos.CENTER_RIGHT);
+            blockTag.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            StackPane.setAlignment(blockTag, Pos.CENTER_RIGHT);
+            StackPane.setMargin(blockTag, new Insets(0, 7, 0, 0));
 
-        bar.getChildren().addAll(fills, textRow);
+            Node shieldIcon = UIUtils.loadImageView("/images/icons/icon_block.png", 16, 16);
+            if (shieldIcon != null) {
+                shieldIcon.setEffect(crispOutline);
+                blockTag.getChildren().add(shieldIcon);
+            }
+            Label blkLbl = new Label("+" + block);
+            blkLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
+                    + "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #bfdbfe;");
+            blkLbl.setEffect(crispOutline);
+            blockTag.getChildren().add(blkLbl);
+
+            bar.getChildren().add(blockTag);
+        }
 
         int baseBlockFloor = player.getPermanentTurnStartBlock();
         String sub = "BLOCK: " + block + (baseBlockFloor > 0 ? "  •  BASE FLOOR: " + baseBlockFloor : "");
@@ -280,19 +295,7 @@ public class CombatArenaComponents {
         wrapper.setAlignment(Pos.BOTTOM_CENTER);
         wrapper.setMaxHeight(Region.USE_PREF_SIZE);
 
-        // 1. TOPP: Staplade buffar & klassresurs ovanför hjälten
-        StackPane topHeader = new StackPane();
-        topHeader.setAlignment(Pos.CENTER);
-        topHeader.setMaxWidth(Region.USE_PREF_SIZE);
-        topHeader.setPickOnBounds(false);
-
-        VBox buffRow = HeroBuffBar.create(player, enemies);
-        if (!buffRow.getChildren().isEmpty()) {
-            topHeader.getChildren().add(buffRow);
-        }
-        VBox.setMargin(topHeader, new Insets(0, 0, 34, 0));
-
-        // 2. HJÄLTE-SPRITE + MARKSKUGGA
+        // 1. HJÄLTE-SPRITE + MARKSKUGGA
         StackPane figureStage = new StackPane();
         figureStage.setAlignment(Pos.BOTTOM_CENTER);
         figureStage.setPickOnBounds(false);
@@ -317,106 +320,73 @@ public class CombatArenaComponents {
         figureStage.getChildren().addAll(groundShadow, heroSprite);
         wrapper.setUserData(heroSprite);
 
-        // 3. SUPER-KOMPAKT FOTPLATTA: HP-bar + live-stridsvärden (Dodge, Armor, Block, Poison)
+        // 2. KOMPAKT FOTPLATTA (Combo-cirklar + Klassbonus | HP/Block-bar)
         VBox statsFooter = new VBox(4);
         statsFooter.setAlignment(Pos.CENTER);
-        statsFooter.setPadding(new Insets(4, 7, 4, 7));
+        statsFooter.setPadding(new Insets(5, 7, 5, 7));
         statsFooter.setMaxWidth(Region.USE_PREF_SIZE);
         statsFooter.setStyle(UIUtils.getTranslucentPanelCss("#9ece6a73", 1.2, 9));
 
-        StackPane hpBar = UIUtils.createHpBar(player.getHp(), player.getMaxHealth(), "#9ece6a", barWidth);
-
-        HBox defenseRow = new HBox(6);
-        defenseRow.setAlignment(Pos.CENTER);
-        defenseRow.setMinHeight(27);
-        defenseRow.setPrefHeight(27);
-        defenseRow.setMaxHeight(27);
-
-        HBox dodgeBadge = createCompactStatPill("/images/icons/icon_dodge.png", "»", player.getEffectiveDodge() + "%", "#9ece6a");
-        int earnedDodge = player.getEarnedCombatDodge();
-        int weakenSteps = Math.min(earnedDodge, GameBalance.WIND_STRIKE_T1_MAX_CONSUME) / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
-        int bonusWeakenPct = weakenSteps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP;
-        UIUtils.attachRichTooltip(
-                dodgeBadge,
-                "Active Dodge: " + player.getEffectiveDodge() + "%  (Cap: " + player.getMaxDodge() + "%)",
-                "Base Floor: " + player.getBaseDodge() + "%  •  Saved Run: " + player.getCurrentDodge() + "%",
-                "Evades incoming hits & Poison.\nCombat Dodge earned: +" + earnedDodge + "% (Wind Strike Weaken bonus: +" + bonusWeakenPct + "%).",
-                "#9ece6a"
-        );
-
-        int effectiveArmor = player.getEffectiveArmor();
-        boolean isArmorShredded = player.getArmorShredTurns() > 0 && player.getArmorShred() > 0;
-        String armorColor = isArmorShredded ? "#ff9e64" : "#7dcfff";
-        HBox armorBadge = createCompactStatPill("/images/icons/icon_armor.png", "⛨", String.valueOf(effectiveArmor), armorColor);
-        String armorTooltipBody = "Reduces incoming physical damage before Block is consumed (each hit).\n"
-                + "Adds 1× Armor damage to Shield Bash.";
-        if (isArmorShredded) {
-            armorTooltipBody += "\n• Armor Shred: -" + player.getArmorShred() + " (" + player.getArmorShredTurns() + " turns left).";
+        HBox topResourceRow = createHeroComboPointsRow(player, enemies);
+        if (topResourceRow != null) {
+            statsFooter.getChildren().add(topResourceRow);
         }
-        UIUtils.attachRichTooltip(
-                armorBadge,
-                "Active Armor: " + effectiveArmor + "  (Base: " + player.getBaseArmor() + ")",
-                isArmorShredded ? "ARMOR MELTED" : "COMBAT DEFENSE",
-                armorTooltipBody,
-                armorColor
-        );
+        StackPane hpAndBlockBar = createHeroHpAndBlockBar(player, barWidth);
+        statsFooter.getChildren().add(hpAndBlockBar);
 
-        HBox blockBadge = createCompactStatPill("/images/icons/icon_block.png", "◈", String.valueOf(player.getBlock()), "#7aa2f7");
-        int baseBlockFloor = player.getPermanentTurnStartBlock();
-        String blockSub = baseBlockFloor > 0
-                ? "TEMPORARY SHIELD (BASE FLOOR: " + baseBlockFloor + ")"
-                : "TEMPORARY SHIELD";
-        UIUtils.attachRichTooltip(
-                blockBadge,
-                "Block: " + player.getBlock(),
-                blockSub,
-                "Absorbs incoming damage after it's reduced by armor, then resets to your base block floor.",
-                "#7aa2f7"
-        );
-
-        defenseRow.getChildren().addAll(dodgeBadge, armorBadge, blockBadge);
-        if (player.getThorns() > 0) {
-            HBox thornsBadge = createCompactStatPill(
-                    "/images/icons/icon_thorns.png",
-                    "🌵",
-                    String.valueOf(player.getThorns()),
-                    "#ff9e64"
-            );
-            UIUtils.attachRichTooltip(
-                    thornsBadge,
-                    "Thorns: " + player.getThorns(),
-                    "COMBAT RETALIATION",
-                    "Deals " + player.getThorns() + " damage back to any enemy that hits you this turn.",
-                    "#ff9e64"
-            );
-            defenseRow.getChildren().add(thornsBadge);
-        }
+        // 3. STATUSKOLUMN TILL HÖGER UTANFÖR FOTPLATTAN (Poison stacks nerifrån och upp)
+        VBox statusStackCol = new VBox(4);
+        statusStackCol.setAlignment(Pos.BOTTOM_LEFT);
+        statusStackCol.setMaxHeight(Region.USE_PREF_SIZE);
 
         if (player.getPoison() > 0) {
-            HBox poisonBadge = createCompactStatPill(
+            HBox poisonSideBadge = createSidePercentBadge(
                     "/images/icons/icon_poison.png",
                     "☠",
                     player.getPoison() + "/" + GameBalance.PLAYER_MAX_POISON_STACKS,
                     "#9ece6a"
             );
-            poisonBadge.setStyle("-fx-background-color: rgba(20, 42, 24, 0.90); -fx-padding: 2 5; "
-                    + "-fx-background-radius: 6; -fx-border-color: #9ece6a; -fx-border-width: 1.2; -fx-border-radius: 6;");
+            poisonSideBadge.setStyle("-fx-background-color: rgba(20, 42, 24, 0.85); "
+                    + "-fx-background-radius: 8; "
+                    + "-fx-border-color: #9ece6a; "
+                    + "-fx-border-width: 1.3; "
+                    + "-fx-border-radius: 8;");
             UIUtils.attachRichTooltip(
-                    poisonBadge,
+                    poisonSideBadge,
                     "Poison: " + player.getPoison() + " / " + GameBalance.PLAYER_MAX_POISON_STACKS,
                     "TRUE DAMAGE OVER TIME",
                     "Takes " + player.getPoison() + " damage at END TURN (ignores Block & Armor), then decreases by 1.",
                     "#9ece6a"
             );
-            defenseRow.getChildren().add(poisonBadge);
+            statusStackCol.getChildren().add(poisonSideBadge);
         }
 
-        statsFooter.getChildren().addAll(hpBar, defenseRow);
-        statsFooter.setViewOrder(-1.0);
-        VBox.setMargin(figureStage, new Insets(0, 0, 0, 0));
-        wrapper.getChildren().addAll(topHeader, figureStage, statsFooter);
+        StackPane footerAnchor = new StackPane();
+        footerAnchor.setPickOnBounds(false);
+        footerAnchor.setViewOrder(-1.0);
+        footerAnchor.setMaxWidth(Region.USE_PREF_SIZE);
+
+        if (!statusStackCol.getChildren().isEmpty()) {
+            statusStackCol.setManaged(false);
+            statusStackCol.setLayoutX(barWidth + 20);
+            statusStackCol.layoutBoundsProperty().addListener((_, _, b) -> {
+                double footerH = statsFooter.getHeight() > 0 ? statsFooter.getHeight() : 48.0;
+                statusStackCol.setLayoutY(footerH - b.getHeight());
+            });
+            statsFooter.heightProperty().addListener((_, _, h) -> {
+                double colH = statusStackCol.getLayoutBounds().getHeight();
+                statusStackCol.setLayoutY(h.doubleValue() - colH);
+            });
+            footerAnchor.getChildren().addAll(statsFooter, statusStackCol);
+        } else {
+            footerAnchor.getChildren().add(statsFooter);
+        }
+
+        VBox.setMargin(figureStage, new Insets(0, 0, -6, 0));
+        wrapper.getChildren().addAll(figureStage, footerAnchor);
         return wrapper;
     }
+
 
     public static VBox createEnemyArenaNode(Enemy enemy, boolean isBoss, Enemy selectedTarget,
                                             Map<Enemy, Integer> enemyMaxHpMap, boolean isEnemyTurnRunning,
@@ -578,27 +548,262 @@ public class CombatArenaComponents {
             activeHideTimer = null;
         }
     }
-    private static HBox createCompactStatPill(String iconPath, String fallbackEmoji, String valueText, String accentHex) {
+private static HBox createHeroComboPointsRow(Player player, List<Enemy> enemies) {
+    PlayerClass pClass = player.getPlayerClass();
+    boolean showWind = pClass == PlayerClass.PHANTOM_DANCER || player.getWindCharges() > 0;
+    boolean showVenom = pClass == PlayerClass.VENOMANCER || player.getVenomCharges() > 0;
+    boolean showVanguard = pClass == PlayerClass.IRON_VANGUARD;
+
+    if (!showWind && !showVenom && !showVanguard) return null;
+
+    HBox container = new HBox(6);
+    container.setAlignment(Pos.CENTER_LEFT);
+    container.setPrefWidth(196);
+    container.setMinWidth(196);
+    container.setMaxWidth(196);
+    container.setPadding(new Insets(1, 5, 2, 4));
+
+    DropShadow crispShadow = new DropShadow(5, Color.rgb(4, 6, 12, 0.98));
+    crispShadow.setSpread(0.5);
+
+    Region spacer = new Region();
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+
+    if (showVenom) {
+        int current = player.getVenomCharges();
+        int max = 6;
+        HBox venomGroup = createComboCirclesGroup(
+                "/images/icons/icon_poison.png", "☠", current, max, "#9ece6a"
+        );
+        UIUtils.attachRichTooltip(
+                venomGroup,
+                "Venom Charges (" + current + "/" + max + ")",
+                "CLASS RESOURCE • +" + GameBalance.CRIT_PER_VENOM_CHARGE + "% CRIT EACH",
+                "Grants +" + GameBalance.CRIT_PER_VENOM_CHARGE + "% Crit per charge. Consumed on direct hits to apply bonus Poison (2 on Crit).",
+                "#9ece6a"
+        );
+        container.getChildren().addAll(venomGroup, spacer);
+
+        if (enemies != null) {
+            int totalBoardPoison = enemies.stream()
+                    .filter(e -> e != null && e.isAlive())
+                    .mapToInt(Enemy::getPoison)
+                    .sum();
+            int maxSiphon = GameBalance.VENOMANCER_TOXIC_SIPHON_MAX_BLOCK;
+            int siphonBlock = Math.min(maxSiphon, totalBoardPoison / 2);
+            if (siphonBlock > 0) {
+                HBox siphonInline = new HBox(3);
+                siphonInline.setAlignment(Pos.CENTER_RIGHT);
+                Node shieldIcon = UIUtils.loadImageView("/images/icons/icon_block.png", 18, 18);
+                if (shieldIcon != null) {
+                    shieldIcon.setEffect(crispShadow);
+                    siphonInline.getChildren().add(shieldIcon);
+                }
+                Label siphonLbl = new Label("+" + siphonBlock);
+                siphonLbl.setStyle("-fx-font-family: 'Segoe UI', sans-serif; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
+                siphonLbl.setEffect(crispShadow);
+                siphonInline.getChildren().add(siphonLbl);
+
+                int nextThreshold = (siphonBlock < maxSiphon) ? ((siphonBlock + 1) * 2) : (maxSiphon * 2);
+                String nextInfo = (siphonBlock < maxSiphon)
+                        ? "\nNext tier: +" + (siphonBlock + 1) + " Block at " + nextThreshold + " total Poison."
+                        : "\nMaximum Siphon cap (+" + maxSiphon + " Block) reached!";
+                UIUtils.attachRichTooltip(
+                        siphonInline,
+                        "Toxic Siphon (+" + siphonBlock + " Block)",
+                        "END OF TURN PASSIVE • " + totalBoardPoison + " BOARD POISON",
+                        "Grants +1 Block per 2 active Poison stacks across all enemies when you end your turn (max +" + maxSiphon + ")." + nextInfo,
+                        "#7aa2f7"
+                );
+                container.getChildren().add(siphonInline);
+            }
+        }
+    } else if (showWind) {
+        int current = player.getWindCharges();
+        int max = Player.MAX_WIND_CHARGES;
+        HBox windGroup = createComboCirclesGroup(
+                "/images/icons/wind_swirl.png", "🌪", current, max, "#bb9af7"
+        );
+        UIUtils.attachRichTooltip(
+                windGroup,
+                "Wind Charges (" + current + "/" + max + ")",
+                "CLASS RESOURCE",
+                "Built by attacks & Wind cards. Consumed by Wind Strike (max 3) and Gale Tempest (max 4).",
+                "#bb9af7"
+        );
+        container.getChildren().addAll(windGroup, spacer);
+
+        int consumedForStrike = Math.min(current, GameBalance.WIND_STRIKE_T1_MAX_CONSUME);
+        int windBonusDmg = consumedForStrike * GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE;
+        if (windBonusDmg > 0) {
+            HBox windDmgInline = new HBox(3);
+            windDmgInline.setAlignment(Pos.CENTER_RIGHT);
+            Node atkIcon = UIUtils.loadImageView("/images/icons/icon_attack.png", 14, 14);
+            if (atkIcon != null) {
+                atkIcon.setEffect(crispShadow);
+                windDmgInline.getChildren().add(atkIcon);
+            }
+            Label dmgLbl = new Label("+" + windBonusDmg);
+            dmgLbl.setStyle("-fx-font-family: 'Segoe UI', sans-serif; -fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #bb9af7;");
+            dmgLbl.setEffect(crispShadow);
+            windDmgInline.getChildren().add(dmgLbl);
+
+            UIUtils.attachRichTooltip(
+                    windDmgInline,
+                    "Wind Finisher Ready (+" + windBonusDmg + " DMG)",
+                    "CONSUMES UP TO " + consumedForStrike + " WIND CHARGES",
+                    "Your next Wind Strike deals +" + windBonusDmg + " bonus damage (+" + GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE + " per Wind Charge).",
+                    "#bb9af7"
+            );
+            container.getChildren().add(windDmgInline);
+        }
+    } else if (showVanguard) {
+        int activeBlock = player.getBlock();
+        int effectiveArmor = player.getEffectiveArmor();
+        int bashBonusDmg = activeBlock + effectiveArmor;
+
+        HBox leftTag = new HBox(5);
+        leftTag.setAlignment(Pos.CENTER_LEFT);
+        Node shieldIcon = UIUtils.loadImageView("/images/icons/icon_block.png", 18, 18);
+        if (shieldIcon != null) {
+            shieldIcon.setEffect(crispShadow);
+            leftTag.getChildren().add(shieldIcon);
+        }
+        Label titleLbl = new Label("SHIELD BASH");
+        titleLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
+                + "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #7dcfff; -fx-letter-spacing: 0.4px;");
+        titleLbl.setEffect(crispShadow);
+        leftTag.getChildren().add(titleLbl);
+
+        HBox rightVal = new HBox(4);
+        rightVal.setAlignment(Pos.CENTER_RIGHT);
+        Node atkIcon = UIUtils.loadImageView("/images/icons/icon_attack.png", 18, 18);
+        if (atkIcon != null) {
+            atkIcon.setEffect(crispShadow);
+            rightVal.getChildren().add(atkIcon);
+        }
+        Label valLbl = new Label("+" + bashBonusDmg);
+        valLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
+                + "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #ff9e64;");
+        valLbl.setEffect(crispShadow);
+        rightVal.getChildren().add(valLbl);
+
+        UIUtils.attachRichTooltip(
+                container,
+                "Shield Bash Scaling: +" + bashBonusDmg + " DMG",
+                "BLOCK (" + activeBlock + ") + ARMOR (" + effectiveArmor + ")",
+                "Shield Bash & Shield Charge scale directly off your current Block and Armor.",
+                "#7dcfff"
+        );
+        container.getChildren().addAll(leftTag, spacer, rightVal);
+    }
+
+    return container;
+}
+
+
+
+
+private static HBox createCompactStatPill(String iconPath, String fallbackEmoji, String valueText, String accentHex) {
         HBox pill = new HBox(4);
         pill.setAlignment(Pos.CENTER);
-        pill.setPadding(new Insets(2, 6, 2, 6));
-        pill.setStyle("-fx-background-color: rgba(15, 20, 32, 0.88); "
-                + "-fx-background-radius: 6; "
-                + "-fx-border-color: " + accentHex + "66; "
-                + "-fx-border-width: 1.1; "
-                + "-fx-border-radius: 6;");
+        pill.setPadding(new Insets(1, 5, 1, 5));
+        pill.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
 
-        Node iconNode = UIUtils.loadImageView(iconPath, 14, 14);
+        DropShadow crispShadow = new DropShadow(5, Color.rgb(4, 6, 12, 0.95));
+        crispShadow.setSpread(0.45);
+
+        Node iconNode = UIUtils.loadImageView(iconPath, 18, 18);
         if (iconNode != null) {
+            iconNode.setEffect(crispShadow);
             pill.getChildren().add(iconNode);
         } else {
             Label emojiLbl = new Label(fallbackEmoji);
-            emojiLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: " + accentHex + ";");
+            emojiLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            emojiLbl.setEffect(crispShadow);
             pill.getChildren().add(emojiLbl);
         }
 
         Label valLbl = new Label(valueText);
-        valLbl.setStyle("-fx-font-family: " + "\"Segoe UI\", sans-serif" + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        valLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
+                + "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        valLbl.setEffect(crispShadow);
+        pill.getChildren().add(valLbl);
+
+        return pill;
+    }
+
+    private static HBox createComboCirclesGroup(String iconPath, String fallbackEmoji, int current, int max, String accentHex) {
+        HBox row = new HBox(5);
+        row.setAlignment(Pos.CENTER);
+
+        Node iconNode = UIUtils.loadImageView(iconPath, 14, 14);
+        if (iconNode != null) {
+            iconNode.setEffect(new DropShadow(4, Color.BLACK));
+            row.getChildren().add(iconNode);
+        } else {
+            Label fb = new Label(fallbackEmoji);
+            fb.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            row.getChildren().add(fb);
+        }
+
+        HBox pips = new HBox(5);
+        pips.setAlignment(Pos.CENTER);
+        for (int i = 0; i < max; i++) {
+            boolean filled = i < current;
+            Circle pip = new Circle(5.2);
+            if (filled) {
+                pip.setFill(new RadialGradient(
+                        0, 0, 0.35, 0.35, 0.85, true, CycleMethod.NO_CYCLE,
+                        new Stop(0.0, Color.web("#ffffff", 0.92)),
+                        new Stop(0.45, Color.web(accentHex)),
+                        new Stop(1.0, Color.web(accentHex).darker())
+                ));
+                pip.setStroke(Color.web("#ffffff", 0.90));
+                pip.setStrokeWidth(1.1);
+                DropShadow glow = new DropShadow(7, Color.web(accentHex, 0.95));
+                glow.setSpread(0.30);
+                pip.setEffect(glow);
+            } else {
+                pip.setFill(Color.rgb(8, 11, 18, 0.92));
+                pip.setStroke(Color.web(accentHex, 0.42));
+                pip.setStrokeWidth(1.2);
+                pip.setEffect(new DropShadow(3, Color.BLACK));
+            }
+            pips.getChildren().add(pip);
+        }
+
+        row.getChildren().add(pips);
+        return row;
+    }
+
+    private static HBox createSidePercentBadge(String iconPath, String fallbackEmoji, String valueText, String accentHex) {
+        HBox pill = new HBox(5);
+        pill.setAlignment(Pos.CENTER_LEFT);
+        pill.setPrefHeight(27);
+        pill.setMinHeight(27);
+        pill.setMaxHeight(27);
+        pill.setMinWidth(68);
+        pill.setPadding(new Insets(2, 8, 2, 7));
+        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.88); "
+                + "-fx-background-radius: 8; "
+                + "-fx-border-color: " + accentHex + "88; "
+                + "-fx-border-width: 1.2; "
+                + "-fx-border-radius: 8;");
+        pill.setEffect(new DropShadow(6, Color.BLACK));
+
+        Node iconNode = UIUtils.loadImageView(iconPath, 18, 18);
+        if (iconNode != null) {
+            pill.getChildren().add(iconNode);
+        } else {
+            Label emojiLbl = new Label(fallbackEmoji);
+            emojiLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            pill.getChildren().add(emojiLbl);
+        }
+
+        Label valLbl = new Label(valueText);
+        valLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
+                + "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
         pill.getChildren().add(valLbl);
 
         return pill;

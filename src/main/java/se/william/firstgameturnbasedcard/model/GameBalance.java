@@ -231,9 +231,13 @@ public final class GameBalance {
     // ==========================================
     // POISON CARDS BALANCE
     // ==========================================
-    public static final int POISON_JAB_T1_VENOM_CHARGES = 1;
-    public static final int POISON_JAB_T2_VENOM_CHARGES = 2;
-    public static final int POISON_JAB_T3_VENOM_CHARGES = 3;
+    public static final int POISON_JAB_T1_POISON = 2;
+    public static final int POISON_JAB_T2_POISON = 4;
+    public static final int POISON_JAB_T3_POISON = 5;
+
+    public static final int POISON_JAB_T1_VENOM_CHARGES = 0;
+    public static final int POISON_JAB_T2_VENOM_CHARGES = 1;
+    public static final int POISON_JAB_T3_VENOM_CHARGES = 2;
 
     public static final int POISON_DARTS_T1_COUNT = 3;
     public static final int POISON_DARTS_T1_STACKS = 3;

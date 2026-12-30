@@ -251,10 +251,13 @@ public final class CardDetailPopup {
     }
     private static List<String[]> buildContextualLegend(CardType card) {
         List<String[]> list = new ArrayList<>();
-        if (card.getMaxDamage() > 0 || card.isShieldBashChainCard() || card.isWindStrikeChainCard() || card == CardType.POISON_CATALYST) {
-            list.add(new String[]{"⚔", "#f7768e", "Physical Damage (reduced by enemy Armor first)."});
+        if (card.getMaxDamage() > 0 || card.isShieldBashChainCard() || card.isWindStrikeChainCard()) {
+            list.add(new String[]{"⚔", "#f7768e", "Physical Damage (reduced by enemy Armor first; triggers Thorns)."});
         }
-        if (card.getMaxBlock() > 0 || card.isShieldBashChainCard()) {
+        if (card == CardType.POISON_CATALYST) {
+            list.add(new String[]{"✦", "#fde047", "True Damage: Ignores enemy Armor & Block completely."});
+        }
+        if (card.getMaxBlock() > 0 || card.isShieldBashChainCard() || card == CardType.POISON_CATALYST) {
             list.add(new String[]{"⛨", "#7aa2f7", "Block: Absorbs damage after Armor until next turn."});
         }
         if (card.getCategory() == CardType.CardCategory.BLOCK || card == CardType.ARMOR_1 || card == CardType.ARMOR_2 || card == CardType.ARMOR_3 || card.isShieldBashChainCard()) {
@@ -274,6 +277,9 @@ public final class CardDetailPopup {
         }
         if (card.isWindStrikeChainCard()) {
             list.add(new String[]{"🌪", "#bb9af7", "Wind Charges: Built by attacks; powers up Wind Strike."});
+        }
+        if (card.isPoisonJabChainCard() || card == CardType.UTILITY_VENOMVEINS_1 || card == CardType.UTILITY_VENOMVEINS_2 || card == CardType.UTILITY_VENOMVEINS_3) {
+            list.add(new String[]{"✦", "#bef264", "Venom Charges: +" + GameBalance.CRIT_PER_VENOM_CHARGE + "% Crit each; consumed on hit for bonus Poison."});
         }
         if (card.getCategory() == CardType.CardCategory.POISON || card == CardType.POISON_CATALYST
                 || card == CardType.POISON_DARTS_1 || card == CardType.POISON_DARTS_2) {

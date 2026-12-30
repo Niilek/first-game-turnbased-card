@@ -384,27 +384,30 @@ public class EnemyArenaNode {
         int curHp = isSubmerged ? enemy.getLureHp() : enemy.getHp();
         int maxHp = isSubmerged ? Math.max(1, enemy.getLureMaxHp()) : Math.max(curHp, enemyMaxHpMap.getOrDefault(enemy, curHp));
         double hpPct = Math.max(0.0, Math.min(1.0, (double) curHp / maxHp));
-        double barW = isBoss ? 140 : 114;
+        double barW = isBoss ? 152 : 124;
 
         StackPane hpTrack = new StackPane();
         hpTrack.setAlignment(Pos.CENTER_LEFT);
-        hpTrack.setPrefSize(barW, 13);
-        hpTrack.setMaxSize(barW, 13);
+        hpTrack.setPrefSize(barW, 19);
+        hpTrack.setMaxSize(barW, 19);
         hpTrack.setStyle("-fx-background-color: rgba(10, 12, 20, 0.85); -fx-border-color: rgba(255,255,255,0.22); "
                 + "-fx-border-width: 1; -fx-border-radius: 7; -fx-background-radius: 7;");
 
         String barColor = isSubmerged ? "#38bdf8" : (isBoss ? "#e0af68" : (isElite ? "#bb9af7" : "#f7768e"));
-        Rectangle hpFill = new Rectangle(Math.max(0, (barW - 2) * hpPct), 11);
+        Rectangle hpFill = new Rectangle(Math.max(0, (barW - 2) * hpPct), 17);
         hpFill.setArcWidth(6);
         hpFill.setArcHeight(6);
         hpFill.setFill(Color.web(barColor));
+
+        DropShadow hpOutline = new DropShadow(5, Color.rgb(4, 6, 12, 0.98));
+        hpOutline.setSpread(0.5);
 
         String hpStr = isSubmerged
                 ? ((isAnkylosaurus ? "SHELL: " : "LURE: ") + curHp + "/" + maxHp)
                 : (curHp + "/" + maxHp);
         Label hpText = new Label(hpStr);
-        hpText.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
-        hpText.setEffect(new DropShadow(3, Color.BLACK));
+        hpText.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
+        hpText.setEffect(hpOutline);
         StackPane.setAlignment(hpText, Pos.CENTER);
 
         hpTrack.getChildren().addAll(hpFill, hpText);
@@ -441,8 +444,11 @@ public class EnemyArenaNode {
             statsRow.getChildren().add(poisonPill);
         }
 
-        String borderColor = isSubmerged ? "#38bdf8" : (isSelected ? "#f7768e" : "rgba(255, 255, 255, 0.16)");
-        double borderWidth = (isSelected || isSubmerged) ? 1.8 : 1.0;
+        String borderColor = isSubmerged ? "#38bdf8"
+                : (isSelected ? "#f7768e"
+                : (enemy.hasActiveTaunt() ? "#38bdf8" : "rgba(255, 255, 255, 0.16)"));
+        double borderWidth = (isSelected || isSubmerged || enemy.hasActiveTaunt()) ? 1.8 : 1.0;
+
 
         statsRow.setMinHeight(27);
         statsRow.setPrefHeight(27);
@@ -453,7 +459,7 @@ public class EnemyArenaNode {
         pedestalPlate.setAlignment(Pos.CENTER);
         pedestalPlate.setPadding(new Insets(4, 8, 5, 8));
         pedestalPlate.setMaxWidth(Region.USE_PREF_SIZE);
-        pedestalPlate.setStyle("-fx-background-color: rgba(12, 16, 28, 0.62); "
+        pedestalPlate.setStyle("-fx-background-color: rgba(12, 16, 28, 0.45); "
                 + "-fx-border-color: " + borderColor + "; "
                 + "-fx-border-width: " + borderWidth + "; "
                 + "-fx-border-radius: 9; -fx-background-radius: 9;");
@@ -478,49 +484,59 @@ public class EnemyArenaNode {
     }
 
     private static HBox createSmallDebuffPill(String iconPath, String fallback, String text, String accentHex) {
+        DropShadow crispShadow = new DropShadow(5, Color.rgb(4, 6, 12, 0.98));
+        crispShadow.setSpread(0.5);
+
         HBox pill = new HBox(4);
         pill.setAlignment(Pos.CENTER);
-        pill.setPadding(new Insets(2.5, 8, 2.5, 7));
-        pill.setStyle("-fx-background-color: rgba(14, 18, 30, 0.88); "
-                + "-fx-border-color: " + accentHex + "; "
-                + "-fx-border-width: 1.3; -fx-border-radius: 9; -fx-background-radius: 9;");
-        pill.setEffect(new DropShadow(5, Color.BLACK));
+        pill.setPadding(new Insets(3, 9, 3, 8));
+        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.45); "
+                + "-fx-border-color: " + accentHex + "99; "
+                + "-fx-border-width: 1.2; -fx-border-radius: 9; -fx-background-radius: 9;");
 
         ImageView iv = UIUtils.loadImageView(iconPath, 16, 16);
         if (iv != null) {
+            iv.setEffect(crispShadow);
             pill.getChildren().add(iv);
         } else {
             Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            fb.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            fb.setEffect(crispShadow);
             pill.getChildren().add(fb);
         }
 
         Label lbl = new Label(text);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        lbl.setEffect(crispShadow);
         pill.getChildren().add(lbl);
         return pill;
     }
 
+
     private static HBox createTranslucentStatPill(String iconPath, String fallback, String valueText, String accentHex) {
-        HBox pill = new HBox(3);
+        HBox pill = new HBox(4);
         pill.setAlignment(Pos.CENTER);
         pill.setMinWidth(Region.USE_PREF_SIZE);
-        pill.setStyle("-fx-background-color: rgba(12, 16, 28, 0.42); -fx-padding: 1 5 1 4; "
-                + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; "
-                + "-fx-border-width: 1.1; -fx-border-radius: 6;");
-        pill.setEffect(new DropShadow(4, Color.BLACK));
+        pill.setPadding(new Insets(1, 5, 1, 5));
+        pill.setStyle("-fx-background-color: transparent;");
+
+        DropShadow crispShadow = new DropShadow(5, Color.rgb(4, 6, 12, 0.98));
+        crispShadow.setSpread(0.5);
 
         ImageView icon = UIUtils.loadImageView(iconPath, 18, 18);
         if (icon != null) {
+            icon.setEffect(crispShadow);
             pill.getChildren().add(icon);
         } else {
             Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            fb.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            fb.setEffect(crispShadow);
             pill.getChildren().add(fb);
         }
         Label val = new Label(valueText);
-        val.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-        val.setEffect(new DropShadow(3, Color.BLACK));
+        val.setMinWidth(Region.USE_PREF_SIZE);
+        val.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        val.setEffect(crispShadow);
         pill.getChildren().add(val);
         return pill;
     }
@@ -554,17 +570,20 @@ public class EnemyArenaNode {
 
         String borderHex = (poisonAuraBonus > 0 && enemy.isAttackIntent()) ? "#9ece6a" : hex;
 
-        HBox badge = new HBox(4);
-        badge.setAlignment(Pos.CENTER);
-        badge.setPadding(new Insets(3, 9, 3, 9));
-        badge.setMaxWidth(Region.USE_PREF_SIZE);
-        badge.setStyle("-fx-background-color: rgba(14, 18, 30, 0.84); "
-                + "-fx-border-color: " + borderHex + "; -fx-border-width: 1.4; "
-                + "-fx-border-radius: 10; -fx-background-radius: 10;");
-        badge.setEffect(new DropShadow(6, Color.BLACK));
+        DropShadow crispShadow = new DropShadow(5, Color.rgb(4, 6, 12, 0.98));
+        crispShadow.setSpread(0.5);
 
-        ImageView mainIcon = UIUtils.loadImageView(iconPath, 14, 14);
+        HBox badge = new HBox(5);
+        badge.setAlignment(Pos.CENTER);
+        badge.setPadding(new Insets(4, 11, 4, 10));
+        badge.setMaxWidth(Region.USE_PREF_SIZE);
+        badge.setStyle("-fx-background-color: rgba(12, 16, 28, 0.45); "
+                + "-fx-border-color: " + borderHex + "bb; -fx-border-width: 1.4; "
+                + "-fx-border-radius: 10; -fx-background-radius: 10;");
+
+        ImageView mainIcon = UIUtils.loadImageView(iconPath, 18, 18);
         if (mainIcon != null) {
+            mainIcon.setEffect(crispShadow);
             badge.getChildren().add(mainIcon);
         }
 
@@ -632,16 +651,27 @@ public class EnemyArenaNode {
     }
 
     private static Label makeIntentLabel(String txt, String colorHex) {
+        DropShadow crispShadow = new DropShadow(5, Color.rgb(4, 6, 12, 0.98));
+        crispShadow.setSpread(0.5);
+
         Label lbl = new Label(txt);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        lbl.setEffect(crispShadow);
         return lbl;
     }
 
     private static Node makeInlineIntentIcon(String path, String fallback) {
-        ImageView iv = UIUtils.loadImageView(path, 13, 13);
-        if (iv != null) return iv;
+        DropShadow crispShadow = new DropShadow(5, Color.rgb(4, 6, 12, 0.98));
+        crispShadow.setSpread(0.5);
+
+        ImageView iv = UIUtils.loadImageView(path, 17, 17);
+        if (iv != null) {
+            iv.setEffect(crispShadow);
+            return iv;
+        }
         return makeIntentLabel(fallback, "#cbd5e1");
     }
+
 
     public static String buildEnemyIntentDetails(Enemy enemy) {
         return buildEnemyIntentDetails(enemy, 0);

@@ -329,6 +329,14 @@ public class CombatController {
                     int enemyBlockBefore = (targetBefore != null) ? targetBefore.getBlock() : 0;
                     int poisonBefore = (targetBefore != null) ? targetBefore.getPoison() : 0;
 
+                    // Spara Poison före kortet på alla levande fiender (för Toxic Splash & Poison Darts)
+                    Map<Enemy, Integer> allPoisonBefore = new HashMap<>();
+                    for (Enemy e : encounter.getEnemies()) {
+                        if (e != null && e.isAlive()) {
+                            allPoisonBefore.put(e, e.getPoison());
+                        }
+                    }
+
                     boolean played = player.playCard(handIndex, targetBefore, encounter.getEnemies());
                     if (targetBefore != null && targetBefore.getType() == EnemyType.FORGE_COLOSSUS
                             && targetBefore.consumeSteamVentPendingFlag()) {
@@ -383,10 +391,11 @@ public class CombatController {
                                     }
                                 }
 
-                                // Fiendens Thorns slår tillbaka på spelaren
+                                // Fiendens Thorns slår tillbaka på spelaren (inkl. Toxic Jab-kedjan)
                                 boolean isDirectPhysicalHit = (card.getCategory() == CardType.CardCategory.ATTACK
                                         || card.getCategory() == CardType.CardCategory.COMBO
-                                        || card.getCategory() == CardType.CardCategory.UTILITY_TARGET);
+                                        || card.getCategory() == CardType.CardCategory.UTILITY_TARGET
+                                        || card.isPoisonJabChainCard());
                                 if (isDirectPhysicalHit && targetBefore.getThorns() > 0 && fxHero != null) {
                                     int enemyThornsDmg = targetBefore.getThorns();
                                     int playerDmgTaken = player.takeDamage(enemyThornsDmg);
@@ -422,6 +431,22 @@ public class CombatController {
                                 CombatAnimator.spawnFloatingText(fxLayer, fxTarget, breakTag, "#fde047");
                             }
                         }
+
+                        // Visa flytande "+X Poison" på sekundära mål (Toxic Splash / Poison Darts)
+                        if (fxLayer != null) {
+                            for (Map.Entry<Enemy, Integer> entry : allPoisonBefore.entrySet()) {
+                                Enemy other = entry.getKey();
+                                if (other == targetBefore || !other.isAlive()) continue;
+                                int splashAdded = other.getPoison() - entry.getValue();
+                                if (splashAdded > 0) {
+                                    Node otherNode = currentRefs.enemyVisualMap().get(other);
+                                    if (otherNode != null) {
+                                        CombatAnimator.spawnFloatingText(fxLayer, otherNode, "+" + splashAdded + " Poison", "#9ece6a");
+                                    }
+                                }
+                            }
+                        }
+
                         if (fxHero != null && fxLayer != null) {
                             if (blockGained > 0 && card.getCategory() != CardType.CardCategory.COMBO) {
                                 CombatAnimator.playHeroBlockAnimation(fxLayer, fxHero);
@@ -435,6 +460,7 @@ public class CombatController {
                         }
                     });
                 },
+
                 () -> {
                     isCardAnimationRunning = false;
                     if (!player.isAlive()) {

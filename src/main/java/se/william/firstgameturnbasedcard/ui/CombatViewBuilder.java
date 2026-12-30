@@ -418,6 +418,47 @@ public class CombatViewBuilder {
                 onUseClassAbility
         );
         arenaContent.setBottom(bottomBar);
+        // Hjältens botten-stats & rundbuffar: låses dynamiskt mot fotplattans vänsterkant i skärmkoordinater
+        VBox heroSubHud = CombatBottomBar.createHeroBottomStatsAndBuffs(player, encounter.getEnemies());
+        heroSubHud.setAlignment(Pos.TOP_RIGHT);
+        for (javafx.scene.Node child : heroSubHud.getChildren()) {
+            if (child instanceof HBox hbox) {
+                hbox.setAlignment(Pos.CENTER_RIGHT);
+            } else if (child instanceof VBox vbox) {
+                vbox.setAlignment(Pos.TOP_RIGHT);
+                for (javafx.scene.Node r : vbox.getChildren()) {
+                    if (r instanceof HBox rb) rb.setAlignment(Pos.CENTER_RIGHT);
+                }
+            }
+        }
+
+        Pane subHudLayer = new Pane(heroSubHud);
+        subHudLayer.setPickOnBounds(false);
+        subHudLayer.setViewOrder(-1.5);
+
+        heroSubHud.setManaged(false);
+        Runnable syncSubHudPosition = () -> {
+            heroSubHud.applyCss();
+            heroSubHud.autosize();
+            double hudWidth = heroSubHud.prefWidth(-1);
+            if (hudWidth <= 0) {
+                hudWidth = heroSubHud.getBoundsInLocal().getWidth();
+            }
+            heroSubHud.setLayoutX(305.0 - hudWidth);
+
+            double totalH = subHudLayer.getHeight() > 0 ? subHudLayer.getHeight() : contentPane.getHeight();
+            if (totalH > 0) {
+                heroSubHud.setLayoutY(totalH - 192.0 + 8.0);
+            }
+        };
+
+        // Beräkna och lås exakt X/Y direkt synkront före första bildrutan (eliminerar 1-frame-hoppet vid refreshScreen!)
+        syncSubHudPosition.run();
+
+        heroSubHud.widthProperty().addListener((_, _, _) -> syncSubHudPosition.run());
+        subHudLayer.widthProperty().addListener((_, _, _) -> syncSubHudPosition.run());
+        subHudLayer.heightProperty().addListener((_, _, _) -> syncSubHudPosition.run());
+
         arenaContent.setPickOnBounds(false);
         arenaContent.setViewOrder(-1.0);
         Pane floatingTextLayer = new Pane();
@@ -429,12 +470,12 @@ public class CombatViewBuilder {
             fgOverlay.fitWidthProperty().bind(arenaStack.widthProperty());
             fgOverlay.fitHeightProperty().bind(arenaStack.heightProperty());
             if (ArenaAtmosphereEffect.shouldRenderPropsBehindOverlay(currentBiome, isBossFight)) {
-                arenaStack.getChildren().addAll(arenaContent, fgProps, fgOverlay, floatingTextLayer);
+                arenaStack.getChildren().addAll(arenaContent, subHudLayer, fgProps, fgOverlay, floatingTextLayer);
             } else {
-                arenaStack.getChildren().addAll(arenaContent, fgOverlay, fgProps, floatingTextLayer);
+                arenaStack.getChildren().addAll(arenaContent, fgOverlay, subHudLayer, fgProps, floatingTextLayer);
             }
         } else {
-            arenaStack.getChildren().addAll(arenaContent, fgProps, floatingTextLayer);
+            arenaStack.getChildren().addAll(arenaContent, subHudLayer, fgProps, floatingTextLayer);
         }
         contentPane.setCenter(arenaStack);
         contentPane.setBottom(null);

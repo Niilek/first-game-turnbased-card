@@ -96,46 +96,6 @@ public final class HeroBuffBar {
             bar.getChildren().add(activeBuffsRow);
         }
 
-        // Wind Charges (6 visuella noder för Phantom Dancer / Wind-kort)
-        if (player.getPlayerClass() == PlayerClass.PHANTOM_DANCER || player.getWindCharges() > 0) {
-            int charges = player.getWindCharges();
-            HBox pill = createChargePipsPill(
-                    "/images/icons/wind_swirl.png",
-                    "🌪",
-                    charges,
-                    Player.MAX_WIND_CHARGES, // 6 noder
-                    "#bb9af7"
-            );
-            UIUtils.attachRichTooltip(
-                    pill,
-                    "Wind Charges (" + charges + "/" + Player.MAX_WIND_CHARGES + ")",
-                    "CLASS RESOURCE",
-                    "Consumed by Wind Strike (max 3) and Gale Tempest (max 5) for +1 damage & +3% Weaken per charge.",
-                    "#bb9af7"
-            );
-            bar.getChildren().add(pill);
-        }
-
-        // 1. Venom Charges (5 visuella noder för Venomancer — syns alltid, även vid 0/5)
-        if (player.getPlayerClass() == PlayerClass.VENOMANCER || player.getVenomCharges() > 0) {
-            int vCharges = player.getVenomCharges();
-            HBox pill = createChargePipsPill(
-                    "/images/icons/icon_poison.png",
-                    "☠",
-                    vCharges,
-                    5,
-                    "#9ece6a"
-            );
-            UIUtils.attachRichTooltip(
-                    pill,
-                    "Venom Charges (" + vCharges + "/5)",
-                    "CLASS RESOURCE",
-                    "Spent on direct attacks to apply Poison (respects enemy Poison Resistance).",
-                    "#9ece6a"
-            );
-            bar.getChildren().add(pill);
-        }
-
         // 2. Toxic Splash (aktiv 1-turs buff från klassknappen)
         if (player.isVenomSplashActive()) {
             HBox splashPill = createBuffPill(
@@ -154,40 +114,6 @@ public final class HeroBuffBar {
                     "#9ece6a"
             );
             bar.getChildren().add(splashPill);
-        }
-
-        // 3. Toxic Siphon (live-förhandsvisning av Block vid End Turn)
-        if (player.getPlayerClass() == PlayerClass.VENOMANCER && enemies != null) {
-            int totalBoardPoison = enemies.stream()
-                    .filter(e -> e != null && e.isAlive())
-                    .mapToInt(se.william.firstgameturnbasedcard.model.Enemy::getPoison)
-                    .sum();
-            int maxSiphon = GameBalance.VENOMANCER_TOXIC_SIPHON_MAX_BLOCK;
-            int siphonBlock = Math.min(maxSiphon, totalBoardPoison / 2);
-            int nextThreshold = (siphonBlock < maxSiphon) ? ((siphonBlock + 1) * 2) : (maxSiphon * 2);
-
-            if (siphonBlock > 0) {
-                HBox siphonPill = createBuffPill(
-                        "/images/icons/icon_block.png",
-                        "⛨",
-                        "Siphon +" + siphonBlock,
-                        "#7aa2f7",
-                        true,
-                        0
-                );
-                String nextInfo = (siphonBlock < maxSiphon)
-                        ? "\nNext tier: +" + (siphonBlock + 1) + " Block at " + nextThreshold + " total Poison."
-                        : "\nMaximum Siphon cap (+" + maxSiphon + " Block) reached!";
-                UIUtils.attachRichTooltip(
-                        siphonPill,
-                        "Toxic Siphon (+" + siphonBlock + " Block)",
-                        "END OF TURN PASSIVE • " + totalBoardPoison + " BOARD POISON",
-                        "Grants +1 Block per 2 active Poison stacks across all enemies when you end your turn (max +" + maxSiphon + ")."
-                                + nextInfo,
-                        "#7aa2f7"
-                );
-                bar.getChildren().add(siphonPill);
-            }
         }
 
         // 4. Temp Turn Dodge

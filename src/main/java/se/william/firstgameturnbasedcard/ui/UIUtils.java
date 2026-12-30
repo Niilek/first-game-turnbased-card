@@ -246,18 +246,29 @@ public class UIUtils {
         HBox badge = new HBox(4);
         badge.setAlignment(Pos.CENTER);
         badge.setMinWidth(Region.USE_PREF_SIZE);
-        badge.setStyle("-fx-background-color: rgba(16, 18, 28, 0.90); -fx-padding: 2 6; -fx-background-radius: 6; -fx-border-color: " + colorHex + "66; -fx-border-width: 1; -fx-border-radius: 6;");
-        ImageView icon = loadImageView(iconPath, 15, 15);
+        badge.setPadding(new Insets(1, 5, 1, 5));
+        badge.setStyle("-fx-background-color: transparent;");
+
+        DropShadow crispShadow = new DropShadow(5, Color.rgb(4, 6, 12, 0.95));
+        crispShadow.setSpread(0.45);
+
+        ImageView icon = loadImageView(iconPath, 18, 18);
         if (icon != null) {
+            icon.setEffect(crispShadow);
             badge.getChildren().add(icon);
         } else {
             Label fallback = new Label(fallbackSymbol);
-            fallback.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+            fallback.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+            fallback.setEffect(crispShadow);
             badge.getChildren().add(fallback);
         }
+
         Label valLbl = new Label(text);
-        valLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        valLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
+                + "-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        valLbl.setEffect(crispShadow);
         badge.getChildren().add(valLbl);
+
         String tipText = getTooltipForIcon(iconPath);
         if (!tipText.isEmpty()) {
             Tooltip tip = new Tooltip(tipText);
