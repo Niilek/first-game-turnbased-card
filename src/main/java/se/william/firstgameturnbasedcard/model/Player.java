@@ -10,9 +10,8 @@ public class Player {
     // KONSTANTER & VERKTYG
     // ==========================================
     public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
-    public static final int MAX_VENOM_CHARGES = 5;
+    public static final int MAX_VENOM_CHARGES = 6;
     public static final int MAX_WIND_CHARGES = 6;
-    public static final int WIND_CHARGE_OVERCAP_DODGE_STEP = 2;
     private final Random rand = new Random();
     // ==========================================
     // IDENTITET, LEK, INVENTORY & META-PROGRESS
@@ -300,27 +299,36 @@ public class Player {
 
     public void incrementDodgeEnergyUpgrades() { dodgeEnergyUpgrades++; }
 
-    public void addMultiTurnBlockBuff(int blockPerTurn, int turns) {
+    public void addMultiTurnBlockBuff(int blockPerTurn, int turns, int maxCap) {
         int maxStoredDuration = GameBalance.MAX_FORTIFICATION_TURNS + 1;
         for (ActiveBuff buff : activeBuffs) {
             if (buff.getType() == ItemType.ItemCategory.BLOCK && !buff.isExpired()) {
-                buff.stackWith(blockPerTurn, turns, maxStoredDuration);
+                buff.stackWith(blockPerTurn, turns, maxStoredDuration, maxCap);
                 return;
             }
         }
-        activeBuffs.add(new ActiveBuff(ItemType.ItemCategory.BLOCK, blockPerTurn, Math.min(maxStoredDuration, turns + 1)));
+        activeBuffs.add(new ActiveBuff(
+                ItemType.ItemCategory.BLOCK,
+                Math.min(maxCap, blockPerTurn),
+                Math.min(maxStoredDuration, turns + 1)
+        ));
     }
 
-    public void addMultiTurnDodgeBuff(int dodgePerTurn, int turns) {
+    public void addMultiTurnDodgeBuff(int dodgePerTurn, int turns, int maxCap) {
         int maxStoredDuration = GameBalance.MAX_UPWIND_TURNS + 1;
         for (ActiveBuff buff : activeBuffs) {
             if (buff.getType() == ItemType.ItemCategory.DODGE && !buff.isExpired()) {
-                buff.stackWith(dodgePerTurn, turns, maxStoredDuration);
+                buff.stackWith(dodgePerTurn, turns, maxStoredDuration, maxCap);
                 return;
             }
         }
-        activeBuffs.add(new ActiveBuff(ItemType.ItemCategory.DODGE, dodgePerTurn, Math.min(maxStoredDuration, turns + 1)));
+        activeBuffs.add(new ActiveBuff(
+                ItemType.ItemCategory.DODGE,
+                Math.min(maxCap, dodgePerTurn),
+                Math.min(maxStoredDuration, turns + 1)
+        ));
     }
+
 
     // ==========================================
     // CARDS, HAND & TURN LIFECYCLE
@@ -370,7 +378,7 @@ public class Player {
         this.usedItemThisBattle = false;
         this.usedArmorCardThisBattle = false;
         this.combatDodge = Math.max(baseDodge, savedRunDodge);
-        this.venomCharges = (this.playerClass == PlayerClass.VENOMANCER) ? 2 : 0;
+        this.venomCharges = (this.playerClass == PlayerClass.VENOMANCER) ? 0 : 0;
         this.bonusCritUntilNextCrit = 0;
         this.combatBonusCritChance = 0;
         this.earnedCombatDodge = 0;
@@ -391,14 +399,8 @@ public class Player {
         hand.clear();
         energy = baseEnergy;
         block = 0;
-        if (this.playerClass == PlayerClass.PHANTOM_DANCER && getEffectiveDodge() < 25) {
-            addBlock(1);
-        }
 
         armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
-        if (this.playerClass == PlayerClass.PHANTOM_DANCER && this.windCharges >= GameBalance.PHANTOM_DANCER_CHARGES_PER_PASSIVE_BLOCK) {
-            addBlock(this.windCharges / GameBalance.PHANTOM_DANCER_CHARGES_PER_PASSIVE_BLOCK);
-        }
         // Meta-progression start-Block varje tur
         if (this.permanentTurnStartBlock > 0) {
             addBlock(this.permanentTurnStartBlock);
@@ -530,7 +532,7 @@ public class Player {
     public void setPlayerClass(PlayerClass playerClass) {
         this.playerClass = playerClass;
         this.deck.applyPlayerClass(playerClass);
-        this.venomCharges = (playerClass == PlayerClass.VENOMANCER) ? 2 : 0;
+        this.venomCharges = (playerClass == PlayerClass.VENOMANCER) ? 0 : 0;
     }
 
     public boolean hasUsedClassAbilityThisBattle() { return usedClassAbilityThisBattle; }

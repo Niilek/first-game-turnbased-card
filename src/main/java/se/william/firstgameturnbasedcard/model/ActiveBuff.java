@@ -21,7 +21,7 @@ public class ActiveBuff {
         return turnsRemaining <= 0;
     }
 
-    public void stackWith(int extraPower, int extraTurns, int maxStoredDuration) {
+    public void stackWith(int extraPower, int extraTurns, int maxStoredDuration, int maxCap) {
         this.power = Math.max(this.power, extraPower);
         this.turnsRemaining = Math.min(maxStoredDuration, this.turnsRemaining + extraTurns);
     }

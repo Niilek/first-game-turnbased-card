@@ -193,7 +193,6 @@ public class DevLauncherConfig {
             }
             case WIND_DODGE -> {
                 player.getDeck().addCard(CardType.DODGE_STEP_1);
-                player.getDeck().addCard(CardType.UTILITY_DODGE_DRAW_1);
                 player.getDeck().addCard(CardType.COMBO_3);
                 if (act >= 2) {
                     player.getDeck().addCard(CardType.UTILITY_UPWIND_2);

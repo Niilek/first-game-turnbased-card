@@ -31,8 +31,8 @@ public final class CombatBottomBar {
             Runnable onUseClassAbility
     ) {
         BorderPane bottomBar = new BorderPane();
-        bottomBar.setPrefHeight(168);
-        bottomBar.setMaxHeight(168);
+        bottomBar.setPrefHeight(192);
+        bottomBar.setMaxHeight(192);
         bottomBar.setPadding(new Insets(6, 26, 6, 26));
         bottomBar.setMaxWidth(Double.MAX_VALUE);
         bottomBar.setStyle("-fx-font-family: " + FONT_STACK + "; "
@@ -55,6 +55,7 @@ public final class CombatBottomBar {
         // 2. Mitten: Handkort (Solfjäder)
         Pane fanHand = CombatArenaComponents.createFanHandNode(player, isEnemyTurnRunning, onPlayCard);
         fanHand.setDisable(isEnemyTurnRunning);
+        fanHand.setTranslateY(4);
         BorderPane.setAlignment(fanHand, Pos.CENTER);
         bottomBar.setCenter(fanHand);
 

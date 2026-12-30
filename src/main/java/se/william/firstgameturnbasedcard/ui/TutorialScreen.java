@@ -8,6 +8,8 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Line;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import se.william.firstgameturnbasedcard.model.GameBalance;
@@ -19,23 +21,9 @@ public class TutorialScreen extends VBox {
     private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
     private static final double CONTENT_MAX_WIDTH = 1220;
 
-    private record BulletLine(String iconPath, String fallback, String accentHex, String text) {}
-
-    private record StatDetail(
-            String id,
-            String iconPath,
-            String fallback,
-            String shortTitle,
-            String fullTitle,
-            String accentHex,
-            String shortSummary,
-            String[] simpleBullets,
-            String[] detailedBullets
-    ) {}
+    private record BulletLine(String accentHex, String prefix, String text) {}
 
     private int currentStep = 0;
-    private int selectedStatIndex = 0;
-    private boolean detailedMode = false;
     private final Runnable onFinish;
 
     private final StackPane contentSlot = new StackPane();
@@ -44,11 +32,11 @@ public class TutorialScreen extends VBox {
     private Button primaryNextBtn;
 
     public TutorialScreen(String playerName, Runnable onFinish) {
-        super(14);
+        super(16);
         this.onFinish = onFinish;
 
         setAlignment(Pos.CENTER);
-        setPadding(new Insets(76, 36, 22, 36));
+        setPadding(new Insets(72, 36, 22, 36));
         setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/bg_title.png", 1)
                 + " -fx-font-family: " + FONT_STACK + ";");
 
@@ -60,32 +48,21 @@ public class TutorialScreen extends VBox {
         titleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
         titleLbl.setEffect(new DropShadow(12, Color.BLACK));
 
-        HBox tabBar = buildStepTabBar();
+        stepIndicatorLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
+                + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(14, 18, 30, 0.65); "
+                + "-fx-padding: 5 18; -fx-background-radius: 12; -fx-border-color: rgba(122, 162, 247, 0.45); -fx-border-radius: 12;");
 
-        VBox headerBox = new VBox(5, welcomeLbl, titleLbl, tabBar);
+        VBox headerBox = new VBox(5, welcomeLbl, titleLbl, stepIndicatorLbl);
         headerBox.setAlignment(Pos.CENTER);
 
         contentSlot.setMaxWidth(CONTENT_MAX_WIDTH);
-        contentSlot.setMinHeight(430);
+        contentSlot.setMinHeight(395);
         VBox.setVgrow(contentSlot, Priority.ALWAYS);
 
         StackPane navBar = buildNavigationBar();
 
         getChildren().addAll(headerBox, contentSlot, navBar);
         showStep(0);
-    }
-
-    private HBox buildStepTabBar() {
-        HBox bar = new HBox(12);
-        bar.setAlignment(Pos.CENTER);
-        bar.setPadding(new Insets(4, 0, 0, 0));
-
-        stepIndicatorLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(14, 18, 30, 0.56); "
-                + "-fx-padding: 5 16; -fx-background-radius: 12; -fx-border-color: rgba(122, 162, 247, 0.45); -fx-border-radius: 12;");
-
-        bar.getChildren().add(stepIndicatorLbl);
-        return bar;
     }
 
     private StackPane buildNavigationBar() {
@@ -95,12 +72,12 @@ public class TutorialScreen extends VBox {
         nav.setPadding(new Insets(4, 0, 0, 0));
 
         backBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #a9b1d6; -fx-background-color: rgba(18, 22, 36, 0.68); -fx-border-color: rgba(122, 162, 247, 0.45); "
+                + "-fx-text-fill: #a9b1d6; -fx-background-color: rgba(18, 22, 36, 0.72); -fx-border-color: rgba(122, 162, 247, 0.45); "
                 + "-fx-border-width: 1.5; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 20; -fx-cursor: hand;");
         backBtn.setOnAction(_ -> showStep(0));
 
         primaryNextBtn = UIUtils.createCosmicButton(
-                "Next: Combat & Mechanics ➔",
+                "Next: Combat & Inspector ➔",
                 "/images/icons/icon_energy.png",
                 "#1e3a8a", "#172554", "#e0af68"
         );
@@ -125,10 +102,10 @@ public class TutorialScreen extends VBox {
 
     private Button createSkipButton() {
         String baseStyle = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(14, 18, 30, 0.56); -fx-border-color: rgba(148, 163, 184, 0.45); "
+                + "-fx-text-fill: #c0caf5; -fx-background-color: rgba(14, 18, 30, 0.62); -fx-border-color: rgba(148, 163, 184, 0.45); "
                 + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 18; -fx-cursor: hand;";
         String hoverStyle = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #ffffff; -fx-background-color: rgba(28, 34, 54, 0.78); -fx-border-color: #e0af68; "
+                + "-fx-text-fill: #ffffff; -fx-background-color: rgba(28, 34, 54, 0.84); -fx-border-color: #e0af68; "
                 + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 18; -fx-cursor: hand;";
 
         Button skipBtn = new Button("Skip Tutorial ⏭");
@@ -144,373 +121,317 @@ public class TutorialScreen extends VBox {
         contentSlot.getChildren().clear();
 
         if (step == 0) {
-            stepIndicatorLbl.setText("STEP 1 OF 2  •  CLASSES, PATHS & EVOLUTION");
+            stepIndicatorLbl.setText("STEP 1 OF 2  •  ACT STRUCTURE & PROGRESSION (4 ACTS TOTAL)");
             backBtn.setVisible(false);
             backBtn.setManaged(false);
-            primaryNextBtn.setText("Next: Combat & Defense ➔");
-            contentSlot.getChildren().add(buildJourneyStepView());
+            primaryNextBtn.setText("Next: Combat & Inspector ➔");
+            contentSlot.getChildren().add(buildActMapStepView());
         } else {
-            stepIndicatorLbl.setText("STEP 2 OF 2  •  COMBAT MECHANICS (CLICK ANY ICON TO INSPECT)");
+            stepIndicatorLbl.setText("STEP 2 OF 2  •  COMBAT MECHANICS & INSPECTOR");
             backBtn.setVisible(true);
             backBtn.setManaged(true);
-            primaryNextBtn.setText("Got it — Choose Your Class ➔");
-            contentSlot.getChildren().add(buildCombatMechanicsStepView());
+            primaryNextBtn.setText("Start Run — Choose Class ➔");
+            contentSlot.getChildren().add(buildVisualMechanicsStepView());
         }
     }
 
     // =========================================================================
-    // STEG 1: RESAN, KLASSER & VÄGVAL
+    // STEG 1: VISUELL ACT-KARTA + 3 KORTA FOKUSKORT
     // =========================================================================
-    private VBox buildJourneyStepView() {
+    private VBox buildActMapStepView() {
         VBox wrapper = new VBox(16);
         wrapper.setAlignment(Pos.CENTER);
 
-        HBox actOverviewBanner = new HBox(14);
-        actOverviewBanner.setAlignment(Pos.CENTER);
-        actOverviewBanner.setPrefWidth(CONTENT_MAX_WIDTH);
-        actOverviewBanner.setMaxWidth(CONTENT_MAX_WIDTH);
-        actOverviewBanner.setPadding(new Insets(12, 24, 12, 24));
-        actOverviewBanner.setStyle(UIUtils.getTranslucentPanelCss("rgba(122, 162, 247, 0.55)", 1.5, 14));
-        actOverviewBanner.setEffect(new DropShadow(14, Color.color(0, 0, 0, 0.65)));
+        // Visuell karta över en Act (4 nivåer + Shop + Boss)
+        VBox mapPanel = new VBox(14);
+        mapPanel.setAlignment(Pos.CENTER);
+        mapPanel.setPrefWidth(CONTENT_MAX_WIDTH);
+        mapPanel.setMaxWidth(CONTENT_MAX_WIDTH);
+        mapPanel.setPadding(new Insets(18, 28, 20, 28));
+        mapPanel.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16, 20, 34, 0.72), rgba(10, 13, 22, 0.86)); "
+                + "-fx-border-color: rgba(125, 207, 255, 0.55); -fx-border-width: 1.6; "
+                + "-fx-border-radius: 16; -fx-background-radius: 16;");
+        mapPanel.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.75)));
 
-        ImageView pathIcon = UIUtils.loadImageView("/images/paths/path_battle.png", 24, 24);
-        if (pathIcon != null) {
-            actOverviewBanner.getChildren().add(pathIcon);
-        }
+        Label mapHeading = new Label("HOW EACH ACT FLOWS  (CONQUER 4 ESCALATING ACTS)");
+        mapHeading.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #e0af68; -fx-letter-spacing: 0.9px;");
 
-        TextFlow overviewFlow = buildRichTextFlow(new String[]{
-                "Choose a ",
-                "text:#e0af68|Starting Class",
-                " and survive ",
-                "text:#7dcfff|4 Escalating Acts",
-                " — keep your deck lean, upgrade in shops, and check ",
-                "text:#fde047|'?'",
-                " in the top-right anytime for full rules."
-        }, 14.5);
-        actOverviewBanner.getChildren().add(overviewFlow);
+        HBox flowRow = new HBox(14);
+        flowRow.setAlignment(Pos.CENTER);
 
-        HBox cardsRow = new HBox(18);
-        cardsRow.setAlignment(Pos.CENTER);
-        cardsRow.setMaxWidth(CONTENT_MAX_WIDTH);
-
-        VBox card1 = createJourneyCard(
-                "/images/icons/icon_attack.png", "⚔", "#f7768e",
-                "Classes, Abilities & Drafts",
-                new BulletLine[]{
-                        new BulletLine("/images/cards/icon_draw.png", "🃏", "#7dcfff", "Pick a Class (2 signature cards + a unique Class Ability) & 1 draft card."),
-                        new BulletLine("/images/paths/path_elite.png", "💀", "#f7768e", "New card drafts unlock on Fight #2 & after each Act Boss."),
-                        new BulletLine("/images/icons/tier_elite.png", "★", "#e0af68", "Elites are dangerous 3-enemy squads granting +5 Max HP, +60% Gold & an Elite Card.")
-                }
+        // Nod 1: Level 1 (Alltid vanlig strid)
+        VBox node1 = createMapNodeBox(
+                "LEVEL 1", "Mandatory Warmup",
+                "/images/paths/path_battle.png", "⚔", "#7dcfff",
+                "Standard Fight"
         );
 
-        VBox card2 = createJourneyCard(
-                "/images/icons/icon_dodge.png", "»", "#9ece6a",
-                "Dodge Accumulation & Cash-In",
-                new BulletLine[]{
-                        new BulletLine("/images/icons/icon_dodge.png", "»", "#9ece6a", "Every victory builds Saved Dodge up to your cap."),
-                        new BulletLine("/images/icons/icon_block.png", "🛡", "#7aa2f7", "High Dodge lets you evade enemy attacks and Poison completely."),
-                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#e0af68", "Cash in Saved Dodge after battle for permanent stats or +1 Energy.")
-                }
+        // Nod 2: Level 2 (Vägval: Battle vs Elite)
+        VBox branchBox = new VBox(8);
+        branchBox.setAlignment(Pos.CENTER);
+        branchBox.setPadding(new Insets(10, 14, 10, 14));
+        branchBox.setStyle("-fx-background-color: rgba(20, 25, 44, 0.82); "
+                + "-fx-border-color: #fde04788; -fx-border-width: 1.6; "
+                + "-fx-border-radius: 14; -fx-background-radius: 14;");
+
+        Label chooseTag = new Label("LEVEL 2  •  CHOOSE YOUR PATH");
+        chooseTag.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #fde047;");
+
+        HBox pathChoices = new HBox(12);
+        pathChoices.setAlignment(Pos.CENTER);
+
+        VBox safeChoice = createMiniBranchPill(
+                "/images/paths/path_battle.png", "⚔", "#7aa2f7",
+                "Standard Fight", "Safer + Card Draft"
+        );
+        VBox eliteChoice = createMiniBranchPill(
+                "/images/paths/path_elite.png", "💀", "#f7768e",
+                "Elite Squad (3 Foes)", "+5 Max HP, +60% Gold & Elite Card"
+        );
+        pathChoices.getChildren().addAll(safeChoice, eliteChoice);
+        branchBox.getChildren().addAll(chooseTag, pathChoices);
+
+        // Nod 3: Level 3 (Strid + Shop)
+        VBox node3 = createMapNodeBox(
+                "LEVEL 3  +  SHOP", "Prepare for Boss",
+                "/images/paths/path_shop.png", "🛒", "#9ece6a",
+                "Fight, Upgrade & Heal"
         );
 
-        VBox card3 = createJourneyCard(
-                "/images/icons/tier_elite_plus.png", "👑", "#e0af68",
-                "Bosses & Astral Evolution",
-                new BulletLine[]{
-                        new BulletLine("/images/paths/path_boss.png", "☠", "#f7768e", "Every Act ends with a multi-phase Boss (+5 Max HP & a Boss Relic)."),
-                        new BulletLine("/images/icons/icon_energy.png", "⚡", "#7dcfff", "Beating the Act 1 Boss permanently grants +1 Base Energy."),
-                        new BulletLine("/images/icons/tier_elite_plus.png", "✦", "#bb9af7", "Every run earns Astral Shards for permanent upgrades (free respec anytime!).")
-                }
+        // Nod 4: Level 4 (Act Boss)
+        VBox node4 = createMapNodeBox(
+                "LEVEL 4  •  FINALE", "Act Boss",
+                "/images/paths/path_boss.png", "👑", "#bb9af7",
+                "+5 Max HP, Boss Relic & Draft"
         );
-        HBox.setHgrow(card1, Priority.ALWAYS);
-        HBox.setHgrow(card2, Priority.ALWAYS);
-        HBox.setHgrow(card3, Priority.ALWAYS);
-        cardsRow.getChildren().addAll(card1, card2, card3);
-        wrapper.getChildren().addAll(actOverviewBanner, cardsRow);
+
+        flowRow.getChildren().addAll(
+                node1,
+                createMapArrow(),
+                branchBox,
+                createMapArrow(),
+                node3,
+                createMapArrow(),
+                node4
+        );
+
+        mapPanel.getChildren().addAll(mapHeading, flowRow);
+
+        // 3 luftiga fokuskort under kartan (1 enda tydlig mekanik per kort)
+        HBox bottomCards = new HBox(18);
+        bottomCards.setAlignment(Pos.CENTER);
+        bottomCards.setMaxWidth(CONTENT_MAX_WIDTH);
+
+        VBox c1 = createCompactConceptCard(
+                "/images/cards/icon_draw.png", "🃏", "#7dcfff",
+                "Archetype & Deck",
+                "Start with 2 signature cards & a unique Class Ability. Keep your deck lean as you draft new cards."
+        );
+        VBox c2 = createCompactConceptCard(
+                "/images/icons/icon_dodge.png", "»", "#fde047",
+                "Dodge & Cash-In",
+                "Every win builds Saved Dodge. Spend it between fights for permanent stats or +1 Base Energy."
+        );
+        VBox c3 = createCompactConceptCard(
+                "/images/icons/tier_elite_plus.png", "✦", "#bb9af7",
+                "Bosses & Astral Vault",
+                "Beating Act 1 grants +1 Base Energy. Every run earns Astral Shards for permanent upgrades."
+        );
+        HBox.setHgrow(c1, Priority.ALWAYS);
+        HBox.setHgrow(c2, Priority.ALWAYS);
+        HBox.setHgrow(c3, Priority.ALWAYS);
+        bottomCards.getChildren().addAll(c1, c2, c3);
+        wrapper.getChildren().addAll(mapPanel, bottomCards);
         return wrapper;
     }
-    private VBox createJourneyCard(String headerIconPath, String fallback, String accentHex, String heading, BulletLine[] lines) {
-        VBox card = new VBox(13);
-        card.setAlignment(Pos.TOP_CENTER);
-        card.setPadding(new Insets(18, 18, 18, 18));
-        card.setPrefWidth(394);
-        card.setMinHeight(265);
-        card.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16, 20, 34, 0.54), rgba(10, 13, 22, 0.72)); "
-                + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.8; "
-                + "-fx-border-radius: 16; -fx-background-radius: 16;");
-        card.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.7)));
-        StackPane badge = new StackPane();
-        badge.setPrefSize(50, 50);
-        badge.setStyle("-fx-background-color: rgba(16, 20, 34, 0.75); -fx-border-color: " + accentHex + "; "
-                + "-fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12;");
-        ImageView iv = UIUtils.loadImageView(headerIconPath, 30, 30);
+    private VBox createMapNodeBox(String stepTag, String title, String iconPath, String fallback, String accentHex, String sub) {
+        VBox box = new VBox(6);
+        box.setAlignment(Pos.CENTER);
+        box.setPadding(new Insets(10, 14, 10, 14));
+        box.setPrefWidth(190);
+        box.setStyle("-fx-background-color: rgba(14, 18, 30, 0.85); "
+                + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.5; "
+                + "-fx-border-radius: 14; -fx-background-radius: 14;");
+        Label tagLbl = new Label(stepTag);
+        tagLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        ImageView iv = UIUtils.loadImageView(iconPath, 34, 34);
         if (iv != null) {
-            badge.getChildren().add(iv);
+            box.getChildren().addAll(tagLbl, iv);
         } else {
             Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-            badge.getChildren().add(fb);
+            fb.setStyle("-fx-font-size: 24px; -fx-text-fill: " + accentHex + ";");
+            box.getChildren().addAll(tagLbl, fb);
         }
-        Label title = new Label(heading);
-        title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-        title.setEffect(new DropShadow(6, Color.BLACK));
-        VBox listBox = new VBox(9);
-        listBox.setAlignment(Pos.CENTER_LEFT);
-        VBox.setVgrow(listBox, Priority.ALWAYS);
-        for (BulletLine line : lines) {
-            listBox.getChildren().add(createIconBulletRow(line));
-        }
-        card.getChildren().addAll(badge, title, listBox);
-        return card;
+        Label titleLbl = new Label(title);
+        titleLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        Label subLbl = new Label(sub);
+        subLbl.setWrapText(true);
+        subLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1; -fx-text-alignment: center;");
+        box.getChildren().addAll(titleLbl, subLbl);
+        return box;
     }
-    private HBox createIconBulletRow(BulletLine line) {
-        HBox row = new HBox(10);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(8, 12, 8, 12));
-        row.setStyle("-fx-background-color: rgba(12, 15, 26, 0.56); -fx-border-color: " + line.accentHex() + "44; "
-                + "-fx-border-width: 1; -fx-border-radius: 9; -fx-background-radius: 9;");
-        StackPane iconMini = new StackPane();
-        iconMini.setPrefSize(26, 26);
-        iconMini.setMinSize(26, 26);
-        ImageView iv = UIUtils.loadImageView(line.iconPath(), 20, 20);
+    private VBox createMiniBranchPill(String iconPath, String fallback, String accentHex, String title, String reward) {
+        VBox pill = new VBox(4);
+        pill.setAlignment(Pos.CENTER);
+        pill.setPadding(new Insets(8, 12, 8, 12));
+        pill.setPrefWidth(185);
+        pill.setStyle("-fx-background-color: rgba(12, 15, 26, 0.88); "
+                + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.3; "
+                + "-fx-border-radius: 10; -fx-background-radius: 10;");
+        ImageView iv = UIUtils.loadImageView(iconPath, 26, 26);
         if (iv != null) {
-            iconMini.getChildren().add(iv);
+            pill.getChildren().add(iv);
         } else {
-            Label fb = new Label(line.fallback());
-            fb.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + line.accentHex() + ";");
-            iconMini.getChildren().add(fb);
+            Label fb = new Label(fallback);
+            fb.setStyle("-fx-font-size: 18px; -fx-text-fill: " + accentHex + ";");
+            pill.getChildren().add(fb);
         }
-        Label lbl = new Label(line.text());
-        lbl.setWrapText(true);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13.5px; -fx-text-fill: #f1f5f9;");
-        row.getChildren().addAll(iconMini, lbl);
-        return row;
+        Label tLbl = new Label(title);
+        tLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        Label rLbl = new Label(reward);
+        rLbl.setWrapText(true);
+        rLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #f8fafc; -fx-text-alignment: center;");
+        pill.getChildren().addAll(tLbl, rLbl);
+        return pill;
     }
-    // =========================================================================
-// STEG 2: QUICK OVERVIEW vs DETAILED RULES + 5 IKONER + GLASINSPEKTÖR
-// =========================================================================
-    private VBox buildCombatMechanicsStepView() {
-        VBox wrapper = new VBox(14);
-        wrapper.setAlignment(Pos.CENTER);
-        StatDetail[] stats = new StatDetail[]{
-                new StatDetail(
-                        "dodge", "/images/icons/icon_dodge.png", "»",
-                        "Dodge", "Dodge & Run Evolution", "#9ece6a",
-                        "Evade hits & Poison completely",
-                        new String[]{
-                                "Gives a % chance to completely avoid enemy attacks and Poison.",
-                                "Each battle victory adds +5% Saved Dodge up to your current cap.",
-                                "Cash in 15% Dodge between fights for permanent stats, or 35% for +1 Base Energy."
-                        },
-                        new String[]{
-                                "Evades physical hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                                "15% Dodge Cash-In grants +3% Base Dodge (floor) and +4% Max Dodge (cap).",
-                                "35% Dodge Cash-In grants +1 permanent Base Energy (once per run, -10% Base Dodge floor)."
-                        }
-                ),
-                new StatDetail(
-                        "block", "/images/icons/icon_block.png", "◈",
-                        "Block", "Block & Frontline Taunt", "#7aa2f7",
-                        "Temporary shield per turn",
-                        new String[]{
-                                "Temporary shield that absorbs damage AFTER Armor, then resets to 0 next turn.",
-                                "You start Turn 1 of every battle with +" + GameBalance.PLAYER_TURN_1_START_BLOCK + " Block.",
-                                "Frontline Tanks with Taunt & active Block protect allies standing behind them."
-                        },
-                        new String[]{
-                                "Incoming damage is reduced by Armor first, then absorbed by Block.",
-                                "Resets to 0 at the start of your next turn (plus any permanent Start-Block upgrades).",
-                                "Enemies with active Taunt & Block block direct attacks against enemies behind them until broken."
-                        }
-                ),
-                new StatDetail(
-                        "armor", "/images/icons/icon_armor.png", "⛨",
-                        "Armor", "Armor, Armor Pen & Poison Res", "#7dcfff",
-                        "Permanent battle reduction",
-                        new String[]{
-                                "Reduces incoming physical damage FIRST on every hit for the entire battle.",
-                                "Armor Penetration ignores an equal amount of enemy Armor.",
-                                "Each point of Armor also increases your Poison Resistance."
-                        },
-                        new String[]{
-                                "Persists across all turns in battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
-                                "Reduces each individual hit in multi-strike attacks separately.",
-                                "Grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resistance per point (max " + GameBalance.MAX_PLAYER_POISON_RESIST + "%)."
-                        }
-                ),
-                new StatDetail(
-                        "poison", "/images/icons/icon_poison.png", "☠",
-                        "Poison", "Poison (True Damage Over Time)", "#9ece6a",
-                        "Ignores Block & Armor",
-                        new String[]{
-                                "Deals true damage at the start of the target's turn, ignoring Block and Armor.",
-                                "Ticks down by 1 stack each turn after dealing damage.",
-                                "High enemy Armor grants Poison Resistance, which can be lowered with Armor Shred."
-                        },
-                        new String[]{
-                                "Ignores Block and Armor completely (stack caps per Act: 6 → 8 → 10 → 15).",
-                                "Each point of enemy Armor grants +" + (int) Math.round(GameBalance.ENEMY_ARMOR_POISON_RESIST_PER_POINT * 100) + "% Poison Resistance (max 75%).",
-                                "Armor Shred and Weaken reduce enemy Poison Resistance."
-                        }
-                ),
-                new StatDetail(
-                        "crit", "/images/icons/icon_shieldbash.png", "⚔",
-                        "Crit & Shred", "Critical Hits & Armor Shred", "#e0af68",
-                        "Burst damage & breaking defenses",
-                        new String[]{
-                                "Every attack has a % chance to deal " + (int) Math.round(GameBalance.CRIT_DAMAGE_MULTIPLIER * 100) + "%+ Critical damage.",
-                                "Armor Shred lowers enemy Armor (even below 0 for bonus damage!).",
-                                "Weaken reduces enemy outgoing attack damage."
-                        },
-                        new String[]{
-                                "Base Crit Chance is " + GameBalance.BASE_CRIT_CHANCE + "% (up to " + GameBalance.MAX_CRIT_CHANCE + "% via cards, abilities & Astral Vault).",
-                                "Negative enemy Armor increases all physical damage taken and lowers Poison Resistance.",
-                                "Debuffs apply BEFORE card damage when stated on finishers like Shield Bash & Wind Strike."
-                        }
-                )
-        };
-
-        VBox inspectorBox = new VBox(10);
-        inspectorBox.setPadding(new Insets(16, 24, 16, 24));
-        inspectorBox.setPrefWidth(760);
-        inspectorBox.setMaxWidth(760);
-        inspectorBox.setMinHeight(185);
-        inspectorBox.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.7)));
-        HBox topControlBar = new HBox(14);
-        topControlBar.setAlignment(Pos.CENTER);
-        topControlBar.setPrefWidth(CONTENT_MAX_WIDTH);
-        topControlBar.setMaxWidth(CONTENT_MAX_WIDTH);
-        topControlBar.setPadding(new Insets(8, 18, 8, 18));
-        topControlBar.setStyle(UIUtils.getTranslucentPanelCss("rgba(122, 162, 247, 0.45)", 1.3, 12));
-        Button simpleModeBtn = new Button("Quick Overview");
-        Button detailedModeBtn = new Button("Detailed Rules");
-        Runnable updateToggleStyles = () -> {
-            String activeCss = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
-                    + "-fx-text-fill: #11131d; -fx-background-color: #7dcfff; -fx-border-color: #fde047; "
-                    + "-fx-border-width: 1.4; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 14; -fx-cursor: hand;";
-            String inactiveCss = "-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
-                    + "-fx-text-fill: #cbd5e1; -fx-background-color: rgba(16, 20, 34, 0.72); -fx-border-color: #475569; "
-                    + "-fx-border-width: 1.2; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 14; -fx-cursor: hand;";
-            simpleModeBtn.setStyle(detailedMode ? inactiveCss : activeCss);
-            detailedModeBtn.setStyle(detailedMode ? activeCss : inactiveCss);
-        };
-        updateToggleStyles.run();
-        simpleModeBtn.setOnAction(_ -> {
-            detailedMode = false;
-            updateToggleStyles.run();
-            updateInspector(inspectorBox, stats[selectedStatIndex]);
-        });
-        detailedModeBtn.setOnAction(_ -> {
-            detailedMode = true;
-            updateToggleStyles.run();
-            updateInspector(inspectorBox, stats[selectedStatIndex]);
-        });
-        HBox modeToggleGroup = new HBox(6, simpleModeBtn, detailedModeBtn);
-        modeToggleGroup.setAlignment(Pos.CENTER);
-        Label hintLbl = new Label("You can open the full '?' Codex anytime in the top-right corner during a run.");
-        hintLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-text-fill: #e2e8f0;");
-        Button openCodexBtn = new Button("Open '?' Codex");
-        openCodexBtn.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12.5px; -fx-font-weight: bold; "
-                + "-fx-text-fill: #e0af68; -fx-background-color: rgba(16, 20, 34, 0.72); -fx-border-color: #e0af6888; "
-                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 12; -fx-cursor: hand;");
-        openCodexBtn.setOnAction(_ -> MechanicsOverlay.show());
-        topControlBar.getChildren().addAll(modeToggleGroup, hintLbl, openCodexBtn);
-        HBox iconCardsRow = new HBox(14);
-        iconCardsRow.setAlignment(Pos.CENTER);
-        VBox[] cardNodes = new VBox[stats.length];
-        for (int i = 0; i < stats.length; i++) {
-            final int idx = i;
-            StatDetail stat = stats[i];
-            VBox tile = new VBox(7);
-            tile.setAlignment(Pos.CENTER);
-            tile.setPadding(new Insets(12, 10, 12, 10));
-            tile.setPrefWidth(232);
-            tile.setMaxWidth(232);
-            tile.setStyle(getTileStyle(stat.accentHex(), i == selectedStatIndex));
-            StackPane badge = new StackPane();
-            badge.setPrefSize(46, 46);
-            badge.setStyle("-fx-background-color: rgba(16, 20, 34, 0.75); -fx-border-color: " + stat.accentHex() + "; "
-                    + "-fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12;");
-            ImageView iv = UIUtils.loadImageView(stat.iconPath(), 28, 28);
-            if (iv != null) {
-                badge.getChildren().add(iv);
-            } else {
-                Label fb = new Label(stat.fallback());
-                fb.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: " + stat.accentHex() + ";");
-                badge.getChildren().add(fb);
-            }
-            Label nameLbl = new Label(stat.shortTitle());
-            nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 15.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-            Label shortLbl = new Label(stat.shortSummary());
-            shortLbl.setWrapText(true);
-            shortLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-text-fill: " + stat.accentHex() + "; -fx-text-alignment: center;");
-            Label clickHint = new Label("Click for details");
-            clickHint.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 11px; -fx-text-fill: #94a3b8;");
-            tile.getChildren().addAll(badge, nameLbl, shortLbl, clickHint);
-            tile.setOnMouseClicked(_ -> {
-                selectedStatIndex = idx;
-                for (int j = 0; j < cardNodes.length; j++) {
-                    cardNodes[j].setStyle(getTileStyle(stats[j].accentHex(), j == idx));
-                }
-                updateInspector(inspectorBox, stat);
-            });
-            cardNodes[i] = tile;
-            iconCardsRow.getChildren().add(tile);
-        }
-        updateInspector(inspectorBox, stats[selectedStatIndex]);
-        wrapper.getChildren().addAll(topControlBar, iconCardsRow, inspectorBox);
-        return wrapper;
+    private Label createMapArrow() {
+        Label arrow = new Label("➔");
+        arrow.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
+        return arrow;
     }
-    private void updateInspector(VBox inspectorBox, StatDetail stat) {
-        inspectorBox.getChildren().clear();
-        inspectorBox.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 38, 0.62), rgba(11, 14, 24, 0.78)); "
-                + "-fx-border-color: " + stat.accentHex() + "; -fx-border-width: 2; -fx-border-radius: 14; -fx-background-radius: 14;");
-        HBox header = new HBox(10);
+    private VBox createCompactConceptCard(String iconPath, String fallback, String accentHex, String title, String bodyText) {
+        VBox card = new VBox(8);
+        card.setAlignment(Pos.TOP_LEFT);
+        card.setPadding(new Insets(14, 18, 14, 18));
+        card.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16, 20, 34, 0.66), rgba(10, 13, 22, 0.84)); "
+                + "-fx-border-color: " + accentHex + "66; -fx-border-width: 1.5; "
+                + "-fx-border-radius: 14; -fx-background-radius: 14;");
+        HBox header = new HBox(9);
         header.setAlignment(Pos.CENTER_LEFT);
-        ImageView iv = UIUtils.loadImageView(stat.iconPath(), 24, 24);
+        ImageView iv = UIUtils.loadImageView(iconPath, 22, 22);
         if (iv != null) {
             header.getChildren().add(iv);
-        }
-        String modeTag = detailedMode ? "  •  DETAILED RULES" : "  •  QUICK OVERVIEW";
-        Label title = new Label(stat.fullTitle() + modeTag);
-        title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + stat.accentHex() + ";");
-        title.setEffect(new DropShadow(6, Color.BLACK));
-        header.getChildren().add(title);
-        VBox bulletsBox = new VBox(8);
-        bulletsBox.setPadding(new Insets(4, 0, 0, 2));
-        String[] activeBullets = detailedMode ? stat.detailedBullets() : stat.simpleBullets();
-        for (String line : activeBullets) {
-            bulletsBox.getChildren().add(createInspectorBullet(stat.iconPath(), stat.fallback(), stat.accentHex(), line));
-        }
-        inspectorBox.getChildren().addAll(header, bulletsBox);
-    }
-    private HBox createInspectorBullet(String iconPath, String fallback, String accentHex, String text) {
-        HBox row = new HBox(10);
-        row.setAlignment(Pos.CENTER_LEFT);
-        ImageView iv = UIUtils.loadImageView(iconPath, 16, 16);
-        if (iv != null) {
-            row.getChildren().add(iv);
         } else {
             Label fb = new Label(fallback);
-            fb.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-            row.getChildren().add(fb);
+            fb.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            header.getChildren().add(fb);
         }
-        Label lbl = new Label(text);
-        lbl.setWrapText(true);
-        lbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #f1f5f9;");
-        row.getChildren().add(lbl);
-        return row;
+        Label titleLbl = new Label(title);
+        titleLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        header.getChildren().add(titleLbl);
+        Label bodyLbl = new Label(bodyText);
+        bodyLbl.setWrapText(true);
+        bodyLbl.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-line-spacing: 2px; -fx-text-fill: #f8fafc;");
+        card.getChildren().addAll(header, bodyLbl);
+        return card;
     }
-    private String getTileStyle(String accentHex, boolean selected) {
-        if (selected) {
-            return "-fx-background-color: linear-gradient(to bottom, rgba(30, 36, 58, 0.76), rgba(16, 20, 34, 0.86)); "
-                    + "-fx-border-color: " + accentHex + "; -fx-border-width: 2.2; "
-                    + "-fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand; "
-                    + "-fx-effect: dropshadow(gaussian, " + accentHex + "55, 14, 0, 0, 2);";
+    // =========================================================================
+// STEG 2: BILDKORT FÖR MEKANIKER + INSPECTOR POPUP-BANNER
+// =========================================================================
+    private VBox buildVisualMechanicsStepView() {
+        VBox wrapper = new VBox(16);
+        wrapper.setAlignment(Pos.CENTER);
+// Tydlig "Popup"-banner för högerklick & hover
+        HBox inspectorBanner = new HBox(12);
+        inspectorBanner.setAlignment(Pos.CENTER);
+        inspectorBanner.setPrefWidth(CONTENT_MAX_WIDTH);
+        inspectorBanner.setMaxWidth(CONTENT_MAX_WIDTH);
+        inspectorBanner.setPadding(new Insets(12, 24, 12, 24));
+        inspectorBanner.setStyle("-fx-background-color: linear-gradient(to right, rgba(28, 34, 58, 0.88), rgba(16, 20, 34, 0.92)); "
+                + "-fx-border-color: #fde047; -fx-border-width: 1.8; "
+                + "-fx-border-radius: 14; -fx-background-radius: 14;");
+        inspectorBanner.setEffect(new DropShadow(16, Color.web("#fde047", 0.25)));
+        TextFlow bannerFlow = buildRichTextFlow(new String[]{
+                "💡  ",
+                "text:#fde047|Right-click any card or hover over any symbol",
+                " for a detailed explanation & live combat math!"
+        }, 15.0);
+        inspectorBanner.getChildren().add(bannerFlow);
+// 3 Breda bildkort med dina 16:9-illustrationer
+        HBox visualCardsRow = new HBox(20);
+        visualCardsRow.setAlignment(Pos.CENTER);
+        visualCardsRow.setMaxWidth(CONTENT_MAX_WIDTH);
+        VBox defenseCard = createIllustratedCard(
+                "/images/backgrounds/tutorial_defense.png",
+                "#7dcfff",
+                "Defense Order",
+                new BulletLine[]{
+                        new BulletLine("#fde047", "1. Dodge:", "Evades hits & Poison completely."),
+                        new BulletLine("#7dcfff", "2. Armor:", "Reduces every hit BEFORE Block."),
+                        new BulletLine("#7aa2f7", "3. Block:", "Absorbs remaining damage (+" + GameBalance.PLAYER_TURN_1_START_BLOCK + " Turn 1).")
+                }
+        );
+        VBox statusCard = createIllustratedCard(
+                "/images/backgrounds/tutorial_status.png",
+                "#9ece6a",
+                "Status Effects",
+                new BulletLine[]{
+                        new BulletLine("#9ece6a", "Poison:", "True damage at turn end (ignores Armor & Block)."),
+                        new BulletLine("#c084fc", "Armor Shred:", "Lowers Armor (even below 0 for bonus dmg)."),
+                        new BulletLine("#e09f5a", "Weaken:", "Reduces enemy attack damage.")
+                }
+        );
+        VBox inspectCard = createIllustratedCard(
+                "/images/backgrounds/tutorial_inspect.png",
+                "#fde047",
+                "Inspect Anything",
+                new BulletLine[]{
+                        new BulletLine("#fde047", "Right-Click Cards:", "Full rules, symbols & live damage."),
+                        new BulletLine("#7dcfff", "Hover Symbols:", "Live stats on enemies, buffs & bars."),
+                        new BulletLine("#bb9af7", "'?' Codex:", "Full mechanics guide in the top-right.")
+                }
+        );
+        HBox.setHgrow(defenseCard, Priority.ALWAYS);
+        HBox.setHgrow(statusCard, Priority.ALWAYS);
+        HBox.setHgrow(inspectCard, Priority.ALWAYS);
+        visualCardsRow.getChildren().addAll(defenseCard, statusCard, inspectCard);
+        wrapper.getChildren().addAll(inspectorBanner, visualCardsRow);
+        return wrapper;
+    }
+    private VBox createIllustratedCard(String artPath, String accentHex, String heading, BulletLine[] lines) {
+        VBox card = new VBox(10);
+        card.setAlignment(Pos.TOP_CENTER);
+        card.setPadding(new Insets(12, 14, 14, 14));
+        card.setPrefWidth(392);
+        card.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(16, 20, 34, 0.72), rgba(10, 13, 22, 0.88)); "
+                + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.8; "
+                + "-fx-border-radius: 16; -fx-background-radius: 16;");
+        card.setEffect(new DropShadow(16, Color.color(0, 0, 0, 0.75)));
+// 16:9 illustration i toppen av kortet
+        double imgW = 362;
+        double imgH = 148;
+        StackPane artFrame = new StackPane();
+        artFrame.setPrefSize(imgW, imgH);
+        artFrame.setMaxSize(imgW, imgH);
+        artFrame.setStyle("-fx-background-color: #0b0e18; -fx-border-color: " + accentHex + "55; "
+                + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10;");
+        ImageView artView = null;
+        String basePath = artPath.replaceFirst("\\.(png|jpg|jpeg)$", "");
+        for (String ext : new String[]{".png", ".jpg", ".jpeg"}) {
+            artView = UIUtils.loadImageView(basePath + ext, imgW, imgH);
+            if (artView != null && artView.getImage() != null) break;
         }
-        return "-fx-background-color: rgba(14, 18, 30, 0.54); "
-                + "-fx-border-color: " + accentHex + "44; -fx-border-width: 1.4; "
-                + "-fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
+        Label title = new Label(heading);
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        title.setEffect(new DropShadow(6, Color.BLACK));
+        VBox bullets = new VBox(7);
+        bullets.setAlignment(Pos.CENTER_LEFT);
+        for (BulletLine line : lines) {
+            HBox row = new HBox(7);
+            row.setAlignment(Pos.TOP_LEFT);
+            row.setPadding(new Insets(6, 10, 6, 10));
+            row.setStyle("-fx-background-color: rgba(12, 15, 26, 0.72); -fx-border-color: " + line.accentHex() + "44; "
+                    + "-fx-border-width: 1.0; -fx-border-radius: 8; -fx-background-radius: 8;");
+            Text p = new Text("• " + line.prefix() + " ");
+            p.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-fill: " + line.accentHex() + ";");
+            Text t = new Text(line.text());
+            t.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-fill: #f8fafc;");
+            TextFlow flow = new TextFlow(p, t);
+            row.getChildren().add(flow);
+            bullets.getChildren().add(row);
+        }
+        card.getChildren().addAll(artFrame, title, bullets);
+        return card;
     }
     private TextFlow buildRichTextFlow(String[] tokens, double fontSize) {
         TextFlow flow = new TextFlow();
@@ -518,17 +439,14 @@ public class TutorialScreen extends VBox {
         for (String token : tokens) {
             if (token.startsWith("icon:")) {
                 String[] parts = token.substring(5).split(Pattern.quote("|"), 3);
-                String path = parts[0];
-                String hex = parts[1];
-                String word = parts[2];
-                ImageView inlineIcon = UIUtils.loadImageView(path, 16, 16);
+                ImageView inlineIcon = UIUtils.loadImageView(parts[0], 16, 16);
                 if (inlineIcon != null) {
                     inlineIcon.setTranslateY(2);
                     flow.getChildren().add(inlineIcon);
                     flow.getChildren().add(new Text("\u2009"));
                 }
-                Text kw = new Text(word);
-                kw.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-font-weight: bold; -fx-fill: " + hex + ";");
+                Text kw = new Text(parts[2]);
+                kw.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-font-weight: bold; -fx-fill: " + parts[1] + ";");
                 flow.getChildren().add(kw);
             } else if (token.startsWith("text:")) {
                 String[] parts = token.substring(5).split(Pattern.quote("|"), 2);
@@ -537,7 +455,7 @@ public class TutorialScreen extends VBox {
                 flow.getChildren().add(kw);
             } else {
                 Text plain = new Text(token);
-                plain.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-fill: #f1f5f9;");
+                plain.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: " + fontSize + "px; -fx-font-weight: bold; -fx-fill: #f8fafc;");
                 flow.getChildren().add(plain);
             }
         }

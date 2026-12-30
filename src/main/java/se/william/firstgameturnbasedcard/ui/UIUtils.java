@@ -439,58 +439,67 @@ public class UIUtils {
     public static VBox createRichTooltipCard(String title, String subtitle, String body, String accentHex) {
         String fontStack = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
         VBox card = new VBox(8);
-        card.setPadding(new Insets(14, 18, 14, 18));
-        card.setMaxWidth(400);
+        card.setPadding(new Insets(16, 20, 16, 20));
+        card.setMaxWidth(430);
         card.setMouseTransparent(true);
         card.setStyle("-fx-font-family: " + fontStack + "; "
-                + "-fx-background-color: linear-gradient(to bottom, rgba(24, 28, 46, 0.98), rgba(13, 15, 25, 0.99)); "
+                + "-fx-background-color: linear-gradient(to bottom, rgba(22, 26, 44, 0.98), rgba(11, 14, 24, 0.99)); "
                 + "-fx-border-color: " + accentHex + "; "
-                + "-fx-border-width: 1.8; "
+                + "-fx-border-width: 2.0; "
                 + "-fx-border-radius: 14; "
                 + "-fx-background-radius: 14;");
-        card.setEffect(new DropShadow(18, Color.color(0, 0, 0, 0.92)));
+        card.setEffect(new DropShadow(20, Color.color(0, 0, 0, 0.94)));
 
         Label titleLbl = new Label(title);
         titleLbl.setWrapText(true);
-        titleLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        titleLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
         card.getChildren().add(titleLbl);
 
         if (subtitle != null && !subtitle.isEmpty()) {
             Label subLbl = new Label(subtitle);
             subLbl.setWrapText(true);
-            subLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;");
+            subLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
             card.getChildren().add(subLbl);
         }
 
         if (body != null && !body.isEmpty()) {
-            VBox linesBox = new VBox(6);
+            Region divider = new Region();
+            divider.setPrefHeight(1.2);
+            divider.setMaxWidth(Double.MAX_VALUE);
+            divider.setStyle("-fx-background-color: " + accentHex + "44;");
+            card.getChildren().add(divider);
+
+            VBox linesBox = new VBox(7);
             for (String rawLine : body.split("\n")) {
                 String trimmed = rawLine.trim();
                 if (trimmed.isEmpty()) continue;
 
-                if (trimmed.startsWith("•")) {
-                    String content = trimmed.substring(1).trim();
-                    HBox bulletRow = new HBox(7);
-                    bulletRow.setAlignment(Pos.TOP_LEFT);
-
-                    Label bullet = new Label("•");
-                    bullet.setMinWidth(Region.USE_PREF_SIZE);
-                    bullet.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
-
-                    Label textLbl = new Label(content);
-                    textLbl.setWrapText(true);
-                    textLbl.setMaxWidth(345);
-                    textLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 14px; -fx-line-spacing: 2px; -fx-text-fill: #f1f5f9;");
-
-                    bulletRow.getChildren().addAll(bullet, textLbl);
-                    linesBox.getChildren().add(bulletRow);
-                } else {
-                    Label bodyLbl = new Label(trimmed);
-                    bodyLbl.setWrapText(true);
-                    bodyLbl.setMaxWidth(360);
-                    bodyLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 14px; -fx-line-spacing: 2px; -fx-text-fill: #f1f5f9;");
-                    linesBox.getChildren().add(bodyLbl);
+                // Rubrikrader (t.ex. "Passive Relics:" eller "Next Action:") får gul/accent-stil utan punkt
+                if (trimmed.endsWith(":")) {
+                    Label secLbl = new Label(trimmed);
+                    secLbl.setWrapText(true);
+                    secLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 13px; -fx-font-weight: bold; "
+                            + "-fx-text-fill: #fde047; -fx-padding: 3 0 0 0;");
+                    linesBox.getChildren().add(secLbl);
+                    continue;
                 }
+
+                String content = trimmed.startsWith("•") ? trimmed.substring(1).trim() : trimmed;
+
+                HBox bulletRow = new HBox(8);
+                bulletRow.setAlignment(Pos.TOP_LEFT);
+
+                Label bullet = new Label("•");
+                bullet.setMinWidth(Region.USE_PREF_SIZE);
+                bullet.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+
+                Label textLbl = new Label(content);
+                textLbl.setWrapText(true);
+                textLbl.setMaxWidth(375);
+                textLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 14.5px; -fx-font-weight: 500; -fx-line-spacing: 2px; -fx-text-fill: #f8fafc;");
+
+                bulletRow.getChildren().addAll(bullet, textLbl);
+                linesBox.getChildren().add(bulletRow);
             }
             card.getChildren().add(linesBox);
         }

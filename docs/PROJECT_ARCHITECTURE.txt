@@ -1,4 +1,4 @@
-PROJECT_ARCHITECTURE.txt - Evolution Ascendant (Uppdaterad 2026-12-29)
+PROJECT_ARCHITECTURE.txt - Evolution Ascendant (Uppdaterad 2026-12-30)
 1. REGLER FÖR AI-HJÄLP I DETTA PROJEKT
 • Håll refaktorering, prestandafix och spelbalans isär (en sak per commit).
 • Behåll befintliga publika metoder/signaturer där det går så få filer påverkas.
@@ -16,36 +16,34 @@ GameUI -> CombatController (strid) | PathChoiceScreen -> RestScreen / ShopScreen
 GameUI -> VictoryOverlay -> DodgeCashInScreen / BossRelicRewardScreen / CampaignVictoryScreen / GameOverScreen
 GameUI -> MetaUpgradeDialog (Astral Evolution Vault med gratis respec), GameDialogs (deck viewer, burn/upgrade) & MechanicsOverlay ('?')
 • Stridsloop & UI-rendering:
-CombatController -> CombatViewBuilder -> CombatArenaComponents, CombatBottomBar, EnemyArenaNode & CardView
+CombatController -> CombatViewBuilder -> CombatArenaComponents, CombatBottomBar, HeroBuffBar, EnemyArenaNode & CardView
+CardView & CombatArenaComponents -> CardDetailPopup (högerklicks-inspektor med förstorat kort, punktlista, live-stridsberäkning & kontextuell symbolnyckel)
 CombatBottomBar -> ClassAbilityResolver (hämtar AbilityUIState, ikon, text & tooltip)
 EnemyArenaNode -> SpriteLoader, CombatAnimator & UIUtils (intent, debuffs, Heat, HP, tooltips)
-CombatAnimator & CombatVfxEngine -> SpriteLoader & SoundManager (3-stegs melee-charge/impact/klösmärken, Venomancer ranged spit, biome-markspår)
+CombatAnimator & CombatVfxEngine -> SpriteLoader & SoundManager (Squash & Stretch-utfall med anticipation, 3-stegs melee-charge/impact/klösmärken, Venomancer ranged spit, biome-markspår)
 CardView -> GameBalance, UIUtils & SpriteLoader (ikonrader, Shifting Armor, full-art)
 • Modell & Regelkällor (single source of truth):
 ActTheme & Biome -> styr akt-namn, bakgrunder, musik & standardbiotoper (OCEAN, FOREST, METROPOLIS, SPACE, FORGE m.fl.)
 EncounterLogic -> styr level/akt, CP-tak, 3-fienders Elite-formationer, Astral Rift (engångsspärr + Wisp-slukning) & Boss Fas 2/Tidal Surge-spawns
 Player, Deck & MetaProgression -> äger HP, energi, Dodge, Armor, combatBonusArmor, permanentTurnStartBlock, crit-multiplikatorer, inventory, klassfiltrerade kortpooler & dynamiskt låsta meta-bonusar
-Enemy, EnemyAI & EnemyTurnExecutor -> äger intent-rullning, Elite-passiver (Thorns, Blood Frenzy, Overclock, Apex Predator), Tide/Forge Colossus Surge/Heat, submerge & auras
+Enemy, EnemyAI & EnemyTurnExecutor -> äger intent-rullning, Elite-passiver (Thorns, Blood Frenzy, Overclock, Apex Predator), Tide/Forge Colossus Surge/Heat, submerge, DEFEND-cleanse & auras
 CardType, CardEffectResolver, ClassAbilityResolver & GameBalance -> äger kortvärden, klass-abilities, energiskalad Toxic Splash, formler, priser & tak
 3. KÄRNFILER & SENASTE STATUS
+• CardDetailPopup.java, CardView.java & UIUtils.java: Högerklick på valfritt kort i hela spelet (hand, klassval, draft, shop, deck viewer) öppnar detalj-popup med 1.45x kortförhandsvisning, punktlista med en mekanik per rad, live-skadeberäkning i strid och kontextuell symbolnyckel. UIUtils.createRichTooltipCard formaterar samtliga hover-tooltips som luftiga punktlistor.
+• TutorialScreen.java & CardDraftScreen.java: Förenklad 2-stegs tutorial med visuell Act-nodkarta i Steg 1 och 3 illustrerade mekanik-kort (tutorial_defense/status/inspect) + högerklick-banner i Steg 2. CardDraftScreen har 2-stegs klassval (markera arketyp + "Start Run"-knapp, hover-zoom med viewOrder på startkort) samt enhetlig färgkodning (Gul #fde047 Dodge, Orange #ff9e64 Crit, Isblå #7dcfff Armor, Safirblå #7aa2f7 Block, Lila #c084fc Shred, Brons #e09f5a Weaken, Smaragd #9ece6a Poison, Lime #bef264 Venom Charges).
+• CombatArenaComponents.java, CombatBottomBar.java & HeroBuffBar.java: Bottom bar linjerad dikt an under Defense Row (192 px höjd, translateY 4 på korthand), uppdaterade Armor/Block/Dodge-tooltips, horisontell rad för aktiva turn-buffar i HeroBuffBar (inkl. Upwind Block+Dodge) och dedikerade ikoner för Thorns (icon_thorns.png) och Crit (icon_crit.png).
 • MetaProgression.java & MetaUpgradeDialog.java: Lokal sparning i ~/.firstgameturnbasedcard/meta.properties med Astral Shards, 7 stat-uppgraderingar (inkl. Keen Instincts Crit Chance, Lethal Precision Crit Damage, Vanguard Bulwark Start-Block), gratis obegränsad Respec samt dynamiskt rank-lås (Rank 2 låses upp vid Akt 4 Clear eller 550 intjänade Shards; Rank 3 efter Akt 4 Clear).
-• EnemyAI.java, Enemy.java & ClassAbilityResolver.java: All fiende-AI/intent-rullning, unika Elite-mekaniker samt klass-abilities (Shield Charge, Preparation, Toxic Splash inkl. UI-tillstånd och tooltips) ligger samlade i egna modellklasser.
-• CombatViewBuilder.java, CombatController.java, ArenaAtmosphereEffect.java & CardView.java: Cachad ArenaBackdropCache per strid (bakgrundsblur, belysning, props och partikel-timelines skapas 1x/strid) samt CacheHint.SPEED på CardView.
-• SpriteLoader.java, CombatAnimator.java & CombatVfxEngine.java: Klass- och akt-specifika evolutions-sprites med poseshifts (_attack, _bash, _impact), 3-stegs melee-charge med biome-markspår och 3 röda klösmärken, samt separat Venomancer ranged-spott.
-• SoundManager.java: Automatisk laddning av multi-variant SFX-pooler (_2, _3, _4) med pitch-variation, separerade sköldbuffar (SHIELD_BUFF) från sköldblock (BLOCK) samt charge-fotsteg (CHARGE_RUN).
-• Player.java, Deck.java & CardEffectResolver.java: Strikt klassfiltrering i Deck.isAllowedForClass(), lek-tak (inkl. MAX_DODGE_STEP_CARDS_IN_DECK = 2), Wind Cushion + passiv Wind Charge-Block för Phantom Dancer, energiskalad Toxic Splash med Venom Charge-förbrukning för Venomancer, combatBonusArmor och Shifting Armor (⇄) + permanent strids-Crit.
-• CardType.java & GameBalance.java: Samlade balanskonstanter, turn-1 startblock, Shield Charge-trappa (8/12/16 Blk -> 20/30/40% Crit) och ARMOR_1 -> ARMOR_2 (+2 Armor) -> ARMOR_3.
-• EncounterLogic.java & EnemyTurnExecutor.java: MAX_ACTS = 4 (utökas till 9 i etapper), Sunspire Metropolis i Akt 3 (Tide Colossus), CP-tak på vanliga strider, 3-fienders synergi-Elites, Boss Fas 2-spawns, Astral Rift (med engångsspärr & Wisp-devour) och Tidal Surge / Steam Vent-spawns.
-• ShopScreen.java & BossRelicRewardScreen.java: Gear-kedja (Chainmail -> Dragon Scale), Burn/Upgrade-kort, boss-relikval (max 1 av varje stat-relik per run inkl. Zephyr Swiftness +4% Dodge / +3% Crit) och övergångsbakgrund.
-• BalanceSimulator.java: Fristående headless-simulator som kör 300 runs per klass genom hela 7-stegs Meta-trappan (Greedy vs. Safe path inkl. shop-köp, kortuppgraderingar och Dodge Cash-In) samt en 3-vägs Boss-relik-jämförelse.
-• CombatAnimator.java, ArenaAtmosphereEffect.java, CombatController.java, GameUI.java, UIUtils.java, SpriteLoader.java & SoundManager.java: Centralt animation- och resursregister (stopAllIdleAnimations / hideAndClearAllTooltips / disposeBattleBackdrop) som stoppar alla INDEFINITE-loopar (idle, skugga, orb/HP-bubblor, förgrunds-props), DoubleBindings och Tooltip-popups vid refreshScreen() och stridsslut, CacheHint.SPEED på animerade sprites, resurs-path-cache i SpriteLoader samt single-thread ExecutorService i SoundManager.
+• Player.java, Deck.java, CardType.java, CardEffectResolver.java & GameBalance.java: Klassfiltrering i Deck.isAllowedForClass() (inkl. T3-kort), max 2 kopior i Dodge Step-kedjan, neutraliserad Draw-kedja (UTILITY_DODGE_DRAW borttagen), Poison Jab T1–T3 (Toxic jab -> Viper strike -> Cobra punch), max 6 Venom Charges (+3% Crit/charge), Toxic Siphon max 10 Block och balanserad Upwind/Wind Strike-skalning.
+• EnemyAI.java, Enemy.java, EncounterLogic.java & EnemyTurnExecutor.java: Skalad Bruiser-buff per Akt (+1/+2/+3 dmg och +2/+3/+4 Block), sänkt Tank Combo-Block, DEFEND rensar 2–3 Poison på fiender, isColossus()-fix på Tide Colossus Surge/Overheat samt finjusterade Akt 1–2 stats (Reef Shark 3-5 dmg, Anglerfish 40 HP, Lionfish 4-5 dmg, Thornback Beetle 1 Armor + 2 Thorns).
+• BalanceSimulator.java: Fristående headless-simulator som kör 500 runs per klass genom hela 7-stegs Meta-trappan (Greedy vs. Safe path) med klassanpassad AI (säker Shield Charge & Block-före-Shield Bash för Iron Vanguard, Crit-laddad Wind Strike för Phantom Dancer, optimal Splash-tajming & Poison-ordning för Venomancer).
+• SpriteLoader.java, CombatAnimator.java & CombatVfxEngine.java: Klass- och akt-specifika evolutions-sprites med poseshifts, Squash & Stretch + attack-anticipation i både hjälte- och fiendeutfall samt centralt animation- och resursregister utan minnesläckor.
 4. AKTIV TODO-LISTA
 [Test & Dev-verktyg]
+• Speltesta Akt 1–4 med nya klassvalet, högerklicks-inspektorn och den kalibrerade balansen.
 [Ikoner/UI & Stridsfeedback]
-• Block - Visa på ett bättre sätt, med en egen bar på lämpligt ställe?
-• Thorns dedikerad ikon (icon_thorns.png) på både spelare och fiender (Lionfish) + Taunt-indikator på fiender.
+• Baka in Block direkt som blå sköldöverlagring på hjältens HP-bar och visa live Crit % (icon_crit.png) på raden under + ikoner i Scrolling Combat Text.
+• Använd icon_thorns.png även på fiendernas Thorns-bricka (EnemyArenaNode) + tydlig Taunt-indikator på fiender.
 [Kort, Grafik & Ljud]
-• Chitin plating (Thorns center emblem), Lionfish finblade (Dodge center emblem), Shieldbash/Reckless assault text, Upgrade card tooltip hover i Shop/Draft, Elite-kort Armorshred.
 • Fixa Forge Colossus Overheat-sprite-triggern i Enemy/SpriteLoader.
 • Komplettera återstående klass-poser för Akt 2–4 (Phantom Dancer Act 2–4, Iron Vanguard Act 2–4 _bash/_impact) + kopiera IDLE-sprites till images/portraits/.
 • Biome-anpassade steg/vattenplask (CHARGE_SWIM i Act 1), separata snabba/tunga attackljud, samt förgrundsramar/ljussättning för Akt 1 (Ocean), Akt 3 (Metropolis) och Akt 4 (Space).

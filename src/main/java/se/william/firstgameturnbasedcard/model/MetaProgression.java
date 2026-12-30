@@ -10,7 +10,7 @@ import java.util.Properties;
 
 public final class MetaProgression {
 
-    public static final int RANK_2_SHARD_THRESHOLD = 600; // ~12 runs handikapp-upplåsning
+    public static final int RANK_2_SHARD_THRESHOLD = 550; // ~12 runs handikapp-upplåsning
 
     public enum Upgrade {
         GOLD("Merchant's Favor", "+10 Starting Gold per rank", 4, 12, 18),

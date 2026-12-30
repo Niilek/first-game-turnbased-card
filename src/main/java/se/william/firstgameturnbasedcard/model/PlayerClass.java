@@ -7,21 +7,21 @@ public enum PlayerClass {
             "Iron Vanguard",
             "Armor & Shield Bash",
             "#7dcfff",
-            "Stack permanent battle Armor and shatter enemy defenses with Shield Bash.",
+            "Stack permanent Armor and heavy Block, then shatter enemy defenses with Shield Bash.",
             List.of(CardType.UTILITY_FORTIFY_1, CardType.UTILITY_SHIELD_BASH_1)
     ),
     PHANTOM_DANCER(
             "Phantom Dancer",
-            "Dodge & Wind Strike",
+            "Dodge, Crit & Wind Strike",
             "#bb9af7",
-            "Weave light Block with Combat Dodge to unleash weakening Wind Strikes. Gain +1 Start Block while Dodge < 25%",
+            "Weave Combat Dodge, Crit, and Wind Charges to unleash weakening Wind Strikes.",
             List.of(CardType.UTILITY_UPWIND_1, CardType.UTILITY_WIND_STRIKE_1)
     ),
     VENOMANCER(
             "Venomancer",
-            "Pure Poison",
+            "Venom & Toxic Siphon",
             "#9ece6a",
-            "Stack lethal venom rapidly while your Fortify and Upwind buy you time.",
+            "Build Venom Charges and spread lethal Poison while Toxic Siphon turns enemy venom into Block.",
             List.of(CardType.UTILITY_VENOMVEINS_1, CardType.POISON_JAB_1)
     );
 

@@ -89,9 +89,6 @@ public class Deck {
         if (card.isBlockDrawChainCard()) {
             return countCardsMatching(CardType::isBlockDrawChainCard) >= GameBalance.MAX_BLOCK_DRAW_CARDS_IN_DECK;
         }
-        if (card.isDodgeDrawChainCard()) {
-            return countCardsMatching(CardType::isDodgeDrawChainCard) >= GameBalance.MAX_DODGE_DRAW_CARDS_IN_DECK;
-        }
         if (card.isShieldBashChainCard()) {
             return countCardsMatching(CardType::isShieldBashChainCard) >= GameBalance.MAX_SHIELD_BASH_CARDS_IN_DECK;
         }
@@ -224,15 +221,14 @@ public class Deck {
 
         // Iron Vanguard-exklusiva kort (Armor, Fortify, Shield Bash)
         boolean isVanguardCard = card == CardType.ARMOR_1 || card == CardType.ARMOR_2 || card == CardType.ARMOR_3
-                || card == CardType.UTILITY_FORTIFY_1 || card == CardType.UTILITY_FORTIFY_2
+                || card == CardType.UTILITY_FORTIFY_1 || card == CardType.UTILITY_FORTIFY_2 || card == CardType.UTILITY_FORTIFY_3
                 || card.isShieldBashChainCard();
         if (isVanguardCard) {
             return playerClass == PlayerClass.IRON_VANGUARD;
         }
 
-        // Phantom Dancer-exklusiva kort (Dodge Step, Dodge Draw, Upwind, Zephyr Dance, Wind Strike)
+        // Phantom Dancer-exklusiva kort (Dodge Step, Upwind, Zephyr Dance, Wind Strike)
         boolean isDancerCard = card == CardType.DODGE_STEP_1 || card == CardType.DODGE_STEP_2
-                || card.isDodgeDrawChainCard()
                 || card == CardType.UTILITY_UPWIND_1 || card == CardType.UTILITY_UPWIND_2
                 || card == CardType.UTILITY_ZEPHYR_DANCE
                 || card.isWindStrikeChainCard();
@@ -244,7 +240,7 @@ public class Deck {
         boolean isVenomCard = card.getCategory() == CardType.CardCategory.POISON
                 || card == CardType.POISON_JAB_1 || card == CardType.POISON_JAB_2
                 || card == CardType.POISON_DARTS_1 || card == CardType.POISON_DARTS_2
-                || card == CardType.UTILITY_VENOMVEINS_1 || card == CardType.UTILITY_VENOMVEINS_2
+                || card == CardType.UTILITY_VENOMVEINS_1 || card == CardType.UTILITY_VENOMVEINS_2 || card == CardType.UTILITY_VENOMVEINS_3
                 || card == CardType.POISON_CATALYST;
         if (isVenomCard) {
             return playerClass == PlayerClass.VENOMANCER;

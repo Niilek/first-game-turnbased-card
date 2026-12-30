@@ -34,7 +34,7 @@ public class BalanceSimulator {
                 new Milestone("2. Tidig+ (+20g,+1Thrn,+2Blk,+3%Crit,+1Arm)", 2, 1, 1, 1, 0, 1, 0, 0, false),
                 new Milestone("3. Mid (+20g,+2Thrn,+4Blk,+3%Crit,+1Arm,+1Pen)", 2, 2, 2, 1, 0, 1, 1, 0, true),
                 new Milestone("4. Akt 4-mål (Max Akt 1-4 låst: R1 Stats/R2 Thrn)", 3, 2, 2, 1, 1, 1, 1, 1, true),
-                new Milestone("5. Handikapp 600+ Shards (R2 upplåst)", 4, 2, 2, 2, 2, 2, 2, 2, true),
+                new Milestone("5. Handikapp 550+ Shards (R2 upplåst)", 4, 2, 2, 2, 2, 2, 2, 2, true),
                 new Milestone("6. Endgame Akt 5+ (R3 upplåst)", 4, 3, 3, 3, 2, 3, 3, 3, true)
         );
 
@@ -87,7 +87,7 @@ public class BalanceSimulator {
         player.increaseArmorPenetration(penRank);
         player.increasePermanentDamage(damageRank);
 
-// Startdraft (1 kort)
+        // Startdraft (1 kort)
         List<CardType> startDraft = player.getDeck().offerStartingDraft(3, pClass);
         if (!startDraft.isEmpty()) {
             player.getDeck().addCard(pickBestDraftCard(startDraft, pClass));
@@ -205,15 +205,29 @@ public class BalanceSimulator {
             }
 
             Enemy primary = pickBestTarget(enemies);
-            if (player.getPlayerClass() == PlayerClass.VENOMANCER && enemies.stream().filter(Enemy::isAlive).count() >= 2) {
+            if (player.getPlayerClass() == PlayerClass.VENOMANCER
+                    && !player.hasUsedClassAbilityThisBattle()
+                    && enemies.stream().filter(Enemy::isAlive).count() >= 2
+                    && hasGoodVenomSplashTurn(player)) {
                 ClassAbilityResolver.useVenomancerAbility(player, primary, enemies);
-            } else if (player.getPlayerClass() == PlayerClass.PHANTOM_DANCER && primary != null && primary.getIntentValue() >= 10) {
+            } else if (player.getPlayerClass() == PlayerClass.PHANTOM_DANCER
+                    && !player.hasUsedClassAbilityThisBattle()
+                    && primary != null && primary.getIntentValue() >= 10) {
                 ClassAbilityResolver.usePhantomDancerAbility(player, primary);
             }
+
             boolean playedSomething = true;
             while (playedSomething && player.isAlive() && encounter.hasAliveEnemies()) {
                 playedSomething = false;
                 int incomingDmg = estimateIncomingDamage(enemies, player);
+
+                // Iron Vanguard: Aktivera Shield Charge när vi har stark attack redo OCH inte tappar försvar (max 1 skada igenom)
+                if (player.getPlayerClass() == PlayerClass.IRON_VANGUARD
+                        && !player.hasUsedClassAbilityThisTurn()
+                        && canSafelyUseShieldCharge(player, incomingDmg)) {
+                    ClassAbilityResolver.useIronVanguardAbility(player);
+                }
+
                 int bestIndex = pickBestCardIndex(player, enemies, incomingDmg);
                 if (bestIndex != -1) {
                     CardType card = player.getHand().get(bestIndex);
@@ -228,12 +242,7 @@ public class BalanceSimulator {
                     }
                 }
             }
-            if (player.getPlayerClass() == PlayerClass.IRON_VANGUARD) {
-                int incomingAfterTurn = estimateIncomingDamage(enemies, player);
-                if (player.getBlock() >= Math.max(10, incomingAfterTurn + 4)) {
-                    ClassAbilityResolver.useIronVanguardAbility(player);
-                }
-            }
+
             if (!encounter.hasAliveEnemies()) return true;
             player.endTurn();
             if (player.getPlayerClass() == PlayerClass.VENOMANCER) {
@@ -331,6 +340,7 @@ public class BalanceSimulator {
         int bestScore = -1;
         boolean needDefense = player.getBlock() < incomingDmg;
         boolean highCritReady = player.getEffectiveCritChance() >= 30;
+        boolean hasAffordableShieldBash = hand.stream().anyMatch(c -> c.isShieldBashChainCard() && player.canAfford(c));
 
         for (int i = 0; i < hand.size(); i++) {
             CardType c = hand.get(i);
@@ -344,28 +354,52 @@ public class BalanceSimulator {
             }
 
             if (c == CardType.ARMOR_1 || c == CardType.ARMOR_2 || c == CardType.ARMOR_3
-                    || c == CardType.UTILITY_FORTIFY_1 || c == CardType.UTILITY_FORTIFY_2
+                    || c == CardType.UTILITY_FORTIFY_1 || c == CardType.UTILITY_FORTIFY_2 || c == CardType.UTILITY_FORTIFY_3
                     || c == CardType.UTILITY_UPWIND_1 || c == CardType.UTILITY_UPWIND_2
                     || c == CardType.UTILITY_ZEPHYR_DANCE
-                    || c == CardType.UTILITY_VENOMVEINS_1 || c == CardType.UTILITY_VENOMVEINS_2) {
+                    || c == CardType.UTILITY_VENOMVEINS_1 || c == CardType.UTILITY_VENOMVEINS_2 || c == CardType.UTILITY_VENOMVEINS_3) {
                 score += 80;
             }
 
-            if (needDefense && (c.getMaxBlock() > 0 || c == CardType.DODGE_STEP_1 || c == CardType.DODGE_STEP_2)) {
-                score += 70;
+            // Bygg Block först när vi behöver försvar ELLER när vi har Shield Bash redo på hand
+            if (c.getMaxBlock() > 0 && (needDefense || hasAffordableShieldBash)) {
+                score += needDefense ? 90 : 75;
+            } else if (needDefense && (c == CardType.DODGE_STEP_1 || c == CardType.DODGE_STEP_2)) {
+                score += 75;
             }
 
             if (c.isWindStrikeChainCard()) {
                 score += (player.getWindCharges() >= 3) ? (highCritReady ? 120 : 85) : 15;
             } else if (c.isShieldBashChainCard()) {
-                score += (player.getBlock() >= 8) ? (highCritReady ? 120 : 85) : 20;
+                Enemy t = pickBestTarget(enemies);
+                boolean isLethal = t != null && estimateShieldBashDamage(player) >= (t.getHp() + t.getBlock() + Math.max(0, t.getArmor() - 1));
+                int blockAfterBash = player.getBlock() - (int) Math.ceil(player.getBlock() * GameBalance.SHIELD_BASH_BLOCK_CONSUME_RATIO);
+                boolean safeToBash = isLethal || blockAfterBash >= Math.max(0, incomingDmg - 1) || player.getBlock() >= 10;
+
+                if (isLethal) {
+                    score += 130;
+                } else if (safeToBash && player.getBlock() >= 6) {
+                    score += highCritReady ? 115 : 80;
+                } else {
+                    score += 15;
+                }
             } else if (c == CardType.POISON_CATALYST) {
                 Enemy t = pickBestTarget(enemies);
-                score += (t != null && t.getPoison() >= 6) ? 90 : 10;
+                int burstDmg = (t != null) ? (int) Math.ceil(t.getPoison() * GameBalance.POISON_CATALYST_CONSUME_RATIO) * GameBalance.POISON_CATALYST_DMG_MULT : 0;
+                boolean isLethal = t != null && burstDmg >= t.getHp();
+                score += (isLethal || (t != null && t.getPoison() >= 10)) ? 105 : 10;
+            } else if (c == CardType.POISON_JAB_1 || c == CardType.POISON_JAB_2 || c == CardType.POISON_JAB_3) {
+                score += 84;
+            } else if (c == CardType.POISON_DARTS_1 || c == CardType.POISON_DARTS_2) {
+                score += 78;
             } else if (c.getCategory() == CardType.CardCategory.ATTACK
                     || c.getCategory() == CardType.CardCategory.COMBO
                     || c.getCategory() == CardType.CardCategory.POISON) {
-                score += 45 + (c.getEnergyCost() * 12) + (highCritReady ? c.getEnergyCost() * 15 : 0);
+                Enemy t = pickBestTarget(enemies);
+                int rawDmg = c.getMaxDamage() + player.getPermanentBonusDamage();
+                boolean isLethal = t != null && c.getCategory() != CardType.CardCategory.POISON
+                        && rawDmg >= (t.getHp() + t.getBlock() + Math.max(0, t.getArmor() - player.getArmorPenetration()));
+                score += 45 + (c.getEnergyCost() * 12) + (highCritReady ? c.getEnergyCost() * 15 : 0) + (isLethal ? 55 : 0);
             }
 
             if (score > bestScore) {
@@ -375,6 +409,49 @@ public class BalanceSimulator {
         }
         return bestIdx;
     }
+
+    private static boolean canSafelyUseShieldCharge(Player player, int incomingDmg) {
+        int threshold = player.getBaseEnergy() >= 5 ? GameBalance.IRON_FOCUS_T3_THRESHOLD
+                : (player.getBaseEnergy() >= 4 ? GameBalance.IRON_FOCUS_T2_THRESHOLD : GameBalance.IRON_FOCUS_T1_THRESHOLD);
+        int blockCost = player.getBaseEnergy() >= 5 ? GameBalance.IRON_FOCUS_T3_BLOCK_COST
+                : (player.getBaseEnergy() >= 4 ? GameBalance.IRON_FOCUS_T2_BLOCK_COST : GameBalance.IRON_FOCUS_T1_BLOCK_COST);
+
+        if (player.getBlock() < threshold) return false;
+        // Se till att vi inte tappar så mycket Block att vi tar mer än 1 skada
+        if ((player.getBlock() - blockCost) < Math.max(0, incomingDmg - 1)) return false;
+
+        for (CardType c : player.getHand()) {
+            if (!player.canAfford(c)) continue;
+            if (c.isShieldBashChainCard() || (c.getMaxDamage() >= 6 && c.requiresTarget())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int estimateShieldBashDamage(Player player) {
+        return (int) Math.round(player.getBlock() * GameBalance.SHIELD_BASH_T1_BLOCK_RATIO)
+                + player.getEffectiveArmor()
+                + player.getPermanentBonusDamage();
+    }
+
+    private static boolean hasGoodVenomSplashTurn(Player player) {
+        int attackEnergyOnHand = 0;
+        boolean hasTwoCostAttack = false;
+        for (CardType c : player.getHand()) {
+            boolean isOffensive = c.getCategory() == CardType.CardCategory.ATTACK
+                    || c.getCategory() == CardType.CardCategory.COMBO
+                    || c.getCategory() == CardType.CardCategory.POISON;
+            if (isOffensive) {
+                attackEnergyOnHand += c.getEnergyCost();
+                if (c.getEnergyCost() >= 2) hasTwoCostAttack = true;
+            }
+        }
+        // Använd Splash när vi har minst 2-3 Energy att lägga på offensiva kort, eller senast runda 3
+        return (player.getEnergy() >= 2 && (hasTwoCostAttack || attackEnergyOnHand >= 3))
+                || player.getCombatTurnCount() >= 3;
+    }
+
 
     private static Enemy pickBestTarget(List<Enemy> enemies) {
         for (Enemy e : enemies) {
@@ -439,7 +516,9 @@ public class BalanceSimulator {
             if (upgraded != null && upgraded != current) {
                 int priority = current.getEnergyCost() * 10 + current.getTier().ordinal() * 5;
                 if (current.isShieldBashChainCard() || current.isWindStrikeChainCard()
-                        || current == CardType.DODGE_STEP_1 || current == CardType.POISON_CATALYST) {
+                        || current == CardType.DODGE_STEP_1 || current == CardType.POISON_CATALYST
+                        || current == CardType.POISON_JAB_2
+                        || current == CardType.UTILITY_FORTIFY_2 || current == CardType.UTILITY_UPWIND_2 || current == CardType.UTILITY_VENOMVEINS_2) {
                     priority += 25;
                 }
                 if (priority > bestPriority) {

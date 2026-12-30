@@ -1,4 +1,4 @@
-ASSETS_MANIFEST.txt - Evolution Ascendant (Uppdaterad 2026-12-27)
+ASSETS_MANIFEST.txt - Evolution Ascendant (Uppdaterad 2026-12-30)
 
 Exakta Resurssokvagar (src/main/resources/)
 
@@ -9,6 +9,7 @@ Bakgrunder (images/backgrounds/):
 - Act 4 (SPACE): bg_space.png, bg_spaceboss.png
 - Overgangar: transition_ocean_to_forest.png, transition_forest_to_forge.png, transition_forge_to_space.png, bg_victory.png
 - Framtida biotoper: bg_mountain.png, bg_temple.png, bg_templeboss.png
+- Tutorial-illustrationer (16:9 JPG/PNG): tutorial_defense.jpg, tutorial_status.jpg, tutorial_inspect.jpg
 - Ovriga skarmar: bg_title.png, bg_shop.jpg (inkl. vaggskylten "Drinking in shop is allowed"), bg_rest.jpg
 
 Hjaltar & Evolutions-poser (images/hero/):
@@ -47,7 +48,7 @@ VFX-sprites (images/vfx/ - valfria, CombatVfxEngine har automatisk vektor-fallba
 - vfx_sword.png, vfx_dagger.png, vfx_arrow.png, vfx_shield.png, vfx_magic.png
 
 Ikoner (images/icons/):
-- Stats & UI: armor_break.png, icon_armor.png, icon_attack.png, icon_backpack.png, icon_block.png, icon_dodge.png, icon_end_turn.png, icon_energy.png, icon_gold.png, icon_heart.png, icon_poison.png, icon_poison_res.png, icon_pressure_gauge.png, icon_shieldbash.png, icon_weaken.png, turns_hourglass.png, wind_swirl.png
+- Stats & UI: armor_break.png, icon_armor.png, icon_attack.png, icon_backpack.png, icon_block.png, icon_crit.png, icon_dodge.png, icon_end_turn.png, icon_energy.png, icon_gold.png, icon_heart.png, icon_poison.png, icon_poison_res.png, icon_pressure_gauge.png, icon_shieldbash.png, icon_thorns.png, icon_weaken.png, turns_hourglass.png, wind_swirl.png
 - Tiers: tier_1.png, tier_2.png, tier_3.png, tier_elite.png, tier_elite_plus.png
 - Shop & Items: item_heal_potion.png, item_block_flask.png, item_armor_tonic.png, item_dodge_smoke.png, item_energy_stim.png, item_chainmail.png, item_dragonscale.png, item_wind_cloak.png, item_ring_regen.png, item_piercing_fang.png
 

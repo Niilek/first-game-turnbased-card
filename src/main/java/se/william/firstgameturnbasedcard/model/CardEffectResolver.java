@@ -56,22 +56,76 @@ public class CardEffectResolver {
                 return;
             }
             case UTILITY_FORTIFY_1 -> {
-                player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
+                player.addMultiTurnBlockBuff(
+                        GameBalance.FORTIFICATION_T1_BLOCK_PER_TURN,
+                        GameBalance.FORTIFICATION_TURNS,
+                        GameBalance.FORTIFICATION_BLOCK_CAP_T1_T2
+                );
                 return;
             }
             case UTILITY_FORTIFY_2 -> {
-                player.addMultiTurnBlockBuff(GameBalance.FORTIFICATION_T2_BLOCK_PER_TURN, GameBalance.FORTIFICATION_TURNS);
+                player.addMultiTurnBlockBuff(
+                        GameBalance.FORTIFICATION_T2_BLOCK_PER_TURN,
+                        GameBalance.FORTIFICATION_TURNS,
+                        GameBalance.FORTIFICATION_BLOCK_CAP_T1_T2
+                );
                 return;
             }
-            case POISON_JAB_1, POISON_JAB_2 -> {
+            case UTILITY_FORTIFY_3 -> {
+                player.addMultiTurnBlockBuff(
+                        GameBalance.FORTIFICATION_T3_BLOCK_PER_TURN,
+                        GameBalance.FORTIFICATION_TURNS,
+                        GameBalance.FORTIFICATION_BLOCK_CAP_T3
+                );
+                return;
+            }
+            case UTILITY_UPWIND_1 -> {
+                player.addMultiTurnBlockBuff(
+                        GameBalance.UPWIND_T1_BLOCK_PER_TURN,
+                        GameBalance.UPWIND_TURNS,
+                        GameBalance.PHANTOM_BLOCK_CAP_T1_T2
+                );
+                player.addMultiTurnDodgeBuff(
+                        GameBalance.UPWIND_T1_DODGE_PER_TURN,
+                        GameBalance.UPWIND_TURNS,
+                        GameBalance.PHANTOM_DODGE_CAP_T1_T2
+                );
+            }
+            case UTILITY_UPWIND_2 -> {
+                player.addMultiTurnBlockBuff(
+                        GameBalance.UPWIND_T2_BLOCK_PER_TURN,
+                        GameBalance.UPWIND_TURNS,
+                        GameBalance.PHANTOM_BLOCK_CAP_T1_T2
+                );
+                player.addMultiTurnDodgeBuff(
+                        GameBalance.UPWIND_T2_DODGE_PER_TURN,
+                        GameBalance.UPWIND_TURNS,
+                        GameBalance.PHANTOM_DODGE_CAP_T1_T2
+                );
+            }
+            case UTILITY_ZEPHYR_DANCE -> {
+                player.addMultiTurnBlockBuff(
+                        GameBalance.UPWIND_T3_BLOCK_PER_TURN,
+                        GameBalance.MAX_UPWIND_TURNS,
+                        GameBalance.PHANTOM_BLOCK_CAP_T3
+                );
+                player.addMultiTurnDodgeBuff(
+                        GameBalance.UPWIND_T3_DODGE_PER_TURN,
+                        GameBalance.MAX_UPWIND_TURNS,
+                        GameBalance.PHANTOM_DODGE_CAP_T3
+                );
+            }
+            case POISON_JAB_1, POISON_JAB_2, POISON_JAB_3 -> {
                 if (target != null) {
                     int base = card.rollDamage();
                     dealPhysicalDamage(player, target, applyCritIfRolled(player, card, base + player.getPermanentBonusDamage()));
                     target.applyPoison(base);
 
-                    int charges = (card == CardType.POISON_JAB_1)
-                            ? GameBalance.POISON_JAB_T1_VENOM_CHARGES
-                            : GameBalance.POISON_JAB_T2_VENOM_CHARGES;
+                    int charges = switch (card) {
+                        case POISON_JAB_1 -> GameBalance.POISON_JAB_T1_VENOM_CHARGES;
+                        case POISON_JAB_2 -> GameBalance.POISON_JAB_T2_VENOM_CHARGES;
+                        default -> GameBalance.POISON_JAB_T3_VENOM_CHARGES;
+                    };
                     player.gainVenomCharges(charges);
                     applyVenomAndSplash(player, card, target, allEnemies);
                 }
@@ -93,11 +147,30 @@ public class CardEffectResolver {
                 return;
             }
             case UTILITY_VENOMVEINS_1 -> {
+                player.addMultiTurnDodgeBuff(
+                        GameBalance.VENOM_VEINS_T1_DODGE_PER_TURN,
+                        GameBalance.FORTIFICATION_TURNS,
+                        GameBalance.VENOM_DODGE_CAP_T1_T2
+                );
                 player.gainVenomCharges(GameBalance.VENOM_VEINS_T1_CHARGES);
                 return;
             }
             case UTILITY_VENOMVEINS_2 -> {
+                player.addMultiTurnDodgeBuff(
+                        GameBalance.VENOM_VEINS_T2_DODGE_PER_TURN,
+                        GameBalance.FORTIFICATION_TURNS,
+                        GameBalance.VENOM_DODGE_CAP_T1_T2
+                );
                 player.gainVenomCharges(GameBalance.VENOM_VEINS_T2_CHARGES);
+                return;
+            }
+            case UTILITY_VENOMVEINS_3 -> {
+                player.addMultiTurnDodgeBuff(
+                        GameBalance.VENOM_VEINS_T3_DODGE_PER_TURN,
+                        GameBalance.FORTIFICATION_TURNS,
+                        GameBalance.VENOM_DODGE_CAP_T3
+                );
+                player.gainVenomCharges(GameBalance.VENOM_VEINS_T3_CHARGES);
                 return;
             }
 
@@ -173,7 +246,6 @@ public class CardEffectResolver {
                 if (target != null) target.applyPoison(GameBalance.MANTIS_VENOMCLAW_PLUS_POISON);
                 player.drawCards(GameBalance.MANTIS_VENOMCLAW_PLUS_DRAW);
             }
-
             case ELITE_RELIC_SENTINEL -> player.increaseArmor(GameBalance.RELIC_SENTINEL_ARMOR);
             case ELITE_RELIC_SENTINEL_PLUS -> player.increaseArmor(GameBalance.RELIC_SENTINEL_PLUS_ARMOR);
             case ELITE_OGRE_CHIEF -> player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_NEXT_TURN_BLOCK);
@@ -181,7 +253,6 @@ public class CardEffectResolver {
                     player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_PLUS_NEXT_TURN_BLOCK);
             default -> {}
         }
-
         if (card.getCategory() == CardType.CardCategory.UTILITY
                 || card.getCategory() == CardType.CardCategory.UTILITY_TARGET) {
             resolveUtilityCard(player, card, target, allEnemies);
@@ -189,25 +260,11 @@ public class CardEffectResolver {
             resolveTargetedCombatCard(player, card, target, allEnemies);
         }
     }
-
-    private static void resolveUtilityCard(Player player, CardType card, Enemy target, List<Enemy> allEnemies) {
+    private static void resolveUtilityCard(Player player, CardType card, Enemy target, List <Enemy> allEnemies) {
         switch (card) {
             case UTILITY_DRAW_1 -> player.drawCards(GameBalance.BLOCK_DRAW_T1_CARDS);
             case UTILITY_DRAW_2 -> player.drawCards(GameBalance.BLOCK_DRAW_T2_CARDS);
             case UTILITY_DRAW_3 -> player.drawCards(GameBalance.BLOCK_DRAW_T3_CARDS);
-
-            case UTILITY_DODGE_DRAW_1 -> {
-                player.gainCombatDodge(GameBalance.DODGE_DRAW_T1_DODGE);
-                player.drawCards(GameBalance.DODGE_DRAW_T1_CARDS);
-            }
-            case UTILITY_DODGE_DRAW_2 -> {
-                player.gainCombatDodge(GameBalance.DODGE_DRAW_T2_DODGE);
-                player.drawCards(GameBalance.DODGE_DRAW_T2_CARDS);
-            }
-            case UTILITY_DODGE_DRAW_3 -> {
-                player.gainCombatDodge(GameBalance.DODGE_DRAW_T3_DODGE);
-                player.drawCards(GameBalance.DODGE_DRAW_T3_CARDS);
-            }
             case UTILITY_ENERGY_1 -> {
                 player.increaseCurrentEnergy(GameBalance.ENERGY_CARD_T1_ENERGY);
                 player.drawCards(GameBalance.ENERGY_CARD_T1_DRAW);
@@ -216,13 +273,6 @@ public class CardEffectResolver {
                 player.increaseCurrentEnergy(GameBalance.ENERGY_CARD_T2_ENERGY);
                 player.drawCards(GameBalance.ENERGY_CARD_T2_DRAW);
             }
-            case UTILITY_UPWIND_1 ->
-                    player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T1_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
-            case UTILITY_UPWIND_2 ->
-                    player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T2_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
-            case UTILITY_ZEPHYR_DANCE ->
-                    player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T3_DODGE_PER_TURN, GameBalance.MAX_UPWIND_TURNS);
-
             case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(
                     card, player, target,
                     GameBalance.WIND_STRIKE_T1_BASE_DMG,
@@ -243,7 +293,6 @@ public class CardEffectResolver {
                     GameBalance.WIND_STRIKE_T2_MAX_CHARGES,
                     GameBalance.WIND_STRIKE_T2_DMG_PER_CHARGE
             );
-
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
                     int currentPoison = target.getPoison();
@@ -284,7 +333,6 @@ public class CardEffectResolver {
             default -> {}
         }
     }
-
     private static void resolveWindStrike(
             CardType card,
             Player player,
@@ -320,7 +368,6 @@ public class CardEffectResolver {
             dealPhysicalDamage(player, target, applyCritIfRolled(player, card, totalDamage));
         }
     }
-
     private static void resolveShieldBash(
             CardType card,
             Player player,
@@ -355,8 +402,7 @@ public class CardEffectResolver {
             }
         }
     }
-
-    private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target, List<Enemy> allEnemies) {
+    private static void resolveTargetedCombatCard(Player player, CardType card, Enemy target, List allEnemies) {
         if (card.getCategory() == CardType.CardCategory.POISON) {
             target.applyPoison(card.rollDamage());
             applyVenomAndSplash(player, card, target, allEnemies);
@@ -364,19 +410,15 @@ public class CardEffectResolver {
             int rawDamage = card.rollDamage() + player.getPermanentBonusDamage();
             int finalDamage = applyCritIfRolled(player, card, rawDamage);
             dealPhysicalDamage(player, target, finalDamage);
-
             CardType.CardCategory category = card.getCategory();
             boolean isDirectAttack = (category == CardType.CardCategory.ATTACK
                     || category == CardType.CardCategory.COMBO);
-
             if (isDirectAttack && player.getPlayerClass() == PlayerClass.PHANTOM_DANCER) {
                 player.gainWindCharges(1);
             }
-
             if (isDirectAttack) {
                 applyVenomAndSplash(player, card, target, allEnemies);
             }
-
             if (!target.isAlive()) {
                 if (card == CardType.ELITE_NEBULA_MANTIS) {
                     player.increaseCurrentEnergy(GameBalance.MANTIS_SCYTHE_KILL_ENERGY);
@@ -386,7 +428,6 @@ public class CardEffectResolver {
             }
         }
     }
-
     private static void applyVenomAndSplash(Player player, CardType card, Enemy primaryTarget, List<Enemy> allEnemies) {
         if (player.getPlayerClass() != PlayerClass.VENOMANCER) return;
 
@@ -425,7 +466,6 @@ public class CardEffectResolver {
             }
         }
     }
-
     private static void dealPhysicalDamage(Player player, Enemy target, int baseDamage) {
         if (target == null) return;
         int pen = player.getArmorPenetration();
@@ -435,12 +475,11 @@ public class CardEffectResolver {
         }
         target.takeDamage(baseDamage + bonusFromPen);
     }
-
     private static void applyPoisonDarts(List<Enemy> allEnemies, int dartCount, int poisonPerDart, int maxHitsPerEnemy) {
         if (allEnemies == null || allEnemies.isEmpty()) return;
         Map<Enemy, Integer> hitsPerEnemy = new HashMap<>();
         for (int i = 0; i < dartCount; i++) {
-            List<Enemy> validTargets = allEnemies.stream()
+            List <Enemy> validTargets = allEnemies.stream()
                     .filter(e -> e.isAlive() && hitsPerEnemy.getOrDefault(e, 0) < maxHitsPerEnemy)
                     .toList();
             if (validTargets.isEmpty()) break;
@@ -456,5 +495,4 @@ public class CardEffectResolver {
         }
         return (int) Math.ceil(baseDamage * player.getEffectiveCritDamageMultiplier());
     }
-
 }

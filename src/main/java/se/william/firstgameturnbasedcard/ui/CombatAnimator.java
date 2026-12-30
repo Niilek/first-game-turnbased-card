@@ -386,25 +386,36 @@ public class CombatAnimator {
     public static void playHeroLungeAnimation(Node heroNode) {
         if (heroNode == null) return;
 
-        TranslateTransition forward = new TranslateTransition(Duration.millis(110), heroNode);
-        forward.setFromX(0);
-        forward.setToX(48);
-
-        RotateTransition tiltForward = new RotateTransition(Duration.millis(110), heroNode);
-        tiltForward.setFromAngle(0);
-        tiltForward.setToAngle(5);
-
-        TranslateTransition back = new TranslateTransition(Duration.millis(165), heroNode);
-        back.setFromX(48);
-        back.setToX(0);
-
-        RotateTransition tiltBack = new RotateTransition(Duration.millis(165), heroNode);
-        tiltBack.setFromAngle(5);
-        tiltBack.setToAngle(0);
-
-        ParallelTransition strike = new ParallelTransition(forward, tiltForward);
-        ParallelTransition recover = new ParallelTransition(back, tiltBack);
-        new SequentialTransition(strike, recover).play();
+        // 1. Anticipation (drar sig bakåt och trycks ihop)
+        Timeline lunge = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(heroNode.translateXProperty(), 0.0),
+                        new KeyValue(heroNode.scaleXProperty(), 1.0),
+                        new KeyValue(heroNode.scaleYProperty(), 1.0),
+                        new KeyValue(heroNode.rotateProperty(), 0.0)
+                ),
+                new KeyFrame(Duration.millis(95),
+                        new KeyValue(heroNode.translateXProperty(), -14.0, Interpolator.EASE_OUT),
+                        new KeyValue(heroNode.scaleXProperty(), 0.91, Interpolator.EASE_OUT),
+                        new KeyValue(heroNode.scaleYProperty(), 1.06, Interpolator.EASE_OUT),
+                        new KeyValue(heroNode.rotateProperty(), -4.0, Interpolator.EASE_OUT)
+                ),
+                // 2. Utfall framåt (sträcker ut sig i slaget)
+                new KeyFrame(Duration.millis(185),
+                        new KeyValue(heroNode.translateXProperty(), 54.0, Interpolator.EASE_IN),
+                        new KeyValue(heroNode.scaleXProperty(), 1.12, Interpolator.EASE_IN),
+                        new KeyValue(heroNode.scaleYProperty(), 0.92, Interpolator.EASE_IN),
+                        new KeyValue(heroNode.rotateProperty(), 6.5, Interpolator.EASE_IN)
+                ),
+                // 3. Mjuk återgång
+                new KeyFrame(Duration.millis(340),
+                        new KeyValue(heroNode.translateXProperty(), 0.0, Interpolator.EASE_BOTH),
+                        new KeyValue(heroNode.scaleXProperty(), 1.0, Interpolator.EASE_BOTH),
+                        new KeyValue(heroNode.scaleYProperty(), 1.0, Interpolator.EASE_BOTH),
+                        new KeyValue(heroNode.rotateProperty(), 0.0, Interpolator.EASE_BOTH)
+                )
+        );
+        lunge.play();
     }
     /**
      * Tung attack- & Shield Bash-animation med:
@@ -744,50 +755,46 @@ public class CombatAnimator {
     public static void playLungeAnimation(Node node) {
         if (node == null) return;
 
-        // 1. Laddar upp bakåt
-        TranslateTransition windUpX = new TranslateTransition(Duration.millis(110), node);
-        windUpX.setFromX(0);
-        windUpX.setToX(24);
-        windUpX.setInterpolator(Interpolator.EASE_OUT);
+        double baseY = node.getTranslateY();
 
-        RotateTransition tiltWindUp = new RotateTransition(Duration.millis(110), node);
-        tiltWindUp.setFromAngle(0);
-        tiltWindUp.setToAngle(6);
-
-        ParallelTransition windUp = new ParallelTransition(windUpX, tiltWindUp);
-
-        // 2. Kastar sig långt fram mot hjälten i en liten båge
-        TranslateTransition strikeX = new TranslateTransition(Duration.millis(130), node);
-        strikeX.setFromX(24);
-        strikeX.setToX(-135);
-        strikeX.setInterpolator(Interpolator.EASE_IN);
-
-        Timeline strikeArcY = new Timeline(
-                new KeyFrame(Duration.ZERO, new KeyValue(node.translateYProperty(), node.getTranslateY())),
-                new KeyFrame(Duration.millis(65), new KeyValue(node.translateYProperty(), node.getTranslateY() - 16, Interpolator.EASE_OUT)),
-                new KeyFrame(Duration.millis(130), new KeyValue(node.translateYProperty(), node.getTranslateY(), Interpolator.EASE_IN))
+        Timeline enemyStrike = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(node.translateXProperty(), 0.0),
+                        new KeyValue(node.translateYProperty(), baseY),
+                        new KeyValue(node.scaleXProperty(), 1.0),
+                        new KeyValue(node.scaleYProperty(), 1.0),
+                        new KeyValue(node.rotateProperty(), 0.0)
+                ),
+                // 1. Laddar upp bakåt med kompression
+                new KeyFrame(Duration.millis(115),
+                        new KeyValue(node.translateXProperty(), 24.0, Interpolator.EASE_OUT),
+                        new KeyValue(node.translateYProperty(), baseY, Interpolator.EASE_OUT),
+                        new KeyValue(node.scaleXProperty(), 0.90, Interpolator.EASE_OUT),
+                        new KeyValue(node.scaleYProperty(), 1.07, Interpolator.EASE_OUT),
+                        new KeyValue(node.rotateProperty(), 6.0, Interpolator.EASE_OUT)
+                ),
+                // 2. Kastar sig framåt i båge med utsträckning
+                new KeyFrame(Duration.millis(180),
+                        new KeyValue(node.translateYProperty(), baseY - 16.0, Interpolator.EASE_OUT)
+                ),
+                new KeyFrame(Duration.millis(245),
+                        new KeyValue(node.translateXProperty(), -135.0, Interpolator.EASE_IN),
+                        new KeyValue(node.translateYProperty(), baseY, Interpolator.EASE_IN),
+                        new KeyValue(node.scaleXProperty(), 1.13, Interpolator.EASE_IN),
+                        new KeyValue(node.scaleYProperty(), 0.91, Interpolator.EASE_IN),
+                        new KeyValue(node.rotateProperty(), -9.0, Interpolator.EASE_IN)
+                ),
+                // 3. Återvänder till sin plats
+                new KeyFrame(Duration.millis(450),
+                        new KeyValue(node.translateXProperty(), 0.0, Interpolator.EASE_BOTH),
+                        new KeyValue(node.translateYProperty(), baseY, Interpolator.EASE_BOTH),
+                        new KeyValue(node.scaleXProperty(), 1.0, Interpolator.EASE_BOTH),
+                        new KeyValue(node.scaleYProperty(), 1.0, Interpolator.EASE_BOTH),
+                        new KeyValue(node.rotateProperty(), 0.0, Interpolator.EASE_BOTH)
+                )
         );
-
-        RotateTransition tiltStrike = new RotateTransition(Duration.millis(130), node);
-        tiltStrike.setFromAngle(6);
-        tiltStrike.setToAngle(-9);
-
-        ParallelTransition lungePhase = new ParallelTransition(strikeX, strikeArcY, tiltStrike);
-
-        // 3. Återvänder till sin plats
-        TranslateTransition recoverX = new TranslateTransition(Duration.millis(210), node);
-        recoverX.setFromX(-135);
-        recoverX.setToX(0);
-        recoverX.setInterpolator(Interpolator.EASE_OUT);
-
-        RotateTransition tiltBack = new RotateTransition(Duration.millis(210), node);
-        tiltBack.setFromAngle(-9);
-        tiltBack.setToAngle(0);
-
-        ParallelTransition recoverPhase = new ParallelTransition(recoverX, tiltBack);
-        new SequentialTransition(windUp, lungePhase, recoverPhase).play();
+        enemyStrike.play();
     }
-
 
     public static void playShakeAnimation(Node node) {
         if (node == null) return;

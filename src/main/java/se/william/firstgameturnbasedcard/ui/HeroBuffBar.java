@@ -22,44 +22,36 @@ public final class HeroBuffBar {
     }
 
     public static VBox create(Player player, java.util.List<se.william.firstgameturnbasedcard.model.Enemy> enemies) {
-        VBox bar = new VBox(4);
+        VBox bar = new VBox(5);
         bar.setAlignment(Pos.CENTER);
-        bar.setFillWidth(false); // Viktigt: hindrar smalare pills från att sträckas ut till bredaste pillens bredd
+        bar.setFillWidth(false);
 
+        // Rad 1: Aktiva multi-turn buffs & 1-turs buffs sida vid sida
+        HBox activeBuffsRow = new HBox(6);
+        activeBuffsRow.setAlignment(Pos.CENTER);
 
-        // 1. Multi-turn buffs (Fortification, Armor Juice, Smoke Bomb, Energy Stim)
         for (ActiveBuff buff : player.getActiveBuffs()) {
             if (buff.isExpired()) continue;
-            int displayTurns = (buff.getType() == ItemType.ItemCategory.BLOCK)
+            int displayTurns = (buff.getType() == ItemType.ItemCategory.BLOCK || buff.getType() == ItemType.ItemCategory.DODGE)
                     ? Math.max(1, buff.getTurnsRemaining() - 1)
                     : buff.getTurnsRemaining();
             switch (buff.getType()) {
                 case BLOCK -> {
                     HBox pill = createBuffPill(
-                            "/images/icons/icon_block.png",
-                            "⛨",
-                            "+" + buff.getPower(),
-                            "#7aa2f7",
-                            true,
-                            displayTurns
+                            "/images/icons/icon_block.png", "⛨", "+" + buff.getPower(), "#7aa2f7", true, displayTurns
                     );
                     UIUtils.attachRichTooltip(
                             pill,
-                            "Fortification (+" + buff.getPower() + " Block/turn)",
+                            "Block Per Turn (+" + buff.getPower() + " Block)",
                             "ACTIVE BUFF  •  " + displayTurns + " TURN(S) LEFT",
-                            "Grants +" + buff.getPower() + " Block automatically at the start of your next " + displayTurns + " turn(s) (stacks up to " + GameBalance.MAX_FORTIFICATION_TURNS + "t).",
+                            "Grants +" + buff.getPower() + " Block automatically at the start of your next " + displayTurns + " turn(s).",
                             "#7aa2f7"
                     );
-                    bar.getChildren().add(pill);
+                    activeBuffsRow.getChildren().add(pill);
                 }
                 case ARMOR -> {
                     HBox pill = createBuffPill(
-                            "/images/icons/icon_armor.png",
-                            "◈",
-                            "+" + buff.getPower(),
-                            "#7dcfff",
-                            true,
-                            displayTurns
+                            "/images/icons/icon_armor.png", "◈", "+" + buff.getPower(), "#7dcfff", true, displayTurns
                     );
                     UIUtils.attachRichTooltip(
                             pill,
@@ -68,34 +60,24 @@ public final class HeroBuffBar {
                             "Reduces all incoming physical damage by " + buff.getPower() + " for " + displayTurns + " more turn(s).",
                             "#7dcfff"
                     );
-                    bar.getChildren().add(pill);
+                    activeBuffsRow.getChildren().add(pill);
                 }
                 case DODGE -> {
                     HBox pill = createBuffPill(
-                            "/images/icons/icon_dodge.png",
-                            "»",
-                            "+" + buff.getPower() + "%",
-                            "#9ece6a",
-                            true,
-                            displayTurns
+                            "/images/icons/icon_dodge.png", "»", "+" + buff.getPower() + "%", "#fde047", true, displayTurns
                     );
                     UIUtils.attachRichTooltip(
                             pill,
-                            "Evasion Boost (+" + buff.getPower() + "% Dodge)",
+                            "Dodge Per Turn (+" + buff.getPower() + "% Dodge)",
                             "ACTIVE BUFF  •  " + displayTurns + " TURN(S) LEFT",
-                            "Increases your active Dodge chance by +" + buff.getPower() + "% for " + displayTurns + " more turn(s).",
-                            "#9ece6a"
+                            "Grants +" + buff.getPower() + "% Combat Dodge at the start of your next " + displayTurns + " turn(s).",
+                            "#fde047"
                     );
-                    bar.getChildren().add(pill);
+                    activeBuffsRow.getChildren().add(pill);
                 }
                 case ENERGY -> {
                     HBox pill = createBuffPill(
-                            "/images/icons/icon_energy.png",
-                            "⚡",
-                            "+" + buff.getPower(),
-                            "#e0af68",
-                            true,
-                            displayTurns
+                            "/images/icons/icon_energy.png", "⚡", "+" + buff.getPower(), "#e0af68", true, displayTurns
                     );
                     UIUtils.attachRichTooltip(
                             pill,
@@ -104,31 +86,14 @@ public final class HeroBuffBar {
                             "Grants +" + buff.getPower() + " extra Energy at the start of your next " + displayTurns + " turn(s).",
                             "#e0af68"
                     );
-                    bar.getChildren().add(pill);
+                    activeBuffsRow.getChildren().add(pill);
                 }
                 default -> {}
             }
         }
 
-        // Thorns (aktiv denna runda)
-        if (player.getThorns() > 0) {
-            int thorns = player.getThorns();
-            HBox pill = createBuffPill(
-                    "/images/icons/icon_attack.png",
-                    "⚔",
-                    "+" + thorns + " Thorns",
-                    "#ff9e64",
-                    true,
-                    1
-            );
-            UIUtils.attachRichTooltip(
-                    pill,
-                    "Thorns (+" + thorns + " Damage)",
-                    "ACTIVE THIS TURN (1t)",
-                    "Reflects " + thorns + " damage back to any enemy that hits you this turn.",
-                    "#ff9e64"
-            );
-            bar.getChildren().add(pill);
+        if (!activeBuffsRow.getChildren().isEmpty()) {
+            bar.getChildren().add(activeBuffsRow);
         }
 
         // Wind Charges (6 visuella noder för Phantom Dancer / Wind-kort)

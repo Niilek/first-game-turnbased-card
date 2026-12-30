@@ -174,7 +174,7 @@ public final class EnemyAI {
             case ELECTRIC_EEL -> {
                 int phase = (turnCount - 1) % 3;
                 if (phase == 0) {
-                    enemy.setIntent(Enemy.IntentType.BUFF_DAMAGE, 2, 2);
+                    enemy.setIntent(Enemy.IntentType.BUFF_DAMAGE, 1, 2);
                 } else if (phase == 1) {
                     enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 2 + enemy.getPermanentDamageBonus(), 2);
                 } else {
@@ -222,7 +222,7 @@ public final class EnemyAI {
 
         boolean isBuffer = (type == EnemyType.TIDE_ORACLE);
         if (isBuffer) {
-            int shieldBuff = 4 + type.getAct(); // Ger +5 Block i Akt 1–2, +7 i Akt 3, +8 i Akt 4 osv.
+            int shieldBuff = 2 + type.getAct(); // +5 Block i Akt 3 istället för +7
             if (turnCount % 2 == 1) {
                 enemy.setIntent(Enemy.IntentType.BUFF_ALLIES, shieldBuff, 0);
             } else {
@@ -278,8 +278,9 @@ public final class EnemyAI {
                 enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + 1, (type.getAct() >= 3) ? 2 : 1);
             } else if (enemy.getRawArmor() < maxArmorCap && roll < 35) {
                 enemy.setIntent(Enemy.IntentType.BUFF_ARMOR, 1, (type.getAct() >= 3) ? 4 : 3);
-            } else if (roll < 70) {
-                enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, Math.max(3, minDamage), Math.max(3, enemy.getBaseBlock() + 1));
+            } else if (roll < 65) {
+                int comboBlk = Math.max(2, (int) Math.ceil(enemy.getBaseBlock() * 0.6));
+                enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, Math.max(3, minDamage + 1), comboBlk);
             } else {
                 enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
             }
@@ -297,7 +298,17 @@ public final class EnemyAI {
                 || type == EnemyType.OGRE);
         if (isBruiser) {
             if (prevIntent != Enemy.IntentType.BUFF_DAMAGE && turnCount % 2 == 1 && roll < 55) {
-                enemy.setIntent(Enemy.IntentType.BUFF_DAMAGE, (type.getAct() >= 3) ? 3 : 2, 2);
+                int dmgBuff = switch (type.getAct()) {
+                    case 1 -> 1;
+                    case 2 -> 2;
+                    default -> 3;
+                };
+                int blockBuff = switch (type.getAct()) {
+                    case 1 -> 2;
+                    case 2 -> 3;
+                    default -> 4;
+                };
+                enemy.setIntent(Enemy.IntentType.BUFF_DAMAGE, dmgBuff, blockBuff);
             } else if (prevIntent == Enemy.IntentType.BUFF_DAMAGE || roll < 45) {
                 enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + enemy.getPermanentDamageBonus(), (type.getAct() >= 3) ? 1 : 0);
             } else {
@@ -305,6 +316,7 @@ public final class EnemyAI {
             }
             return;
         }
+
 // D. Specialist / Buffer
         if (canPoison && roll < 45) {
             enemy.setIntent(

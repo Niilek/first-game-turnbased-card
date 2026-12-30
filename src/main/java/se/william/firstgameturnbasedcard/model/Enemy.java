@@ -76,10 +76,11 @@ public class Enemy {
         this.armor = type.getArmor();
         this.isBoss = type.isBoss();
         this.poisonResistance = type.getPoisonResistance();
-        // Lionfish startar med Toxic Spines (+2 Thorns)
-        if (type == EnemyType.LIONFISH) {
+        // Lionfish & Thornback Beetle startar med +2 Thorns
+        if (type == EnemyType.LIONFISH || type == EnemyType.THORNBACK_BEETLE) {
             this.thorns = 2;
         }
+
 
         rollNextIntent();
     }
@@ -155,7 +156,7 @@ public class Enemy {
                 }
             }
             case ATTACK -> {
-                int bonusHeat = (type == EnemyType.FORGE_COLOSSUS) ? overheatBonusDamage : 0;
+                int bonusHeat = isColossus() ? overheatBonusDamage : 0;
                 int dmgTaken = player.takeDamage(applyWeakenedModifier(intentValue + effectiveAura + bonusHeat));
                 if (type == EnemyType.SABRE_TOOTH && dmgTaken > 0) {
                     this.permanentDamageBonus += 1; // Blood Frenzy
@@ -171,7 +172,7 @@ public class Enemy {
                     totalDmg += intentSecondary;
                 } else if (type == EnemyType.ANKYLOSAURUS && bossPhase != 3) {
                     totalDmg = ((this.block > 0) ? 8 : 4) + permanentDamageBonus + effectiveAura;
-                } else if (type == EnemyType.FORGE_COLOSSUS) {
+                } else if (isColossus()) {
                     totalDmg += overheatBonusDamage;
                 }
                 int dmgTaken = player.takeDamage(applyWeakenedModifier(totalDmg));
@@ -233,10 +234,12 @@ public class Enemy {
             }
             case DEFEND -> {
                 this.block = Math.max(this.block, intentValue);
-                if (isBoss && intentSecondary > 0) {
-                    this.armor += intentSecondary;
+                if (this.poison > 0) {
+                    int cleanse = (this.baseBlock >= 5 || this.isBoss) ? 3 : 2;
+                    this.poison = Math.max(0, this.poison - cleanse);
                 }
             }
+
             case BUFF_ARMOR -> {
                 this.armor += Math.max(1, intentValue);
                 if (intentSecondary > 0) {
@@ -255,7 +258,7 @@ public class Enemy {
             player.addPoison(auraPoisonBonus);
         }
 
-        if (type == EnemyType.FORGE_COLOSSUS && overheated) {
+        if (isColossus() && overheated) {
             triggerSteamVent(false);
         }
 

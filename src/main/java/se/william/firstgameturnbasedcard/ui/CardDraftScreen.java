@@ -5,11 +5,13 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.text.TextAlignment;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 import se.william.firstgameturnbasedcard.SoundManager;
 import se.william.firstgameturnbasedcard.model.ActTheme;
 import se.william.firstgameturnbasedcard.model.Biome;
@@ -25,12 +27,14 @@ import java.util.List;
 public class CardDraftScreen extends VBox {
 
     private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
+    private PlayerClass selectedClass = null;
+    private VBox selectedClassBox = null;
 
     public CardDraftScreen(Player player, EncounterLogic encounter, int currentAct, int currentLevel,
                            boolean isStartingDraft, int draftPicksLeft, Runnable onComplete) {
         super(0);
         setAlignment(Pos.CENTER);
-        setPadding(new Insets(30));
+        setPadding(new Insets(26));
 
         Biome biome = (encounter != null)
                 ? encounter.getCurrentBiome()
@@ -41,13 +45,11 @@ public class CardDraftScreen extends VBox {
         setStyle(UIUtils.getBackgroundImageStyle("/images/backgrounds/" + bgFile, currentAct)
                 + " -fx-font-family: " + FONT_STACK + ";");
 
-        // Om vi är i startdraften och spelaren ännu inte valt sin klass (basleken har <= 12 kort)
-        boolean isClassSelectionStep = isStartingDraft
-                && player.getDeck().size() <= 12;
+        boolean isClassSelectionStep = isStartingDraft && player.getDeck().size() <= 12;
 
-        VBox draftPanel = new VBox(22);
+        VBox draftPanel = new VBox(18);
         draftPanel.setAlignment(Pos.CENTER);
-        draftPanel.setPadding(new Insets(26, 36, 30, 36));
+        draftPanel.setPadding(new Insets(22, 34, 24, 34));
         draftPanel.setMaxWidth(isClassSelectionStep ? 1160 : 880);
         draftPanel.setStyle(UIUtils.getTranslucentPanelCss("rgba(125, 207, 255, 0.55)", 1.5, 18));
         draftPanel.setEffect(new DropShadow(22, Color.color(0, 0, 0, 0.85)));
@@ -67,19 +69,52 @@ public class CardDraftScreen extends VBox {
         header.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
         header.setEffect(new DropShadow(10, Color.BLACK));
 
+        Label subHint = new Label("Click an archetype to select  •  Hover or right-click any card for full details");
+        subHint.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
+        subHint.setVisible(isClassSelectionStep);
+        subHint.setManaged(isClassSelectionStep);
+
+        VBox headerGroup = new VBox(4, header, subHint);
+        headerGroup.setAlignment(Pos.CENTER);
+
         HBox cardsBox = new HBox(isClassSelectionStep ? 20 : 26);
         cardsBox.setAlignment(Pos.CENTER);
 
         if (isClassSelectionStep) {
+            Button startRunBtn = UIUtils.createCosmicButton(
+                    "Select an Archetype to Start ➔",
+                    "/images/icons/icon_energy.png",
+                    "#1e3a8a", "#172554", "#e0af68"
+            );
+            startRunBtn.setPrefWidth(340);
+            startRunBtn.setDisable(true);
+            startRunBtn.setOpacity(0.55);
+
             for (PlayerClass pClass : PlayerClass.offerRandomClasses(3)) {
-                VBox classCard = createClassChoiceCard(pClass, () -> {
-                    SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
-                    player.setPlayerClass(pClass);
-                    player.getDeck().applyPlayerClass(pClass);
-                    onComplete.run();
+                VBox classCard = createClassChoiceCard(pClass, box -> {
+                    if (selectedClassBox != null && selectedClassBox != box) {
+                        resetClassCardStyle(selectedClassBox, selectedClass);
+                    }
+                    selectedClass = pClass;
+                    selectedClassBox = box;
+                    applySelectedClassCardStyle(box, pClass);
+
+                    startRunBtn.setText("Start Run as " + pClass.getClassName() + " ➔");
+                    startRunBtn.setDisable(false);
+                    startRunBtn.setOpacity(1.0);
                 });
                 cardsBox.getChildren().add(classCard);
             }
+
+            startRunBtn.setOnAction(_ -> {
+                if (selectedClass == null) return;
+                SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                player.setPlayerClass(selectedClass);
+                player.getDeck().applyPlayerClass(selectedClass);
+                onComplete.run();
+            });
+
+            draftPanel.getChildren().addAll(headerGroup, cardsBox, startRunBtn);
         } else {
             List<CardType> options = new ArrayList<>();
             PlayerClass pClass = player.getPlayerClass();
@@ -106,34 +141,58 @@ public class CardDraftScreen extends VBox {
                     cardVisual.setScaleX(1.0);
                     cardVisual.setScaleY(1.0);
                 });
-                cardVisual.setOnMouseClicked(_ -> {
-                    SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
-                    player.getDeck().addCard(card);
-                    onComplete.run();
+                cardVisual.setOnMouseClicked(e -> {
+                    if (e.getButton() == MouseButton.PRIMARY) {
+                        SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                        player.getDeck().addCard(card);
+                        onComplete.run();
+                    }
                 });
                 cardsBox.getChildren().add(cardVisual);
             }
+
+            int skipGold = GameBalance.CARD_DRAFT_SKIP_GOLD;
+            String skipText = isStartingDraft ? "Skip Bonus Card" : "Skip Card (+" + skipGold + " Gold)";
+            Button skipBtn = UIUtils.createStyledButton(skipText, "#565f89");
+            skipBtn.setOnAction(_ -> {
+                if (!isStartingDraft) {
+                    SoundManager.play(SoundManager.SoundEffect.COIN);
+                    player.gainCredits(skipGold);
+                }
+                onComplete.run();
+            });
+
+            draftPanel.getChildren().addAll(headerGroup, cardsBox, skipBtn);
         }
 
-        int skipGold = GameBalance.CARD_DRAFT_SKIP_GOLD;
-        String skipText = isClassSelectionStep
-                ? "Skip Archetype (Random Basic Start)"
-                : (isStartingDraft ? "Skip Bonus Card" : "Skip Card (+" + skipGold + " Gold)");
-
-        Button skipBtn = UIUtils.createStyledButton(skipText, "#565f89");
-        skipBtn.setOnAction(_ -> {
-            if (!isStartingDraft) {
-                SoundManager.play(SoundManager.SoundEffect.COIN);
-                player.gainCredits(skipGold);
-            }
-            onComplete.run();
-        });
-
-        draftPanel.getChildren().addAll(header, cardsBox, skipBtn);
         getChildren().add(draftPanel);
     }
 
-    private VBox createClassChoiceCard(PlayerClass pClass, Runnable onSelect) {
+    private void resetClassCardStyle(VBox box, PlayerClass pClass) {
+        String accent = pClass.getAccentColor();
+        box.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.82), rgba(11, 13, 22, 0.94)); "
+                + "-fx-border-color: " + accent + "77; -fx-border-width: 1.8; "
+                + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;");
+        box.setEffect(new DropShadow(14, Color.color(0, 0, 0, 0.75)));
+        box.setScaleX(1.0);
+        box.setScaleY(1.0);
+        box.setTranslateY(0);
+    }
+
+    private void applySelectedClassCardStyle(VBox box, PlayerClass pClass) {
+        String accent = pClass.getAccentColor();
+        box.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(36, 44, 72, 0.96), rgba(18, 22, 38, 0.99)); "
+                + "-fx-border-color: #fde047; -fx-border-width: 2.8; "
+                + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;");
+        DropShadow selectedGlow = new DropShadow(24, Color.web(accent, 0.75));
+        selectedGlow.setSpread(0.22);
+        box.setEffect(selectedGlow);
+        box.setScaleX(1.03);
+        box.setScaleY(1.03);
+        box.setTranslateY(-4);
+    }
+
+    private VBox createClassChoiceCard(PlayerClass pClass, java.util.function.Consumer<VBox> onSelectCard) {
         String accent = pClass.getAccentColor();
 
         VBox box = new VBox(8);
@@ -141,21 +200,7 @@ public class CardDraftScreen extends VBox {
         box.setPadding(new Insets(14, 14, 14, 14));
         box.setPrefWidth(365);
         box.setMaxWidth(365);
-
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.82), rgba(11, 13, 22, 0.94)); "
-                + "-fx-border-color: " + accent + "77; -fx-border-width: 1.8; "
-                + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
-
-        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(36, 42, 68, 0.96), rgba(18, 21, 36, 0.99)); "
-                + "-fx-border-color: #fde047; -fx-border-width: 2.4; "
-                + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
-
-        DropShadow baseShadow = new DropShadow(14, Color.color(0, 0, 0, 0.75));
-        DropShadow hoverShadow = new DropShadow(22, Color.web(accent, 0.65));
-        hoverShadow.setSpread(0.18);
-
-        box.setStyle(baseStyle);
-        box.setEffect(baseShadow);
+        resetClassCardStyle(box, pClass);
 
         Label subtitleLbl = new Label(pClass.getSubtitle().toUpperCase());
         subtitleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; "
@@ -166,15 +211,12 @@ public class CardDraftScreen extends VBox {
         nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
         nameLbl.setEffect(new DropShadow(6, Color.BLACK));
 
-        // Tydlig punktlista för klassens aktiva ability & passiva bonusar
         VBox perksBox = buildClassPerksBox(pClass, accent);
 
-        // Visningsruta för klassens evolutionsform (IDLE -> IMPACT/ATTACK vid hover)
         StackPane creatureShowcase = new StackPane();
         creatureShowcase.setPrefSize(325, 114);
         creatureShowcase.setMaxSize(325, 114);
         creatureShowcase.setMouseTransparent(true);
-
         String showcaseBase = "-fx-background-color: radial-gradient(center 50% 60%, radius 75%, " + accent + "28, rgba(10, 13, 22, 0.88)); "
                 + "-fx-border-color: " + accent + "55; -fx-border-width: 1.4; "
                 + "-fx-border-radius: 12; -fx-background-radius: 12;";
@@ -182,15 +224,10 @@ public class CardDraftScreen extends VBox {
                 + "-fx-border-color: #fde047aa; -fx-border-width: 1.6; "
                 + "-fx-border-radius: 12; -fx-background-radius: 12;";
         creatureShowcase.setStyle(showcaseBase);
-
         javafx.scene.image.Image idleImg = SpriteLoader.loadHeroPoseImage(pClass, 1, SpriteLoader.HeroPose.IDLE);
         javafx.scene.image.Image impactImg = SpriteLoader.loadHeroPoseImage(pClass, 1, SpriteLoader.HeroPose.IMPACT);
         javafx.scene.image.Image attackImg = SpriteLoader.loadHeroPoseImage(pClass, 1, SpriteLoader.HeroPose.ATTACK);
-
-        javafx.scene.image.Image hoverImg = (impactImg != null && impactImg != idleImg)
-                ? impactImg
-                : attackImg;
-
+        javafx.scene.image.Image hoverImg = (impactImg != null && impactImg != idleImg) ? impactImg : attackImg;
         javafx.scene.image.ImageView creatureView = new javafx.scene.image.ImageView();
         if (idleImg != null) {
             creatureView.setImage(idleImg);
@@ -201,35 +238,45 @@ public class CardDraftScreen extends VBox {
             creatureView.setEffect(new DropShadow(12, Color.color(0, 0, 0, 0.85)));
             creatureShowcase.getChildren().add(creatureView);
         }
-
-        // Förhandsvisning av de 2 startkorten sida vid sida direkt under bilden
-        HBox miniCardsRow = new HBox(10);
+// Interaktiva startkort: hover förstorar + högerklick öppnar CardDetailPopup
+        HBox miniCardsRow = new HBox(12);
         miniCardsRow.setAlignment(Pos.CENTER);
-        miniCardsRow.setMouseTransparent(true);
-
         for (CardType card : pClass.getStartingClassCards()) {
             CardView cv = new CardView(card, true);
-            double scale = 0.64;
-            cv.setScaleX(scale);
-            cv.setScaleY(scale);
+            double baseScale = 0.82;
+            cv.setScaleX(baseScale);
+            cv.setScaleY(baseScale);
 
             StackPane slot = new StackPane(cv);
-            slot.setPrefSize(134, 186);
-            slot.setMinSize(134, 186);
-            slot.setMaxSize(134, 186);
+            slot.setPrefSize(114, 154);
+            slot.setMinSize(114, 154);
+            slot.setMaxSize(114, 154);
+
+            slot.setOnMouseEntered(_ -> {
+                SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+                slot.setViewOrder(-10);
+                cv.setScaleX(1.06);
+                cv.setScaleY(1.06);
+            });
+            slot.setOnMouseExited(_ -> {
+                slot.setViewOrder(0);
+                cv.setScaleX(baseScale);
+                cv.setScaleY(baseScale);
+            });
+
             miniCardsRow.getChildren().add(slot);
         }
-
         box.getChildren().addAll(subtitleLbl, nameLbl, perksBox, creatureShowcase, miniCardsRow);
-
         box.setOnMouseEntered(_ -> {
-            SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
-            box.setStyle(hoverStyle);
-            box.setEffect(hoverShadow);
-            box.setScaleX(1.03);
-            box.setScaleY(1.03);
-            box.setTranslateY(-3);
-
+            if (selectedClass != pClass) {
+                SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+                box.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(30, 36, 60, 0.92), rgba(16, 19, 32, 0.97)); "
+                        + "-fx-border-color: " + accent + "; -fx-border-width: 2.2; "
+                        + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;");
+                box.setScaleX(1.02);
+                box.setScaleY(1.02);
+                box.setTranslateY(-2);
+            }
             creatureShowcase.setStyle(showcaseHover);
             if (hoverImg != null) {
                 creatureView.setImage(hoverImg);
@@ -239,12 +286,9 @@ public class CardDraftScreen extends VBox {
             }
         });
         box.setOnMouseExited(_ -> {
-            box.setStyle(baseStyle);
-            box.setEffect(baseShadow);
-            box.setScaleX(1.0);
-            box.setScaleY(1.0);
-            box.setTranslateY(0);
-
+            if (selectedClass != pClass) {
+                resetClassCardStyle(box, pClass);
+            }
             creatureShowcase.setStyle(showcaseBase);
             if (idleImg != null) {
                 creatureView.setImage(idleImg);
@@ -253,11 +297,14 @@ public class CardDraftScreen extends VBox {
                 creatureView.setTranslateX(0);
             }
         });
-        box.setOnMouseClicked(_ -> onSelect.run());
-
+        box.setOnMouseClicked(e -> {
+            if (e.getButton() == MouseButton.PRIMARY) {
+                SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+                onSelectCard.accept(box);
+            }
+        });
         return box;
     }
-
     private VBox buildClassPerksBox(PlayerClass pClass, String accent) {
         VBox perksBox = new VBox(5);
         perksBox.setAlignment(Pos.CENTER_LEFT);
@@ -266,40 +313,32 @@ public class CardDraftScreen extends VBox {
         perksBox.setStyle("-fx-background-color: rgba(12, 15, 25, 0.78); "
                 + "-fx-border-color: " + accent + "44; -fx-border-width: 1.1; "
                 + "-fx-border-radius: 10; -fx-background-radius: 10;");
-
         String[][] lines = switch (pClass) {
             case IRON_VANGUARD -> new String[][]{
-                    {"Shield Charge (1x/t):", "Spend 3–5 Block (8/12/16 Blk) for +20% to +40% Crit."},
-                    {"Shifting Armor (⇄):", "+1/+2 battle Armor once, then Block + battle Crit."},
-                    {"Shield Bash:", "Spends 50% Block for heavy dmg & Armor Shred."}
+                    {"Shield Charge:", "Convert Block into massive Crit chance.", "#ff9e64"},
+                    {"Shifting Armor:", "Gain permanent Armor first, then scaling Crit.", "#7dcfff"},
+                    {"Shield Bash:", "Sacrifice half your Block to crush enemy Armor.", "#c084fc"}
             };
             case PHANTOM_DANCER -> new String[][]{
-                    {"Preparation (1x/fight):", "Deal " + GameBalance.WIND_STRIKE_T1_BASE_DMG + " dmg & max Weaken without spending Dodge."},
-                    {"Wind Cushion:", "+2 Start Block while Dodge < 25% (+1 under 33%)."},
-                    {"Wind Charges (max 6):", "Attacks build charges (+1 Blk/3) for Wind Strike."}
+                    {"Preparation:", "Moderate damage with heavy Weaken once per fight.", "#e09f5a"},
+                    {"Wind Charges:", "Attacks build Wind charges to empower Wind Strike.", "#38bdf8"},
+                    {"Agile Crit:", "Dodge cards grant bonus Crit; stack Dodge to scale Weaken.", "#fde047"}
             };
             case VENOMANCER -> new String[][]{
-                    {"Toxic Splash (1x/fight):", "Attacks spread Energy + Venom Charges as Poison to all foes."},
-                    {"Toxic Siphon:", "Gain up to +" + GameBalance.VENOMANCER_TOXIC_SIPHON_MAX_BLOCK + " Block at turn end from board Poison."},
-                    {"Venom Charges:", "+1 Poison & +1% Crit/charge (2x Poison on Crit!)."}
+                    {"Toxic Splash:", "Spread Poison to all enemies on attack once per fight.", "#9ece6a"},
+                    {"Toxic Siphon:", "Convert active enemy Poison into Block at turn end.", "#7aa2f7"},
+                    {"Venom Charges:", "Boosts Crit & adds 1 Poison on hit (2 on Crit).", "#bef264"}
             };
         };
-
-        for (String[] pair : lines) {
-            javafx.scene.text.Text dot = new javafx.scene.text.Text("• ");
-            dot.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-fill: " + accent + ";");
-
-            javafx.scene.text.Text boldLead = new javafx.scene.text.Text(pair[0] + " ");
-            boldLead.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-fill: #ffffff;");
-
-            javafx.scene.text.Text rest = new javafx.scene.text.Text(pair[1]);
-            rest.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-fill: #cbd5e1;");
-
-            javafx.scene.text.TextFlow flow = new javafx.scene.text.TextFlow(dot, boldLead, rest);
-            flow.setLineSpacing(1.5);
+        for (String[] item : lines) {
+            Text prefix = new Text("• " + item[0] + " ");
+            prefix.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-fill: " + item[2] + ";");
+            Text desc = new Text(item[1]);
+            desc.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-fill: #f8fafc;");
+            TextFlow flow = new TextFlow(prefix, desc);
+            flow.setLineSpacing(2.0);
             perksBox.getChildren().add(flow);
         }
         return perksBox;
     }
-
 }

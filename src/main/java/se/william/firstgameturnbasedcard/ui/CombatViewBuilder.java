@@ -241,7 +241,7 @@ public class CombatViewBuilder {
         // 1. STRIDSFÄLTETS NODER
         HBox battlefield = new HBox(20);
         battlefield.setAlignment(Pos.BOTTOM_LEFT);
-        battlefield.setPadding(new Insets(0, 75, 8, 290));
+        battlefield.setPadding(new Insets(0, 75, 1, 290));
         battlefield.setMinHeight(0);
         battlefield.setPickOnBounds(false);
 
