@@ -6,9 +6,10 @@ public final class ClassAbilityResolver {
 
     private ClassAbilityResolver() {}
 
-    public record BlockToThornsPreview(
-            int requiredBlock,
-            int thornsGain,
+    public record ShieldBashCritPreview(
+            int thresholdBlock,
+            int blockCost,
+            int critGain,
             int nextThreshold,
             boolean canUse
     ) {}
@@ -37,18 +38,18 @@ public final class ClassAbilityResolver {
 
         return switch (pClass) {
             case IRON_VANGUARD -> {
-                BlockToThornsPreview preview = previewBlockToThorns(player);
+                ShieldBashCritPreview preview = previewShieldBashCrit(player);
                 boolean canUse = !isEnemyTurnRunning && preview.canUse();
 
                 String labelText;
                 if (player.hasUsedClassAbilityThisTurn()) {
                     labelText = "USED";
                 } else if (!preview.canUse()) {
-                    labelText = "NEED 6 BLK";
+                    labelText = "NEED " + GameBalance.IRON_FOCUS_T1_THRESHOLD + " BLK";
                 } else if (preview.nextThreshold() > 0) {
-                    labelText = "-" + preview.thornsGain() + " BLK → +" + preview.thornsGain() + " THN";
+                    labelText = "-" + preview.blockCost() + " BLK → +" + preview.critGain() + "% CRIT";
                 } else {
-                    labelText = "MAX: +" + preview.thornsGain() + " THN";
+                    labelText = "MAX: +" + preview.critGain() + "% CRIT";
                 }
 
                 String nextStepInfo = player.hasUsedClassAbilityThisTurn()
@@ -58,25 +59,27 @@ public final class ClassAbilityResolver {
                         : "\nMaximum tier reached!");
 
                 String tierSummary = String.format(
-                        "\n\nTiers: %d Blk (+%d) • %d Blk (+%d) • %d Blk (+%d)",
-                        GameBalance.IRON_RETALIATION_T1_BLOCK, GameBalance.IRON_RETALIATION_T1_THORNS,
-                        GameBalance.IRON_RETALIATION_T2_BLOCK, GameBalance.IRON_RETALIATION_T2_THORNS,
-                        GameBalance.IRON_RETALIATION_T3_BLOCK, GameBalance.IRON_RETALIATION_T3_THORNS
+                        "\n\nTiers: %d Blk (-%d → +%d%%) • %d Blk (-%d → +%d%%) • %d Blk (-%d → +%d%%)",
+                        GameBalance.IRON_FOCUS_T1_THRESHOLD, GameBalance.IRON_FOCUS_T1_BLOCK_COST, GameBalance.IRON_FOCUS_T1_CRIT_GAIN,
+                        GameBalance.IRON_FOCUS_T2_THRESHOLD, GameBalance.IRON_FOCUS_T2_BLOCK_COST, GameBalance.IRON_FOCUS_T2_CRIT_GAIN,
+                        GameBalance.IRON_FOCUS_T3_THRESHOLD, GameBalance.IRON_FOCUS_T3_BLOCK_COST, GameBalance.IRON_FOCUS_T3_CRIT_GAIN
                 );
 
                 String body = (preview.canUse()
-                        ? "Spend " + preview.thornsGain() + " Block to gain +" + preview.thornsGain() + " Thorns this turn."
-                        : "Reach " + GameBalance.IRON_RETALIATION_T1_BLOCK + " Block to unlock (+"
-                        + GameBalance.IRON_RETALIATION_T1_THORNS + " Thorns for "
-                        + GameBalance.IRON_RETALIATION_T1_THORNS + " Block).")
+                        ? "Spend " + preview.blockCost() + " Block to gain +" + preview.critGain()
+                        + "% Crit Chance until your next critical hit (Current Crit: "
+                        + player.getEffectiveCritChance() + "%)."
+                        : "Reach " + GameBalance.IRON_FOCUS_T1_THRESHOLD + " Block to unlock (spend "
+                        + GameBalance.IRON_FOCUS_T1_BLOCK_COST + " Block for +"
+                        + GameBalance.IRON_FOCUS_T1_CRIT_GAIN + "% Crit Chance).")
                         + tierSummary
                         + nextStepInfo;
 
                 String subTitle = String.format(
                         "CLASS ABILITY • 1x PER TURN • THRESHOLDS: %d / %d / %d BLOCK",
-                        GameBalance.IRON_RETALIATION_T1_BLOCK,
-                        GameBalance.IRON_RETALIATION_T2_BLOCK,
-                        GameBalance.IRON_RETALIATION_T3_BLOCK
+                        GameBalance.IRON_FOCUS_T1_THRESHOLD,
+                        GameBalance.IRON_FOCUS_T2_THRESHOLD,
+                        GameBalance.IRON_FOCUS_T3_THRESHOLD
                 );
 
                 yield new AbilityUIState(
@@ -84,11 +87,10 @@ public final class ClassAbilityResolver {
                         "🛡",
                         labelText,
                         canUse,
-                        "Iron Retaliation",
+                        "Shield Charge",
                         subTitle,
                         body
                 );
-
             }
             case PHANTOM_DANCER -> {
                 boolean canUse = !isEnemyTurnRunning && canUsePhantomDancerAbility(player, selectedTarget);
@@ -111,7 +113,11 @@ public final class ClassAbilityResolver {
                 String labelText = player.isVenomSplashActive()
                         ? "ACTIVE"
                         : (player.hasUsedClassAbilityThisBattle() ? "USED" : "SPLASH ☠");
-                String body = "For this turn, every direct attack also applies Poison equal to its Energy cost to all other alive enemies.";
+                String body = "For this turn, every direct attack also applies Poison equal to its Energy cost (max 2) to all other alive enemies.\n\n"
+                        + "Venom Charges (" + player.getVenomCharges() + "/" + Player.MAX_VENOM_CHARGES + "): "
+                        + "Direct attacks consume 1 charge to apply +1 Poison and grant +"
+                        + GameBalance.CRIT_PER_VENOM_CHARGE + "% Crit Chance per charge (Current Crit: "
+                        + player.getEffectiveCritChance() + "%). Critical hits consume up to 2 charges for 2 Poison!";
 
                 yield new AbilityUIState(
                         "/images/icons/icon_poison.png",
@@ -127,53 +133,57 @@ public final class ClassAbilityResolver {
     }
 
     // ==========================================
-    // IRON VANGUARD: Block -> Thorns (1x/tur)
+    // IRON VANGUARD: Block -> Shield Bash Crit (1x/tur)
     // ==========================================
-    public static BlockToThornsPreview previewBlockToThorns(Player player) {
+    public static ShieldBashCritPreview previewShieldBashCrit(Player player) {
         if (player.hasUsedClassAbilityThisTurn()) {
-            return new BlockToThornsPreview(GameBalance.IRON_RETALIATION_T1_BLOCK, 0, 0, false);
+            return new ShieldBashCritPreview(GameBalance.IRON_FOCUS_T1_THRESHOLD, 0, 0, 0, false);
         }
 
         int block = player.getBlock();
-        if (block >= GameBalance.IRON_RETALIATION_T3_BLOCK) {
-            return new BlockToThornsPreview(
-                    GameBalance.IRON_RETALIATION_T3_BLOCK,
-                    GameBalance.IRON_RETALIATION_T3_THORNS,
+        if (block >= GameBalance.IRON_FOCUS_T3_THRESHOLD) {
+            return new ShieldBashCritPreview(
+                    GameBalance.IRON_FOCUS_T3_THRESHOLD,
+                    GameBalance.IRON_FOCUS_T3_BLOCK_COST,
+                    GameBalance.IRON_FOCUS_T3_CRIT_GAIN,
                     0,
                     true
             );
         }
-        if (block >= GameBalance.IRON_RETALIATION_T2_BLOCK) {
-            return new BlockToThornsPreview(
-                    GameBalance.IRON_RETALIATION_T2_BLOCK,
-                    GameBalance.IRON_RETALIATION_T2_THORNS,
-                    GameBalance.IRON_RETALIATION_T3_BLOCK,
+        if (block >= GameBalance.IRON_FOCUS_T2_THRESHOLD) {
+            return new ShieldBashCritPreview(
+                    GameBalance.IRON_FOCUS_T2_THRESHOLD,
+                    GameBalance.IRON_FOCUS_T2_BLOCK_COST,
+                    GameBalance.IRON_FOCUS_T2_CRIT_GAIN,
+                    GameBalance.IRON_FOCUS_T3_THRESHOLD,
                     true
             );
         }
-        if (block >= GameBalance.IRON_RETALIATION_T1_BLOCK) {
-            return new BlockToThornsPreview(
-                    GameBalance.IRON_RETALIATION_T1_BLOCK,
-                    GameBalance.IRON_RETALIATION_T1_THORNS,
-                    GameBalance.IRON_RETALIATION_T2_BLOCK,
+        if (block >= GameBalance.IRON_FOCUS_T1_THRESHOLD) {
+            return new ShieldBashCritPreview(
+                    GameBalance.IRON_FOCUS_T1_THRESHOLD,
+                    GameBalance.IRON_FOCUS_T1_BLOCK_COST,
+                    GameBalance.IRON_FOCUS_T1_CRIT_GAIN,
+                    GameBalance.IRON_FOCUS_T2_THRESHOLD,
                     true
             );
         }
-        return new BlockToThornsPreview(
-                GameBalance.IRON_RETALIATION_T1_BLOCK,
+        return new ShieldBashCritPreview(
+                GameBalance.IRON_FOCUS_T1_THRESHOLD,
                 0,
-                GameBalance.IRON_RETALIATION_T1_BLOCK,
+                0,
+                GameBalance.IRON_FOCUS_T1_THRESHOLD,
                 false
         );
     }
 
     public static boolean useIronVanguardAbility(Player player) {
-        BlockToThornsPreview preview = previewBlockToThorns(player);
+        ShieldBashCritPreview preview = previewShieldBashCrit(player);
         if (!preview.canUse()) {
             return false;
         }
-        player.consumeBlock(preview.thornsGain());
-        player.addThorns(preview.thornsGain());
+        player.consumeBlock(preview.blockCost());
+        player.addBonusCritUntilNextCrit(preview.critGain());
         player.markClassAbilityUsedThisTurn();
         return true;
     }
@@ -212,7 +222,6 @@ public final class ClassAbilityResolver {
 
     public static boolean useVenomancerAbility(Player player, Enemy primaryTarget, List<Enemy> allEnemies) {
         if (!canUseVenomancerAbility(player, primaryTarget, allEnemies)) return false;
-
         player.activateVenomSplash();
         player.markClassAbilityUsedThisBattle();
         return true;

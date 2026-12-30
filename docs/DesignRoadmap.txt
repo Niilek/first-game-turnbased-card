@@ -1,46 +1,48 @@
 DESIGN_ROADMAP.txt - Evolution Ascendant (Framtida design & ideer, EJ implementerat i kod)
-
-Status: Konceptuell planering (uppdaterad 2026-12-24).
+Status: Konceptuell planering (uppdaterad 2026-12-29).
 Regel: Nar en punkt blir kodad och speltestad, flytta den till GAME_BALANCE.txt / PROJECT_ARCHITECTURE.txt.
-
 1. Klassfilosofi & Roller
-- Grundprincip: Asymmetrisk balans (alla builds ska vara viable, men inte lika latta i Akt 1).
-- Iron Vanguard (Armor + Block): Karnan/golvet och mest lattspelad i Akt 1-2. Starkast tidigt, men tidigare tak.
-- Phantom Dancer (Dodge + Tempo): Hogre risk/skorhet i Akt 1, hogre tak i sena akter och maraton.
-- Poison / Venomancer: Hybrid- och finisher-lager (inte krav pa egen ren build). Behaller kopplingen dar Armor Shred och Weaken sanker Poison Resistance sa Poison belonar setup.
-- Framtida/parkerad ide: Mana/spellcasting eller energy shields (tas bara upp om det behovs senare).
-- Eventuell aktiv klassformaga (senare steg): 1 knapp/ability per strid eller laddning for tydligare klassidentitet.
+• Grundprincip: Asymmetrisk balans (alla builds ska vara viable, men inte lika latta i Akt 1). Olika klasser har naturliga styrkor och svagheter i olika akter, vilket uppmuntrar spelaren att testa flera klasser genom kampanjen.
+• Iron Vanguard (Armor + Block): Karnan/golvet och mest lattspelad i Akt 1-2. Starkast tidigt, men tidigare tak.
+• Phantom Dancer (Dodge + Tempo): Hogre risk/skorhet i Akt 1, hogre tak i sena akter.
+• Poison / Venomancer: Hybrid- och finisher-lager (inte krav pa egen ren build). Behaller kopplingen dar Armor Shred och Weaken sanker Poison Resistance sa Poison belonar setup.
+• Framtida/parkerad ide: Mana/spellcasting eller energy shields (tas bara upp om det behovs senare).
+• Eventuell aktiv klassformaga (senare steg): 1 knapp/ability per strid eller laddning for tydligare klassidentitet.
 
 2. Metaprogression & Progressionstakt
-- Riktpunkt for forsta clear: Ca 10-15 runs (sikte runt 10).
-- Intjaning: Boss-kills kravs for att fa meta-valuta (ingen gratis grind pa rena wipes). Akt 1-bossen ska ga att klara tidigt.
-- Tematisk koppling: Valutan knyts till slutakten/slutbossen (t.ex. rest/ekon av kosmisk kraft).
-- Valutastruktur (att testa): 1 huvudvaluta alt. 2 lager (tidig bas-komfort + sen skill-utdelning/multiplikator fran Akt 2+ bossar och eliter).
-- Harda tak (anti-power creep):
-  * Guld / ekonomi / burn-stod (snallaste spaken).
-  * Armor / start-block (mycket sma steg).
-  * Armor Penetration (hardast tak, max 1-2 sma steg eller sent i tradet).
+• Riktpunkt for forsta clear av Akt 1-4: Ca 7-10 runs.
+• Intjaning: Boss-kills kravs for att fa meta-valuta / Astral Shards (ingen gratis grind pa rena wipes).
+• Kontinuerlig Meta: Metaprogression galler genom hela spelet (Akt 1-9). Nar spelaren tjenar mer meta-valuta i Akt 5-8 blir det ocksa snabbare och lattare att ga tillbaka och bygga nya builds i Akt 1-4.
+• Slutmal: Finalakten (Akt 9) ska krava att storre delen av meta-tradet ar upplåst samt en valoptimerad build.
+• Harda tak (anti-power creep):
+	• Guld / ekonomi / burn-stod (snallaste spaken).
+	• Armor / start-block (mycket sma steg).
+	• Armor Penetration (hardast tak, max 1-2 sma steg eller sent i tradet).
 
-3. Akt 1-4 Balanspass (med meta pa)
-- Ska inte ga att klara pa Run 1 om meta ar aktivt.
-- Spelaren ska kunna na Ankylosaurus relativt tidigt och sedan ta sig langre i takt med noder och ruttlasning.
-- Halla koll pa elit- och boss-skada sa consumables ar en raddningsplanka, inte en kravlista.
+3. Kampanjstruktur & Checkpoint-System (Akt 1-9)
+• Istallet for ett separat maratonlage fran noll ar spelet uppbyggt som en sammanhangande resa i tre etapper med tva strategiska sparpunkter (Snapshots):[Etapp 1: Grundevolutionen — Akt 1-4]
+	• Fokus: Deckbuilding fran start, gear-kedja och insamling av Astral Shards.
+	• Sparpunkt 1 (ACT4_CHECKPOINT / Portal-Snapshot): Vid seger mot Akt 4-bossen sparas spelarens build (klass, lek, gear/reliker, stats och HP). Spelaren kan ha en sparad Akt 4-build per klass for att kunna byta klass/strategi infor Akt 5-8.
+[Etapp 2: Provningarna — Akt 5-8]
+	• Start: Spelaren laddar en sparad ACT4_CHECKPOINT-build.
+	• Fokus & Beloningar: Nya svarare biotoper och fiender. For att motverka lek-uppblasthet (deck bloat) far spelaren har framst unika Boss-reliker, tunga kortuppgraderingar och trimning efter bossar/eliter snarare an stora mangder nya bas-kort, samtidigt som meta-valuta fortsatter samlas in.
+	• Omspelsvarde: Om en build kor fast i Akt 5-8 kan spelaren byta till en annan klass' Akt 4-snapshot eller ga tillbaka till Akt 1-4 for att skräddarsy en starkare baslek.
+	• Sparpunkt 2 (ACT8_CHECKPOINT / Final-Snapshot): Vid seger mot Akt 8-bossen sparas spelarens exakta tillstand — inklusive kvarvarande HP, uppgraderad lek, gear och alla Boss-reliker — infor finalen.
+[Etapp 3: Finalakten — Akt 9]
+	• Start: Spelaren kliver in i den sista akten fran sin ACT8_CHECKPOINT.
+	• Fokus: En avslutande, mycket svar akt med en slutboss (bg_spaceboss / astralportal).
+	• Optimering: Eftersom kvarvarande HP sparas i ACT8_CHECKPOINT kan spelaren spela om Akt 5-8 (for att na finalen med mer HP eller battre reliker) eller Akt 1-4 (for en helt ny kortsynergi) for att fa ett battre utgangslage mot slutbossen.
 
-4. Alternativa Biotoper (Akt 5-8) & Twist
-- Separata runs med bibehallen metaprogression (nya fiendepooler, nya bossar, ev. nytt energitak/kort som ger mer energi).
-- Twist i andra halvan: Overvag att byta ut klassiska Elite-kort mot en resurs/foradling (trimning, uppgradering eller laddningar infor finalen) for att motverka lek-uppblasthet.
-- Enstaka ny fiendemekanik: T.ex. Attunement/Resonance (polaritet/faser som belonar ratt svar med befintliga verktyg).
+4. Akt 1-4 Balanspass (med meta pa)
+• Ska inte ga att klara pa Run 1 om meta ar aktivt.
+• Spelaren ska kunna na Ankylosaurus relativt tidigt och sedan ta sig langre i takt med noder och ruttlasning.
+• Halla koll pa elit- och boss-skada sa consumables ar en raddningsplanka, inte en kravlista.
+5. Nasta konkreta steg
+• Slutpolera Akt 1-4 (kvarvarande ikoner, ljud och DevLauncherConfig-snabbhopp).
+• Skissa och koda BuildSnapshot.java med stod for ACT4_CHECKPOINT (per klass) och ACT8_CHECKPOINT (inkl. exakt HP).
+• Bygga forsta nya biotopen (Akt 5) med Boss-relik-beloningar och uppgraderingsfokus.
 
-5. Portal, Dimensionsfinal & Maraton (Akt 1-9)
-- Rymden / Starfire Dragon som troskel mot portalen (bg_spaceboss / astralportal).
-- Marathon-lage: Nytt run fran start som bygger leken genom Akt 1-8 och avslutas med en 9:e finalakt.
-- Valbara begransningar/modifiers for att skala beloningar/meta-utdelning.
-- 3 manuella build-slots (checkpoints): Spelaren valjer sjalv nar ett snapshot (lek, Dodge-lage, items/gear, akt-id + definierad HP-regel) sparas mellan akter for att ova/optimera mot finalen, utan tidsjakt.
-
-6. Nasta konkreta steg
-- Speltesta nuvarande Akt 1-4 (combatBonusArmor, Shifting Armor, Gear-kedja, alla 3 Elite-kort).
-- Ladda upp klasser och docs for avstamning av GAME_BALANCE.txt / PROJECT_ARCHITECTURE.txt.
-- Skissa datamodell for MetaProgressionService + save/load och 3-4 forsta noder.
-```[cite: 1, 2, 4]
-
-Ladda gärna upp filerna och klasserna när du är redo, så tar vi nästa pass därifrån.
+[Visuell Evolution över Kampanjen]
+• Akt 1-4 (Anpassning): Klasserna behaller sin grundform med subtila skiften i farg, rustning och aura mellan biotoperna.
+• Akt 5-8 (Ascendance / Mutation efter Portalen): Passage genom den Astrala Portalen triggar mer dramatiska fysiska evolutionssteg dar karaktaren fortfarande kanns igen men tar ett tydligt kliv mot sin Apex-form.
+• Phantom Dancer (Akt 5+): Ateranvander de befintliga tidiga Dragonkin-spritesen (tva-bent drak-humanoid) som naturligt nasta evolutionssteg for klassen efter portalen.

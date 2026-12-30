@@ -6,32 +6,49 @@ import java.util.Random;
 
 public class Player {
 
+    // ==========================================
+    // KONSTANTER & VERKTYG
+    // ==========================================
+    public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
+    public static final int MAX_VENOM_CHARGES = 5;
+    public static final int MAX_WIND_CHARGES = 6;
+    public static final int WIND_CHARGE_OVERCAP_DODGE_STEP = 2;
     private final Random rand = new Random();
+    // ==========================================
+    // IDENTITET, LEK, INVENTORY & META-PROGRESS
+    // ==========================================
     private final String playerName;
+    private PlayerClass playerClass;
     private final Deck deck;
     private final List<CardType> hand;
     private final List<ItemType> inventory;
     private final List<ItemType> uniqueItems = new ArrayList<>();
     private final List<ActiveBuff> activeBuffs = new ArrayList<>();
     private final java.util.Map<String, Integer> claimedBossRelicCounts = new java.util.HashMap<>();
-    private PlayerClass playerClass;
-    private boolean usedClassAbilityThisBattle = false;
-    private boolean usedClassAbilityThisTurn = false;
-    private int venomCharges = 0;
-    public static final int RING_OF_REGEN_TURNS = GameBalance.RING_OF_REGEN_TURNS;
-    public static final int MAX_VENOM_CHARGES = 5;
-    private boolean venomSplashActive = false;
-    private int combatTurnCount = 0;
+    private int credits;
+    private int dodgeEnergyUpgrades = 0;
+    private int permanentTurnStartBlock = 0;
+    // ==========================================
+    // HÄLSA & ENERGI
+    // ==========================================
     private int maxHealth;
     private int hp;
-    private int energy;
     private int baseEnergy;
+    private int energy;
     private int maxEnergy;
-    private int dodgeEnergyUpgrades = 0;
+    // ==========================================
+    // FÖRSVAR (BLOCK, ARMOR & DODGE)
+    // ==========================================
     private int block;
-    private int credits;
-
-    private int thorns = 0;
+    private int activeCardBlockBonus = 0;
+    private int nextTurnCardBlockBonus = 0;
+    private int baseArmor;
+    private int armor;
+    private int maxArmor;
+    private int combatBonusArmor = 0;
+    private int armorPenetration = 0;
+    private int armorShred = 0;
+    private int armorShredTurns = 0;
     private int baseDodge;
     private int maxDodge;
     private int savedRunDodge;
@@ -39,27 +56,30 @@ public class Player {
     private int earnedCombatDodge;
     private int tempTurnDodge = 0;
     private int dodgeCashIns = 0;
-
     private boolean hasDodgeBoost;
     private boolean usedDodgeBoost;
     private boolean dodgeDoubledActive;
-    private int permanentTurnStartBlock = 0;
-
-    // Wind Charges (combo-poäng för Wind Strike / Gale Tempest)
-    public static final int MAX_WIND_CHARGES = 6;
-    public static final int WIND_CHARGE_OVERCAP_DODGE_STEP = 4;
-    private int armor;
-    private int baseArmor;
-    private int maxArmor;
-    private int combatBonusArmor = 0;
-    private int armorPenetration = 0;
-    private int armorShred = 0;
-    private int armorShredTurns = 0;
+    // ==========================================
+    // OFFENSIV, CRIT & STATUS-EFFEKTER
+    // ==========================================
+    private int permanentBonusDamage = 0;
+    private boolean lastAttackWasCrit = false;
+    private int combatBonusCritChance = 0;
+    private int bonusCritUntilNextCrit = 0;
+    private int baseThorns = 0;
+    private int thorns = 0;
     private int poison = 0;
+    // ==========================================
+    // KLASS-MEKANIKER & STRIDSFLAGGOR
+    // ==========================================
+    private boolean usedClassAbilityThisBattle = false;
+    private boolean usedClassAbilityThisTurn = false;
+    private int venomCharges = 0;
+    private boolean venomSplashActive = false;
+    private int windCharges = 0;
+    private int combatTurnCount = 0;
     private boolean usedItemThisBattle = false;
     private boolean usedArmorCardThisBattle = false;
-    private int activeCardBlockBonus = 0;
-    private int nextTurnCardBlockBonus = 0;
 
     public Player(String playerName) {
         this.playerName = playerName;
@@ -143,6 +163,17 @@ public class Player {
     public void addThorns(int amount) {
         this.thorns += amount;
     }
+
+    public void increaseBaseThorns(int amount) {
+        if (amount > 0) {
+            this.baseThorns += amount;
+            this.thorns = Math.max(this.thorns, this.baseThorns);
+        }
+    }
+
+    public int getBaseThorns() {
+        return baseThorns;
+    }
     // ==========================================
     // ARMOR SHRED
     // ==========================================
@@ -173,15 +204,13 @@ public class Player {
     }
 
     public int gainCombatDodge(int amount) {
-        int scaledAmount = (playerClass == PlayerClass.PHANTOM_DANCER)
-                ? (int) Math.ceil(amount * 1.25)
-                : amount;
         int before = combatDodge;
-        combatDodge = Math.min(maxDodge, combatDodge + scaledAmount);
+        combatDodge = Math.min(maxDodge, combatDodge + amount);
         int actualGain = Math.max(0, combatDodge - before);
         this.earnedCombatDodge += actualGain;
         return actualGain;
     }
+
 
     public int consumeCombatDodge(int maxConsume) {
         int consumed = Math.min(this.earnedCombatDodge, Math.max(0, maxConsume));
@@ -326,7 +355,13 @@ public class Player {
 
     public void clearHand() { hand.clear(); }
 
+    public void addCombatBonusCritChance(int amount) {
+        if (amount > 0) {
+            this.combatBonusCritChance += amount;
+        }
+    }
     public void prepareBattleFlags() {
+        this.lastAttackWasCrit = false;
         this.venomSplashActive = false;
         this.usedClassAbilityThisBattle = false;
         this.usedClassAbilityThisTurn = false;
@@ -336,6 +371,8 @@ public class Player {
         this.usedArmorCardThisBattle = false;
         this.combatDodge = Math.max(baseDodge, savedRunDodge);
         this.venomCharges = (this.playerClass == PlayerClass.VENOMANCER) ? 2 : 0;
+        this.bonusCritUntilNextCrit = 0;
+        this.combatBonusCritChance = 0;
         this.earnedCombatDodge = 0;
         this.combatTurnCount = 0;
         this.poison = 0;
@@ -344,7 +381,7 @@ public class Player {
         this.combatBonusArmor = 0;
         this.activeCardBlockBonus = 0;
         this.nextTurnCardBlockBonus = 0;
-        this.thorns = 0;
+        this.thorns = this.baseThorns;
         activeBuffs.clear();
         resetWindCharges();
     }
@@ -354,9 +391,13 @@ public class Player {
         hand.clear();
         energy = baseEnergy;
         block = 0;
+        if (this.playerClass == PlayerClass.PHANTOM_DANCER && getEffectiveDodge() < 25) {
+            addBlock(1);
+        }
+
         armor = Math.min(maxArmor, baseArmor + combatBonusArmor);
-        if (this.playerClass == PlayerClass.PHANTOM_DANCER && this.windCharges >= 3) {
-            addBlock(this.windCharges / 3);
+        if (this.playerClass == PlayerClass.PHANTOM_DANCER && this.windCharges >= GameBalance.PHANTOM_DANCER_CHARGES_PER_PASSIVE_BLOCK) {
+            addBlock(this.windCharges / GameBalance.PHANTOM_DANCER_CHARGES_PER_PASSIVE_BLOCK);
         }
         // Meta-progression start-Block varje tur
         if (this.permanentTurnStartBlock > 0) {
@@ -367,7 +408,7 @@ public class Player {
         this.nextTurnCardBlockBonus = 0;
         drawCards(5);
         this.tempTurnDodge = 0;
-        this.thorns = 0;
+        this.thorns = this.baseThorns;
         this.dodgeDoubledActive = false;
         this.venomSplashActive = false;
         this.combatTurnCount++;
@@ -463,7 +504,6 @@ public class Player {
             }
         }
     }
-    private int windCharges = 0;
 
     public int getWindCharges() {
         return windCharges;
@@ -520,6 +560,79 @@ public class Player {
     public void claimBossRelic(String relicId) {
         claimedBossRelicCounts.put(relicId, getClaimedBossRelicCount(relicId) + 1);
     }
+    private int permanentBonusCritChance = 0;
+    private double bonusCritDamageMultiplier = 0.0;
+
+    public void increasePermanentDamage(int amount) {
+        if (amount > 0) {
+            this.permanentBonusDamage += amount;
+        }
+    }
+
+    public int getPermanentBonusDamage() {
+        return permanentBonusDamage;
+    }
+
+    public void increasePermanentCritChance(int amount) {
+        if (amount > 0) {
+            this.permanentBonusCritChance += amount;
+        }
+    }
+
+    public void increaseCritDamageMultiplier(double amount) {
+        if (amount > 0) {
+            this.bonusCritDamageMultiplier += amount;
+        }
+    }
+
+    public double getEffectiveCritDamageMultiplier() {
+        return GameBalance.CRIT_DAMAGE_MULTIPLIER + bonusCritDamageMultiplier;
+    }
+
+    public int getEffectiveCritChance() {
+        int crit = GameBalance.BASE_CRIT_CHANCE + permanentBonusCritChance + combatBonusCritChance + bonusCritUntilNextCrit;
+        if (playerClass == PlayerClass.IRON_VANGUARD) {
+            crit += GameBalance.IRON_VANGUARD_BONUS_CRIT;
+        }
+        if (playerClass == PlayerClass.VENOMANCER) {
+            crit += GameBalance.VENOMANCER_BONUS_CRIT + (venomCharges * GameBalance.CRIT_PER_VENOM_CHARGE);
+        }
+        if (playerClass == PlayerClass.PHANTOM_DANCER) {
+            crit += GameBalance.PHANTOM_DANCER_BONUS_CRIT;
+        }
+        return Math.min(GameBalance.MAX_CRIT_CHANCE, crit);
+    }
+
+    public int getEffectiveCritChanceForCard(CardType card) {
+        return getEffectiveCritChance();
+    }
+
+    public boolean rollCritForCard(CardType card) {
+        boolean isCrit = rand.nextInt(100) < getEffectiveCritChance();
+        this.lastAttackWasCrit = isCrit;
+        if (isCrit) {
+            this.bonusCritUntilNextCrit = 0;
+        }
+        return isCrit;
+    }
+
+    public void addBonusCritUntilNextCrit(int amount) {
+        if (amount > 0) {
+            this.bonusCritUntilNextCrit = Math.min(GameBalance.MAX_CRIT_CHANCE, this.bonusCritUntilNextCrit + amount);
+        }
+    }
+
+    public boolean wasLastAttackCrit() {
+        return this.lastAttackWasCrit;
+    }
+
+    public boolean consumeLastAttackWasCrit() {
+        boolean wasCrit = this.lastAttackWasCrit;
+        this.lastAttackWasCrit = false;
+        return wasCrit;
+    }
+
+
     // ==========================================
     // ALL GETTERS & BOOLEAN CHECKS
     // ==========================================

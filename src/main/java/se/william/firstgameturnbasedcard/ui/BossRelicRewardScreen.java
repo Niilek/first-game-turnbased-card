@@ -66,10 +66,10 @@ public class BossRelicRewardScreen extends VBox {
         optionsRow.setAlignment(Pos.CENTER);
 
         int armorPicked = player.getClaimedBossRelicCount("ARMOR");
-        if (armorPicked < 2 && player.getBaseArmor() < player.getMaxArmor()) {
+        if (armorPicked < 1 && player.getBaseArmor() < player.getMaxArmor()) {
             optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/icon_armor.png", "⛨", "#7dcfff",
-                    "CARAPACE MUTATION (" + armorPicked + "/2)",
+                    "CARAPACE MUTATION (" + armorPicked + "/1)",
                     "+1 Base Armor",
                     "Reduce all unblocked damage by +1 permanently\n(Current: " + player.getBaseArmor() + " → " + (player.getBaseArmor() + 1) + ")",
                     () -> {
@@ -82,10 +82,10 @@ public class BossRelicRewardScreen extends VBox {
         }
 
         int penPicked = player.getClaimedBossRelicCount("ARMOR_PEN");
-        if (penPicked < 2) {
+        if (penPicked < 1) {
             optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/armor_break.png", "⚔", "#f7768e",
-                    "PIERCING MUTATION (" + penPicked + "/2)",
+                    "PIERCING MUTATION (" + penPicked + "/1)",
                     "+1 Armor Penetration",
                     "Your attacks ignore +1 enemy Armor permanently\n(Current: " + player.getArmorPenetration() + " → " + (player.getArmorPenetration() + 1) + ")",
                     () -> {
@@ -100,17 +100,19 @@ public class BossRelicRewardScreen extends VBox {
         int dodgePicked = player.getClaimedBossRelicCount("DODGE");
         int maxDodgeCap = GameBalance.PLAYER_ABSOLUTE_MAX_DODGE;
         int dodgeBonus = GameBalance.BOSS_RELIC_DODGE_BONUS;
-        if (dodgePicked < 2 && player.getMaxDodge() < maxDodgeCap) {
+        int critBonus = GameBalance.BOSS_RELIC_CRIT_BONUS;
+        if (dodgePicked < 1 && player.getMaxDodge() < maxDodgeCap) {
             optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/icon_dodge.png", "»", "#bb9af7",
-                    "ZEPHYR SWIFTNESS (" + dodgePicked + "/2)",
-                    "+" + dodgeBonus + "% Base & Max Dodge",
-                    "Increase both your Dodge floor and cap by +" + dodgeBonus + "%\n(Cap: " + player.getMaxDodge() + "% → " + Math.min(maxDodgeCap, player.getMaxDodge() + dodgeBonus) + "%)",
+                    "ZEPHYR SWIFTNESS (" + dodgePicked + "/1)",
+                    "+" + dodgeBonus + "% Base & Max Dodge • +" + critBonus + "% Crit",
+                    "Increase Dodge floor & cap by +" + dodgeBonus + "% and Base Crit by +" + critBonus + "%\n(Cap: " + player.getMaxDodge() + "% → " + Math.min(maxDodgeCap, player.getMaxDodge() + dodgeBonus) + "%)",
                     () -> {
                         SoundManager.play(SoundManager.SoundEffect.DODGE);
                         player.claimBossRelic("DODGE");
                         player.increaseMaxDodge(dodgeBonus);
                         player.increaseBaseDodge(dodgeBonus);
+                        player.increasePermanentCritChance(critBonus);
                         onComplete.run();
                     }
             ));

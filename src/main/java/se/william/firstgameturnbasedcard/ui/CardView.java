@@ -30,10 +30,15 @@ public class CardView extends StackPane {
     private static final double CARD_H = 178;
 
     public CardView(CardType card, boolean affordable) {
-        this(card, affordable, false);
+        this(card, affordable, false, 0);
     }
 
     public CardView(CardType card, boolean affordable, boolean armorShifted) {
+        this(card, affordable, armorShifted, 0);
+    }
+
+    public CardView(CardType card, boolean affordable, boolean armorShifted, int bonusDamage) {
+
         setPrefSize(CARD_W, CARD_H);
         setMinSize(CARD_W, CARD_H);
         setMaxSize(CARD_W, CARD_H);
@@ -100,7 +105,7 @@ public class CardView extends StackPane {
         effectBox.setAlignment(Pos.CENTER);
         effectBox.setPadding(new Insets(5, 6, 5, 6));
         effectBox.setStyle("-fx-background-color: rgba(14, 18, 30, 0.62); -fx-border-color: " + catColor + "88; -fx-border-width: 1.2; -fx-border-radius: 7; -fx-background-radius: 7;");
-        effectBox.getChildren().addAll(buildRichEffectLines(card, armorShifted));
+        effectBox.getChildren().addAll(buildRichEffectLines(card, armorShifted, bonusDamage));
 
         content.getChildren().addAll(nameLbl, centerBadge, effectBox);
         getChildren().add(content);
@@ -294,13 +299,22 @@ public class CardView extends StackPane {
         lbl.setEffect(new DropShadow(8, Color.BLACK));
         return lbl;
     }
-    private List<Node> buildRichEffectLines(CardType card, boolean armorShifted) {
+    private static String formatDamageText(CardType card, int bonusDamage) {
+        if (bonusDamage <= 0) {
+            return card.getDamageText();
+        }
+        int min = card.getDamage() + bonusDamage;
+        int max = card.getMaxDamage() + bonusDamage;
+        return (min == max) ? String.valueOf(min) : (min + "-" + max);
+    }
+
+    private List<Node> buildRichEffectLines(CardType card, boolean armorShifted, int bonusDamage) {
         List<Node> lines = new ArrayList<>();
         if (card.getTier() == CardType.CardTier.ELITE || card.getTier() == CardType.CardTier.ELITE_EVOLVED) {
             if (card.getCategory() == CardType.CardCategory.POISON) {
                 lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison", "#9ece6a"));
             } else if (card.getMaxDamage() > 0) {
-                lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
+                lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", formatDamageText(card, bonusDamage) + " dmg", "#f7768e"));
             }
             if (card.getMaxBlock() > 0) {
                 lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
@@ -319,22 +333,31 @@ public class CardView extends StackPane {
             return lines;
         }
         if (card.getCategory() == CardType.CardCategory.COMBO) {
-            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
+            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", formatDamageText(card, bonusDamage) + " dmg", "#f7768e"));
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
             return lines;
         }
         if (card.getCategory() == CardType.CardCategory.ATTACK) {
-            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
+            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", formatDamageText(card, bonusDamage) + " dmg", "#f7768e"));
             return lines;
         }
         if (card == CardType.ARMOR_1 || card == CardType.ARMOR_2 || card == CardType.ARMOR_3) {
-            int thornsGain = switch (card) {
-                case ARMOR_1 -> GameBalance.CHITIN_PLATING_REPEAT_THORNS;
-                case ARMOR_2 -> GameBalance.IRON_CARAPACE_REPEAT_THORNS;
-                default -> GameBalance.ADAMANTINE_PLATE_REPEAT_THORNS;
+            int armorGain = switch (card) {
+                case ARMOR_1 -> GameBalance.CHITIN_PLATING_ARMOR;
+                case ARMOR_2 -> GameBalance.IRON_CARAPACE_ARMOR;
+                default -> GameBalance.ADAMANTINE_PLATE_ARMOR;
+            };
+            int repeatCrit = switch (card) {
+                case ARMOR_1 -> GameBalance.CHITIN_PLATING_REPEAT_CRIT;
+                case ARMOR_2 -> GameBalance.IRON_CARAPACE_REPEAT_CRIT;
+                default -> GameBalance.ADAMANTINE_PLATE_REPEAT_CRIT;
             };
             lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
-            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", "+" + thornsGain + " thorns (1t)", "#ff9e64"));
+            if (armorShifted) {
+                lines.add(makeIconValueRow("/images/icons/icon_attack.png", "✦", "+" + repeatCrit + "% crit (shifted)", "#ff9e64"));
+            } else {
+                lines.add(makeIconValueRow("/images/icons/icon_armor.png", "◈", "+" + armorGain + " armor (or +" + repeatCrit + "% crit)", "#7dcfff"));
+            }
             return lines;
         }
 
@@ -372,7 +395,7 @@ public class CardView extends StackPane {
             int charges = (card == CardType.POISON_JAB_1)
                     ? GameBalance.POISON_JAB_T1_VENOM_CHARGES
                     : GameBalance.POISON_JAB_T2_VENOM_CHARGES;
-            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", card.getDamageText() + " dmg", "#f7768e"));
+            lines.add(makeIconValueRow("/images/icons/icon_attack.png", "⚔", formatDamageText(card, bonusDamage) + " dmg", "#f7768e"));
             lines.add(makeIconValueRow("/images/icons/icon_poison.png", "☠", card.getDamageText() + " poison • +" + charges + " chg", "#9ece6a"));
             return lines;
         }
@@ -431,6 +454,9 @@ public class CardView extends StackPane {
                     makeText("+"),
                     makeInlineIcon("/images/icons/icon_armor.png", "◈", "#7dcfff")
             );
+            if (bonusDamage > 0) {
+                formulaRow.getChildren().add(makeText("+" + bonusDamage));
+            }
             lines.add(formulaRow);
             HBox subRow = new HBox(3);
             subRow.setAlignment(Pos.CENTER);
@@ -446,7 +472,7 @@ public class CardView extends StackPane {
         }
         if (card.isWindStrikeChainCard()) {
             boolean isT1 = (card == CardType.UTILITY_WIND_STRIKE_1);
-            int baseDmg = isT1 ? GameBalance.WIND_STRIKE_T1_BASE_DMG : GameBalance.WIND_STRIKE_T2_BASE_DMG;
+            int baseDmg = (isT1 ? GameBalance.WIND_STRIKE_T1_BASE_DMG : GameBalance.WIND_STRIKE_T2_BASE_DMG) + bonusDamage;
             int dmgPerCharge = isT1 ? GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE : GameBalance.WIND_STRIKE_T2_DMG_PER_CHARGE;
             int maxCharges = isT1 ? GameBalance.WIND_STRIKE_T1_MAX_CHARGES : GameBalance.WIND_STRIKE_T2_MAX_CHARGES;
             int maxConsume = isT1 ? GameBalance.WIND_STRIKE_T1_MAX_CONSUME : GameBalance.WIND_STRIKE_T2_MAX_CONSUME;
@@ -491,7 +517,7 @@ public class CardView extends StackPane {
         lines.add(descLbl);
         return lines;
     }
-    private HBox makeDurationRow(int turns, int maxTurns) {
+            private HBox makeDurationRow(int turns, int maxTurns) {
         HBox row = new HBox(2);
         row.setAlignment(Pos.CENTER);
         row.getChildren().addAll(

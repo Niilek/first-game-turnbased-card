@@ -96,6 +96,7 @@ public class SpriteLoader {
         String baseFile = switch (biome) {
             case OCEAN -> "overlay_ocean";
             case FOREST -> "overlay_forest";
+            case METROPOLIS -> "overlay_metropolis";
             case FORGE -> "overlay_forge";
             case SPACE -> "overlay_space";
             case TEMPLE -> "overlay_temple";
@@ -111,14 +112,23 @@ public class SpriteLoader {
     }
 
     public static ImageView loadTransitionBackground(int completedAct) {
-        String path = switch (completedAct) {
+        String primaryPath = switch (completedAct) {
             case 1 -> "/images/backgrounds/transition_ocean_to_forest";
+            case 2 -> "/images/backgrounds/transition_forest_to_metropolis";
+            case 3 -> "/images/backgrounds/transition_metropolis_to_space";
+            default -> "/images/backgrounds/bg_victory";
+        };
+        ImageView iv = loadFlexibleImageView(primaryPath, 0, 0);
+        if (iv != null) return iv;
+
+        String fallbackPath = switch (completedAct) {
             case 2 -> "/images/backgrounds/transition_forest_to_forge";
             case 3 -> "/images/backgrounds/transition_forge_to_space";
             default -> "/images/backgrounds/bg_victory";
         };
-        return loadFlexibleImageView(path, 0, 0);
+        return loadFlexibleImageView(fallbackPath, 0, 0);
     }
+
 
     public static Node roundCorners(Node node, double size) {
         Rectangle clip = new Rectangle(size, size);

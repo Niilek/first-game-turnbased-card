@@ -197,26 +197,27 @@ public final class HeroBuffBar {
                     .filter(e -> e != null && e.isAlive())
                     .mapToInt(se.william.firstgameturnbasedcard.model.Enemy::getPoison)
                     .sum();
-            int siphonBlock = Math.min(8, totalBoardPoison / 3);
-            int nextThreshold = (siphonBlock < 8) ? ((siphonBlock + 1) * 3) : 24;
+            int maxSiphon = GameBalance.VENOMANCER_TOXIC_SIPHON_MAX_BLOCK;
+            int siphonBlock = Math.min(maxSiphon, totalBoardPoison / 2);
+            int nextThreshold = (siphonBlock < maxSiphon) ? ((siphonBlock + 1) * 2) : (maxSiphon * 2);
 
             if (siphonBlock > 0) {
                 HBox siphonPill = createBuffPill(
                         "/images/icons/icon_block.png",
                         "⛨",
-                        "+" + siphonBlock + " Siphon",
+                        "Siphon +" + siphonBlock,
                         "#7aa2f7",
                         true,
                         0
                 );
-                String nextInfo = (siphonBlock < 8)
+                String nextInfo = (siphonBlock < maxSiphon)
                         ? "\nNext tier: +" + (siphonBlock + 1) + " Block at " + nextThreshold + " total Poison."
-                        : "\nMaximum Siphon cap (+8 Block) reached!";
+                        : "\nMaximum Siphon cap (+" + maxSiphon + " Block) reached!";
                 UIUtils.attachRichTooltip(
                         siphonPill,
                         "Toxic Siphon (+" + siphonBlock + " Block)",
                         "END OF TURN PASSIVE • " + totalBoardPoison + " BOARD POISON",
-                        "Grants +1 Block per 3 active Poison stacks across all enemies when you end your turn (max +8)."
+                        "Grants +1 Block per 2 active Poison stacks across all enemies when you end your turn (max +" + maxSiphon + ")."
                                 + nextInfo,
                         "#7aa2f7"
                 );

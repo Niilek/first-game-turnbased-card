@@ -136,13 +136,13 @@ public class CardDraftScreen extends VBox {
     private VBox createClassChoiceCard(PlayerClass pClass, Runnable onSelect) {
         String accent = pClass.getAccentColor();
 
-        VBox box = new VBox(10);
+        VBox box = new VBox(8);
         box.setAlignment(Pos.TOP_CENTER);
-        box.setPadding(new Insets(16, 14, 16, 14));
-        box.setPrefWidth(355);
-        box.setMaxWidth(355);
+        box.setPadding(new Insets(14, 14, 14, 14));
+        box.setPrefWidth(365);
+        box.setMaxWidth(365);
 
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.78), rgba(11, 13, 22, 0.92)); "
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.82), rgba(11, 13, 22, 0.94)); "
                 + "-fx-border-color: " + accent + "77; -fx-border-width: 1.8; "
                 + "-fx-border-radius: 16; -fx-background-radius: 16; -fx-cursor: hand;";
 
@@ -158,24 +158,21 @@ public class CardDraftScreen extends VBox {
         box.setEffect(baseShadow);
 
         Label subtitleLbl = new Label(pClass.getSubtitle().toUpperCase());
-        subtitleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10px; -fx-font-weight: bold; "
+        subtitleLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 10.5px; -fx-font-weight: bold; "
                 + "-fx-text-fill: " + accent + "; -fx-background-color: rgba(13, 15, 24, 0.9); "
                 + "-fx-padding: 3 10; -fx-background-radius: 8; -fx-border-color: " + accent + "55; -fx-border-radius: 8;");
 
         Label nameLbl = new Label(pClass.getClassName());
-        nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        nameLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
         nameLbl.setEffect(new DropShadow(6, Color.BLACK));
 
-        Label descLbl = new Label(pClass.getDescription());
-        descLbl.setWrapText(true);
-        descLbl.setTextAlignment(TextAlignment.CENTER);
-        descLbl.setMinHeight(36);
-        descLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-text-fill: #cbd5e1;");
+        // Tydlig punktlista för klassens aktiva ability & passiva bonusar
+        VBox perksBox = buildClassPerksBox(pClass, accent);
 
         // Visningsruta för klassens evolutionsform (IDLE -> IMPACT/ATTACK vid hover)
         StackPane creatureShowcase = new StackPane();
-        creatureShowcase.setPrefSize(315, 132);
-        creatureShowcase.setMaxSize(315, 132);
+        creatureShowcase.setPrefSize(325, 114);
+        creatureShowcase.setMaxSize(325, 114);
         creatureShowcase.setMouseTransparent(true);
 
         String showcaseBase = "-fx-background-color: radial-gradient(center 50% 60%, radius 75%, " + accent + "28, rgba(10, 13, 22, 0.88)); "
@@ -190,7 +187,6 @@ public class CardDraftScreen extends VBox {
         javafx.scene.image.Image impactImg = SpriteLoader.loadHeroPoseImage(pClass, 1, SpriteLoader.HeroPose.IMPACT);
         javafx.scene.image.Image attackImg = SpriteLoader.loadHeroPoseImage(pClass, 1, SpriteLoader.HeroPose.ATTACK);
 
-        // Prioritera IMPACT om en separat _impact-bild finns (skiljer sig från idle), annars ATTACK
         javafx.scene.image.Image hoverImg = (impactImg != null && impactImg != idleImg)
                 ? impactImg
                 : attackImg;
@@ -199,8 +195,8 @@ public class CardDraftScreen extends VBox {
         if (idleImg != null) {
             creatureView.setImage(idleImg);
             creatureView.setPreserveRatio(true);
-            creatureView.setFitHeight(118);
-            creatureView.setFitWidth(290);
+            creatureView.setFitHeight(102);
+            creatureView.setFitWidth(295);
             creatureView.setSmooth(true);
             creatureView.setEffect(new DropShadow(12, Color.color(0, 0, 0, 0.85)));
             creatureShowcase.getChildren().add(creatureView);
@@ -211,20 +207,20 @@ public class CardDraftScreen extends VBox {
         miniCardsRow.setAlignment(Pos.CENTER);
         miniCardsRow.setMouseTransparent(true);
 
-        for (CardType card : pClass.getStartingCards()) {
+        for (CardType card : pClass.getStartingClassCards()) {
             CardView cv = new CardView(card, true);
-            double scale = 0.68;
+            double scale = 0.64;
             cv.setScaleX(scale);
             cv.setScaleY(scale);
 
             StackPane slot = new StackPane(cv);
-            slot.setPrefSize(142, 198);
-            slot.setMinSize(142, 198);
-            slot.setMaxSize(142, 198);
+            slot.setPrefSize(134, 186);
+            slot.setMinSize(134, 186);
+            slot.setMaxSize(134, 186);
             miniCardsRow.getChildren().add(slot);
         }
 
-        box.getChildren().addAll(subtitleLbl, nameLbl, descLbl, creatureShowcase, miniCardsRow);
+        box.getChildren().addAll(subtitleLbl, nameLbl, perksBox, creatureShowcase, miniCardsRow);
 
         box.setOnMouseEntered(_ -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
@@ -261,4 +257,49 @@ public class CardDraftScreen extends VBox {
 
         return box;
     }
+
+    private VBox buildClassPerksBox(PlayerClass pClass, String accent) {
+        VBox perksBox = new VBox(5);
+        perksBox.setAlignment(Pos.CENTER_LEFT);
+        perksBox.setPadding(new Insets(8, 10, 8, 10));
+        perksBox.setMinHeight(94);
+        perksBox.setStyle("-fx-background-color: rgba(12, 15, 25, 0.78); "
+                + "-fx-border-color: " + accent + "44; -fx-border-width: 1.1; "
+                + "-fx-border-radius: 10; -fx-background-radius: 10;");
+
+        String[][] lines = switch (pClass) {
+            case IRON_VANGUARD -> new String[][]{
+                    {"Shield Charge (1x/t):", "Spend 3–5 Block (8/12/16 Blk) for +20% to +40% Crit."},
+                    {"Shifting Armor (⇄):", "+1/+2 battle Armor once, then Block + battle Crit."},
+                    {"Shield Bash:", "Spends 50% Block for heavy dmg & Armor Shred."}
+            };
+            case PHANTOM_DANCER -> new String[][]{
+                    {"Preparation (1x/fight):", "Deal " + GameBalance.WIND_STRIKE_T1_BASE_DMG + " dmg & max Weaken without spending Dodge."},
+                    {"Wind Cushion:", "+2 Start Block while Dodge < 25% (+1 under 33%)."},
+                    {"Wind Charges (max 6):", "Attacks build charges (+1 Blk/3) for Wind Strike."}
+            };
+            case VENOMANCER -> new String[][]{
+                    {"Toxic Splash (1x/fight):", "Attacks spread Energy + Venom Charges as Poison to all foes."},
+                    {"Toxic Siphon:", "Gain up to +" + GameBalance.VENOMANCER_TOXIC_SIPHON_MAX_BLOCK + " Block at turn end from board Poison."},
+                    {"Venom Charges:", "+1 Poison & +1% Crit/charge (2x Poison on Crit!)."}
+            };
+        };
+
+        for (String[] pair : lines) {
+            javafx.scene.text.Text dot = new javafx.scene.text.Text("• ");
+            dot.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-fill: " + accent + ";");
+
+            javafx.scene.text.Text boldLead = new javafx.scene.text.Text(pair[0] + " ");
+            boldLead.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-fill: #ffffff;");
+
+            javafx.scene.text.Text rest = new javafx.scene.text.Text(pair[1]);
+            rest.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-fill: #cbd5e1;");
+
+            javafx.scene.text.TextFlow flow = new javafx.scene.text.TextFlow(dot, boldLead, rest);
+            flow.setLineSpacing(1.5);
+            perksBox.getChildren().add(flow);
+        }
+        return perksBox;
+    }
+
 }

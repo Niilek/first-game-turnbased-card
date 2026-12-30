@@ -18,22 +18,41 @@ public class CardEffectResolver {
         }
 
         switch (card) {
-            case ARMOR_1, ARMOR_2, ARMOR_3 -> {
+            case ARMOR_1 -> {
                 if (!player.hasUsedArmorCardThisBattle()) {
-                    player.increaseArmor(1);
+                    player.increaseArmor(GameBalance.CHITIN_PLATING_ARMOR);
                     player.markArmorCardUsedThisBattle();
+                } else {
+                    player.addCombatBonusCritChance(GameBalance.CHITIN_PLATING_REPEAT_CRIT);
                 }
-                return;
+            }
+            case ARMOR_2 -> {
+                if (!player.hasUsedArmorCardThisBattle()) {
+                    player.increaseArmor(GameBalance.IRON_CARAPACE_ARMOR);
+                    player.markArmorCardUsedThisBattle();
+                } else {
+                    player.addCombatBonusCritChance(GameBalance.IRON_CARAPACE_REPEAT_CRIT);
+                }
+            }
+            case ARMOR_3 -> {
+                if (!player.hasUsedArmorCardThisBattle()) {
+                    player.increaseArmor(GameBalance.ADAMANTINE_PLATE_ARMOR);
+                    player.markArmorCardUsedThisBattle();
+                } else {
+                    player.addCombatBonusCritChance(GameBalance.ADAMANTINE_PLATE_REPEAT_CRIT);
+                }
             }
 
             case DODGE_STEP_1 -> {
                 player.gainCombatDodge(GameBalance.DODGE_STEP_T1_DODGE);
                 player.gainWindCharges(GameBalance.DODGE_STEP_T1_WIND_CHARGES);
+                player.addBonusCritUntilNextCrit(GameBalance.DODGE_STEP_T1_CRIT);
                 return;
             }
             case DODGE_STEP_2 -> {
                 player.gainCombatDodge(GameBalance.DODGE_STEP_T2_DODGE);
                 player.gainWindCharges(GameBalance.DODGE_STEP_T2_WIND_CHARGES);
+                player.addBonusCritUntilNextCrit(GameBalance.DODGE_STEP_T2_CRIT);
                 return;
             }
             case UTILITY_FORTIFY_1 -> {
@@ -47,8 +66,9 @@ public class CardEffectResolver {
             case POISON_JAB_1, POISON_JAB_2 -> {
                 if (target != null) {
                     int base = card.rollDamage();
-                    dealPhysicalDamage(player, target, base);
+                    dealPhysicalDamage(player, target, applyCritIfRolled(player, card, base + player.getPermanentBonusDamage()));
                     target.applyPoison(base);
+
                     int charges = (card == CardType.POISON_JAB_1)
                             ? GameBalance.POISON_JAB_T1_VENOM_CHARGES
                             : GameBalance.POISON_JAB_T2_VENOM_CHARGES;
@@ -200,14 +220,11 @@ public class CardEffectResolver {
                     player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T1_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
             case UTILITY_UPWIND_2 ->
                     player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T2_DODGE_PER_TURN, GameBalance.UPWIND_TURNS);
-            case UTILITY_ZEPHYR_DANCE -> {
-                player.gainCombatDodge(GameBalance.ZEPHYR_DANCE_COMBAT_DODGE);
-                player.gainWindCharges(GameBalance.ZEPHYR_DANCE_WIND_CHARGES);
-                player.drawCards(1);
-            }
+            case UTILITY_ZEPHYR_DANCE ->
+                    player.addMultiTurnDodgeBuff(GameBalance.UPWIND_T3_DODGE_PER_TURN, GameBalance.MAX_UPWIND_TURNS);
 
             case UTILITY_WIND_STRIKE_1 -> resolveWindStrike(
-                    player, target,
+                    card, player, target,
                     GameBalance.WIND_STRIKE_T1_BASE_DMG,
                     GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT,
                     GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT,
@@ -217,7 +234,7 @@ public class CardEffectResolver {
                     GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE
             );
             case UTILITY_WIND_STRIKE_2 -> resolveWindStrike(
-                    player, target,
+                    card, player, target,
                     GameBalance.WIND_STRIKE_T2_BASE_DMG,
                     GameBalance.WIND_STRIKE_MID_WEAKEN_PCT,
                     GameBalance.WIND_STRIKE_T2_MAX_WEAKEN_PCT,
@@ -226,14 +243,19 @@ public class CardEffectResolver {
                     GameBalance.WIND_STRIKE_T2_MAX_CHARGES,
                     GameBalance.WIND_STRIKE_T2_DMG_PER_CHARGE
             );
+
             case POISON_CATALYST -> {
                 if (target != null && target.getPoison() > 0) {
                     int currentPoison = target.getPoison();
                     int consumed = (int) Math.ceil(currentPoison * GameBalance.POISON_CATALYST_CONSUME_RATIO);
                     int remaining = Math.max(0, currentPoison - consumed);
                     int burstTrueDmg = consumed * GameBalance.POISON_CATALYST_DMG_MULT;
+                    int burstBlock = consumed * GameBalance.POISON_CATALYST_BLOCK_PER_CONSUMED;
                     target.setPoison(remaining, target.getMaxPoisonCap());
                     target.takeTrueDamage(burstTrueDmg);
+                    if (burstBlock > 0) {
+                        player.addBlock(burstBlock);
+                    }
                     if (!target.isAlive() && remaining > 0 && allEnemies != null) {
                         for (Enemy other : allEnemies) {
                             if (other != null && other.isAlive() && other != target) {
@@ -244,7 +266,7 @@ public class CardEffectResolver {
                 }
             }
             case UTILITY_SHIELD_BASH_1 -> resolveShieldBash(
-                    player, target,
+                    card, player, target,
                     GameBalance.SHIELD_BASH_T1_BLOCK_RATIO,
                     GameBalance.SHIELD_BASH_T1_ARMOR_MULT,
                     GameBalance.SHIELD_BASH_T1_MID_SHRED,
@@ -252,7 +274,7 @@ public class CardEffectResolver {
                     GameBalance.SHIELD_BASH_T1_KILL_REFUND
             );
             case UTILITY_SHIELD_BASH_2 -> resolveShieldBash(
-                    player, target,
+                    card, player, target,
                     GameBalance.SHIELD_BASH_T2_BLOCK_RATIO,
                     GameBalance.SHIELD_BASH_T2_ARMOR_MULT,
                     GameBalance.SHIELD_BASH_T2_MID_SHRED,
@@ -264,6 +286,7 @@ public class CardEffectResolver {
     }
 
     private static void resolveWindStrike(
+            CardType card,
             Player player,
             Enemy target,
             int baseDamage,
@@ -275,7 +298,7 @@ public class CardEffectResolver {
             int dmgPerCharge
     ) {
         int consumedCharges = player.consumeWindCharges(maxCharges);
-        int totalDamage = baseDamage + (consumedCharges * dmgPerCharge);
+        int totalDamage = baseDamage + (consumedCharges * dmgPerCharge) + player.getPermanentBonusDamage();
         int consumedDodge = player.consumeCombatDodge(maxConsume);
         int dodgeSteps = consumedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
         int weakenPercent = Math.min(
@@ -294,13 +317,22 @@ public class CardEffectResolver {
         }
         if (target != null) {
             target.applyWeakened(weakenPercent, weakenTurns, effectiveMinFlat);
-            dealPhysicalDamage(player, target, totalDamage);
+            dealPhysicalDamage(player, target, applyCritIfRolled(player, card, totalDamage));
         }
     }
 
-    private static void resolveShieldBash(Player player, Enemy target, double blockRatio, double armorMult, int midShred, int highShred, double refundRatioOnKill) {
+    private static void resolveShieldBash(
+            CardType card,
+            Player player,
+            Enemy target,
+            double blockRatio,
+            double armorMult,
+            int midShred,
+            int highShred,
+            double refundRatioOnKill
+    ) {
         int savedBlock = player.getBlock();
-        int dmg = (int) Math.round(savedBlock * blockRatio) + (int) Math.round(player.getArmor() * armorMult);
+        int dmg = (int) Math.round(savedBlock * blockRatio) + (int) Math.round(player.getArmor() * armorMult) + player.getPermanentBonusDamage();
         int armorShred;
         int shredTurns;
         if (savedBlock >= GameBalance.SHIELD_BASH_HIGH_BLOCK_THRESHOLD) {
@@ -313,11 +345,11 @@ public class CardEffectResolver {
             armorShred = GameBalance.SHIELD_BASH_LOW_SHRED;
             shredTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
         }
-        int consumedBlock = (int) Math.ceil(savedBlock * 0.50);
+        int consumedBlock = (int) Math.ceil(savedBlock * GameBalance.SHIELD_BASH_BLOCK_CONSUME_RATIO);
         player.consumeBlock(consumedBlock);
         if (target != null) {
             target.applyArmorShred(armorShred, shredTurns);
-            dealPhysicalDamage(player, target, dmg);
+            dealPhysicalDamage(player, target, applyCritIfRolled(player, card, dmg));
             if (!target.isAlive() && consumedBlock > 0 && refundRatioOnKill > 0) {
                 player.addBlock((int) Math.ceil(consumedBlock * refundRatioOnKill));
             }
@@ -329,16 +361,16 @@ public class CardEffectResolver {
             target.applyPoison(card.rollDamage());
             applyVenomAndSplash(player, card, target, allEnemies);
         } else {
-            dealPhysicalDamage(player, target, card.rollDamage());
+            int rawDamage = card.rollDamage() + player.getPermanentBonusDamage();
+            int finalDamage = applyCritIfRolled(player, card, rawDamage);
+            dealPhysicalDamage(player, target, finalDamage);
 
             CardType.CardCategory category = card.getCategory();
             boolean isDirectAttack = (category == CardType.CardCategory.ATTACK
                     || category == CardType.CardCategory.COMBO);
 
-            int energySpent = Math.max(1, card.getEnergyCost());
-
             if (isDirectAttack && player.getPlayerClass() == PlayerClass.PHANTOM_DANCER) {
-                player.gainWindCharges(energySpent);
+                player.gainWindCharges(1);
             }
 
             if (isDirectAttack) {
@@ -354,25 +386,37 @@ public class CardEffectResolver {
             }
         }
     }
+
     private static void applyVenomAndSplash(Player player, CardType card, Enemy primaryTarget, List<Enemy> allEnemies) {
         if (player.getPlayerClass() != PlayerClass.VENOMANCER) return;
 
-        int energyCost = Math.max(1, card.getEnergyCost());
+        int cappedSplashEnergy = Math.min(2, Math.max(1, card.getEnergyCost()));
 
-        if (primaryTarget != null && primaryTarget.isAlive() && player.consumeVenomCharge()) {
-            primaryTarget.applyPoison(1);
+        if (primaryTarget != null && primaryTarget.isAlive()) {
+            int maxChargesToSpend = player.wasLastAttackCrit() ? 2 : 1;
+            int chargesSpent = 0;
+            for (int i = 0; i < maxChargesToSpend; i++) {
+                if (player.consumeVenomCharge()) {
+                    chargesSpent++;
+                } else {
+                    break;
+                }
+            }
+            if (chargesSpent > 0) {
+                primaryTarget.applyPoison(chargesSpent);
+            }
         }
 
         if (player.isVenomSplashActive() && allEnemies != null) {
             int bonusChargesSpent = 0;
-            for (int i = 0; i < energyCost; i++) {
+            for (int i = 0; i < cappedSplashEnergy; i++) {
                 if (player.consumeVenomCharge()) {
                     bonusChargesSpent++;
                 } else {
                     break;
                 }
             }
-            int splashPoison = energyCost + bonusChargesSpent;
+            int splashPoison = cappedSplashEnergy + bonusChargesSpent;
             for (Enemy other : allEnemies) {
                 if (other != null && other.isAlive() && other != primaryTarget
                         && other.getType() != EnemyType.ASTRAL_PORTAL) {
@@ -405,4 +449,12 @@ public class CardEffectResolver {
             randomTarget.applyPoison(poisonPerDart);
         }
     }
+    private static int applyCritIfRolled(Player player, CardType card, int baseDamage) {
+        if (baseDamage <= 0) return 0;
+        if (!player.rollCritForCard(card)) {
+            return baseDamage;
+        }
+        return (int) Math.ceil(baseDamage * player.getEffectiveCritDamageMultiplier());
+    }
+
 }

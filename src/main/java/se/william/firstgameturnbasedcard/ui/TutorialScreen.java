@@ -295,80 +295,81 @@ public class TutorialScreen extends VBox {
         StatDetail[] stats = new StatDetail[]{
                 new StatDetail(
                         "dodge", "/images/icons/icon_dodge.png", "»",
-                        "Dodge & Wind", "Dodge, Wind Charges & Wind Strike", "#9ece6a",
-                        "Evade hits & build Wind Charges",
+                        "Dodge", "Dodge & Run Evolution", "#9ece6a",
+                        "Evade hits & Poison completely",
                         new String[]{
                                 "Gives a % chance to completely avoid enemy attacks and Poison.",
-                                "Phantom Dancer builds Wind Charges (max 6) from attacks & Dodge, granting passive Block each turn.",
-                                "Wind Strike spends Wind Charges for big damage and temporary Combat Dodge for Weaken."
+                                "Each battle victory adds +5% Saved Dodge up to your current cap.",
+                                "Cash in 15% Dodge between fights for permanent stats, or 35% for +1 Base Energy."
                         },
                         new String[]{
-                                "Evades hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
-                                "Phantom Dancer gains +1 passive Block per 3 Wind Charges at turn start and 1.25x Combat Dodge.",
-                                "Wind Strike consumes Wind Charges (+2/+3 dmg each) and temporary Combat Dodge for Weaken; Preparation applies max Weaken 1x/battle."
+                                "Evades physical hits & Poison completely (starts capped at " + GameBalance.PLAYER_START_MAX_DODGE + "%, up to " + GameBalance.PLAYER_ABSOLUTE_MAX_DODGE + "%).",
+                                "15% Dodge Cash-In grants +3% Base Dodge (floor) and +4% Max Dodge (cap).",
+                                "35% Dodge Cash-In grants +1 permanent Base Energy (once per run, -10% Base Dodge floor)."
                         }
                 ),
                 new StatDetail(
                         "block", "/images/icons/icon_block.png", "◈",
-                        "Block & Taunt", "Block, Thorns & Enemy Taunt", "#7aa2f7",
-                        "Temporary shield & frontline rules",
+                        "Block", "Block & Frontline Taunt", "#7aa2f7",
+                        "Temporary shield per turn",
                         new String[]{
-                                "Temporary shield that absorbs damage after Armor, then resets to 0 next turn.",
-                                "Iron Vanguard can convert excess Block into Thorns once per turn via Iron Retaliation.",
-                                "Frontline Tanks with Taunt and active Block protect enemies standing behind them."
+                                "Temporary shield that absorbs damage AFTER Armor, then resets to 0 next turn.",
+                                "You start Turn 1 of every battle with +" + GameBalance.PLAYER_TURN_1_START_BLOCK + " Block.",
+                                "Frontline Tanks with Taunt & active Block protect allies standing behind them."
                         },
                         new String[]{
-                                "Damage is reduced by Armor first, then Block. Resets to 0 at the start of your next turn.",
-                                "Iron Retaliation (1x/turn) converts 6 / 10 / 14 Block into +1 / +2 / +4 Thorns for that turn.",
-                                "Enemies with active Taunt & Block block direct attacks against enemies behind them until their Block is broken."
+                                "Incoming damage is reduced by Armor first, then absorbed by Block.",
+                                "Resets to 0 at the start of your next turn (plus any permanent Start-Block upgrades).",
+                                "Enemies with active Taunt & Block block direct attacks against enemies behind them until broken."
                         }
                 ),
                 new StatDetail(
                         "armor", "/images/icons/icon_armor.png", "⛨",
-                        "Armor", "Armor, Shifting (⇄) & Poison Res", "#7dcfff",
+                        "Armor", "Armor, Armor Pen & Poison Res", "#7dcfff",
                         "Permanent battle reduction",
                         new String[]{
-                                "Reduces incoming physical damage first on every hit for the entire battle.",
-                                "Shifting Armor cards (⇄) grant battle Armor on first play, then shift into Block + Thorns.",
-                                "Also increases your Poison Resistance against toxic enemies."
+                                "Reduces incoming physical damage FIRST on every hit for the entire battle.",
+                                "Armor Penetration ignores an equal amount of enemy Armor.",
+                                "Each point of Armor also increases your Poison Resistance."
                         },
                         new String[]{
-                                "Persists across turns for the entire battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
-                                "Shifting Armor cards (⇄) give +1/+2 battle Armor once, then become Block + Thorns for the rest of the fight.",
+                                "Persists across all turns in battle (up to " + GameBalance.PLAYER_MAX_ARMOR + " max).",
+                                "Reduces each individual hit in multi-strike attacks separately.",
                                 "Grants +" + GameBalance.ARMOR_POISON_RESIST_PER_POINT + "% Poison Resistance per point (max " + GameBalance.MAX_PLAYER_POISON_RESIST + "%)."
                         }
                 ),
                 new StatDetail(
                         "poison", "/images/icons/icon_poison.png", "☠",
-                        "Poison", "Poison, Venom Charges & Siphon", "#9ece6a",
-                        "True DoT & Venomancer mechanics",
+                        "Poison", "Poison (True Damage Over Time)", "#9ece6a",
+                        "Ignores Block & Armor",
                         new String[]{
-                                "Deals true damage each turn, ignoring Block and Armor.",
-                                "Venomancer builds Venom Charges (+1 Poison on attacks) and siphons Block from poisoned foes.",
-                                "Toxic Splash (1x/battle) spreads Poison and Venom Charges to all enemies for one turn."
+                                "Deals true damage at the start of the target's turn, ignoring Block and Armor.",
+                                "Ticks down by 1 stack each turn after dealing damage.",
+                                "High enemy Armor grants Poison Resistance, which can be lowered with Armor Shred."
                         },
                         new String[]{
-                                "Ignores Block and Armor, dealing stack damage and ticking down by 1 each turn.",
-                                "Venomancer gains +1 Block per 2 total board Poison at turn end (up to +10) via Toxic Siphon.",
-                                "Toxic Splash (1x/battle) makes attacks apply Poison equal to Energy cost + 1 per consumed Venom Charge to all other foes."
+                                "Ignores Block and Armor completely (stack caps per Act: 6 → 8 → 10 → 15).",
+                                "Each point of enemy Armor grants +" + (int) Math.round(GameBalance.ENEMY_ARMOR_POISON_RESIST_PER_POINT * 100) + "% Poison Resistance (max 75%).",
+                                "Armor Shred and Weaken reduce enemy Poison Resistance."
                         }
                 ),
                 new StatDetail(
-                        "shieldbash", "/images/icons/icon_shieldbash.png", "⚔",
-                        "Shield Bash", "Shield Bash & Armor Shred", "#e0af68",
-                        "Shatters Armor & deals Block dmg",
+                        "crit", "/images/icons/icon_shieldbash.png", "⚔",
+                        "Crit & Shred", "Critical Hits & Armor Shred", "#e0af68",
+                        "Burst damage & breaking defenses",
                         new String[]{
-                                "Spends half of your current Block to slam an enemy and crack their Armor.",
-                                "Applies Armor Shred BEFORE dealing damage, making follow-up attacks hit harder.",
-                                "Best used as an opener against armored Tanks and Bosses."
+                                "Every attack has a % chance to deal " + (int) Math.round(GameBalance.CRIT_DAMAGE_MULTIPLIER * 100) + "%+ Critical damage.",
+                                "Armor Shred lowers enemy Armor (even below 0 for bonus damage!).",
+                                "Weaken reduces enemy outgoing attack damage."
                         },
                         new String[]{
-                                "Consumes 50% of your current Block (leaving half to protect you).",
-                                "Deals 50%–65% of total Block + Armor damage and applies -1 to -4 Enemy Armor Shred (at 5 / 10 Block thresholds).",
-                                "Negative enemy Armor increases physical damage taken and lowers their Poison Resistance."
+                                "Base Crit Chance is " + GameBalance.BASE_CRIT_CHANCE + "% (up to " + GameBalance.MAX_CRIT_CHANCE + "% via cards, abilities & Astral Vault).",
+                                "Negative enemy Armor increases all physical damage taken and lowers Poison Resistance.",
+                                "Debuffs apply BEFORE card damage when stated on finishers like Shield Bash & Wind Strike."
                         }
                 )
         };
+
         VBox inspectorBox = new VBox(10);
         inspectorBox.setPadding(new Insets(16, 24, 16, 24));
         inspectorBox.setPrefWidth(760);

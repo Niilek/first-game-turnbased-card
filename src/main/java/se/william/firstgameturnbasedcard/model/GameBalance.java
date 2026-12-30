@@ -12,11 +12,26 @@ public final class GameBalance {
     public static final int PLAYER_MAX_ENERGY = 5;
     public static final int MAX_WIND_CHARGES = 6;
     public static final int PLAYER_START_MAX_DODGE = 20;
-    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 45;
-    public static final int PLAYER_TEMP_BOOST_MAX_DODGE = 60;
+    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 38;
+    public static final int PLAYER_TEMP_BOOST_MAX_DODGE = 50;
     public static final int PLAYER_MAX_ARMOR = 10;
     public static final int RING_OF_REGEN_TURNS = 3;
-    public static final int PLAYER_TURN_1_START_BLOCK = 5;
+    public static final int PLAYER_TURN_1_START_BLOCK = 4;
+    public static final double POISON_CATALYST_CONSUME_RATIO = 0.50;
+    public static final int POISON_CATALYST_DMG_MULT = 2;
+    public static final int POISON_CATALYST_BLOCK_PER_CONSUMED = 1;
+
+    // ==========================================
+    // CRITICAL HIT SYSTEM (FIXED VALUES + CRIT)
+    // ==========================================
+    public static final int BASE_CRIT_CHANCE = 5;
+    public static final int PHANTOM_DANCER_BONUS_CRIT = 0;
+    public static final int IRON_VANGUARD_BONUS_CRIT = 3;
+    public static final int VENOMANCER_BONUS_CRIT = 0;
+    public static final int CRIT_PER_VENOM_CHARGE = 1;
+    public static final double CRIT_DAMAGE_MULTIPLIER = 1.5;     // 1.5x skada vid kritisk träff (avrundat uppåt)
+    public static final double META_CRIT_DMG_STEP = 0.15;        // +15% Crit Damage per rank i MetaProgression
+    public static final int MAX_CRIT_CHANCE = 60;
 
     // ==========================================
     // DECK CAPS (MAX COPIES PER CARD LINE)
@@ -26,6 +41,7 @@ public final class GameBalance {
     public static final int MAX_DODGE_DRAW_CARDS_IN_DECK = 2;
     public static final int MAX_SHIELD_BASH_CARDS_IN_DECK = 2;
     public static final int MAX_WIND_STRIKE_CARDS_IN_DECK = 2;
+    public static final int MAX_DODGE_STEP_CARDS_IN_DECK = 2;
 
     // ==========================================
     // DODGE CASH-IN
@@ -40,6 +56,19 @@ public final class GameBalance {
     public static final int CASH_IN_ENERGY_COST = 35;
     public static final int CASH_IN_ENERGY_PERMANENT_DODGE_PENALTY = 10;
     public static final int MAX_DODGE_ENERGY_UPGRADES = 1;
+
+    // ==========================================
+    // VICTORY, ELITE & BOSS REWARDS
+    // ==========================================
+    public static final int BATTLE_VICTORY_DODGE_GAIN = 5;
+    public static final int ELITE_VICTORY_HP_BONUS = 5;
+    public static final int CARD_DRAFT_SKIP_GOLD = 5;
+    public static final int REST_HEAL_AMOUNT = 10;
+
+    public static final int BOSS_EVO_HP_BONUS = 5;
+    public static final int BOSS_RELIC_HEAL_GOLD = 25;
+    public static final int BOSS_RELIC_DODGE_BONUS = 4;
+    public static final int BOSS_RELIC_CRIT_BONUS = 3;
 
     // ==========================================
     // DEFENSIVE DRAW, ENERGY & DODGE CARDS
@@ -62,33 +91,36 @@ public final class GameBalance {
     public static final int ENERGY_CARD_T1_DRAW = 1;
     public static final int ENERGY_CARD_T2_ENERGY = 1;
     public static final int ENERGY_CARD_T2_DRAW = 2;
+    // Phantom Dancer Crit-kort (stackar tills nästa Crit)
 
+    public static final int DODGE_STEP_T1_CRIT = 10;
+    public static final int DODGE_STEP_T2_CRIT = 14;
     public static final int DODGE_STEP_T1_DODGE = 4;
-    public static final int DODGE_STEP_T1_WIND_CHARGES = 1;
+    public static final int DODGE_STEP_T1_WIND_CHARGES = 0;
     public static final int DODGE_STEP_T2_DODGE = 6;
-    public static final int DODGE_STEP_T2_WIND_CHARGES = 1;
+    public static final int DODGE_STEP_T2_WIND_CHARGES = 0;
 
-    public static final int ZEPHYR_DANCE_COMBAT_DODGE = 12;
-    public static final int ZEPHYR_DANCE_WIND_CHARGES = 2;
+    public static final int ZEPHYR_DANCE_COMBAT_DODGE = 8;
+    public static final int ZEPHYR_DANCE_WIND_CHARGES = 1;
+
     // ==========================================
     // FINISHER & ARMOR CARD BALANCE
     // ==========================================
-    public static final int WIND_STRIKE_T1_MAX_CHARGES = 3;
-    public static final int WIND_STRIKE_T2_MAX_CHARGES = 5;
-    public static final int WIND_STRIKE_T1_DMG_PER_CHARGE = 2;
-    public static final int WIND_STRIKE_T2_DMG_PER_CHARGE = 2;
-    public static final int WIND_STRIKE_WEAKEN_PCT_PER_CHARGE = 3;
 
-    public static final int WIND_STRIKE_T1_BASE_DMG = 4;
+    public static final int WIND_STRIKE_T1_MAX_CHARGES = 3;
+    public static final int WIND_STRIKE_T2_MAX_CHARGES = 4;
+    public static final int WIND_STRIKE_T1_DMG_PER_CHARGE = 2;
+    public static final int WIND_STRIKE_T2_DMG_PER_CHARGE = 3;
+
+    public static final int WIND_STRIKE_T1_BASE_DMG = 5;
     public static final int WIND_STRIKE_T1_MAX_CONSUME = 12;
-    public static final int WIND_STRIKE_T1_MAX_WEAKEN_PCT = 25;
+    public static final int WIND_STRIKE_T1_MAX_WEAKEN_PCT = 20;
     public static final int WIND_STRIKE_T1_MIN_WEAKEN_FLAT = 1;
 
     public static final int WIND_STRIKE_T2_BASE_DMG = 6;
     public static final int WIND_STRIKE_T2_MAX_CONSUME = 12;
-    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 25;
+    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 20;
     public static final int WIND_STRIKE_T2_MIN_WEAKEN_FLAT = 2;
-    public static final int WIND_STRIKE_T2_WEAKEN_PER_STEP = 5;
 
     public static final int WIND_STRIKE_T3_MIN_WEAKEN_FLAT = 3;
     public static final int WIND_STRIKE_DODGE_PER_BONUS = 3;
@@ -113,13 +145,6 @@ public final class GameBalance {
     public static final int SHIELD_BASH_T1_HIGH_SHRED = 3;
     public static final int SHIELD_BASH_T2_MID_SHRED = 3;
     public static final int SHIELD_BASH_T2_HIGH_SHRED = 4;
-    // Iron Vanguard Class Ability (Block -> Thorns)
-    public static final int IRON_RETALIATION_T1_BLOCK = 6;
-    public static final int IRON_RETALIATION_T1_THORNS = 1;
-    public static final int IRON_RETALIATION_T2_BLOCK = 10;
-    public static final int IRON_RETALIATION_T2_THORNS = 2;
-    public static final int IRON_RETALIATION_T3_BLOCK = 14;
-    public static final int IRON_RETALIATION_T3_THORNS = 4;
 
     public static final int FINISHER_LOW_DEBUFF_TURNS = 1;
     public static final int FINISHER_MID_DEBUFF_TURNS = 2;
@@ -130,37 +155,31 @@ public final class GameBalance {
     public static final int FORTIFICATION_TURNS = 3;
     public static final int MAX_FORTIFICATION_TURNS = 4;
 
-    public static final int UPWIND_T1_DODGE_PER_TURN = 3;
-    public static final int UPWIND_T2_DODGE_PER_TURN = 5;
+    public static final int UPWIND_T1_DODGE_PER_TURN = 2;
+    public static final int UPWIND_T2_DODGE_PER_TURN = 3;
+    public static final int UPWIND_T3_DODGE_PER_TURN = 4;
     public static final int UPWIND_TURNS = 3;
     public static final int MAX_UPWIND_TURNS = 4;
 
     public static final int CHITIN_PLATING_ARMOR = 1;
-    public static final int CHITIN_PLATING_REPEAT_THORNS = 1;
+    public static final int CHITIN_PLATING_REPEAT_CRIT = 3;
     public static final int IRON_CARAPACE_ARMOR = 1;
-    public static final int IRON_CARAPACE_REPEAT_THORNS = 2;
+    public static final int IRON_CARAPACE_REPEAT_CRIT = 6;
     public static final int ADAMANTINE_PLATE_ARMOR = 2;
-    public static final int ADAMANTINE_PLATE_REPEAT_THORNS = 3;
+    public static final int ADAMANTINE_PLATE_REPEAT_CRIT = 8;
 
-    // ==========================================
-    // POISON CARDS BALANCE
-    // ==========================================
-    public static final int POISON_JAB_T1_VENOM_CHARGES = 1;
-    public static final int POISON_JAB_T2_VENOM_CHARGES = 2;
+    // Iron Vanguard Class Ability (Block -> Shield Bash Crit)
+    public static final int IRON_FOCUS_T1_THRESHOLD = 8;
+    public static final int IRON_FOCUS_T1_BLOCK_COST = 3;
+    public static final int IRON_FOCUS_T1_CRIT_GAIN = 20;
 
-    public static final int VENOM_VEINS_T1_CHARGES = 3;
-    public static final int VENOM_VEINS_T2_CHARGES = 5;
+    public static final int IRON_FOCUS_T2_THRESHOLD = 12;
+    public static final int IRON_FOCUS_T2_BLOCK_COST = 4;
+    public static final int IRON_FOCUS_T2_CRIT_GAIN = 30;
 
-    public static final int POISON_DARTS_T1_COUNT = 4;
-    public static final int POISON_DARTS_T1_STACKS = 4;
-    public static final int POISON_DARTS_T1_MAX_HITS = 2;
-
-    public static final int POISON_DARTS_T2_COUNT = 5;
-    public static final int POISON_DARTS_T2_STACKS = 5;
-    public static final int POISON_DARTS_T2_MAX_HITS = 3;
-
-    public static final double POISON_CATALYST_CONSUME_RATIO = 0.50;
-    public static final int POISON_CATALYST_DMG_MULT = 2;
+    public static final int IRON_FOCUS_T3_THRESHOLD = 16;
+    public static final int IRON_FOCUS_T3_BLOCK_COST = 5;
+    public static final int IRON_FOCUS_T3_CRIT_GAIN = 40;
 
     // ==========================================
     // ELITE CARD BONUSES
@@ -208,16 +227,20 @@ public final class GameBalance {
     public static final int OGRE_CLEAVER_PLUS_NEXT_TURN_BLOCK = 5;
 
     // ==========================================
-    // VICTORY, ELITE & BOSS REWARDS
+    // POISON CARDS BALANCE
     // ==========================================
-    public static final int BATTLE_VICTORY_DODGE_GAIN = 5;
-    public static final int ELITE_VICTORY_HP_BONUS = 5;
-    public static final int CARD_DRAFT_SKIP_GOLD = 5;
-    public static final int REST_HEAL_AMOUNT = 10;
+    public static final int POISON_JAB_T1_VENOM_CHARGES = 1;
+    public static final int POISON_JAB_T2_VENOM_CHARGES = 2;
+    public static final int VENOM_VEINS_T1_CHARGES = 3;
+    public static final int VENOM_VEINS_T2_CHARGES = 5;
 
-    public static final int BOSS_EVO_HP_BONUS = 5;
-    public static final int BOSS_RELIC_HEAL_GOLD = 25;
-    public static final int BOSS_RELIC_DODGE_BONUS = 8;
+    public static final int POISON_DARTS_T1_COUNT = 3;
+    public static final int POISON_DARTS_T1_STACKS = 3;
+    public static final int POISON_DARTS_T1_MAX_HITS = 2;
+
+    public static final int POISON_DARTS_T2_COUNT = 5;
+    public static final int POISON_DARTS_T2_STACKS = 4;
+    public static final int POISON_DARTS_T2_MAX_HITS = 3;
 
     // ==========================================
     // POISON SYSTEM
@@ -235,9 +258,9 @@ public final class GameBalance {
     public static int getEnemyPoisonCapForAct(int act) {
         return switch (act) {
             case 1 -> 6;
-            case 2 -> 9;
-            case 3 -> 12;
-            default -> 14;
+            case 2 -> 8;
+            case 3 -> 10;
+            default -> 15;
         };
     }
 
@@ -263,4 +286,47 @@ public final class GameBalance {
     public static int getShopUpgradeCost(int act) {
         return 22 + (act - 1) * 5;
     }
+    // ==========================================
+    // CAMPAIGN STRUCTURE & ACT SCALING
+    // ==========================================
+    public static final int LEVELS_PER_ACT = 4;
+    public static final int BOSS_STEP_IN_ACT = 4;
+    public static final int ELITE_STEP_IN_ACT = 2;
+
+    // ==========================================
+    // CLASS PASSIVES & MISC COMBAT CONSTANTS
+    // ==========================================
+    public static final double SHIELD_BASH_BLOCK_CONSUME_RATIO = 0.50;
+    public static final int VENOMANCER_TOXIC_SIPHON_MAX_BLOCK = 8;
+    public static final int PHANTOM_DANCER_CHARGES_PER_PASSIVE_BLOCK = 3;
+
+    // ==========================================
+    // BOSS & ELITE MECHANICS
+    // ==========================================
+    public static final int ANGLERFISH_LURE_HP = 13;
+    public static final int ANGLERFISH_SUBMERGE_BLOCK = 4;
+    public static final int ANGLERFISH_LURE_CHARGE_PER_TURN = 3;
+
+    public static final int ANKYLOSAURUS_SHELL_HP = 22;
+    public static final int ANKYLOSAURUS_SUBMERGE_BLOCK = 6;
+    public static final int ANKYLOSAURUS_SHELL_CHARGE_PER_TURN = 4;
+    public static final int ANKYLOSAURUS_SURFACE_DMG_BONUS = 3;
+
+    public static final int FORGE_COLOSSUS_VENT_SHRED = 2;
+    public static final int FORGE_COLOSSUS_VENT_SHRED_TURNS = 2;
+    public static final int FORGE_COLOSSUS_VENT_PERM_DMG = 1;
+    public static final int FORGE_COLOSSUS_MAX_HOUNDS = 2;
+
+    public static final int ARCH_MECHANIC_OVERCLOCK_BLOCK = 5;
+    public static final int ARCH_MECHANIC_OVERCLOCK_DMG = 1;
+    public static final int THORNBACK_ENRAGE_DMG_PER_TURN = 1;
+    public static final int NEBULA_MANTIS_APEX_DMG_PER_DEAD_ALLY = 2;
+
+    public static final int ASTRAL_RIFT_PORTAL_COUNT = 3;
+    public static final int ASTRAL_RIFT_MELT_INTERVAL = 3;
+    public static final int ASTRAL_RIFT_MELT_SHRED = 1;
+    public static final int ASTRAL_RIFT_MELT_TURNS = 2;
+    public static final int ASTRAL_RIFT_MAX_CHARGE_BONUS = 3;
+    public static final int ASTRAL_PORTAL_OVERCHARGE_DMG = 1;
+
 }

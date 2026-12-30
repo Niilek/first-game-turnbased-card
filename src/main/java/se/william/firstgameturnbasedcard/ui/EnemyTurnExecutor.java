@@ -7,10 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Pane;
 import javafx.util.Duration;
 import se.william.firstgameturnbasedcard.SoundManager;
-import se.william.firstgameturnbasedcard.model.EncounterLogic;
-import se.william.firstgameturnbasedcard.model.Enemy;
-import se.william.firstgameturnbasedcard.model.EnemyType;
-import se.william.firstgameturnbasedcard.model.Player;
+import se.william.firstgameturnbasedcard.model.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -73,7 +70,7 @@ public class EnemyTurnExecutor {
                             // Brädet är fullt (4 fiender) -> OVERCHARGE (+1 permanent dmg till alla)
                             for (Enemy ally : encounter.getEnemies()) {
                                 if (ally.isAlive() && ally.getType() != EnemyType.ASTRAL_PORTAL) {
-                                    ally.addPermanentDamageBonus(1);
+                                    ally.addPermanentDamageBonus(GameBalance.ASTRAL_PORTAL_OVERCHARGE_DMG);
                                     Node allyNode = enemyMap != null ? enemyMap.get(ally) : null;
                                     if (allyNode != null && floatingTextLayer != null) {
                                         CombatAnimator.spawnFloatingText(floatingTextLayer, allyNode, "+1 DMG!", "#ff9e64");
@@ -142,7 +139,7 @@ public class EnemyTurnExecutor {
                         long deadAllies = encounter.getEnemies().stream()
                                 .filter(e -> e != enemy && !e.isAlive())
                                 .count();
-                        int expectedBonus = (int) deadAllies * 2;
+                        int expectedBonus = (int) deadAllies * GameBalance.NEBULA_MANTIS_APEX_DMG_PER_DEAD_ALLY;
                         if (enemy.getPermanentDamageBonus() < expectedBonus) {
                             int gain = expectedBonus - enemy.getPermanentDamageBonus();
                             enemy.addPermanentDamageBonus(gain);
@@ -184,39 +181,61 @@ public class EnemyTurnExecutor {
                             bannerLabel.setText(enemy.getDisplayName() + " rallies allies (+" + allyBlock + " Block)!");
                         }
                     }
-                    // 2b. Forge Colossus: självutlöst Steam Vent + spawna Steam Hound
-                    if (enemy.getType() == EnemyType.FORGE_COLOSSUS && enemy.consumeSteamVentPendingFlag()) {
+                    // 2b. Forge Colossus / Tide Colossus: självutlöst vent + spawna add
+                    if ((enemy.getType() == EnemyType.FORGE_COLOSSUS || enemy.getType() == EnemyType.TIDE_COLOSSUS)
+                            && enemy.consumeSteamVentPendingFlag()) {
                         boolean forced = enemy.consumeSteamVentForcedFlag();
                         List<Enemy> spawned = encounter.spawnForgeColossusVentAdd();
                         SoundManager.play(SoundManager.SoundEffect.POISON);
 
-                        if (enemyNode != null && floatingTextLayer != null) {
-                            String ventTag = forced
-                                    ? "EARLY VENT! -2 ARMOR • +1 PERM DMG"
-                                    : "STEAM VENT! -2 ARMOR • +1 PERM DMG";
+                        boolean isTide = (enemy.getType() == EnemyType.TIDE_COLOSSUS);
 
+                        if (enemyNode != null && floatingTextLayer != null) {
+                            String ventTag;
+                            if (isTide) {
+                                ventTag = forced
+                                        ? "EARLY SURGE! -2 ARMOR • +1 PERM DMG"
+                                        : "TIDAL SURGE! -2 ARMOR • +1 PERM DMG";
+                            } else {
+                                ventTag = forced
+                                        ? "EARLY VENT! -2 ARMOR • +1 PERM DMG"
+                                        : "STEAM VENT! -2 ARMOR • +1 PERM DMG";
+                            }
                             CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, ventTag, "#ff9e64");
                         }
+
                         if (bannerLabel != null) {
-                            String spawnNote = spawned.isEmpty() ? "" : " A Steam hound emerges from the vents!";
-                            bannerLabel.setText((forced
+                            String spawnNote = "";
+                            if (!spawned.isEmpty()) {
+                                spawnNote = isTide
+                                        ? " A Crested gryphon swoops down from the spires!"
+                                        : " A Steam hound emerges from the vents!";
+                            }
+                            String mainMsg = isTide
+                                    ? (forced
+                                    ? "Tide Colossus surges early — its marble armor cracks!"
+                                    : "Tide Colossus unleashes a tidal surge — its armor cracks!")
+                                    : (forced
                                     ? "Forge Colossus vents early — its armor is compromised!"
-                                    : "Forge Colossus vents scalding steam — its armor is compromised!") + spawnNote);
+                                    : "Forge Colossus vents scalding steam — its armor is compromised!");
+                            bannerLabel.setText(mainMsg + spawnNote);
                         }
                     }
 
-                    // 2c. Arch Mechanic: Overclock Ally (ger +5 Block & +1 permanent DMG till allierad)
-                    if (enemy.getType() == EnemyType.ARCH_MECHANIC && enemy.consumeOverclockAllyFlag()) {
+
+                    // 2c. Arch Mechanic / Solar Archon: Overclock Ally (ger +5 Block & +1 permanent DMG till allierad)
+                    if ((enemy.getType() == EnemyType.ARCH_MECHANIC || enemy.getType() == EnemyType.SOLAR_ARCHON)
+                            && enemy.consumeOverclockAllyFlag()) {
                         for (Enemy ally : encounter.getEnemies()) {
                             if (ally != enemy && ally.isAlive() && ally.getType() != EnemyType.ASTRAL_PORTAL) {
-                                ally.gainBlock(5);
-                                ally.addPermanentDamageBonus(1);
+                                ally.gainBlock(GameBalance.ARCH_MECHANIC_OVERCLOCK_BLOCK);
+                                ally.addPermanentDamageBonus(GameBalance.ARCH_MECHANIC_OVERCLOCK_DMG);
                                 Node allyNode = enemyMap != null ? enemyMap.get(ally) : null;
                                 if (allyNode != null && floatingTextLayer != null) {
                                     CombatAnimator.spawnFloatingText(floatingTextLayer, allyNode, "OVERCLOCK: +5 Blk / +1 Dmg!", "#ff9e64");
                                 }
                                 if (bannerLabel != null) {
-                                    bannerLabel.setText("Arch Mechanic overclocks " + ally.getDisplayName() + " (+5 Block & +1 damage)!");
+                                    bannerLabel.setText(enemy.getDisplayName() + " empowers " + ally.getDisplayName() + " (+5 Block & +1 damage)!");
                                 }
                                 break;
                             }
@@ -227,7 +246,7 @@ public class EnemyTurnExecutor {
                     if (enemy.getType() == EnemyType.THORNBACK_BEETLE) {
                         for (Enemy ally : encounter.getEnemies()) {
                             if (ally.isAlive() && (ally.getType() == EnemyType.ANKYLOSAURUS || ally.getType() == EnemyType.SABRE_TOOTH)) {
-                                ally.addPermanentDamageBonus(1);
+                                ally.addPermanentDamageBonus(GameBalance.THORNBACK_ENRAGE_DMG_PER_TURN);
                                 Node targetAllyNode = enemyMap != null ? enemyMap.get(ally) : null;
                                 if (targetAllyNode != null && floatingTextLayer != null) {
                                     CombatAnimator.spawnFloatingText(floatingTextLayer, targetAllyNode, "+1 Enrage Dmg!", "#ff9e64");
@@ -395,13 +414,14 @@ public class EnemyTurnExecutor {
             turnSequence.getChildren().addAll(preDelay, postDelay);
         }
         if (encounter.isInAstralRift() && player.isAlive()) {
-            int riftTurn = encounter.getAstralRiftTurns();
-            if (riftTurn > 0 && riftTurn % 3 == 0) {
-                PauseTransition riftBlast = new PauseTransition(Duration.millis(450));
-                riftBlast.setOnFinished(_ -> {
-                    if (!player.isAlive()) return;
-                    player.applyArmorShred(1, 2);
-                    SoundManager.play(SoundManager.SoundEffect.POISON);
+        int riftTurn = encounter.getAstralRiftTurns();
+        if (riftTurn > 0 && riftTurn % GameBalance.ASTRAL_RIFT_MELT_INTERVAL == 0) {
+            PauseTransition riftBlast = new PauseTransition(Duration.millis(450));
+            riftBlast.setOnFinished(_ -> {
+                if (!player.isAlive()) return;
+                player.applyArmorShred(GameBalance.ASTRAL_RIFT_MELT_SHRED, GameBalance.ASTRAL_RIFT_MELT_TURNS);
+
+                SoundManager.play(SoundManager.SoundEffect.POISON);
 
                     Node heroVisualNode = heroNodeSupplier.get();
                     Pane floatingTextLayer = floatingLayerSupplier.get();

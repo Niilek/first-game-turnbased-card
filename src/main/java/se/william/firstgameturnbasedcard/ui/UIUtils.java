@@ -438,9 +438,9 @@ public class UIUtils {
 
     public static VBox createRichTooltipCard(String title, String subtitle, String body, String accentHex) {
         String fontStack = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
-        VBox card = new VBox(7);
+        VBox card = new VBox(8);
         card.setPadding(new Insets(14, 18, 14, 18));
-        card.setMaxWidth(380);
+        card.setMaxWidth(400);
         card.setMouseTransparent(true);
         card.setStyle("-fx-font-family: " + fontStack + "; "
                 + "-fx-background-color: linear-gradient(to bottom, rgba(24, 28, 46, 0.98), rgba(13, 15, 25, 0.99)); "
@@ -452,23 +452,51 @@ public class UIUtils {
 
         Label titleLbl = new Label(title);
         titleLbl.setWrapText(true);
-        titleLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+        titleLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
         card.getChildren().add(titleLbl);
 
         if (subtitle != null && !subtitle.isEmpty()) {
             Label subLbl = new Label(subtitle);
             subLbl.setWrapText(true);
-            subLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;");
+            subLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;");
             card.getChildren().add(subLbl);
         }
+
         if (body != null && !body.isEmpty()) {
-            Label bodyLbl = new Label(body);
-            bodyLbl.setWrapText(true);
-            bodyLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 16px; -fx-line-spacing: 3px; -fx-text-fill: #f1f5f9;");
-            card.getChildren().add(bodyLbl);
+            VBox linesBox = new VBox(6);
+            for (String rawLine : body.split("\n")) {
+                String trimmed = rawLine.trim();
+                if (trimmed.isEmpty()) continue;
+
+                if (trimmed.startsWith("•")) {
+                    String content = trimmed.substring(1).trim();
+                    HBox bulletRow = new HBox(7);
+                    bulletRow.setAlignment(Pos.TOP_LEFT);
+
+                    Label bullet = new Label("•");
+                    bullet.setMinWidth(Region.USE_PREF_SIZE);
+                    bullet.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+
+                    Label textLbl = new Label(content);
+                    textLbl.setWrapText(true);
+                    textLbl.setMaxWidth(345);
+                    textLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 14px; -fx-line-spacing: 2px; -fx-text-fill: #f1f5f9;");
+
+                    bulletRow.getChildren().addAll(bullet, textLbl);
+                    linesBox.getChildren().add(bulletRow);
+                } else {
+                    Label bodyLbl = new Label(trimmed);
+                    bodyLbl.setWrapText(true);
+                    bodyLbl.setMaxWidth(360);
+                    bodyLbl.setStyle("-fx-font-family: " + fontStack + "; -fx-font-size: 14px; -fx-line-spacing: 2px; -fx-text-fill: #f1f5f9;");
+                    linesBox.getChildren().add(bodyLbl);
+                }
+            }
+            card.getChildren().add(linesBox);
         }
         return card;
     }
+
     public static Pane createOrnatePanelBackground(double height, boolean topGoldLine) {
         return createOrnatePanelBackground(height, topGoldLine, se.william.firstgameturnbasedcard.model.Biome.SPACE);
     }
@@ -490,6 +518,7 @@ public class UIUtils {
         Color primaryGlow = switch (biome) {
             case OCEAN -> Color.rgb(56, 189, 248, 0.16);
             case FOREST -> Color.rgb(74, 222, 128, 0.14);
+            case METROPOLIS -> Color.rgb(250, 204, 21, 0.16);
             case FORGE -> Color.rgb(251, 146, 60, 0.16);
             case TEMPLE -> Color.rgb(250, 204, 21, 0.15);
             case MOUNTAIN -> Color.rgb(148, 163, 184, 0.15);
@@ -498,6 +527,7 @@ public class UIUtils {
         Color secondaryGlow = switch (biome) {
             case OCEAN -> Color.rgb(45, 212, 191, 0.10);
             case FOREST -> Color.rgb(250, 204, 21, 0.08);
+            case METROPOLIS -> Color.rgb(56, 189, 248, 0.10);
             case FORGE -> Color.rgb(239, 68, 68, 0.09);
             case TEMPLE -> Color.rgb(245, 158, 11, 0.09);
             case MOUNTAIN -> Color.rgb(125, 211, 252, 0.10);
@@ -551,6 +581,7 @@ public class UIUtils {
         String accentHex = switch (biome) {
             case OCEAN -> "rgba(56, 189, 248, 0.50)";
             case FOREST -> "rgba(74, 222, 128, 0.45)";
+            case METROPOLIS -> "rgba(250, 204, 21, 0.52)";
             case FORGE -> "rgba(251, 146, 60, 0.50)";
             case TEMPLE -> "rgba(250, 204, 21, 0.50)";
             case MOUNTAIN -> "rgba(148, 163, 184, 0.50)";

@@ -64,13 +64,16 @@ public class EncounterLogic {
                 }
             }
 
-            // Bossar med dedikerad Fas 2 startar solo så att plats finns för deras adds / portaler
+            // Bossar med dedikerad Fas 2 / adds startar solo så att plats finns för deras adds / portaler
+            // Bossar med dedikerad Fas 2 / adds startar solo så att plats finns för deras adds / portaler
             if (bossInstance != null && (bossInstance.getType() == EnemyType.ANGLERFISH
+                    || bossInstance.getType() == EnemyType.TIDE_COLOSSUS
+                    || bossInstance.getType() == EnemyType.FORGE_COLOSSUS
                     || bossInstance.getType() == EnemyType.STARFIRE_DRAGON)) {
                 return;
             }
+
             if (bossInstance != null && bossInstance.getType() == EnemyType.ANKYLOSAURUS) {
-                // Ankylosaurus längst fram (Taunt), Dire Boar (Bruiser) längst bak
                 livingEnemies.add(new Enemy(EnemyType.DIRE_BOAR));
                 return;
             }
@@ -108,15 +111,20 @@ public class EncounterLogic {
                     livingEnemies.add(new Enemy(EnemyType.SABRE_TOOTH));
                     livingEnemies.add(new Enemy(EnemyType.THORNBACK_BEETLE));
                 }
-                case ARCH_MECHANIC -> {
-                    livingEnemies.add(new Enemy(EnemyType.BRASS_SENTINEL));
-                    livingEnemies.add(new Enemy(EnemyType.ARCH_MECHANIC));
-                    livingEnemies.add(new Enemy(EnemyType.STEAM_HOUND));
+                case SOLAR_ARCHON -> {
+                    livingEnemies.add(new Enemy(EnemyType.MARBLE_AEGIS));
+                    livingEnemies.add(new Enemy(EnemyType.SOLAR_ARCHON));
+                    livingEnemies.add(new Enemy(EnemyType.CRESTED_GRYPHON));
                 }
                 case NEBULA_MANTIS -> {
                     livingEnemies.add(new Enemy(EnemyType.STAR_PANGOLIN));
                     livingEnemies.add(new Enemy(EnemyType.NEBULA_MANTIS));
                     livingEnemies.add(new Enemy(EnemyType.VOID_STALKER));
+                }
+                case ARCH_MECHANIC -> {
+                    livingEnemies.add(new Enemy(EnemyType.BRASS_SENTINEL));
+                    livingEnemies.add(new Enemy(EnemyType.ARCH_MECHANIC));
+                    livingEnemies.add(new Enemy(EnemyType.STEAM_HOUND));
                 }
                 default -> {
                     livingEnemies.add(new Enemy(eliteType));
@@ -339,16 +347,15 @@ public class EncounterLogic {
     public List<Enemy> spawnAnglerfishLureAdds() {
         return spawnAddTypes(EnemyType.ABYSSAL_JELLY, EnemyType.LUMINOUS_MINNOW);
     }
-
     public List<Enemy> spawnForgeColossusVentAdd() {
-        long aliveHounds = livingEnemies.stream()
-                .filter(e -> e.isAlive() && e.getType() == EnemyType.STEAM_HOUND)
-                .count();
-        if (aliveHounds >= 2) {
-            return Collections.emptyList();
-        }
-        return spawnAddTypes(EnemyType.STEAM_HOUND);
+        boolean hasTideColossus = livingEnemies.stream()
+                .anyMatch(e -> e.isAlive() && e.getType() == EnemyType.TIDE_COLOSSUS);
+
+        EnemyType addType = hasTideColossus ? EnemyType.CRESTED_GRYPHON : EnemyType.STEAM_HOUND;
+        return spawnAddTypes(addType);
     }
+
+
 
     private List<Enemy> spawnAddTypes(EnemyType... addTypes) {
         List<Enemy> spawned = new ArrayList<>();
@@ -448,9 +455,10 @@ public class EncounterLogic {
 
     public List<CardType> getActEliteCards() {
         EnemyType eliteEnemy = getActEliteEnemy();
+        EnemyType lookupEnemy = (eliteEnemy == EnemyType.SOLAR_ARCHON) ? EnemyType.ARCH_MECHANIC : eliteEnemy;
         List<CardType> eliteCards = new ArrayList<>();
         for (CardType card : CardType.values()) {
-            if (card.getTier() == CardType.CardTier.ELITE && card.getSourceEnemy() == eliteEnemy) {
+            if (card.getTier() == CardType.CardTier.ELITE && card.getSourceEnemy() == lookupEnemy) {
                 eliteCards.add(card);
             }
         }
@@ -459,7 +467,6 @@ public class EncounterLogic {
         }
         return eliteCards;
     }
-
 
     public void lvlIncrease() {
         this.level++;

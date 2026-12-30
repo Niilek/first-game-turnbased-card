@@ -138,7 +138,8 @@ public class Enemy {
         int effectiveAura = (type == EnemyType.LUMINOUS_MINNOW) ? 0 : auraDamageBonus;
 
 
-        if (type == EnemyType.FORGE_COLOSSUS) {
+        if (type == EnemyType.FORGE_COLOSSUS)
+            if (isColossus()) {
             addHeat(1);
         }
 
@@ -281,7 +282,7 @@ public class Enemy {
             }
         }
 
-        if (type == EnemyType.FORGE_COLOSSUS && damage > 0 && isAlive()) {
+        if (isColossus() && damage > 0 && isAlive()) {
             boolean blockBroken = (prevBlock > 0 && this.block == 0);
             if (blockBroken && this.heat >= CRITICAL_HEAT) {
                 triggerSteamVent(true);
@@ -382,7 +383,7 @@ public class Enemy {
             }
         } else {
             hp = Math.max(0, hp - dmg);
-            if (type == EnemyType.FORGE_COLOSSUS && isAlive()) {
+            if (isColossus() && isAlive()) {
                 addHeat(1);
             }
         }
@@ -405,7 +406,7 @@ public class Enemy {
 // ==========================================
     public boolean isTauntEligible() {
         return switch (type) {
-            case RAZOR_CRAB, ENRAGED_BEAR, BRASS_SENTINEL, STAR_PANGOLIN, TEMPLE_GOLEM -> true;
+            case RAZOR_CRAB, ENRAGED_BEAR, MARBLE_AEGIS, BRASS_SENTINEL, STAR_PANGOLIN, TEMPLE_GOLEM -> true;
             case ANKYLOSAURUS -> !submerged;
             default -> false;
         };
@@ -439,14 +440,17 @@ public class Enemy {
         if (type == EnemyType.ANGLERFISH && submerged) return "anglerfish_submerged";
         if (type == EnemyType.ANKYLOSAURUS && submerged) return "ankylosaurus_submerged";
         if (type == EnemyType.FORGE_COLOSSUS && (overheated || heat >= CRITICAL_HEAT)) return "forgecolossus_overheat";
+        if (type == EnemyType.TIDE_COLOSSUS && (overheated || heat >= CRITICAL_HEAT)) return "tidecolossus_overheat";
         return enemyName.toLowerCase().replaceAll("[^a-z0-9]", "");
     }
     public String getDisplayName() {
         if (type == EnemyType.ANGLERFISH && submerged) return "Anglerfish Lure";
         if (type == EnemyType.ANKYLOSAURUS && submerged) return "Ankylosaurus (Shell Lock)";
         if (type == EnemyType.FORGE_COLOSSUS && overheated) return "Colossus (OVERHEAT)";
+        if (type == EnemyType.TIDE_COLOSSUS && overheated) return "Tide Colossus (SURGE)";
         return enemyName;
     }
+
     public boolean consumeSteamVentForcedFlag() {
         boolean flag = steamVentForcedByPlayer;
         steamVentForcedByPlayer = false;
@@ -457,6 +461,10 @@ public class Enemy {
         steamVentPending = false;
         return flag;
     }
+    private boolean isColossus() {
+        return type == EnemyType.FORGE_COLOSSUS || type == EnemyType.TIDE_COLOSSUS;
+    }
+
     // ==========================================
 // PACKAGE-PRIVATE HOOKS FÖR EnemyAI
 // ==========================================
@@ -466,7 +474,7 @@ public class Enemy {
     int getMaxDamage() { return maxDamage; }
     int getBaseBlock() { return baseBlock; }
     int getRawArmor() { return armor; }
-    int getBossPhase() { return bossPhase; }
+    public int getBossPhase() { return bossPhase; }
     void setBossPhase(int bossPhase) { this.bossPhase = bossPhase; }
     void setSubmerged(boolean submerged) { this.submerged = submerged; }
     void setLureHp(int lureHp) { this.lureHp = lureHp; }
@@ -528,7 +536,7 @@ public class Enemy {
     public int getLureChargeStacks() { return lureChargeStacks; }
     public int getHeat() { return heat; }
     public int getMaxHeat() { return MAX_HEAT; }
-    public boolean isCriticalHeat() { return type == EnemyType.FORGE_COLOSSUS && heat >= CRITICAL_HEAT && !overheated; }
+    public boolean isCriticalHeat() { return isColossus() && heat >= CRITICAL_HEAT && !overheated; }
     public boolean isOverheated() { return overheated; }
     public int getOverheatBonusDamage() { return overheatBonusDamage; }
     public int getCreditReward() {

@@ -98,6 +98,9 @@ public class Deck {
         if (card.isWindStrikeChainCard()) {
             return countCardsMatching(CardType::isWindStrikeChainCard) >= GameBalance.MAX_WIND_STRIKE_CARDS_IN_DECK;
         }
+        if (card.isDodgeStepChainCard()) {
+            return countCardsMatching(CardType::isDodgeStepChainCard) >= GameBalance.MAX_DODGE_STEP_CARDS_IN_DECK;
+        }
         return false;
     }
 

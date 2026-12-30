@@ -11,7 +11,9 @@ public final class EnemyAI {
     // ==========================================
     public static void rollNextIntent(Enemy enemy) {
         if (enemy.isSubmerged()) {
-            int chargeStep = (enemy.getType() == EnemyType.ANKYLOSAURUS) ? 4 : 3;
+            int chargeStep = (enemy.getType() == EnemyType.ANKYLOSAURUS)
+                    ? GameBalance.ANKYLOSAURUS_SHELL_CHARGE_PER_TURN
+                    : GameBalance.ANGLERFISH_LURE_CHARGE_PER_TURN;
             enemy.setIntent(Enemy.IntentType.LURE_CHARGE, chargeStep, 0);
             return;
         }
@@ -68,17 +70,18 @@ public final class EnemyAI {
                 }
             }
 
-            case FORGE_COLOSSUS -> {
+            case FORGE_COLOSSUS, TIDE_COLOSSUS -> {
                 int phase = (turnCount - 1) % 3;
                 int totalBonus = enemy.getPermanentDamageBonus() + enemy.getOverheatBonusDamage();
                 if (phase == 0) {
-                    enemy.setIntent(Enemy.IntentType.DEFEND, 10, (enemy.getRawArmor() < 5) ? 1 : 0);
+                    enemy.setIntent(Enemy.IntentType.DEFEND, 10, (enemy.getRawArmor() < 4) ? 1 : 0);
                 } else if (phase == 1) {
-                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 8 + totalBonus, 2);
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 7 + totalBonus, 2); // 7x2 = 14 bas (skalar med +1 per Surge)
                 } else {
-                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 16 + totalBonus, 0);
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 15 + totalBonus, 0); // 15 bas (skalar med +1 per Surge)
                 }
             }
+
 
             case STARFIRE_DRAGON -> {
                 int phase = (turnCount - 1) % 4;
@@ -127,7 +130,7 @@ public final class EnemyAI {
                     enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 4 + enemy.getPermanentDamageBonus(), 2);
                 }
             }
-            case ARCH_MECHANIC -> {
+            case ARCH_MECHANIC, SOLAR_ARCHON -> {
                 int phase = (turnCount - 1) % 3;
                 if (phase == 0) {
                     enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 13, 2);
@@ -217,10 +220,24 @@ public final class EnemyAI {
         int maxDamage = enemy.getMaxDamage();
         Enemy.IntentType prevIntent = enemy.getNextIntent();
 
-        boolean isAggressiveHunter = (type == EnemyType.VELOCIRAPTOR
-                || type == EnemyType.ELECTRIC_EEL
-                || type == EnemyType.STEAM_HOUND
-                || type == EnemyType.VOID_STALKER);
+        boolean isBuffer = (type == EnemyType.TIDE_ORACLE);
+        if (isBuffer) {
+            int shieldBuff = 4 + type.getAct(); // Ger +5 Block i Akt 1–2, +7 i Akt 3, +8 i Akt 4 osv.
+            if (turnCount % 2 == 1) {
+                enemy.setIntent(Enemy.IntentType.BUFF_ALLIES, shieldBuff, 0);
+            } else {
+                int span = Math.max(1, maxDamage - minDamage + 1);
+                int dmg = minDamage + (Math.abs(roll) % span) + enemy.getPermanentDamageBonus();
+                enemy.setIntent(Enemy.IntentType.ATTACK, dmg, 0);
+            }
+            return;
+        }
+
+        boolean isAggressiveHunter = (type == EnemyType.ELECTRIC_EEL
+                || type == EnemyType.VELOCIRAPTOR
+                || type == EnemyType.CRESTED_GRYPHON
+                || type == EnemyType.VOID_STALKER
+                || type == EnemyType.STEAM_HOUND);
 
         boolean canPoison = (type == EnemyType.MORAY
                 || type == EnemyType.VENOM_VIPER
@@ -252,9 +269,10 @@ public final class EnemyAI {
 // B. Tank
         boolean isTank = (type == EnemyType.RAZOR_CRAB
                 || type == EnemyType.ENRAGED_BEAR
-                || type == EnemyType.CLOCKWORK_SCARAB
-                || type == EnemyType.TEMPLE_GOLEM
-                || type == EnemyType.STAR_PANGOLIN);
+                || type == EnemyType.MARBLE_AEGIS
+                || type == EnemyType.STAR_PANGOLIN
+                || type == EnemyType.TEMPLE_GOLEM);
+
         if (isTank) {
             if (isDefensiveOrBuff) {
                 enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + 1, (type.getAct() >= 3) ? 2 : 1);
@@ -271,9 +289,11 @@ public final class EnemyAI {
         boolean isBruiser = (type == EnemyType.REEF_SHARK
                 || type == EnemyType.DIRE_BOAR
                 || type == EnemyType.MOSS_GOLEM
-                || type == EnemyType.CLOCKWORK_SCARAB
-                || type == EnemyType.SIEGE_DRILL
                 || type == EnemyType.VOID_STALKER
+                || type == EnemyType.SOLAR_TERRAPIN
+                || type == EnemyType.SUNSTONE_SPHINX
+                || type == EnemyType.SIEGE_DRILL
+                || type == EnemyType.CLOCKWORK_SCARAB
                 || type == EnemyType.OGRE);
         if (isBruiser) {
             if (prevIntent != Enemy.IntentType.BUFF_DAMAGE && turnCount % 2 == 1 && roll < 55) {
@@ -306,8 +326,8 @@ public final class EnemyAI {
     }
 
     // ==========================================
-// 2. BOSSFASER & SPECIALMEKANIKER
-// ==========================================
+    // 2. BOSSFASER & SPECIALMEKANIKER
+    // ==========================================
     public static boolean shouldTriggerSubmergePhase(Enemy enemy) {
         EnemyType type = enemy.getType();
         return (type == EnemyType.ANGLERFISH || type == EnemyType.ANKYLOSAURUS)
@@ -322,15 +342,15 @@ public final class EnemyAI {
         enemy.setLureChargeStacks(0);
         enemy.setSubmergedTurns(0);
         if (enemy.getType() == EnemyType.ANKYLOSAURUS) {
-            enemy.setLureMaxHp(18);
-            enemy.setLureHp(18);
-            enemy.gainBlock(6);
-            enemy.setIntent(Enemy.IntentType.LURE_CHARGE, 4, 0);
+            enemy.setLureMaxHp(GameBalance.ANKYLOSAURUS_SHELL_HP);
+            enemy.setLureHp(GameBalance.ANKYLOSAURUS_SHELL_HP);
+            enemy.gainBlock(GameBalance.ANKYLOSAURUS_SUBMERGE_BLOCK);
+            enemy.setIntent(Enemy.IntentType.LURE_CHARGE, GameBalance.ANKYLOSAURUS_SHELL_CHARGE_PER_TURN, 0);
         } else {
-            enemy.setLureMaxHp(13);
-            enemy.setLureHp(13);
-            enemy.gainBlock(4);
-            enemy.setIntent(Enemy.IntentType.LURE_CHARGE, 3, 0);
+            enemy.setLureMaxHp(GameBalance.ANGLERFISH_LURE_HP);
+            enemy.setLureHp(GameBalance.ANGLERFISH_LURE_HP);
+            enemy.gainBlock(GameBalance.ANGLERFISH_SUBMERGE_BLOCK);
+            enemy.setIntent(Enemy.IntentType.LURE_CHARGE, GameBalance.ANGLERFISH_LURE_CHARGE_PER_TURN, 0);
         }
     }
 
@@ -340,7 +360,7 @@ public final class EnemyAI {
         enemy.setBossPhase(3);
         enemy.setLureHp(0);
         if (enemy.getType() == EnemyType.ANKYLOSAURUS) {
-            enemy.addPermanentDamageBonus(2); // Skalet är borta -> slåss vildare!
+            enemy.addPermanentDamageBonus(GameBalance.ANKYLOSAURUS_SURFACE_DMG_BONUS);
             enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 6 + enemy.getPermanentDamageBonus(), 2);
         } else {
             enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 5 + enemy.getLureChargeStacks(), 0);
@@ -348,7 +368,7 @@ public final class EnemyAI {
     }
 
     public static void addHeat(Enemy enemy, int amount) {
-        if (enemy.getType() != EnemyType.FORGE_COLOSSUS || amount <= 0) return;
+        if ((enemy.getType() != EnemyType.FORGE_COLOSSUS && enemy.getType() != EnemyType.TIDE_COLOSSUS) || amount <= 0) return;
         int prevHeat = enemy.getHeat();
         int newHeat = Math.min(Enemy.MAX_HEAT, prevHeat + amount);
         enemy.setHeat(newHeat);
@@ -362,13 +382,14 @@ public final class EnemyAI {
     }
 
     public static void triggerSteamVent(Enemy enemy, boolean forcedByPlayer) {
-        if (enemy.getType() != EnemyType.FORGE_COLOSSUS) return;
+        if (enemy.getType() != EnemyType.FORGE_COLOSSUS && enemy.getType() != EnemyType.TIDE_COLOSSUS) return;
         enemy.setHeat(0);
         enemy.setOverheated(false);
         enemy.setOverheatBonusDamage(0);
         enemy.setBlock(0);
-        enemy.applyArmorShred(2, 2);
-        enemy.addPermanentDamageBonus(1); // <-- Blir +1 permanent starkare efter varje Steam Vent!
+        enemy.applyArmorShred(GameBalance.FORGE_COLOSSUS_VENT_SHRED, GameBalance.FORGE_COLOSSUS_VENT_SHRED_TURNS);
+        enemy.addPermanentDamageBonus(GameBalance.FORGE_COLOSSUS_VENT_PERM_DMG);
         enemy.setSteamVentFlags(true, forcedByPlayer);
     }
+
 }

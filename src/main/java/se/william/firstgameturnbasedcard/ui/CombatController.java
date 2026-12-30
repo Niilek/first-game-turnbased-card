@@ -29,9 +29,6 @@ public class CombatController {
     private String statusBannerText = "Your Turn — Select a card to play!";
     private CombatViewBuilder.CombatViewRefs currentRefs;
     private CombatViewBuilder.ArenaBackdropCache backdropCache;
-    private Pane cachedAtmosphereLayer;
-    private Pane cachedLightingLayer;
-    private Pane cachedForegroundPropsLayer;
 
     public CombatController(
             BorderPane contentPane,
@@ -137,18 +134,19 @@ public class CombatController {
 
         switch (pClass) {
             case IRON_VANGUARD -> {
-                var preview = ClassAbilityResolver.previewBlockToThorns(player);
+                var preview = ClassAbilityResolver.previewShieldBashCrit(player);
                 if (!preview.canUse()) return;
-                int gain = preview.thornsGain();
+                int blockSpent = preview.blockCost();
+                int critGain = preview.critGain();
                 if (ClassAbilityResolver.useIronVanguardAbility(player)) {
                     SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
-                    refreshScreen("Converted " + gain + " Block → +" + gain + " Thorns!");
+                    refreshScreen("Spent " + blockSpent + " Block → +" + critGain + "% Shield Bash Crit!");
                     if (currentRefs != null && currentRefs.heroVisualNode() != null) {
                         CombatAnimator.spawnFloatingText(
                                 currentRefs.floatingTextLayer(),
                                 currentRefs.heroVisualNode(),
-                                "+" + gain + " Thorns",
-                                "#ff9e64"
+                                "+" + critGain + "% Bash Crit",
+                                "#fde047"
                         );
                     }
                 }
@@ -277,12 +275,16 @@ public class CombatController {
             heroSceneY = hb.getMinY() + hb.getHeight() / 2.0;
         }
 
-        Double targetSceneX = null, targetSceneY = null;
+        Double targetSceneX = null, targetSceneY = null, targetSceneTopY = null;
         if (targetNode != null) {
             Bounds tb = targetNode.localToScene(targetNode.getBoundsInLocal());
             targetSceneX = tb.getMinX() + tb.getWidth() / 2.0;
             targetSceneY = tb.getMinY() + tb.getHeight() / 2.0;
+            targetSceneTopY = tb.getMinY();
         }
+
+        final Double savedTargetX = targetSceneX;
+        final Double savedTargetTopY = targetSceneTopY;
 
         isCardAnimationRunning = true;
 
@@ -347,7 +349,7 @@ public class CombatController {
                                 ? currentRefs.enemyVisualMap().get(targetBefore)
                                 : null;
 
-                        if (targetBefore != null && fxTarget != null && fxLayer != null) {
+                        if (targetBefore != null && fxLayer != null && (fxTarget != null || (savedTargetX != null && savedTargetTopY != null))) {
                             int hpLost = wasSubmergedBefore
                                     ? (enemyLureHpBefore - targetBefore.getLureHp())
                                     : (enemyHpBefore - targetBefore.getHp());
@@ -355,15 +357,33 @@ public class CombatController {
                             int totalDmg = hpLost + blockLost;
 
                             if (totalDmg > 0) {
-                                CombatAnimator.playShakeAnimation(fxTarget);
-                                if (blockGained > 0 && card.getCategory() == CardType.CardCategory.COMBO) {
-                                    CombatAnimator.spawnComboText(fxLayer, fxTarget, blockGained, totalDmg);
-                                } else {
-                                    String dmgTag = wasSubmergedBefore ? "-" + totalDmg + " Shield" : "-" + totalDmg + " HP";
-                                    CombatAnimator.spawnFloatingText(fxLayer, fxTarget, dmgTag, "#f7768e");
+                                boolean wasCrit = player.consumeLastAttackWasCrit();
+                                if (fxTarget != null) {
+                                    CombatAnimator.playShakeAnimation(fxTarget);
                                 }
 
-                                // Fiendens Thorns (t.ex. Lionfish Toxic Spines) slår tillbaka på spelaren
+                                if (wasCrit && savedTargetX != null && savedTargetTopY != null) {
+                                    var ringLocal = fxLayer.sceneToLocal(savedTargetX, savedTargetTopY + 70);
+                                    CombatVfxEngine.playShockwaveRing(fxLayer, ringLocal.getX(), ringLocal.getY(), "#fde047", 3.4, 4.5);
+                                }
+
+                                if (blockGained > 0 && card.getCategory() == CardType.CardCategory.COMBO && fxTarget != null) {
+                                    CombatAnimator.spawnComboText(fxLayer, fxTarget, blockGained, totalDmg);
+                                    if (wasCrit) {
+                                        CombatAnimator.spawnFloatingText(fxLayer, fxTarget, "CRITICAL HIT!", "#fde047");
+                                    }
+                                } else {
+                                    String dmgTag = wasSubmergedBefore
+                                            ? "-" + totalDmg + (wasCrit ? " Shield CRIT!" : " Shield")
+                                            : "-" + totalDmg + (wasCrit ? " HP CRIT!" : " HP");
+                                    if (fxTarget != null) {
+                                        CombatAnimator.spawnFloatingText(fxLayer, fxTarget, dmgTag, wasCrit ? "#fde047" : "#f7768e");
+                                    } else {
+                                        CombatAnimator.spawnFloatingTextAtScene(fxLayer, savedTargetX, savedTargetTopY, dmgTag, wasCrit ? "#fde047" : "#f7768e");
+                                    }
+                                }
+
+                                // Fiendens Thorns slår tillbaka på spelaren
                                 boolean isDirectPhysicalHit = (card.getCategory() == CardType.CardCategory.ATTACK
                                         || card.getCategory() == CardType.CardCategory.COMBO
                                         || card.getCategory() == CardType.CardCategory.UTILITY_TARGET);
@@ -380,7 +400,7 @@ public class CombatController {
                                 }
                             }
 
-                            if (card.getCategory() == CardType.CardCategory.POISON) {
+                            if (card.getCategory() == CardType.CardCategory.POISON && targetBefore.isAlive() && fxTarget != null) {
                                 int poisonAdded = targetBefore.getPoison() - poisonBefore;
                                 if (poisonAdded > 0) {
                                     int resistedCount = targetBefore.getLastPoisonResistedCount();
@@ -395,15 +415,13 @@ public class CombatController {
                                     CombatAnimator.spawnFloatingText(fxLayer, fxTarget, failLabel, "#bb9af7");
                                 }
                             }
-
-                            if (wasSubmergedBefore && !targetBefore.isSubmerged()) {
+                            if (wasSubmergedBefore && !targetBefore.isSubmerged() && fxTarget != null) {
                                 String breakTag = (targetBefore.getType() == EnemyType.ANKYLOSAURUS)
                                         ? "SHELL BROKEN!"
                                         : "LURE BROKEN! SURFACING!";
                                 CombatAnimator.spawnFloatingText(fxLayer, fxTarget, breakTag, "#fde047");
                             }
                         }
-
                         if (fxHero != null && fxLayer != null) {
                             if (blockGained > 0 && card.getCategory() != CardType.CardCategory.COMBO) {
                                 CombatAnimator.playHeroBlockAnimation(fxLayer, fxHero);
@@ -417,7 +435,6 @@ public class CombatController {
                         }
                     });
                 },
-                // onSequenceComplete: lås upp kontrollerna, kolla Starfire Dragon återkomst, eller gå vidare till vinst
                 () -> {
                     isCardAnimationRunning = false;
                     if (!player.isAlive()) {
@@ -429,9 +446,8 @@ public class CombatController {
                         statusBannerText = "All portals shattered! Starfire Dragon returns to the battlefield!";
                         SoundManager.play(SoundManager.SoundEffect.ATTACK);
                     }
-
                     if (!encounter.hasAliveEnemies()) {
-                        PauseTransition winPause = new PauseTransition(Duration.millis(400));
+                        PauseTransition winPause = new PauseTransition(Duration.millis(950));
                         winPause.setOnFinished(_ -> {
                             CombatAnimator.stopAllIdleAnimations();
                             onBattleVictory.run();
@@ -441,151 +457,149 @@ public class CombatController {
                         refreshScreen(statusBannerText);
                     }
                 }
-
         );
     }
+                                    private void playCardSound (CardType card){
+            boolean isMeleeHeavyCharge = card.requiresTarget()
+                    && player.getPlayerClass() != PlayerClass.VENOMANCER;
 
-    private void playCardSound(CardType card) {
-        boolean isMeleeHeavyCharge = card.requiresTarget()
-                && player.getPlayerClass() != PlayerClass.VENOMANCER;
-
-        switch (card.getCategory()) {
-            case ATTACK, COMBO -> {
-                if (!isMeleeHeavyCharge) {
-                    SoundManager.play(SoundManager.SoundEffect.ATTACK);
+            switch (card.getCategory()) {
+                case ATTACK, COMBO -> {
+                    if (!isMeleeHeavyCharge) {
+                        SoundManager.play(SoundManager.SoundEffect.ATTACK);
+                    }
                 }
-            }
-            case BLOCK -> SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
-            case POISON -> SoundManager.play(SoundManager.SoundEffect.POISON);
-            default -> {
-                if (!isMeleeHeavyCharge) {
-                    SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
-                }
-            }
-        }
-    }
-
-    private void handleOpenInventory() {
-        if (isEnemyTurnRunning || isCardAnimationRunning || player.hasUsedItemThisBattle() || player.getInventory().isEmpty())
-            return;
-        GameDialogs.openInventoryDialog(
-                player,
-                () -> refreshScreen("Your inventory is empty!"),
-                usedItem -> {
-                    SoundManager.play(SoundManager.SoundEffect.HEAL);
-                    refreshScreen("Used " + usedItem.getItemName() + "!");
-                }
-        );
-    }
-
-    private void handleActivateDodgeBoost() {
-        if (isEnemyTurnRunning || isCardAnimationRunning || !player.isHasDodgeBoost() || player.isUsedDodgeBoost())
-            return;
-        player.activateDodgeBoost();
-        player.dodgeDoubleUsed();
-        SoundManager.play(SoundManager.SoundEffect.DODGE);
-        refreshScreen("2x Dodge Boost activated for this turn!");
-        if (currentRefs != null && currentRefs.heroVisualNode() != null) {
-            CombatAnimator.playHeroDodgeAnimation(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode());
-            CombatAnimator.spawnFloatingText(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode(), "2X DODGE ACTIVE!", "#bb9af7");
-        }
-    }
-
-    private void handleEndTurn() {
-        if (isEnemyTurnRunning || isCardAnimationRunning) return;
-        isEnemyTurnRunning = true;
-        int playerPoisonDmg = player.endTurn();
-        if (player.getPlayerClass() == PlayerClass.VENOMANCER) {
-            int totalBoardPoison = encounter.getEnemies().stream()
-                    .filter(Enemy::isAlive)
-                    .mapToInt(Enemy::getPoison)
-                    .sum();
-            int siphonBlock = Math.min(10, totalBoardPoison / 2);
-            if (siphonBlock > 0) {
-                player.addBlock(siphonBlock);
-                if (currentRefs != null && currentRefs.heroVisualNode() != null) {
-                    CombatAnimator.playHeroBlockAnimation(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode());
-                    CombatAnimator.spawnHeroShieldZoneText(
-                            currentRefs.floatingTextLayer(),
-                            currentRefs.heroVisualNode(),
-                            "+" + siphonBlock + " Toxic Siphon",
-                            "#7aa2f7"
-                    );
+                case BLOCK -> SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
+                case POISON -> SoundManager.play(SoundManager.SoundEffect.POISON);
+                default -> {
+                    if (!isMeleeHeavyCharge) {
+                        SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+                    }
                 }
             }
         }
 
-        if (playerPoisonDmg > 0) {
-            SoundManager.play(SoundManager.SoundEffect.POISON);
-        }
-        refreshScreen("Enemies' Turn...");
-        if (playerPoisonDmg > 0 && currentRefs != null && currentRefs.heroVisualNode() != null) {
-            CombatAnimator.playShakeAnimation(currentRefs.heroVisualNode());
-            CombatAnimator.spawnFloatingText(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode(), "-" + playerPoisonDmg + " Poison", "#9ece6a");
-        }
-        if (!player.isAlive()) {
-            PauseTransition defeatPause = new PauseTransition(Duration.millis(650));
-            defeatPause.setOnFinished(_ -> onPlayerDefeat.run());
-            defeatPause.play();
-            return;
-        }
-        EnemyTurnExecutor.executeEnemyTurn(
-                player,
-                encounter,
-                () -> currentRefs != null ? currentRefs.heroVisualNode() : null,
-                () -> currentRefs != null ? currentRefs.floatingTextLayer() : null,
-                () -> currentRefs != null ? currentRefs.enemyVisualMap() : Map.of(),
-                () -> currentRefs != null ? currentRefs.bannerLabel() : null,
-                this::refreshScreen,
-                () -> {
-                    if (!player.isAlive()) {
-                        onPlayerDefeat.run();
-                        return;
+        private void handleOpenInventory () {
+            if (isEnemyTurnRunning || isCardAnimationRunning || player.hasUsedItemThisBattle() || player.getInventory().isEmpty())
+                return;
+            GameDialogs.openInventoryDialog(
+                    player,
+                    () -> refreshScreen("Your inventory is empty!"),
+                    usedItem -> {
+                        SoundManager.play(SoundManager.SoundEffect.HEAL);
+                        refreshScreen("Used " + usedItem.getItemName() + "!");
                     }
-                    if (!encounter.hasAliveEnemies()) {
-                        onBattleVictory.run();
-                        return;
-                    }
+            );
+        }
 
-                    // Räkna rundor i Astral Rift om draken är borta
-                    if (encounter.isInAstralRift()) {
-                        encounter.incrementAstralRiftTurn();
-                    }
+        private void handleActivateDodgeBoost () {
+            if (isEnemyTurnRunning || isCardAnimationRunning || !player.isHasDodgeBoost() || player.isUsedDodgeBoost())
+                return;
+            player.activateDodgeBoost();
+            player.dodgeDoubleUsed();
+            SoundManager.play(SoundManager.SoundEffect.DODGE);
+            refreshScreen("2x Dodge Boost activated for this turn!");
+            if (currentRefs != null && currentRefs.heroVisualNode() != null) {
+                CombatAnimator.playHeroDodgeAnimation(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode());
+                CombatAnimator.spawnFloatingText(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode(), "2X DODGE ACTIVE!", "#bb9af7");
+            }
+        }
 
-                    // Trigga Boss Fas 2 inför spelarens nya runda (full energi & ny hand)
-                    String phaseBanner = null;
-                    for (Enemy enemy : encounter.getEnemies()) {
-                        if (enemy.shouldTriggerSubmergePhase()) {
-                            enemy.enterSubmergePhase();
-                            List<Enemy> spawnedAdds = encounter.spawnBossPhase2Adds(enemy);
-                            for (Enemy add : spawnedAdds) {
-                                enemyMaxHpMap.put(add, add.getHp());
-                            }
-                            if (enemy.getType() == EnemyType.ANKYLOSAURUS) {
-                                phaseBanner = "Ankylosaurus locks its shell! Break the armor or clear the forest adds!";
-                            } else {
-                                phaseBanner = "Anglerfish dives into the abyss! Destroy its lure or clear the depths!";
-                            }
-                            break;
+        private void handleEndTurn () {
+            if (isEnemyTurnRunning || isCardAnimationRunning) return;
+            isEnemyTurnRunning = true;
+            int playerPoisonDmg = player.endTurn();
+            if (player.getPlayerClass() == PlayerClass.VENOMANCER) {
+                int totalBoardPoison = encounter.getEnemies().stream()
+                        .filter(Enemy::isAlive)
+                        .mapToInt(Enemy::getPoison)
+                        .sum();
+                int siphonBlock = Math.min(GameBalance.VENOMANCER_TOXIC_SIPHON_MAX_BLOCK, totalBoardPoison / 2);
+                if (siphonBlock > 0) {
+                    player.addBlock(siphonBlock);
+                    if (currentRefs != null && currentRefs.heroVisualNode() != null) {
+                        CombatAnimator.playHeroBlockAnimation(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode());
+                        CombatAnimator.spawnHeroShieldZoneText(
+                                currentRefs.floatingTextLayer(),
+                                currentRefs.heroVisualNode(),
+                                "+" + siphonBlock + " Toxic Siphon",
+                                "#7aa2f7"
+                        );
+                    }
+                }
+            }
+
+            if (playerPoisonDmg > 0) {
+                SoundManager.play(SoundManager.SoundEffect.POISON);
+            }
+            refreshScreen("Enemies' Turn...");
+            if (playerPoisonDmg > 0 && currentRefs != null && currentRefs.heroVisualNode() != null) {
+                CombatAnimator.playShakeAnimation(currentRefs.heroVisualNode());
+                CombatAnimator.spawnFloatingText(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode(), "-" + playerPoisonDmg + " Poison", "#9ece6a");
+            }
+            if (!player.isAlive()) {
+                PauseTransition defeatPause = new PauseTransition(Duration.millis(650));
+                defeatPause.setOnFinished(_ -> onPlayerDefeat.run());
+                defeatPause.play();
+                return;
+            }
+            EnemyTurnExecutor.executeEnemyTurn(
+                    player,
+                    encounter,
+                    () -> currentRefs != null ? currentRefs.heroVisualNode() : null,
+                    () -> currentRefs != null ? currentRefs.floatingTextLayer() : null,
+                    () -> currentRefs != null ? currentRefs.enemyVisualMap() : Map.of(),
+                    () -> currentRefs != null ? currentRefs.bannerLabel() : null,
+                    this::refreshScreen,
+                    () -> {
+                        if (!player.isAlive()) {
+                            onPlayerDefeat.run();
+                            return;
                         }
-                        if (enemy.getType() == EnemyType.STARFIRE_DRAGON
-                                && !encounter.hasTriggeredAstralRift()
-                                && !encounter.isInAstralRift()
-                                && enemy.isAlive()
-                                && enemy.getHp() <= (enemy.getType().getMaxHp() / 2)) {
-                            encounter.enterAstralRift(enemy);
-                            for (Enemy portal : encounter.getEnemies()) {
-                                enemyMaxHpMap.putIfAbsent(portal, portal.getHp());
-                            }
-                            phaseBanner = "Starfire Dragon vanishes into the Astral Rift! Shatter the 3 portals!";
-                            break;
+                        if (!encounter.hasAliveEnemies()) {
+                            onBattleVictory.run();
+                            return;
                         }
-                    }
 
-                    isEnemyTurnRunning = false;
-                    player.startNewTurn();
-                    refreshScreen(phaseBanner != null ? phaseBanner : "Your Turn — Choose your action!");
-                }
-        );
+                        // Räkna rundor i Astral Rift om draken är borta
+                        if (encounter.isInAstralRift()) {
+                            encounter.incrementAstralRiftTurn();
+                        }
+
+                        // Trigga Boss Fas 2 inför spelarens nya runda (full energi & ny hand)
+                        String phaseBanner = null;
+                        for (Enemy enemy : encounter.getEnemies()) {
+                            if (enemy.shouldTriggerSubmergePhase()) {
+                                enemy.enterSubmergePhase();
+                                List<Enemy> spawnedAdds = encounter.spawnBossPhase2Adds(enemy);
+                                for (Enemy add : spawnedAdds) {
+                                    enemyMaxHpMap.put(add, add.getHp());
+                                }
+                                if (enemy.getType() == EnemyType.ANKYLOSAURUS) {
+                                    phaseBanner = "Ankylosaurus locks its shell! Break the armor or clear the forest adds!";
+                                } else {
+                                    phaseBanner = "Anglerfish dives into the abyss! Destroy its lure or clear the depths!";
+                                }
+                                break;
+                            }
+                            if (enemy.getType() == EnemyType.STARFIRE_DRAGON
+                                    && !encounter.hasTriggeredAstralRift()
+                                    && !encounter.isInAstralRift()
+                                    && enemy.isAlive()
+                                    && enemy.getHp() <= (enemy.getType().getMaxHp() / 2)) {
+                                encounter.enterAstralRift(enemy);
+                                for (Enemy portal : encounter.getEnemies()) {
+                                    enemyMaxHpMap.putIfAbsent(portal, portal.getHp());
+                                }
+                                phaseBanner = "Starfire Dragon vanishes into the Astral Rift! Shatter the 3 portals!";
+                                break;
+                            }
+                        }
+
+                        isEnemyTurnRunning = false;
+                        player.startNewTurn();
+                        refreshScreen(phaseBanner != null ? phaseBanner : "Your Turn — Choose your action!");
+                    }
+            );
+        }
     }
-}

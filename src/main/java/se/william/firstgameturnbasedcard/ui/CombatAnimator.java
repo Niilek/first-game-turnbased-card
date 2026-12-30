@@ -667,7 +667,6 @@ public class CombatAnimator {
         }
     }
 
-
     /**
      * Skapar ett markspår av partiklar som anpassar färg och beteende efter arenans Biome!
      */
@@ -682,11 +681,12 @@ public class CombatAnimator {
         var footPos = vfxLayer.sceneToLocal(bounds.getCenterX(), bounds.getMaxY() - 12);
 
         Color primaryColor = switch (biome != null ? biome : se.william.firstgameturnbasedcard.model.Biome.FOREST) {
-            case OCEAN -> Color.rgb(125, 211, 252, 0.55);    // Vattenbubblor & havsskum
-            case FOREST -> Color.rgb(163, 145, 113, 0.52);   // Skogsjord & mossa
-            case FORGE -> Color.rgb(251, 146, 60, 0.72);     // Glödande smedjegnistor
+            case OCEAN -> Color.rgb(125, 211, 252, 0.55);      // Vattenbubblor & havsskum
+            case FOREST -> Color.rgb(163, 145, 113, 0.52);     // Skogsjord & mossa
+            case METROPOLIS -> Color.rgb(250, 204, 21, 0.52);  // Gyllene solstoft & marmordamm
+            case FORGE -> Color.rgb(251, 146, 60, 0.72);       // Glödande smedjegnistor
             case TEMPLE, SPACE -> Color.rgb(192, 132, 252, 0.60); // Astralt stjärndamm
-            case MOUNTAIN -> Color.rgb(203, 213, 225, 0.50); // Grus & klippdamm
+            case MOUNTAIN -> Color.rgb(203, 213, 225, 0.50);   // Grus & klippdamm
         };
 
         boolean risesLikeBubbles = (biome == se.william.firstgameturnbasedcard.model.Biome.OCEAN
@@ -804,183 +804,233 @@ public class CombatAnimator {
         tremor.play();
     }
 
+    private static void pushExistingColumnUp(Pane layer, String columnKey, double stepY) {
+        if (layer == null || columnKey == null) return;
+        for (Node child : layer.getChildren()) {
+            if (columnKey.equals(child.getUserData())) {
+                child.setLayoutY(child.getLayoutY() - stepY);
+            }
+        }
+    }
+
+    private static String resolveColumnKey(Node targetNode, String explicitKey) {
+        if (explicitKey != null) return explicitKey;
+        if (targetNode == null) return "GLOBAL_COL";
+        if (targetNode == currentHeroSprite || (targetNode.getUserData() != null && targetNode.getUserData() == currentHeroSprite)) {
+            return "HERO_MAIN_COL";
+        }
+        // Använd ungefärlig X-position (avrundad till 60px) så samma fiende/kolumn alltid delar kö även efter refreshScreen!
+        var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
+        int bucketX = (int) Math.round(bounds.getCenterX() / 60.0);
+        return "COL_X_" + bucketX;
+    }
+
     public static void spawnPlayerCenterText(Pane floatingTextLayer, String text, String colorHex) {
         if (floatingTextLayer == null) return;
 
-        HBox badge = buildFloatingBadge(text, colorHex);
-        badge.setUserData("PLAYER_CENTER");
+        String colKey = "PLAYER_CENTER";
+        pushExistingColumnUp(floatingTextLayer, colKey, 30.0);
 
-        long existing = floatingTextLayer.getChildren().stream()
-                .filter(n -> "PLAYER_CENTER".equals(n.getUserData()))
-                .count();
+        HBox badge = buildFloatingBadge(text, colorHex);
+        badge.setUserData(colKey);
 
         double w = floatingTextLayer.getWidth() > 10 ? floatingTextLayer.getWidth() : 1580;
         double h = floatingTextLayer.getHeight() > 10 ? floatingTextLayer.getHeight() : 620;
+        double estimatedWidth = Math.max(120, text.length() * 10.5 + 24);
 
-        double estimatedWidth = Math.max(130, text.length() * 9.5 + 48);
-        double staggerX = (existing % 2 == 0) ? 0 : 18;
-
-        badge.setLayoutX((w * 0.40) - (estimatedWidth / 2.0) + staggerX);
-        badge.setLayoutY((h * 0.46) - (existing * 44));
+        badge.setLayoutX((w * 0.36) - (estimatedWidth / 2.0));
+        badge.setLayoutY(h * 0.44);
 
         floatingTextLayer.getChildren().add(badge);
         animateBadgeFloat(floatingTextLayer, badge);
     }
+
     public static void spawnComboText(Pane floatingTextLayer, Node targetNode, int blockGained, int dmgDealt) {
         if (floatingTextLayer == null || targetNode == null) return;
 
-        Label blkIcon = new Label("⛨");
-        blkIcon.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
-        Label blkTxt = new Label("+" + blockGained + " Block");
-        blkTxt.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
+        String colKey = resolveColumnKey(targetNode, null);
+        pushExistingColumnUp(floatingTextLayer, colKey, 32.0);
 
-        Label sep = new Label("|");
-        sep.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #94a3b8; -fx-padding: 0 4 0 4;");
+        Label blkTxt = new Label("⛨ +" + blockGained);
+        blkTxt.setStyle("-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
+        blkTxt.setEffect(createCrispTextOutline());
 
-        Label dmgIcon = new Label("⚔");
-        dmgIcon.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
-        Label dmgTxt = new Label("-" + dmgDealt + " HP");
-        dmgTxt.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
+        Label sep = new Label("•");
+        sep.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0;");
+        sep.setEffect(createCrispTextOutline());
 
-        HBox badge = new HBox(5, blkIcon, blkTxt, sep, dmgIcon, dmgTxt);
-        badge.setAlignment(Pos.CENTER);
-        badge.setPadding(new Insets(5, 14, 5, 14));
-        badge.setStyle(
-                "-fx-background-color: rgba(16, 18, 28, 0.94); "
-                        + "-fx-border-color: #bb9af7; "
-                        + "-fx-border-width: 1.8; "
-                        + "-fx-border-radius: 14; "
-                        + "-fx-background-radius: 14;"
-        );
-        badge.setUserData(targetNode);
+        Label dmgTxt = new Label("⚔ -" + dmgDealt);
+        dmgTxt.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #f7768e;");
+        dmgTxt.setEffect(createCrispTextOutline());
 
-        long existingForTarget = floatingTextLayer.getChildren().stream()
-                .filter(n -> targetNode.equals(n.getUserData()))
-                .count();
+        HBox row = new HBox(6, blkTxt, sep, dmgTxt);
+        row.setAlignment(Pos.CENTER);
+        row.setMouseTransparent(true);
+        row.setUserData(colKey);
 
-        double estimatedWidth = 210.0;
-
+        double estimatedWidth = 175.0;
         var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
-        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0);
-        double startY = bounds.getMinY() - 34 - (existingForTarget * 38);
+        var localPos = floatingTextLayer.sceneToLocal(
+                bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0),
+                bounds.getMinY() - 26.0
+        );
+        row.setLayoutX(Math.max(12, localPos.getX()));
+        row.setLayoutY(Math.max(16, localPos.getY()));
 
-        var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
-        badge.setLayoutX(Math.max(12, localPos.getX()));
-        badge.setLayoutY(Math.max(12, localPos.getY()));
-
-        floatingTextLayer.getChildren().add(badge);
-        animateBadgeFloat(floatingTextLayer, badge);
+        floatingTextLayer.getChildren().add(row);
+        animateBadgeFloat(floatingTextLayer, row);
     }
 
     public static void spawnFloatingText(Pane floatingTextLayer, Node targetNode, String text, String colorHex) {
         if (floatingTextLayer == null || targetNode == null) return;
 
+        String colKey = resolveColumnKey(targetNode, null);
+        boolean isHero = "HERO_MAIN_COL".equals(colKey);
+        pushExistingColumnUp(floatingTextLayer, colKey, 30.0);
+
         HBox badge = buildFloatingBadge(text, colorHex);
-        badge.setUserData(targetNode);
+        badge.setUserData(colKey);
 
-        long existingForTarget = floatingTextLayer.getChildren().stream()
-                .filter(n -> targetNode.equals(n.getUserData()))
-                .count();
-
-        double estimatedWidth = Math.max(115, text.length() * 9.5 + 44);
-
-        // Ren vertikal stapel centrerad rakt ovanför karaktären/HP-baren (ingen horisontell spridning)
+        double estimatedWidth = Math.max(110, text.length() * 10.5 + 24);
         var bounds = targetNode.localToScene(targetNode.getBoundsInLocal());
-        double centerX = bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0);
-        double startY = bounds.getMinY() - 34 - (existingForTarget * 38);
 
-        var localPos = floatingTextLayer.sceneToLocal(centerX, startY);
+        // För hjälten: placera snett till höger om hjälten så det ALDRIG krockar med HeroBuffBar ovanför huvudet!
+        double targetCenterX = isHero
+                ? (bounds.getMaxX() + 18.0)
+                : (bounds.getMinX() + (bounds.getWidth() / 2.0) - (estimatedWidth / 2.0));
+        double startY = isHero
+                ? (bounds.getCenterY() - 36.0)
+                : (bounds.getMinY() - 26.0);
+
+        var localPos = floatingTextLayer.sceneToLocal(targetCenterX, startY);
         badge.setLayoutX(Math.max(12, localPos.getX()));
-        badge.setLayoutY(Math.max(12, localPos.getY()));
+        badge.setLayoutY(Math.max(16, localPos.getY()));
+
+        floatingTextLayer.getChildren().add(badge);
+        animateBadgeFloat(floatingTextLayer, badge);
+    }
+    public static void spawnFloatingTextAtScene(Pane floatingTextLayer, double sceneX, double sceneTopY, String text, String colorHex) {
+        if (floatingTextLayer == null) return;
+
+        int bucketX = (int) Math.round(sceneX / 60.0);
+        String colKey = "COL_X_" + bucketX;
+        pushExistingColumnUp(floatingTextLayer, colKey, 30.0);
+
+        HBox badge = buildFloatingBadge(text, colorHex);
+        badge.setUserData(colKey);
+
+        double estimatedWidth = Math.max(110, text.length() * 10.5 + 24);
+        var localPos = floatingTextLayer.sceneToLocal(sceneX - (estimatedWidth / 2.0), sceneTopY - 26.0);
+        badge.setLayoutX(Math.max(12, localPos.getX()));
+        badge.setLayoutY(Math.max(16, localPos.getY()));
 
         floatingTextLayer.getChildren().add(badge);
         animateBadgeFloat(floatingTextLayer, badge);
     }
 
     /**
-     * Placerar block- och skadenummer i en prydlig vertikal stapel strax framför hjälten,
-     * precis ovanför skölden (bounds.getMaxX() - 12).
+     * Placerar block- och skadenummer i samma rena kolumn strax framför hjälten (ovanför skölden),
+     * så att sköld- och skadenummer alltid staplas prydligt i tidsordning utan överlapp.
      */
     public static void spawnHeroShieldZoneText(Pane floatingTextLayer, Node heroNode, String text, String colorHex) {
         if (floatingTextLayer == null || heroNode == null) return;
 
+        String zoneKey = "HERO_MAIN_COL";
+        pushExistingColumnUp(floatingTextLayer, zoneKey, 30.0);
+
         HBox badge = buildFloatingBadge(text, colorHex);
-        String zoneKey = "HERO_SHIELD_ZONE";
         badge.setUserData(zoneKey);
 
-        long existingInZone = floatingTextLayer.getChildren().stream()
-                .filter(n -> zoneKey.equals(n.getUserData()))
-                .count();
-
-        double estimatedWidth = Math.max(115, text.length() * 9.5 + 44);
-
         var bounds = heroNode.localToScene(heroNode.getBoundsInLocal());
-        double shieldCenterX = bounds.getMaxX() - 12.0; // Samma X som skölden i playHeroBlockAnimation
-        double shieldTopY = bounds.getCenterY() - 78.0 - (existingInZone * 38.0); // Precis ovanför skölden
+        double shieldX = bounds.getMaxX() + 18.0;
+        double shieldTopY = bounds.getCenterY() - 36.0;
 
-        var localPos = floatingTextLayer.sceneToLocal(shieldCenterX - (estimatedWidth / 2.0), shieldTopY);
+        var localPos = floatingTextLayer.sceneToLocal(shieldX, shieldTopY);
         badge.setLayoutX(Math.max(12, localPos.getX()));
-        badge.setLayoutY(Math.max(12, localPos.getY()));
+        badge.setLayoutY(Math.max(16, localPos.getY()));
 
         floatingTextLayer.getChildren().add(badge);
         animateBadgeFloat(floatingTextLayer, badge);
     }
 
+    private static DropShadow createCrispTextOutline() {
+        DropShadow outline = new DropShadow(4, Color.rgb(8, 10, 18, 0.98));
+        outline.setSpread(0.72);
+        return outline;
+    }
+
     private static HBox buildFloatingBadge(String text, String colorHex) {
         String lower = text.toLowerCase();
-        String glyph = "✦";
-        if (lower.contains("hp")) glyph = "⚔";
-        else if (lower.contains("block")) glyph = "⛨";
+        boolean isCrit = lower.contains("crit");
+
+        String glyph = "";
+        if (lower.contains("hp") || isCrit) glyph = "⚔";
+        else if (lower.contains("block") || lower.contains("siphon")) glyph = "⛨";
         else if (lower.contains("poison")) glyph = "☠";
         else if (lower.contains("dodge")) glyph = "»";
         else if (lower.contains("resist")) glyph = "🛡";
         else if (lower.contains("energy")) glyph = "⚡";
         else if (lower.contains("armor")) glyph = "◈";
-        else if (lower.contains("card")) glyph = "🃏";
 
-        Label iconLbl = new Label(glyph);
-        iconLbl.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
-        Label textLbl = new Label(text);
-        textLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-        HBox badge = new HBox(6, iconLbl, textLbl);
-        badge.setAlignment(Pos.CENTER);
-        badge.setPadding(new Insets(5, 13, 5, 11));
-        badge.setStyle(
-                "-fx-background-color: rgba(16, 18, 28, 0.94); "
-                        + "-fx-border-color: " + colorHex + "; "
-                        + "-fx-border-width: 1.8; "
-                        + "-fx-border-radius: 14; "
-                        + "-fx-background-radius: 14;"
-        );
-        badge.setEffect(new DropShadow(8, Color.color(0, 0, 0, 0.75)));
-        return badge;
+        String displayText = isCrit ? ("★ " + text.toUpperCase() + " ★") : text;
+        String effectiveColor = isCrit ? "#fde047" : colorHex;
+        double fontSize = isCrit ? 24.0 : 19.5;
+
+        HBox row = new HBox(5);
+        row.setAlignment(Pos.CENTER);
+        row.setMouseTransparent(true);
+
+        if (!glyph.isEmpty()) {
+            Label iconLbl = new Label(glyph);
+            iconLbl.setStyle("-fx-font-size: " + (fontSize - 1) + "px; -fx-font-weight: bold; -fx-text-fill: " + effectiveColor + ";");
+            iconLbl.setEffect(createCrispTextOutline());
+            row.getChildren().add(iconLbl);
+        }
+
+        Label textLbl = new Label(displayText);
+        textLbl.setStyle("-fx-font-size: " + fontSize + "px; -fx-font-weight: bold; -fx-text-fill: " + effectiveColor + ";");
+
+        if (isCrit) {
+            DropShadow critGlow = new DropShadow(14, Color.web("#f59e0b", 0.95));
+            critGlow.setSpread(0.35);
+            critGlow.setInput(createCrispTextOutline());
+            textLbl.setEffect(critGlow);
+        } else {
+            textLbl.setEffect(createCrispTextOutline());
+        }
+
+        row.getChildren().add(textLbl);
+        return row;
     }
 
     private static void animateBadgeFloat(Pane floatingTextLayer, HBox badge) {
-        badge.setScaleX(0.75);
-        badge.setScaleY(0.75);
+        boolean isCrit = badge.getChildren().stream()
+                .anyMatch(n -> n instanceof Label l && l.getText().contains("CRIT"));
 
-        // Poppar in lite över 100% för tydligare läsbarhet vid träff
-        ScaleTransition popOver = new ScaleTransition(Duration.millis(95), badge);
-        popOver.setToX(1.12);
-        popOver.setToY(1.12);
+        badge.setScaleX(isCrit ? 0.65 : 0.82);
+        badge.setScaleY(isCrit ? 0.65 : 0.82);
+
+        // Snärtig pop-in (extra punch på Crit!)
+        ScaleTransition popOver = new ScaleTransition(Duration.millis(110), badge);
+        popOver.setToX(isCrit ? 1.24 : 1.08);
+        popOver.setToY(isCrit ? 1.24 : 1.08);
         popOver.setInterpolator(Interpolator.EASE_OUT);
 
-        ScaleTransition settle = new ScaleTransition(Duration.millis(90), badge);
+        ScaleTransition settle = new ScaleTransition(Duration.millis(100), badge);
         settle.setToX(1.0);
         settle.setToY(1.0);
         settle.setInterpolator(Interpolator.EASE_IN);
 
         SequentialTransition popIn = new SequentialTransition(popOver, settle);
 
-        // Glider sakta uppåt under 3.2 sekunder
-        TranslateTransition floatUp = new TranslateTransition(Duration.millis(3200), badge);
-        floatUp.setByY(-46);
+        // Glider sakta uppåt i 2.7 sekunder som en rullande stridslogg
+        TranslateTransition floatUp = new TranslateTransition(Duration.millis(2700), badge);
+        floatUp.setByY(-48);
         floatUp.setInterpolator(Interpolator.EASE_OUT);
 
-        // Ligger helt tydlig i 2.3s så du hinner läsa exakta skadan innan den fadar
-        PauseTransition holdVisible = new PauseTransition(Duration.millis(2300));
-        FadeTransition fade = new FadeTransition(Duration.millis(900), badge);
+        // Håller sig helt skarp i 1.6s så man hinner läsa varje siffra, därefter mjuk fade i 1.1s
+        PauseTransition holdVisible = new PauseTransition(Duration.millis(1600));
+        FadeTransition fade = new FadeTransition(Duration.millis(1100), badge);
         fade.setFromValue(1.0);
         fade.setToValue(0.0);
 
@@ -988,4 +1038,5 @@ public class CombatAnimator {
         anim.setOnFinished(_ -> floatingTextLayer.getChildren().remove(badge));
         anim.play();
     }
+
 }

@@ -1,65 +1,56 @@
-PROJECT_ARCHITECTURE.txt - Evolution Ascendant (Uppdaterad 2026-12-28)
-
-0. REGLER FÖR AI-HJÄLP I DETTA PROJEKT
-- Håll refaktorering, prestandafix och spelbalans isär (en sak per commit).
-- Behåll befintliga publika metoder/signaturer där det går så få filer påverkas.
-- Dubbelkolla exakta metodnamn mot bifogade .java-filer — anta inget som inte syns i koden.
-- Ge fullständiga filer eller tydliga, avgränsade utdrag (minimera manuellt klipp-och-klistra).
-- Påminn om att uppdatera relevant rad i docs/ai/ (PROJECT_ARCHITECTURE.txt / GAME_BALANCE.txt / ASSETS_MANIFEST.txt) vid ändringar.
-
+PROJECT_ARCHITECTURE.txt - Evolution Ascendant (Uppdaterad 2026-12-29)
+1. REGLER FÖR AI-HJÄLP I DETTA PROJEKT
+• Håll refaktorering, prestandafix och spelbalans isär (en sak per commit).
+• Behåll befintliga publika metoder/signaturer där det går så få filer påverkas.
+• Dubbelkolla exakta metodnamn mot bifogade .java-filer — anta inget som inte syns i koden.
+• Ge fullständiga filer eller tydliga, avgränsade utdrag (minimera manuellt klipp-och-klistra).
+• Påminn om att uppdatera relevant rad i docs/ai/ (PROJECT_ARCHITECTURE.txt / GAME_BALANCE.txt / ASSETS_MANIFEST.txt) vid ändringar.
 1. ÖVERSIKT & TECH STACK
-- Speltitel: Evolution Ascendant (first-game-turnbased-card)
-- Tech Stack: Java 25, JavaFX 21.0.6, Maven + maven-shade-plugin
-- Entry Points: Launcher -> HelloApplication -> GameUI (skalar 1580x840 med Scale, fångar F11/Alt+Enter, applicerar MetaProgression & DevLauncherConfig)
-
+• Speltitel: Evolution Ascendant (first-game-turnbased-card)
+• Tech Stack: Java 25, JavaFX 21.0.6, Maven + maven-shade-plugin
+• Entry Points: Launcher -> HelloApplication -> GameUI (skalar 1580x840 med Scale, fångar F11/Alt+Enter, applicerar MetaProgression & DevLauncherConfig)
 2. VEM ANROPAR VEM (Kärnkedjor & beroenden)
-- Skärmflöde & Run-state (nav):
-  GameUI -> StartScreen -> TutorialScreen -> CardDraftScreen (klassval + kortdraft)
-  GameUI -> CombatController (strid) | PathChoiceScreen -> RestScreen / ShopScreen
-  GameUI -> VictoryOverlay -> DodgeCashInScreen / BossRelicRewardScreen / CampaignVictoryScreen / GameOverScreen
-  GameUI -> MetaUpgradeDialog (Astral Evolution Vault med gratis respec), GameDialogs (deck viewer, burn/upgrade) & MechanicsOverlay ('?')
-- Stridsloop & UI-rendering:
-  CombatController -> CombatViewBuilder -> CombatArenaComponents, CombatBottomBar, EnemyArenaNode & CardView
-  CombatBottomBar -> ClassAbilityResolver (hämtar AbilityUIState, ikon, text & tooltip)
-  EnemyArenaNode -> SpriteLoader, CombatAnimator & UIUtils (intent, debuffs, Heat, HP, tooltips)
-  CombatAnimator & CombatVfxEngine -> SpriteLoader & SoundManager (3-stegs melee-charge/impact/klösmärken, Venomancer ranged spit, biome-markspår)
-  CardView -> GameBalance, UIUtils & SpriteLoader (ikonrader, Shifting Armor, full-art)
-- Modell & Regelkällor (single source of truth):
-  ActTheme & Biome -> styr akt-namn, bakgrunder, musik & standardbiotoper (OCEAN, FOREST, FORGE, SPACE)
-  EncounterLogic -> styr level/akt, CP-tak, 3-fienders Elite-formationer, Astral Rift (engångsspärr + Wisp-slukning) & Boss Fas 2/Steam Vent-spawns
-  Player, Deck & MetaProgression -> äger HP, energi, Dodge, Armor, combatBonusArmor, permanentTurnStartBlock, inventory, klassfiltrerade kortpooler & permanenta meta-bonusar
-  Enemy, EnemyAI & EnemyTurnExecutor -> äger intent-rullning, Elite-passiver (Thorns, Blood Frenzy, Overclock, Apex Predator), Forge Colossus Heat/Steam Vent, submerge & auras
-  CardType, CardEffectResolver, ClassAbilityResolver & GameBalance -> äger kortvärden, klass-abilities, energiskalad Toxic Splash, formler, priser & tak
-
+• Skärmflöde & Run-state (nav):
+GameUI -> StartScreen -> TutorialScreen -> CardDraftScreen (klassval + kortdraft, eller laddning av sparad BuildSnapshot)
+GameUI -> CombatController (strid) | PathChoiceScreen -> RestScreen / ShopScreen
+GameUI -> VictoryOverlay -> DodgeCashInScreen / BossRelicRewardScreen / CampaignVictoryScreen / GameOverScreen
+GameUI -> MetaUpgradeDialog (Astral Evolution Vault med gratis respec), GameDialogs (deck viewer, burn/upgrade) & MechanicsOverlay ('?')
+• Stridsloop & UI-rendering:
+CombatController -> CombatViewBuilder -> CombatArenaComponents, CombatBottomBar, EnemyArenaNode & CardView
+CombatBottomBar -> ClassAbilityResolver (hämtar AbilityUIState, ikon, text & tooltip)
+EnemyArenaNode -> SpriteLoader, CombatAnimator & UIUtils (intent, debuffs, Heat, HP, tooltips)
+CombatAnimator & CombatVfxEngine -> SpriteLoader & SoundManager (3-stegs melee-charge/impact/klösmärken, Venomancer ranged spit, biome-markspår)
+CardView -> GameBalance, UIUtils & SpriteLoader (ikonrader, Shifting Armor, full-art)
+• Modell & Regelkällor (single source of truth):
+ActTheme & Biome -> styr akt-namn, bakgrunder, musik & standardbiotoper (OCEAN, FOREST, METROPOLIS, SPACE, FORGE m.fl.)
+EncounterLogic -> styr level/akt, CP-tak, 3-fienders Elite-formationer, Astral Rift (engångsspärr + Wisp-slukning) & Boss Fas 2/Tidal Surge-spawns
+Player, Deck & MetaProgression -> äger HP, energi, Dodge, Armor, combatBonusArmor, permanentTurnStartBlock, crit-multiplikatorer, inventory, klassfiltrerade kortpooler & dynamiskt låsta meta-bonusar
+Enemy, EnemyAI & EnemyTurnExecutor -> äger intent-rullning, Elite-passiver (Thorns, Blood Frenzy, Overclock, Apex Predator), Tide/Forge Colossus Surge/Heat, submerge & auras
+CardType, CardEffectResolver, ClassAbilityResolver & GameBalance -> äger kortvärden, klass-abilities, energiskalad Toxic Splash, formler, priser & tak
 3. KÄRNFILER & SENASTE STATUS
-- MetaProgression.java & MetaUpgradeDialog.java: Lokal sparning i ~/.firstgameturnbasedcard/meta.properties med Astral Shards, 5 permanenta stat-uppgraderingar (inkl. Vanguard Bulwark Start-Block och 1-rank Reinforced Plating) samt gratis obegränsad Respec.
-- EnemyAI.java, Enemy.java & ClassAbilityResolver.java: All fiende-AI/intent-rullning, unika Elite-mekaniker samt klass-abilities (inkl. UI-tillstånd och tooltips) ligger samlade i egna modellklasser.
-- CombatViewBuilder.java, CombatController.java, ArenaAtmosphereEffect.java & CardView.java: Cachad ArenaBackdropCache per strid (bakgrundsblur, belysning, props och partikel-timelines skapas 1x/strid) samt CacheHint.SPEED på CardView.
-- SpriteLoader.java, CombatAnimator.java & CombatVfxEngine.java: Klass- och akt-specifika evolutions-sprites med poseshifts (_attack, _bash, _impact), 3-stegs melee-charge med biome-markspår och 3 röda klösmärken, samt separat Venomancer ranged-spott.
-- SoundManager.java: Automatisk laddning av multi-variant SFX-pooler (_2, _3, _4) med pitch-variation, separerade sköldbuffar (SHIELD_BUFF) från sköldblock (BLOCK) samt charge-fotsteg (CHARGE_RUN).
-- Player.java, Deck.java & CardEffectResolver.java: Strikt klassfiltrering i Deck.isAllowedForClass(), passiv Wind Charge-Block för Phantom Dancer, energiskalad Toxic Splash med Venom Charge-förbrukning för Venomancer, combatBonusArmor och Shifting Armor (⇄) + Thorns.
-- CardType.java & GameBalance.java: Samlade balanskonstanter, turn-1 startblock, Iron Retaliation-trappa och ARMOR_1 -> ARMOR_2 -> ARMOR_3.
-- EncounterLogic.java & EnemyTurnExecutor.java: MAX_ACTS = 4, CP-tak på vanliga strider, 3-fienders synergi-Elites, Boss Fas 2-spawns, Astral Rift (med engångsspärr & Wisp-devour) och Forge Colossus Steam Vent-spawns.
-- ShopScreen.java & BossRelicRewardScreen.java: Gear-kedja (Chainmail -> Dragon Scale), Burn/Upgrade-kort, boss-relikval och övergångsbakgrund.
-- BalanceSimulator.java: Fristående headless-simulator som kör 300 runs per klass och meta-preset (Safe vs. Greedy path) för snabb balansverifiering. (köper inte i shoppen i nuläget)
-- CombatAnimator.java, UIUtils.java, SpriteLoader.java & SoundManager.java: Centralt register (stopAllIdleAnimations / hideAndClearAllTooltips) som stoppar alla oändliga idle-/skugg-/bubbel-animationer, DoubleBindings och Tooltip-popups vid refreshScreen() och stridsslut, CacheHint.SPEED på animerade fiendesprites, resurs-path-cache i SpriteLoader samt single-thread ExecutorService i SoundManager.
-- CombatAnimator.java, ArenaAtmosphereEffect.java, CombatController.java, GameUI.java, UIUtils.java, SpriteLoader.java & SoundManager.java: Centralt animation- och resursregister (stopAllIdleAnimations / hideAndClearAllTooltips / disposeBattleBackdrop) som stoppar alla INDEFINITE-loopar (idle, skugga, orb/HP-bubblor, förgrunds-props), DoubleBindings och Tooltip-popups vid refreshScreen() och stridsslut, CacheHint.SPEED på animerade sprites, resurs-path-cache i SpriteLoader samt single-thread ExecutorService i SoundManager.
-
+• MetaProgression.java & MetaUpgradeDialog.java: Lokal sparning i ~/.firstgameturnbasedcard/meta.properties med Astral Shards, 7 stat-uppgraderingar (inkl. Keen Instincts Crit Chance, Lethal Precision Crit Damage, Vanguard Bulwark Start-Block), gratis obegränsad Respec samt dynamiskt rank-lås (Rank 2 låses upp vid Akt 4 Clear eller 550 intjänade Shards; Rank 3 efter Akt 4 Clear).
+• EnemyAI.java, Enemy.java & ClassAbilityResolver.java: All fiende-AI/intent-rullning, unika Elite-mekaniker samt klass-abilities (Shield Charge, Preparation, Toxic Splash inkl. UI-tillstånd och tooltips) ligger samlade i egna modellklasser.
+• CombatViewBuilder.java, CombatController.java, ArenaAtmosphereEffect.java & CardView.java: Cachad ArenaBackdropCache per strid (bakgrundsblur, belysning, props och partikel-timelines skapas 1x/strid) samt CacheHint.SPEED på CardView.
+• SpriteLoader.java, CombatAnimator.java & CombatVfxEngine.java: Klass- och akt-specifika evolutions-sprites med poseshifts (_attack, _bash, _impact), 3-stegs melee-charge med biome-markspår och 3 röda klösmärken, samt separat Venomancer ranged-spott.
+• SoundManager.java: Automatisk laddning av multi-variant SFX-pooler (_2, _3, _4) med pitch-variation, separerade sköldbuffar (SHIELD_BUFF) från sköldblock (BLOCK) samt charge-fotsteg (CHARGE_RUN).
+• Player.java, Deck.java & CardEffectResolver.java: Strikt klassfiltrering i Deck.isAllowedForClass(), lek-tak (inkl. MAX_DODGE_STEP_CARDS_IN_DECK = 2), Wind Cushion + passiv Wind Charge-Block för Phantom Dancer, energiskalad Toxic Splash med Venom Charge-förbrukning för Venomancer, combatBonusArmor och Shifting Armor (⇄) + permanent strids-Crit.
+• CardType.java & GameBalance.java: Samlade balanskonstanter, turn-1 startblock, Shield Charge-trappa (8/12/16 Blk -> 20/30/40% Crit) och ARMOR_1 -> ARMOR_2 (+2 Armor) -> ARMOR_3.
+• EncounterLogic.java & EnemyTurnExecutor.java: MAX_ACTS = 4 (utökas till 9 i etapper), Sunspire Metropolis i Akt 3 (Tide Colossus), CP-tak på vanliga strider, 3-fienders synergi-Elites, Boss Fas 2-spawns, Astral Rift (med engångsspärr & Wisp-devour) och Tidal Surge / Steam Vent-spawns.
+• ShopScreen.java & BossRelicRewardScreen.java: Gear-kedja (Chainmail -> Dragon Scale), Burn/Upgrade-kort, boss-relikval (max 1 av varje stat-relik per run inkl. Zephyr Swiftness +4% Dodge / +3% Crit) och övergångsbakgrund.
+• BalanceSimulator.java: Fristående headless-simulator som kör 300 runs per klass genom hela 7-stegs Meta-trappan (Greedy vs. Safe path inkl. shop-köp, kortuppgraderingar och Dodge Cash-In) samt en 3-vägs Boss-relik-jämförelse.
+• CombatAnimator.java, ArenaAtmosphereEffect.java, CombatController.java, GameUI.java, UIUtils.java, SpriteLoader.java & SoundManager.java: Centralt animation- och resursregister (stopAllIdleAnimations / hideAndClearAllTooltips / disposeBattleBackdrop) som stoppar alla INDEFINITE-loopar (idle, skugga, orb/HP-bubblor, förgrunds-props), DoubleBindings och Tooltip-popups vid refreshScreen() och stridsslut, CacheHint.SPEED på animerade sprites, resurs-path-cache i SpriteLoader samt single-thread ExecutorService i SoundManager.
 4. AKTIV TODO-LISTA
-
 [Test & Dev-verktyg]
-- Lägga till snabb-hopp i DevLauncherConfig (t.ex. starta direkt på valfri level/boss med färdig testlek) för snabba bosstester.
-- Skriva enkla headless-simuleringstester (JUnit) för att verifiera vinstchanser och balansen mellan FRESH_SAVE -> MAXED_SAVE.
-
 [Ikoner/UI & Stridsfeedback]
-- Persistent halvtransparent energisköld framför hjälten när Block > 0 med egen blå Block-bar & fallande -X skadenummer.
-- Thorns dedikerad ikon (icon_thorns.png) på både spelare och fiender (Lionfish) + Taunt-indikator på fiender.
-
+• Block - Visa på ett bättre sätt, med en egen bar på lämpligt ställe?
+• Thorns dedikerad ikon (icon_thorns.png) på både spelare och fiender (Lionfish) + Taunt-indikator på fiender.
 [Kort, Grafik & Ljud]
-- Chitin plating (Thorns center emblem), Lionfish finblade (Dodge center emblem), Shieldbash/Reckless assault text, Upgrade card tooltip hover i Shop/Draft, Elite-kort Armorshred.
-- Fixa Forge Colossus Overheat-sprite-triggern i Enemy/SpriteLoader.
-- Komplettera återstående klass-poser för Akt 2–4 (Phantom Dancer Act 2–4, Iron Vanguard Act 2–4 _bash/_impact) + kopiera IDLE-sprites till images/portraits/.
-- Biome-anpassade steg/vattenplask (CHARGE_SWIM i Act 1), separata snabba/tunga attackljud, samt förgrundsramar/ljussättning för Akt 1 (Ocean) och Akt 4 (Space).
-
-[Framtida Endgame — Efter Akt 1–4 är polerat]
-- Bygga MarathonCheckpoint.java för att frysa spelarens build efter klarad Akt 1–4 inför Akt 5+ och Maratonläget.
+• Chitin plating (Thorns center emblem), Lionfish finblade (Dodge center emblem), Shieldbash/Reckless assault text, Upgrade card tooltip hover i Shop/Draft, Elite-kort Armorshred.
+• Fixa Forge Colossus Overheat-sprite-triggern i Enemy/SpriteLoader.
+• Komplettera återstående klass-poser för Akt 2–4 (Phantom Dancer Act 2–4, Iron Vanguard Act 2–4 _bash/_impact) + kopiera IDLE-sprites till images/portraits/.
+• Biome-anpassade steg/vattenplask (CHARGE_SWIM i Act 1), separata snabba/tunga attackljud, samt förgrundsramar/ljussättning för Akt 1 (Ocean), Akt 3 (Metropolis) och Akt 4 (Space).
+[Kampanjutbyggnad & Checkpoints — Akt 5–9]
+• Bygga BuildSnapshot.java för att spara och ladda spelarens tillstånd vid två fasta sparpunkter:
+	1. ACT4_CHECKPOINT (Portal-Snapshot efter Akt 4, en slot per klass) inför Akt 5–8.
+	2. ACT8_CHECKPOINT (Final-Snapshot efter Akt 8, inkl. kvarvarande HP) inför slutstriden i Akt 9.
+• Utöka kampanjen med Akt 5–8 (nya biotoper: Akt 5 Clockwork Forge m.fl., Boss-reliker och tunga kortuppgraderingar efter bossar) samt Akt 9 (Finalakt med slutboss).

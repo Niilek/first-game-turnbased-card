@@ -46,10 +46,11 @@ public class ArenaAtmosphereEffect {
                 }
             }
             case FOREST -> spawnWildlandFireflies(layer, isBoss, activeAnimations);
-            case FORGE -> spawnForgeEmbers(layer, isBoss, activeAnimations);
+            case METROPOLIS -> spawnWildlandFireflies(layer, isBoss, activeAnimations);
+            case SPACE -> spawnCosmicStars(layer, isBoss, activeAnimations);
             case TEMPLE -> spawnRuinsSunshowers(layer, isBoss, activeAnimations);
             case MOUNTAIN -> spawnMountainSnow(layer, isBoss, activeAnimations);
-            case SPACE -> spawnCosmicStars(layer, isBoss, activeAnimations);
+            case FORGE -> spawnForgeEmbers(layer, isBoss, activeAnimations);
         }
 
         layer.getProperties().put("activeAnimations", activeAnimations);
@@ -76,10 +77,12 @@ public class ArenaAtmosphereEffect {
                     "radial-gradient(center 50% 5%, radius 55%, rgba(56,189,248,0.28) 0%, rgba(14,165,233,0.08) 45%, transparent 75%)";
             case FOREST ->
                     "radial-gradient(center 52% 8%, radius 55%, rgba(250,204,21,0.13) 0%, rgba(132,204,22,0.03) 45%, transparent 75%)";
-            case FORGE ->
-                    "radial-gradient(center 50% 85%, radius 58%, rgba(249,115,22,0.32) 0%, rgba(234,88,12,0.08) 50%, transparent 78%)";
+            case METROPOLIS ->
+                    "radial-gradient(center 50% 12%, radius 58%, rgba(250,204,21,0.22) 0%, rgba(56,189,248,0.08) 48%, transparent 75%)";
             case SPACE ->
                     "radial-gradient(center 50% 25%, radius 52%, rgba(168,85,247,0.26) 0%, rgba(56,189,248,0.07) 48%, transparent 75%)";
+            case FORGE ->
+                    "radial-gradient(center 50% 85%, radius 58%, rgba(249,115,22,0.32) 0%, rgba(234,88,12,0.08) 50%, transparent 78%)";
             case TEMPLE ->
                     "radial-gradient(center 50% 10%, radius 55%, rgba(253,224,71,0.22) 0%, rgba(56,189,248,0.06) 45%, transparent 75%)";
             case MOUNTAIN ->
@@ -116,7 +119,6 @@ public class ArenaAtmosphereEffect {
         }
         layer.getChildren().clear();
     }
-
 
     /**
      * Hjälpmetod för en mjuk, pulserande RadialGradient-glöd bunden till procentuella koordinater.

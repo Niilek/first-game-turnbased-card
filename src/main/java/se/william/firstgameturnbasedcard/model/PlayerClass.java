@@ -14,7 +14,7 @@ public enum PlayerClass {
             "Phantom Dancer",
             "Dodge & Wind Strike",
             "#bb9af7",
-            "Weave light Block with Combat Dodge to unleash weakening Wind Strikes.",
+            "Weave light Block with Combat Dodge to unleash weakening Wind Strikes. Gain +1 Start Block while Dodge < 25%",
             List.of(CardType.UTILITY_UPWIND_1, CardType.UTILITY_WIND_STRIKE_1)
     ),
     VENOMANCER(
@@ -22,7 +22,7 @@ public enum PlayerClass {
             "Pure Poison",
             "#9ece6a",
             "Stack lethal venom rapidly while your Fortify and Upwind buy you time.",
-            List.of(CardType.UTILITY_VENOMVEINS_1, CardType.POISON_CATALYST)
+            List.of(CardType.UTILITY_VENOMVEINS_1, CardType.POISON_JAB_1)
     );
 
     private final String className;

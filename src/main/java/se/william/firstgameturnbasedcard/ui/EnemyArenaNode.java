@@ -52,13 +52,14 @@ public class EnemyArenaNode {
         boolean isElite = !isBoss && enemy.getType().isElite();
         boolean isSubmerged = enemy.isSubmerged();
         boolean isAnkylosaurus = (enemy.getType() == EnemyType.ANKYLOSAURUS);
+        boolean isTideColossus = (enemy.getType() == EnemyType.TIDE_COLOSSUS);
         boolean isSelected = (enemy == selectedTarget);
         VBox box = new VBox(5);
         box.setAlignment(Pos.BOTTOM_CENTER);
         box.setPickOnBounds(true);
         box.setStyle("-fx-background-color: transparent; -fx-cursor: " + (isProtectedByTaunt ? "not-allowed" : "hand") + ";");
 
-        double targetHeight = isSubmerged ? 245 : (isBoss ? 325 : (isElite ? 255 : 225));
+        double targetHeight = isSubmerged ? 245 : (isTideColossus ? 355 : (isBoss ? 325 : (isElite ? 255 : 225)));
         String spriteKey = enemy.getEnemyName();
         if (isSubmerged) {
             if (enemy.getType() == EnemyType.ANGLERFISH) {
@@ -71,10 +72,11 @@ public class EnemyArenaNode {
 
         if (isSubmerged) {
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.62), 11, 0.12, 1.2, 0.12));
+        } else if (isTideColossus && (enemy.isOverheated() || enemy.isCriticalHeat())) {
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.82), 14, 0.16, 1.4, 0.14));
         } else if (enemy.getType() == EnemyType.FORGE_COLOSSUS && (enemy.isOverheated() || enemy.isCriticalHeat())) {
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#ff9e64", 0.80), 14, 0.16, 1.4, 0.14));
         } else {
-            // Enhetligt mjukt varmvitt kantljus för alla fiender i alla akter
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(255, 245, 228, 0.32), 9, 0.08, 1.2, 0.12));
         }
 
@@ -85,7 +87,7 @@ public class EnemyArenaNode {
         double shadowRy = isBoss ? 20 : 14;
 
         Ellipse groundShadow = new Ellipse(shadowRx, shadowRy);
-        groundShadow.setFill(Color.rgb(0, 0, 0, 0.66));
+        groundShadow.setFill(Color.rgb(0, 0, 0, isTideColossus ? 0.25 : 0.66));
         groundShadow.setEffect(new GaussianBlur(12));
         groundShadow.setTranslateX(8);
         groundShadow.setMouseTransparent(true);
@@ -101,7 +103,8 @@ public class EnemyArenaNode {
         if (!isFloating) {
             double sinkY = switch (enemy.getType()) {
                 case ANKYLOSAURUS -> 22;
-                case ENRAGED_BEAR, VELOCIRAPTOR, MOSS_GOLEM, SABRE_TOOTH, CLOCKWORK_SCARAB, STEAM_HOUND, SIEGE_DRILL -> 18;
+                case TIDE_COLOSSUS, ENRAGED_BEAR, VELOCIRAPTOR, MOSS_GOLEM, SABRE_TOOTH, CLOCKWORK_SCARAB, STEAM_HOUND,
+                     SIEGE_DRILL, SUNSTONE_SPHINX -> 18;
                 default -> 8;
             };
             sprite.setTranslateY(sinkY);
@@ -236,19 +239,104 @@ public class EnemyArenaNode {
             );
             statusIconRow.getChildren().add(enragePill);
         }
+// 3. PASSIVA MEKANIKER & PERMANENT SKADESKALNING
+        if (enemy.isAlive()) {
+            if (enemy.getType() == EnemyType.ASTRAL_PORTAL) {
+                HBox passivePill = createSmallDebuffPill("/images/icons/icon_energy.png", "✦", "RIFT PORTAL", "#bb9af7");
+                UIUtils.attachRichTooltip(
+                        passivePill,
+                        "Astral Portal",
+                        "PASSIVE MECHANIC",
+                        "• Summons a Star wisp at the end of its turn.\n"
+                                + "• OVERFLOW: If 4 enemies are already on the board, grants +1 permanent DMG to all allies instead.",
+                        "#bb9af7"
+                );
+                statusIconRow.getChildren().add(passivePill);
+            } else if (enemy.getType() == EnemyType.STARFIRE_DRAGON && !enemy.isSubmerged()) {
+                HBox passivePill = createSmallDebuffPill("/images/icons/icon_energy.png", "✦", "PASSIVE", "#bb9af7");
+                UIUtils.attachRichTooltip(
+                        passivePill,
+                        "Astral Rift & Melt",
+                        "BOSS PASSIVE",
+                        "• At 50% HP: Retreats into the Astral Rift and summons 3 Astral Portals.\n"
+                                + "• Rift Melt: Every 3 turns in the Rift, melts -1 of your Armor (2t).",
+                        "#bb9af7"
+                );
+                statusIconRow.getChildren().add(passivePill);
+            } else if ((enemy.getType() == EnemyType.ANGLERFISH || enemy.getType() == EnemyType.ANKYLOSAURUS)
+                    && enemy.getBossPhase() == 1) {
+                boolean isAnkylo = (enemy.getType() == EnemyType.ANKYLOSAURUS);
+                HBox passivePill = createSmallDebuffPill("/images/icons/icon_block.png", "✦", "PASSIVE", "#38bdf8");
+                UIUtils.attachRichTooltip(
+                        passivePill,
+                        isAnkylo ? "Armored Shell Phase" : "Abyssal Lure Phase",
+                        "BOSS PASSIVE",
+                        isAnkylo
+                                ? "• At 50% HP: Locks inside its shell, gains Block, and charges +4 DMG per turn until the shell is broken."
+                                : "• At 50% HP: Submerges into the abyss, gains Block, and charges +3 DMG per turn until the Lure is destroyed.",
+                        "#38bdf8"
+                );
+                statusIconRow.getChildren().add(passivePill);
+            } else if (enemy.getType() == EnemyType.NEBULA_MANTIS) {
+                HBox passivePill = createSmallDebuffPill("/images/icons/icon_attack.png", "✦", "APEX", "#f7768e");
+                UIUtils.attachRichTooltip(
+                        passivePill,
+                        "Apex Predator",
+                        "ELITE PASSIVE",
+                        "• Gains +2 permanent DMG each time an ally dies during combat.",
+                        "#f7768e"
+                );
+                statusIconRow.getChildren().add(passivePill);
+            } else if (enemy.getType() == EnemyType.ARCH_MECHANIC || enemy.getType() == EnemyType.SOLAR_ARCHON) {
+                HBox passivePill = createSmallDebuffPill("/images/icons/icon_energy.png", "✦", "OVERCLOCK", "#ff9e64");
+                UIUtils.attachRichTooltip(
+                        passivePill,
+                        "Overclock Ally",
+                        "ELITE PASSIVE",
+                        "• Periodically empowers an ally with +5 Block and +1 permanent DMG.",
+                        "#ff9e64"
+                );
+                statusIconRow.getChildren().add(passivePill);
+            }
 
-        if (enemy.getType() == EnemyType.FORGE_COLOSSUS) {
+            // Visar tydligt när en fiende har fått permanent bonusskada (t.ex. från Surge, Overflow, Enrage eller Overclock)
+            if (enemy.getPermanentDamageBonus() > 0) {
+                HBox dmgBonusPill = createSmallDebuffPill(
+                        "/images/icons/icon_attack.png",
+                        "⚔",
+                        "+" + enemy.getPermanentDamageBonus() + " DMG",
+                        "#ff9e64"
+                );
+                UIUtils.attachRichTooltip(
+                        dmgBonusPill,
+                        "Empowered Attacks",
+                        "PERMANENT BONUS",
+                        "• Deals +" + enemy.getPermanentDamageBonus() + " permanent bonus damage on all attacks for the rest of combat.",
+                        "#ff9e64"
+                );
+                statusIconRow.getChildren().add(dmgBonusPill);
+            }
+        }
+
+        if (enemy.getType() == EnemyType.FORGE_COLOSSUS || enemy.getType() == EnemyType.TIDE_COLOSSUS) {
+            boolean isTide = (enemy.getType() == EnemyType.TIDE_COLOSSUS);
             boolean isOverheated = enemy.isOverheated();
             boolean isCritical = enemy.isCriticalHeat();
-            String heatColor = isOverheated ? "#f7768e" : (isCritical ? "#ff9e64" : "#e0af68");
+
+            String heatColor = isOverheated
+                    ? "#f7768e"
+                    : (isCritical ? (isTide ? "#38bdf8" : "#ff9e64") : (isTide ? "#7dcfff" : "#e0af68"));
+
+            String stateLabel = isTide ? "SURGE" : "HEAT";
+            String overheatLabel = isTide ? "TIDAL SURGE!" : "OVERHEAT!";
             String heatText = isOverheated
-                    ? "OVERHEAT! (+" + enemy.getOverheatBonusDamage() + " dmg)"
-                    : "HEAT " + enemy.getHeat() + "/" + enemy.getMaxHeat()
+                    ? overheatLabel + " (+" + enemy.getOverheatBonusDamage() + " dmg)"
+                    : stateLabel + " " + enemy.getHeat() + "/" + enemy.getMaxHeat()
                     + (isCritical ? " (+" + enemy.getOverheatBonusDamage() + " dmg)" : "");
 
             HBox heatPill = createSmallDebuffPill(
-                    "/images/icons/icon_pressure_gauge.png",
-                    "🔥",
+                    isTide ? "/images/icons/icon_tidal_gauge.png" : "/images/icons/icon_pressure_gauge.png",
+                    isTide ? "🌊" : "🔥",
                     heatText,
                     heatColor
             );
@@ -269,14 +357,19 @@ public class EnemyArenaNode {
                 }
             });
 
-            String hTip = "Builds +1 Heat each turn and +1 per hit taken.\n"
+            String tipTitle = isTide ? "Tidal Pressure" : "Furnace Pressure";
+            String hTip = isTide
+                    ? "Builds +1 Surge each turn and +1 per hit taken.\n"
+                    + "• At " + Enemy.CRITICAL_HEAT + "+ Surge: Critical (+2 dmg). Break Block to force an early Surge (-2 Armor, 2t)!\n"
+                    + "• At " + enemy.getMaxHeat() + " Surge: TIDAL SURGE! Unleashes boosted attack & summons a Crested Gryphon."
+                    : "Builds +1 Heat each turn and +1 per hit taken.\n"
                     + "• At " + Enemy.CRITICAL_HEAT + "+ Heat: Critical (+2 dmg). Break Block to force an early Steam Vent (-2 Armor, 2t)!\n"
                     + "• At " + enemy.getMaxHeat() + " Heat: OVERHEAT! Unleashes boosted attack before venting.";
 
             UIUtils.attachRichTooltip(
                     heatPill,
-                    "Furnace Pressure",
-                    isOverheated ? "OVERHEATED" : (isCritical ? "CRITICAL" : "BUILDING"),
+                    tipTitle,
+                    isOverheated ? (isTide ? "SURGING" : "OVERHEATED") : (isCritical ? "CRITICAL" : "BUILDING"),
                     hTip,
                     heatColor
             );
@@ -476,7 +569,8 @@ public class EnemyArenaNode {
         }
 
         switch (intent) {
-            case LURE_CHARGE -> badge.getChildren().add(makeIntentLabel("Charge +" + val + " (" + enemy.getLureChargeStacks() + ")", hex));
+            case LURE_CHARGE ->
+                    badge.getChildren().add(makeIntentLabel("Charge +" + val + " (" + enemy.getLureChargeStacks() + ")", hex));
             case DEFEND -> {
                 badge.getChildren().add(makeIntentLabel("+" + val, hex));
                 if (sec > 0) {
@@ -573,14 +667,16 @@ public class EnemyArenaNode {
                     + (sec > 0 ? " and +" + sec + " Block." : ".");
             case BUFF_ALLIES -> "Next Action: Rally allies for +" + val + " Block"
                     + (sec > 0 ? " and empower an ally (+1 permanent damage)." : ".");
-            case COMBO_STRIKE -> "Next Action: Combo Strike — Deals " + (val + effectiveAura) + " damage and gains +" + sec + " Block.";
+            case COMBO_STRIKE ->
+                    "Next Action: Combo Strike — Deals " + (val + effectiveAura) + " damage and gains +" + sec + " Block.";
             case MULTI_STRIKE -> "Next Action: Strike " + sec + " times for " + (val + effectiveAura) + " damage each.";
             case HEAVY_STRIKE -> {
                 boolean hasShred = (enemy.getType() != EnemyType.ANGLERFISH && sec > 0);
                 yield "Next Action: Heavy strike for " + (val + effectiveAura) + " damage"
                         + (hasShred ? " and applies -" + sec + " Armor Shred (2t)." : ".");
             }
-            case POISON_ATTACK -> "Next Action: Deal " + (val + effectiveAura) + " damage and apply " + sec + " Poison.";
+            case POISON_ATTACK ->
+                    "Next Action: Deal " + (val + effectiveAura) + " damage and apply " + sec + " Poison.";
             // I buildEnemyIntentDetails(...):
             case STARFIRE_BLAST -> "Next Action: Starfire Blast!\n"
                     + "• First melts 2 Armor (3t) before impact.\n"
@@ -648,16 +744,21 @@ public class EnemyArenaNode {
         if (enemy.getType() == EnemyType.THORNBACK_BEETLE) {
             sb.append("Enrage Carapace: Grants +1 permanent damage per turn to Ankylosaurus or Sabre Tooth.\n");
         }
-        if (enemy.getType() == EnemyType.FORGE_COLOSSUS) {
-            sb.append("Furnace Pressure: ").append(enemy.getHeat()).append("/").append(enemy.getMaxHeat());
+        if (enemy.getType() == EnemyType.FORGE_COLOSSUS || enemy.getType() == EnemyType.TIDE_COLOSSUS) {
+            boolean isTide = (enemy.getType() == EnemyType.TIDE_COLOSSUS);
+            sb.append(isTide ? "Tidal Pressure: " : "Furnace Pressure: ")
+                    .append(enemy.getHeat()).append("/").append(enemy.getMaxHeat());
             if (enemy.isOverheated()) {
-                sb.append(" (OVERHEAT! +").append(enemy.getOverheatBonusDamage()).append(" dmg)\n");
+                sb.append(isTide ? " (SURGE! +" : " (OVERHEAT! +")
+                        .append(enemy.getOverheatBonusDamage()).append(" dmg)\n");
             } else if (enemy.isCriticalHeat()) {
-                sb.append(" (CRITICAL! +").append(enemy.getOverheatBonusDamage()).append(" dmg — break Block to vent!)\n");
+                sb.append(" (CRITICAL! +").append(enemy.getOverheatBonusDamage())
+                        .append(isTide ? " dmg — break Block to surge!)\n" : " dmg — break Block to vent!)\n");
             } else {
                 sb.append("\n");
             }
         }
+
         if (enemy.getThorns() > 0) {
             sb.append("Thorns: ").append(enemy.getThorns())
                     .append(" (reflects ").append(enemy.getThorns()).append(" dmg per hit taken)\n");
@@ -667,9 +768,11 @@ public class EnemyArenaNode {
         sb.append("Active Poison: ").append(enemy.getPoison()).append("/").append(enemy.getMaxPoisonCap());
         return sb.toString();
     }
+
     private static boolean isFloatingEnemy(EnemyType type) {
         return switch (type) {
-            case ABYSSAL_JELLY, LUMINOUS_MINNOW, STAR_WISP, NEBULA_MANTIS, STARFIRE_DRAGON, ASTRAL_PORTAL -> true;
+            case ABYSSAL_JELLY, LUMINOUS_MINNOW, TIDE_ORACLE, STAR_WISP, NEBULA_MANTIS, STARFIRE_DRAGON,
+                 ASTRAL_PORTAL -> true;
             default -> false;
         };
     }

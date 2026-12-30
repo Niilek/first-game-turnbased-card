@@ -96,28 +96,37 @@ public final class MetaUpgradeDialog {
     private static HBox createUpgradeRow(MetaProgression meta, MetaProgression.Upgrade upg, Runnable onRefresh) {
         int rank = meta.getRank(upg);
         int maxRank = upg.getMaxRank();
+        int unlockedMax = meta.getUnlockedMaxRank(upg);
         boolean isMaxed = (rank >= maxRank);
+        boolean isLockedTier = (!isMaxed && rank >= unlockedMax);
         boolean canBuy = meta.canPurchase(upg);
 
         HBox row = new HBox(12);
         row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(10, 14, 10, 14));
+        row.setPadding(new Insets(9, 14, 9, 14));
         row.setStyle("-fx-background-color: rgba(22, 27, 44, 0.85); "
-                + "-fx-border-color: " + (isMaxed ? "#9ece6a66" : "rgba(122, 162, 247, 0.35)") + "; "
+                + "-fx-border-color: " + (isMaxed ? "#9ece6a66" : (isLockedTier ? "rgba(224, 175, 104, 0.35)" : "rgba(122, 162, 247, 0.35)")) + "; "
                 + "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10;");
 
-        VBox infoBox = new VBox(3);
+        VBox infoBox = new VBox(2);
         Label titleLbl = new Label(upg.getDisplayName() + "  [" + rank + " / " + maxRank + "]");
-        titleLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + (isMaxed ? "#9ece6a" : "#f8fafc") + ";");
+        titleLbl.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: " + (isMaxed ? "#9ece6a" : "#f8fafc") + ";");
 
         Label descLbl = new Label(upg.getDescription());
-        descLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #94a3b8;");
+        descLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94a3b8;");
         infoBox.getChildren().addAll(titleLbl, descLbl);
+
+        String lockHint = meta.getLockHint(upg);
+        if (lockHint != null && isLockedTier) {
+            Label lockLbl = new Label("🔒 " + lockHint);
+            lockLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #e0af68;");
+            infoBox.getChildren().add(lockLbl);
+        }
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        String btnText = isMaxed ? "MAXED" : ("◈ " + upg.getCostForRank(rank));
+        String btnText = isMaxed ? "MAXED" : (isLockedTier ? "LOCKED" : ("◈ " + upg.getCostForRank(rank)));
         Button buyBtn = new Button(btnText);
         buyBtn.setDisable(!canBuy);
         buyBtn.setMinWidth(96);
@@ -125,7 +134,7 @@ public final class MetaUpgradeDialog {
                 + "-fx-background-radius: 8; -fx-border-radius: 8; "
                 + "-fx-cursor: " + (canBuy ? "hand" : "default") + "; "
                 + "-fx-background-color: " + (isMaxed ? "rgba(158, 206, 106, 0.2)" : (canBuy ? "#7c3aed" : "rgba(30, 41, 59, 0.7)")) + "; "
-                + "-fx-text-fill: " + (isMaxed ? "#9ece6a" : (canBuy ? "#ffffff" : "#64748b")) + "; "
+                + "-fx-text-fill: " + (isMaxed ? "#9ece6a" : (canBuy ? "#ffffff" : (isLockedTier ? "#e0af68" : "#64748b"))) + "; "
                 + "-fx-border-color: " + (isMaxed ? "#9ece6a" : (canBuy ? "#c084fc" : "#334155")) + "; -fx-border-width: 1.2;");
 
         if (canBuy) {

@@ -361,7 +361,7 @@ public class CombatArenaComponents {
             final int index = i;
             CardType card = hand.get(i);
             boolean canAfford = player.canAfford(card) && !isEnemyTurnRunning;
-            CardView cardNode = new CardView(card, canAfford, player.hasUsedArmorCardThisBattle());
+            CardView cardNode = new CardView(card, canAfford, player.hasUsedArmorCardThisBattle(), player.getPermanentBonusDamage());
             cardNode.setMouseTransparent(true);
             cardNode.setCache(true);
             cardNode.setCacheHint(CacheHint.QUALITY);
