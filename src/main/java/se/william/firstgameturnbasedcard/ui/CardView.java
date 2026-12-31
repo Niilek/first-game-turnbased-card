@@ -465,7 +465,7 @@ public class CardView extends StackPane {
             row1.setAlignment(Pos.CENTER);
             row1.getChildren().addAll(
                     makeInlineIcon("/images/icons/icon_attack.png", "⚔", "#f7768e"),
-                    makeText(card.getDamageText() + " •"),
+                    makeText(formatDamageText(card, bonusDamage) + " •"),
                     makeInlineIcon("/images/icons/icon_poison.png", "☠", "#9ece6a"),
                     makeText("+" + poisonStacks + " poison")
             );
@@ -475,7 +475,7 @@ public class CardView extends StackPane {
             }
             return lines;
         }
-
+        
         if (card == CardType.POISON_DARTS_1 || card == CardType.POISON_DARTS_2) {
             int darts = (card == CardType.POISON_DARTS_1) ? GameBalance.POISON_DARTS_T1_COUNT : GameBalance.POISON_DARTS_T2_COUNT;
             int stacks = (card == CardType.POISON_DARTS_1) ? GameBalance.POISON_DARTS_T1_STACKS : GameBalance.POISON_DARTS_T2_STACKS;

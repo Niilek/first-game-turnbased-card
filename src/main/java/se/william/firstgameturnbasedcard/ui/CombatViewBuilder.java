@@ -239,9 +239,11 @@ public class CombatViewBuilder {
         BorderPane arenaContent = new BorderPane();
 
         // 1. STRIDSFÄLTETS NODER
-        HBox battlefield = new HBox(20);
+        HBox battlefield = new HBox(16);
         battlefield.setAlignment(Pos.BOTTOM_LEFT);
-        battlefield.setPadding(new Insets(0, 75, 1, 290));
+        battlefield.setPadding(new Insets(0, 40, 1, 220));
+        battlefield.setMinWidth(0);
+        battlefield.maxWidthProperty().bind(arenaStack.widthProperty());
         battlefield.setMinHeight(0);
         battlefield.setPickOnBounds(false);
 
@@ -249,8 +251,8 @@ public class CombatViewBuilder {
         heroVisualNode.setViewOrder(-2.0);
 
         Region heroEnemyGap = new Region();
-        heroEnemyGap.setMinWidth(140);
-        heroEnemyGap.setPrefWidth(140);
+        heroEnemyGap.setMinWidth(100);
+        heroEnemyGap.setPrefWidth(100);
         heroEnemyGap.setMouseTransparent(true);
 
         HBox enemiesRow = new HBox(14);
@@ -353,7 +355,7 @@ public class CombatViewBuilder {
 
         // 2. TOPP-SEKTOR: Intel-kort
         StackPane topHudStack = new StackPane();
-        topHudStack.setPadding(new Insets(54, 75, 0, 290));
+        topHudStack.setPadding(new Insets(54, 40, 0, 220));
         topHudStack.setPickOnBounds(false);
 
         Label bannerLabel = new Label(statusBannerText != null ? statusBannerText : "");
@@ -374,8 +376,8 @@ public class CombatViewBuilder {
         attachIntelCardHoverZoom(heroCardSlot, heroIntelCard, "#9ece6a", false);
 
         Region topHeroEnemyGap = new Region();
-        topHeroEnemyGap.setMinWidth(140);
-        topHeroEnemyGap.setPrefWidth(140);
+        topHeroEnemyGap.setMinWidth(100);
+        topHeroEnemyGap.setPrefWidth(100);
 
         HBox enemyCardsRow = new HBox(14);
         enemyCardsRow.setAlignment(Pos.TOP_LEFT);
@@ -417,6 +419,9 @@ public class CombatViewBuilder {
                 onActivateDodgeBoost,
                 onUseClassAbility
         );
+        bottomBar.minWidthProperty().bind(arenaStack.widthProperty());
+        bottomBar.prefWidthProperty().bind(arenaStack.widthProperty());
+        bottomBar.maxWidthProperty().bind(arenaStack.widthProperty());
         arenaContent.setBottom(bottomBar);
         // Hjältens botten-stats & rundbuffar: låses dynamiskt mot fotplattans vänsterkant i skärmkoordinater
         VBox heroSubHud = CombatBottomBar.createHeroBottomStatsAndBuffs(player, encounter.getEnemies());
@@ -444,7 +449,7 @@ public class CombatViewBuilder {
             if (hudWidth <= 0) {
                 hudWidth = heroSubHud.getBoundsInLocal().getWidth();
             }
-            heroSubHud.setLayoutX(305.0 - hudWidth);
+            heroSubHud.setLayoutX(235.0 - hudWidth);
 
             double totalH = subHudLayer.getHeight() > 0 ? subHudLayer.getHeight() : contentPane.getHeight();
             if (totalH > 0) {

@@ -16,7 +16,8 @@ import se.william.firstgameturnbasedcard.model.GameBalance;
 import se.william.firstgameturnbasedcard.model.Player;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.List;import se.william.firstgameturnbasedcard.model.Enemy;
+
 
 public final class CardDetailPopup {
 
@@ -26,6 +27,10 @@ public final class CardDetailPopup {
     private CardDetailPopup() {}
 
     public static void show(Node anchorNode, CardType card, Player playerContext) {
+        show(anchorNode, card, playerContext, null);
+    }
+
+    public static void show(Node anchorNode, CardType card, Player playerContext, Enemy targetContext) {
         if (anchorNode == null || anchorNode.getScene() == null || card == null) return;
         Window window = anchorNode.getScene().getWindow();
         if (window == null) return;
@@ -55,7 +60,16 @@ public final class CardDetailPopup {
         // Vänster: Stor förhandsvisning av kortet
         boolean armorShifted = playerContext != null && playerContext.hasUsedArmorCardThisBattle();
         int bonusDmg = playerContext != null ? playerContext.getPermanentBonusDamage() : 0;
+        if (card.isPoisonJabChainCard() && targetContext != null && targetContext.isAlive()) {
+            int maxHybrid = switch (card) {
+                case POISON_JAB_1 -> 2;
+                case POISON_JAB_2 -> 3;
+                default -> 4;
+            };
+            bonusDmg += Math.min(maxHybrid, targetContext.getPoison() / 2);
+        }
         CardView previewCard = new CardView(card, true, armorShifted, bonusDmg);
+
         previewCard.setMouseTransparent(true);
         previewCard.setScaleX(1.45);
         previewCard.setScaleY(1.45);
@@ -97,7 +111,7 @@ public final class CardDetailPopup {
         infoCol.getChildren().add(mechanicsList);
 
         // Live-beräkning i strid
-        String liveCalc = buildLiveCombatPreview(card, playerContext);
+        String liveCalc = buildLiveCombatPreview(card, playerContext, targetContext);
         if (liveCalc != null) {
             VBox liveBox = new VBox(4);
             liveBox.setPadding(new Insets(10, 12, 10, 12));
@@ -209,9 +223,21 @@ public final class CardDetailPopup {
         return tierStr + "  •  COST: " + card.getEnergyCost() + " ENERGY";
     }
 
-    private static String buildLiveCombatPreview(CardType card, Player p) {
+    private static String buildLiveCombatPreview(CardType card, Player p, Enemy target) {
         if (p == null) return null;
 
+        if (card.isPoisonJabChainCard()) {
+            int maxHybrid = switch (card) {
+                case POISON_JAB_1 -> 2;
+                case POISON_JAB_2 -> 3;
+                default -> 4;
+            };
+            int poisonBonus = (target != null && target.isAlive())
+                    ? Math.min(maxHybrid, target.getPoison() / 2)
+                    : 0;
+            int totalDmg = card.getDamage() + p.getPermanentBonusDamage() + poisonBonus;
+            return "Deals " + totalDmg + " physical damage (+" + poisonBonus + " from target Poison, max +" + maxHybrid + ").";
+        }
         if (card.isShieldBashChainCard()) {
             double ratio = (card == CardType.UTILITY_SHIELD_BASH_1)
                     ? GameBalance.SHIELD_BASH_T1_BLOCK_RATIO

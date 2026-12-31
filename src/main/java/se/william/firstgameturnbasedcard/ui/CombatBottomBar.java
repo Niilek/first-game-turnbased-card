@@ -66,7 +66,7 @@ public final class CombatBottomBar {
         bottomBar.setLeft(leftBottomBox);
 
         // 2. Mitten: Handkort (Solfjäder)
-        Pane fanHand = CombatArenaComponents.createFanHandNode(player, isEnemyTurnRunning, onPlayCard);
+        Pane fanHand = CombatArenaComponents.createFanHandNode(player, selectedTarget, isEnemyTurnRunning, onPlayCard);
         fanHand.setDisable(isEnemyTurnRunning);
         fanHand.setTranslateY(4);
 

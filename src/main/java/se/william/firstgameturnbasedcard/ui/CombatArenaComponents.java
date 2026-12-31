@@ -395,6 +395,10 @@ public class CombatArenaComponents {
     }
 
     public static Pane createFanHandNode(Player player, boolean isEnemyTurnRunning, IntConsumer onPlayCard) {
+        return createFanHandNode(player, null, isEnemyTurnRunning, onPlayCard);
+    }
+
+    public static Pane createFanHandNode(Player player, Enemy selectedTarget, boolean isEnemyTurnRunning, IntConsumer onPlayCard) {
         Pane handPane = new Pane();
         handPane.setPrefHeight(165);
         handPane.setPickOnBounds(false);
@@ -419,7 +423,18 @@ public class CombatArenaComponents {
             final int index = i;
             CardType card = hand.get(i);
             boolean canAfford = player.canAfford(card) && !isEnemyTurnRunning;
-            CardView cardNode = new CardView(card, canAfford, player.hasUsedArmorCardThisBattle(), player.getPermanentBonusDamage());
+
+            int cardBonusDmg = player.getPermanentBonusDamage();
+            if (card.isPoisonJabChainCard() && selectedTarget != null && selectedTarget.isAlive()) {
+                int maxHybrid = switch (card) {
+                    case POISON_JAB_1 -> 2;
+                    case POISON_JAB_2 -> 3;
+                    default -> 4;
+                };
+                cardBonusDmg += Math.min(maxHybrid, selectedTarget.getPoison() / 2);
+            }
+
+            CardView cardNode = new CardView(card, canAfford, player.hasUsedArmorCardThisBattle(), cardBonusDmg);
             cardNode.setMouseTransparent(true);
             cardNode.setCache(true);
             cardNode.setCacheHint(CacheHint.QUALITY);
@@ -466,7 +481,7 @@ public class CombatArenaComponents {
             hitZone.setOnMouseClicked(e -> {
                 if (e.getButton() == javafx.scene.input.MouseButton.SECONDARY) {
                     e.consume();
-                    CardDetailPopup.show(hitZone, card, player);
+                    CardDetailPopup.show(hitZone, card, player, selectedTarget);
                 } else if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY && !isEnemyTurnRunning) {
                     onPlayCard.accept(index);
                 }

@@ -59,7 +59,7 @@ public class EnemyArenaNode {
         box.setPickOnBounds(true);
         box.setStyle("-fx-background-color: transparent; -fx-cursor: " + (isProtectedByTaunt ? "not-allowed" : "hand") + ";");
 
-        double targetHeight = isSubmerged ? 245 : (isTideColossus ? 355 : (isBoss ? 325 : (isElite ? 255 : 225)));
+        double targetHeight = isSubmerged ? 245 : (isTideColossus ? 320 : (isBoss ? 300 : (isElite ? 255 : 225)));
         String spriteKey = enemy.getEnemyName();
         if (isSubmerged) {
             if (enemy.getType() == EnemyType.ANGLERFISH) {
@@ -102,8 +102,9 @@ public class EnemyArenaNode {
         boolean isFloating = !isSubmerged && isFloatingEnemy(enemy.getType());
         if (!isFloating) {
             double sinkY = switch (enemy.getType()) {
-                case ANKYLOSAURUS -> 22;
-                case TIDE_COLOSSUS, ENRAGED_BEAR, VELOCIRAPTOR, MOSS_GOLEM, SABRE_TOOTH, CLOCKWORK_SCARAB, STEAM_HOUND,
+                case ANKYLOSAURUS -> 24;
+                case TIDE_COLOSSUS -> 26;
+                case ENRAGED_BEAR, VELOCIRAPTOR, MOSS_GOLEM, SABRE_TOOTH, CLOCKWORK_SCARAB, STEAM_HOUND,
                      SIEGE_DRILL, SUNSTONE_SPHINX -> 18;
                 default -> 8;
             };
