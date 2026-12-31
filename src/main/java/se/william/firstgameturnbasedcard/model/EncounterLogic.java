@@ -65,7 +65,6 @@ public class EncounterLogic {
             }
 
             // Bossar med dedikerad Fas 2 / adds startar solo så att plats finns för deras adds / portaler
-            // Bossar med dedikerad Fas 2 / adds startar solo så att plats finns för deras adds / portaler
             if (bossInstance != null && (bossInstance.getType() == EnemyType.ANGLERFISH
                     || bossInstance.getType() == EnemyType.TIDE_COLOSSUS
                     || bossInstance.getType() == EnemyType.FORGE_COLOSSUS
@@ -239,17 +238,36 @@ public class EncounterLogic {
             int rankA = switch (a.getType().getRole()) {
                 case TANK -> tankFirst ? 0 : 1;
                 case BRUISER -> tankFirst ? 1 : 0;
-                case SPECIALIST -> 2;
+                case HUNTER, POISONER, SUPPORT -> 2;
             };
             int rankB = switch (b.getType().getRole()) {
                 case TANK -> tankFirst ? 0 : 1;
                 case BRUISER -> tankFirst ? 1 : 0;
-                case SPECIALIST -> 2;
+                case HUNTER, POISONER, SUPPORT -> 2;
             };
             return Integer.compare(rankA, rankB);
         });
+        preventSimultaneousGroupBuffs();
     }
-
+    public void preventSimultaneousGroupBuffs() {
+        int bufferCount = 0;
+        for (Enemy e : livingEnemies) {
+            if (!e.isAlive() || e.isSubmerged() || e.getType().isBoss() || e.getType() == EnemyType.ASTRAL_PORTAL) {
+                continue;
+            }
+            Enemy.IntentType intent = e.getNextIntent();
+            boolean isPureBuffOrDefend = (intent == Enemy.IntentType.BUFF_DAMAGE
+                    || intent == Enemy.IntentType.BUFF_ARMOR
+                    || intent == Enemy.IntentType.BUFF_ALLIES
+                    || intent == Enemy.IntentType.DEFEND);
+            if (isPureBuffOrDefend) {
+                bufferCount++;
+                if (bufferCount > 1) {
+                    EnemyAI.forceStandardAttackIntent(e);
+                }
+            }
+        }
+    }
     // ==========================================
     // BOSS FAS 2 — STARFIRE DRAGON (ASTRAL RIFT)
     // ==========================================

@@ -12,11 +12,13 @@ public class BalanceSimulator {
     public static void main(String[] args) {
         System.out.println("=== EVOLUTION ASCENDANT: HEADLESS BALANCE SIMULATION ===");
         System.out.println("Simuleringar per klass och milstolpe: " + SIMULATIONS_PER_CLASS + "\n");
-// Kompakt översikt över hela Meta-stegen (Greedy Path vs Safe Path)
+
+        // Kompakt översikt över hela Meta-stegen (Greedy Path vs Safe Path)
         runProgressionLadderSuite(true);
         runProgressionLadderSuite(false);
         runRelicPriorityComparison();
     }
+
     private static void runProgressionLadderSuite(boolean takeElites) {
         String pathLabel = takeElites ? "GREEDY PATH (All Elites)" : "SAFE PATH (Skip Elites)";
         System.out.println("=========================================================================================================================");
@@ -30,9 +32,9 @@ public class BalanceSimulator {
         }
         List<Milestone> milestones = List.of(
                 new Milestone("0. Fresh Save (0 Meta)", 0, 0, 0, 0, 0, 0, 0, 0, false),
-                new Milestone("1. Tidig (+10g, +1Thrn, +2Blk)", 1, 1, 1, 0, 0, 0, 0, 0, false),
-                new Milestone("2. Tidig+ (+20g,+1Thrn,+2Blk,+3%Crit,+1Arm)", 2, 1, 1, 1, 0, 1, 0, 0, false),
-                new Milestone("3. Mid (+20g,+2Thrn,+4Blk,+3%Crit,+1Arm,+1Pen)", 2, 2, 2, 1, 0, 1, 1, 0, true),
+                new Milestone("1. Tidig (+15g, +1Thrn, +2Blk)", 1, 1, 1, 0, 0, 0, 0, 0, false),
+                new Milestone("2. Tidig+ (+30g,+1Thrn,+2Blk,+3%Crit,+1Arm)", 2, 1, 1, 1, 0, 1, 0, 0, false),
+                new Milestone("3. Mid (+30g,+2Thrn,+4Blk,+3%Crit,+1Arm,+1Pen)", 2, 2, 2, 1, 0, 1, 1, 0, true),
                 new Milestone("4. Akt 4-mål (Max Akt 1-4 låst: R1 Stats/R2 Thrn)", 3, 2, 2, 1, 1, 1, 1, 1, true),
                 new Milestone("5. Handikapp 550+ Shards (R2 upplåst)", 4, 2, 2, 2, 2, 2, 2, 2, true),
                 new Milestone("6. Endgame Akt 5+ (R3 upplåst)", 4, 3, 3, 3, 2, 3, 3, 3, true)
@@ -78,7 +80,7 @@ public class BalanceSimulator {
         player.setPlayerClass(pClass);
 
         // Applicera Meta-bonusar (synkad med MetaProgression)
-        player.gainGold(goldRank * 10);
+        player.gainGold(goldRank * 15);
         player.increaseBaseThorns(thornsRank);
         player.increaseTurnStartBlock(blockRank * 2);
         player.increasePermanentCritChance(critChanceRank * 3);
@@ -139,9 +141,14 @@ public class BalanceSimulator {
 
             if (fightEliteNow) {
                 player.increaseMaxHealth(GameBalance.ELITE_VICTORY_HP_BONUS);
-                List<CardType> eliteCards = encounter.getActEliteCards();
-                if (!eliteCards.isEmpty()) {
-                    player.getDeck().addCard(pickBestDraftCard(eliteCards, pClass));
+                List<CardType> eliteSpoils = new ArrayList<>();
+                List<CardType> actElites = encounter.getActEliteCards();
+                if (!actElites.isEmpty()) {
+                    eliteSpoils.add(actElites.get((int) (Math.random() * actElites.size())));
+                }
+                eliteSpoils.addAll(player.getDeck().offerWeightedCardReward(1, act, true, pClass));
+                if (!eliteSpoils.isEmpty()) {
+                    player.getDeck().addCard(pickBestDraftCard(eliteSpoils, pClass));
                 }
             } else if (isBoss) {
                 player.increaseMaxHealth(GameBalance.BOSS_EVO_HP_BONUS);
@@ -161,13 +168,16 @@ public class BalanceSimulator {
                     player.getDeck().addCard(pickBestDraftCard(reward, pClass));
                 }
             }
-
             encounter.lvlIncrease();
         }
         return 17;
     }
 
     private static void visitShop(Player player, int act) {
+        if (!player.getDeck().isCappedInDeck(CardType.UTILITY_ENERGY_1) && player.getGold() >= GameBalance.SHOP_ENERGY_CARD_COST) {
+            player.spendGold(GameBalance.SHOP_ENERGY_CARD_COST);
+            player.getDeck().addCard(CardType.UTILITY_ENERGY_1);
+        }
         if (!player.hasUniqueItem(ItemType.CHAINMAIL) && player.getGold() >= ItemType.CHAINMAIL.getItemCost()) {
             player.spendGold(ItemType.CHAINMAIL.getItemCost());
             player.addUniqueItem(ItemType.CHAINMAIL);
@@ -180,19 +190,16 @@ public class BalanceSimulator {
             player.spendGold(ItemType.RING_OF_REGEN.getItemCost());
             player.addItem(ItemType.RING_OF_REGEN);
         }
-
         int upgradeCost = GameBalance.getShopUpgradeCost(act);
         if (player.getGold() >= upgradeCost) {
             player.spendGold(upgradeCost);
             upgradeBestCardInDeck(player.getDeck());
         }
-
         if (!player.hasItems() && player.getGold() >= ItemType.SMALL_HEALINGPOTION.getItemCost()) {
             player.spendGold(ItemType.SMALL_HEALINGPOTION.getItemCost());
             player.addItem(ItemType.SMALL_HEALINGPOTION);
         }
     }
-
     private static boolean simulateBattle(Player player, EncounterLogic encounter, List<Enemy> enemies) {
         int turnGuard = 0;
         while (player.isAlive() && encounter.hasAliveEnemies() && turnGuard < 40) {
@@ -330,6 +337,7 @@ public class BalanceSimulator {
                     break;
                 }
             }
+            encounter.preventSimultaneousGroupBuffs();
         }
         return !encounter.hasAliveEnemies() && player.isAlive();
     }
@@ -353,8 +361,9 @@ public class BalanceSimulator {
                 score += 85;
             }
 
-            if (c == CardType.ARMOR_1 || c == CardType.ARMOR_2 || c == CardType.ARMOR_3
-                    || c == CardType.UTILITY_FORTIFY_1 || c == CardType.UTILITY_FORTIFY_2 || c == CardType.UTILITY_FORTIFY_3
+            if (c.isArmorChainCard()) {
+                score += !player.hasUsedArmorCardThisBattle() ? 92 : 85;
+            } else if (c == CardType.UTILITY_FORTIFY_1 || c == CardType.UTILITY_FORTIFY_2 || c == CardType.UTILITY_FORTIFY_3
                     || c == CardType.UTILITY_UPWIND_1 || c == CardType.UTILITY_UPWIND_2
                     || c == CardType.UTILITY_ZEPHYR_DANCE
                     || c == CardType.UTILITY_VENOMVEINS_1 || c == CardType.UTILITY_VENOMVEINS_2 || c == CardType.UTILITY_VENOMVEINS_3) {
@@ -369,7 +378,7 @@ public class BalanceSimulator {
             }
 
             if (c.isWindStrikeChainCard()) {
-                score += (player.getWindCharges() >= 3) ? (highCritReady ? 120 : 85) : 15;
+                score += (player.getWindCharges() >= 2) ? (highCritReady ? 120 : 88) : 25;
             } else if (c.isShieldBashChainCard()) {
                 Enemy t = pickBestTarget(enemies);
                 boolean isLethal = t != null && estimateShieldBashDamage(player) >= (t.getHp() + t.getBlock() + Math.max(0, t.getArmor() - 1));
@@ -452,7 +461,6 @@ public class BalanceSimulator {
                 || player.getCombatTurnCount() >= 3;
     }
 
-
     private static Enemy pickBestTarget(List<Enemy> enemies) {
         for (Enemy e : enemies) {
             if (e != null && e.isAlive() && e.hasActiveTaunt()) {
@@ -479,7 +487,13 @@ public class BalanceSimulator {
                     if (c.isEnergyChainCard() || c.isWindStrikeChainCard() || c.isShieldBashChainCard() || c == CardType.POISON_CATALYST) {
                         val += 15;
                     }
-                    if (pClass == PlayerClass.PHANTOM_DANCER && (c == CardType.DODGE_STEP_1 || c == CardType.DODGE_STEP_2)) {
+                    if (pClass == PlayerClass.PHANTOM_DANCER && c.isDodgeStepChainCard()) {
+                        val += 12;
+                    }
+                    if (pClass == PlayerClass.IRON_VANGUARD && (c.isArmorChainCard() || c == CardType.UTILITY_FORTIFY_1 || c == CardType.UTILITY_FORTIFY_2)) {
+                        val += 12;
+                    }
+                    if (pClass == PlayerClass.VENOMANCER && (c.isPoisonJabChainCard() || c == CardType.UTILITY_VENOMVEINS_1 || c == CardType.UTILITY_VENOMVEINS_2)) {
                         val += 12;
                     }
                     return val;
@@ -517,8 +531,8 @@ public class BalanceSimulator {
                 int priority = current.getEnergyCost() * 10 + current.getTier().ordinal() * 5;
                 if (current.isShieldBashChainCard() || current.isWindStrikeChainCard()
                         || current == CardType.DODGE_STEP_1 || current == CardType.POISON_CATALYST
-                        || current == CardType.POISON_JAB_2
-                        || current == CardType.UTILITY_FORTIFY_2 || current == CardType.UTILITY_UPWIND_2 || current == CardType.UTILITY_VENOMVEINS_2) {
+                        || current == CardType.POISON_JAB_2 || current.isArmorChainCard()
+                        | current == CardType.UTILITY_FORTIFY_2 || current == CardType.UTILITY_UPWIND_2 || current == CardType.UTILITY_VENOMVEINS_2) {
                     priority += 25;
                 }
                 if (priority > bestPriority) {
@@ -532,7 +546,6 @@ public class BalanceSimulator {
         }
     }
     private enum RelicOrder { ARMOR_FIRST, PEN_FIRST, ZEPHYR_FIRST }
-
     private static void runRelicPriorityComparison() {
         System.out.println("=========================================================================================================================");
         System.out.println("=== BOSS-RELIK STRATEGI (Milstolpe 4: Akt 4-mål, Greedy Path) — Akt 3 Boss / Akt 4 Clear % ===");
@@ -540,8 +553,7 @@ public class BalanceSimulator {
         System.out.printf("%50s | %-22s | %-22s | %-22s%n",
                 "Relik-ordning vid Bossar", "Iron Vanguard", "Phantom Dancer", "Venomancer");
         System.out.println("-------------------------------------------------------------------------------------------------------------------------");
-
-        List<PlayerClass> classes = List.of(PlayerClass.IRON_VANGUARD, PlayerClass.PHANTOM_DANCER, PlayerClass.VENOMANCER);
+        List <PlayerClass> classes = List.of(PlayerClass.IRON_VANGUARD, PlayerClass.PHANTOM_DANCER, PlayerClass.VENOMANCER);
         for (RelicOrder order : RelicOrder.values()) {
             String label = switch (order) {
                 case ARMOR_FIRST -> "1. Armor -> Armor Pen -> Zephyr";
@@ -566,7 +578,7 @@ public class BalanceSimulator {
         System.out.println();
     }
     private static void applyBossRelicByOrder(Player player, RelicOrder order) {
-        List<String> priority = switch (order) {
+        List <String> priority = switch (order) {
             case ARMOR_FIRST -> List.of("ARMOR", "ARMOR_PEN", "DODGE");
             case PEN_FIRST -> List.of("ARMOR_PEN", "ARMOR", "DODGE");
             case ZEPHYR_FIRST -> List.of("DODGE", "ARMOR", "ARMOR_PEN");
@@ -587,5 +599,4 @@ public class BalanceSimulator {
             }
         }
     }
-
 }

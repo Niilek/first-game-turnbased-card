@@ -750,8 +750,6 @@ public class CombatAnimator {
         return null;
     }
 
-
-
     public static void playLungeAnimation(Node node) {
         if (node == null) return;
 
@@ -794,6 +792,57 @@ public class CombatAnimator {
                 )
         );
         enemyStrike.play();
+    }
+    public static void playColossusBalconySlamAnimation(Pane vfxLayer, Node bossNode) {
+        if (bossNode == null) return;
+
+        double baseY = bossNode.getTranslateY();
+
+        Timeline balconySlam = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(bossNode.translateYProperty(), baseY),
+                        new KeyValue(bossNode.scaleXProperty(), 1.0),
+                        new KeyValue(bossNode.scaleYProperty(), 1.0),
+                        new KeyValue(bossNode.rotateProperty(), 0.0)
+                ),
+                new KeyFrame(Duration.millis(180),
+                        new KeyValue(bossNode.translateYProperty(), baseY - 28.0, Interpolator.EASE_OUT),
+                        new KeyValue(bossNode.scaleXProperty(), 1.06, Interpolator.EASE_OUT),
+                        new KeyValue(bossNode.scaleYProperty(), 1.08, Interpolator.EASE_OUT),
+                        new KeyValue(bossNode.rotateProperty(), -2.5, Interpolator.EASE_OUT)
+                ),
+                new KeyFrame(Duration.millis(240),
+                        new KeyValue(bossNode.translateYProperty(), baseY - 30.0),
+                        new KeyValue(bossNode.scaleXProperty(), 1.07),
+                        new KeyValue(bossNode.scaleYProperty(), 1.09),
+                        new KeyValue(bossNode.rotateProperty(), -2.5)
+                ),
+                new KeyFrame(Duration.millis(330),
+                        new KeyValue(bossNode.translateYProperty(), baseY + 12.0, Interpolator.EASE_IN),
+                        new KeyValue(bossNode.scaleXProperty(), 1.12, Interpolator.EASE_IN),
+                        new KeyValue(bossNode.scaleYProperty(), 0.90, Interpolator.EASE_IN),
+                        new KeyValue(bossNode.rotateProperty(), 2.0, Interpolator.EASE_IN)
+                ),
+                new KeyFrame(Duration.millis(520),
+                        new KeyValue(bossNode.translateYProperty(), baseY, Interpolator.EASE_BOTH),
+                        new KeyValue(bossNode.scaleXProperty(), 1.0, Interpolator.EASE_BOTH),
+                        new KeyValue(bossNode.scaleYProperty(), 1.0, Interpolator.EASE_BOTH),
+                        new KeyValue(bossNode.rotateProperty(), 0.0, Interpolator.EASE_BOTH)
+                )
+        );
+
+        if (vfxLayer != null) {
+            PauseTransition impactTrigger = new PauseTransition(Duration.millis(330));
+            impactTrigger.setOnFinished(_ -> {
+                var bounds = bossNode.localToScene(bossNode.getBoundsInLocal());
+                var pos = vfxLayer.sceneToLocal(bounds.getCenterX(), bounds.getMaxY() - 35);
+                CombatVfxEngine.playShockwaveRing(vfxLayer, pos.getX(), pos.getY(), "#38bdf8", 3.6, 5.2);
+                CombatVfxEngine.spawnParticleBurst(vfxLayer, pos.getX(), pos.getY(), "#7dcfff", 16);
+            });
+            impactTrigger.play();
+        }
+
+        balconySlam.play();
     }
 
     public static void playShakeAnimation(Node node) {

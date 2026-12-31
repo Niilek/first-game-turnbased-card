@@ -257,9 +257,14 @@ public class Player {
     }
     public void learnDodgeBoost() { this.hasDodgeBoost = true; }
 
-    public void activateDodgeBoost() { this.dodgeDoubledActive = true; }
-
-    public void dodgeDoubleUsed() { this.usedDodgeBoost = true; }
+    public void activateHandMulligan() {
+        if (!hasDodgeBoost || usedDodgeBoost || hand.isEmpty()) return;
+        int currentHandSize = hand.size();
+        deck.discardAll(hand);
+        hand.clear();
+        drawCards(currentHandSize);
+        this.usedDodgeBoost = true;
+    }
 
     // ==========================================
     // ARMOR, BLOCK, ENERGY & BUFFS
@@ -365,7 +370,7 @@ public class Player {
 
     public void addCombatBonusCritChance(int amount) {
         if (amount > 0) {
-            this.combatBonusCritChance += amount;
+            this.combatBonusCritChance = Math.min(GameBalance.MAX_ARMOR_CARD_COMBAT_CRIT, this.combatBonusCritChance + amount);
         }
     }
     public void prepareBattleFlags() {
@@ -633,7 +638,6 @@ public class Player {
         this.lastAttackWasCrit = false;
         return wasCrit;
     }
-
 
     // ==========================================
     // ALL GETTERS & BOOLEAN CHECKS

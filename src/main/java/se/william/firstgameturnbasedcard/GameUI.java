@@ -212,7 +212,7 @@ public class GameUI extends StackPane {
             } else {
                 proceedAfterBattle();
             }
-        });
+        });overlay.setViewOrder(-10.0);
         if (contentPane.getCenter() instanceof StackPane stack) {
             stack.getChildren().add(overlay);
         } else {

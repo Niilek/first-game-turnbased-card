@@ -16,12 +16,12 @@ import se.william.firstgameturnbasedcard.model.NarrativeManager;
 import se.william.firstgameturnbasedcard.model.Player;
 
 import java.util.function.BiConsumer;
+import se.william.firstgameturnbasedcard.model.CardType;
 
 public class ShopScreen extends Pane {
 
     private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
     private final StackPane floatingTooltipSlot = new StackPane();
-
     public ShopScreen(Player player, int currentAct,
                       BiConsumer<Integer, Runnable> onOpenRemoveCardDialog,
                       BiConsumer<Integer, Runnable> onOpenUpgradeCardDialog,
@@ -126,7 +126,20 @@ public class ShopScreen extends Pane {
                 getChildren().add(spot);
                 combatBuffIdx++;
             }
-        }
+                // 3b. SPECIALKORT I VITRINSKÅPET (Mellersta hyllan, mitten: {1225, 348})
+                if (!player.getDeck().isCappedInDeck(CardType.UTILITY_ENERGY_1)) {
+                    VBox energyCardShelfNode = createShelfCardNode(
+                            CardType.UTILITY_ENERGY_1,
+                            GameBalance.SHOP_ENERGY_CARD_COST,
+                            "/images/icons/icon_energy.png",
+                            player,
+                            onRefreshShop
+                    );
+                    energyCardShelfNode.setLayoutX(1225);
+                    energyCardShelfNode.setLayoutY(348);
+                    getChildren().add(energyCardShelfNode);
+                }
+            }
 
         // 4. TRE FRISTÅENDE ACTION-KORT VID DISKEN
         HBox actionCardsRow = new HBox(24);
@@ -209,6 +222,77 @@ public class ShopScreen extends Pane {
         bottomRightHud.getChildren().addAll(hpBadge, shopGoldBadge, deckBtn, bagBtn);
         getChildren().addAll(actionCardsRow, bottomRightHud, floatingTooltipSlot);
     }
+    private VBox createShelfCardNode(CardType card, int cost, String iconPath, Player player, Runnable onRefreshShop) {
+        boolean canAfford = player.getGold() >= cost;
+        String borderHex = "#e0af68";
+        String tagText = cost + " Gold  •  RARE SKILL CARD (MAX 1 IN DECK)";
+
+        VBox box = new VBox(2);
+        box.setAlignment(Pos.CENTER);
+        box.setPrefWidth(92);
+        box.setPadding(new Insets(4));
+        box.setPickOnBounds(true);
+        box.setStyle("-fx-background-color: rgba(0,0,0,0.004); -fx-cursor: " + (canAfford ? "hand" : "default") + ";");
+
+        StackPane iconMedallion = new StackPane();
+        iconMedallion.setPrefSize(58, 58);
+        iconMedallion.setMaxSize(58, 58);
+        String ringColor = canAfford ? "#e0af68" : "#64748b";
+        iconMedallion.setStyle("-fx-background-color: #131624; -fx-border-color: " + ringColor + "; "
+                + "-fx-border-width: 2.0; -fx-border-radius: 29; -fx-background-radius: 29;");
+        iconMedallion.setEffect(new DropShadow(12, Color.BLACK));
+
+        DropShadow baseIconShadow = new DropShadow(12, Color.color(0, 0, 0, 0.95));
+        DropShadow hoverIconGlow = new DropShadow(18, Color.web("#fde047"));
+        hoverIconGlow.setSpread(0.35);
+
+        ImageView icon = UIUtils.loadImageView(iconPath, 38, 38);
+        if (icon != null) {
+            icon.setEffect(baseIconShadow);
+            iconMedallion.getChildren().add(icon);
+        }
+
+        box.getChildren().add(iconMedallion);
+
+        Label priceLbl = new Label(cost + "g ✦");
+        priceLbl.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 12px; -fx-font-weight: bold; "
+                + "-fx-text-fill: " + (canAfford ? "#fde047" : "#f7768e") + "; "
+                + "-fx-background-color: rgba(13, 16, 28, 0.85); -fx-padding: 1 8; -fx-background-radius: 8;");
+        priceLbl.setEffect(new DropShadow(8, Color.BLACK));
+        box.getChildren().add(priceLbl);
+
+        String body = card.getDescription() + "\nAdds this 0-Cost card permanently to your deck (can be upgraded to Overdrive).";
+        box.setOnMouseEntered(_ -> {
+            showFloatingTooltip(box, card.getCardName() + " (Card)", tagText, body, borderHex);
+            iconMedallion.setScaleX(1.10);
+            iconMedallion.setScaleY(1.10);
+            if (icon != null) {
+                icon.setEffect(hoverIconGlow);
+            }
+            SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+        });
+        box.setOnMouseExited(_ -> {
+            hideFloatingTooltip();
+            iconMedallion.setScaleX(1.0);
+            iconMedallion.setScaleY(1.0);
+            if (icon != null) {
+                icon.setEffect(baseIconShadow);
+            }
+        });
+
+        if (canAfford) {
+            box.setOnMouseClicked(_ -> {
+                if (player.spendGold(cost)) {
+                    hideFloatingTooltip();
+                    SoundManager.play(SoundManager.SoundEffect.COIN);
+                    player.getDeck().addCard(card);
+                    onRefreshShop.run();
+                }
+            });
+        }
+        return box;
+    }
+
 
     private VBox createMerchantDialogueBox(Player player, int currentAct, int currentLevel) {
         VBox box = new VBox(5);

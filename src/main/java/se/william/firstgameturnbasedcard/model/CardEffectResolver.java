@@ -117,7 +117,13 @@ public class CardEffectResolver {
             }
             case POISON_JAB_1, POISON_JAB_2, POISON_JAB_3 -> {
                 if (target != null) {
-                    int base = card.rollDamage();
+                    int maxHybridBonus = switch (card) {
+                        case POISON_JAB_1 -> 2;
+                        case POISON_JAB_2 -> 3;
+                        default -> 4;
+                    };
+                    int poisonDmgBonus = Math.min(maxHybridBonus, target.getPoison() / 2);
+                    int base = card.rollDamage() + poisonDmgBonus;
                     dealPhysicalDamage(player, target, applyCritIfRolled(player, card, base + player.getPermanentBonusDamage()));
 
                     int poisonStacks = switch (card) {
@@ -354,21 +360,42 @@ public class CardEffectResolver {
         int consumedCharges = player.consumeWindCharges(maxCharges);
         int totalDamage = baseDamage + (consumedCharges * dmgPerCharge) + player.getPermanentBonusDamage();
         int consumedDodge = player.consumeCombatDodge(maxConsume);
+
         int dodgeSteps = consumedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
         int weakenPercent = Math.min(
                 maxWeakenPercent,
                 baseWeakenPercent + (dodgeSteps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP)
         );
+
         int weakenTurns;
         int effectiveMinFlat = minFlatReduction;
-        if (consumedDodge >= 12) {
-            weakenTurns = GameBalance.FINISHER_HIGH_DEBUFF_TURNS;
-            effectiveMinFlat = Math.max(effectiveMinFlat, GameBalance.WIND_STRIKE_T3_MIN_WEAKEN_FLAT);
-        } else if (consumedDodge >= 6) {
-            weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
+
+        if (card == CardType.UTILITY_WIND_STRIKE_2) {
+            // Gale Tempest (T2): 1 bas -> 2 vid >= 8% Dodge -> 3 vid >= 16% Dodge (max 2 rundors Weaken)
+            if (consumedDodge >= 16) {
+                weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
+                effectiveMinFlat = Math.max(effectiveMinFlat, 3);
+            } else if (consumedDodge >= 8) {
+                weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
+                effectiveMinFlat = Math.max(effectiveMinFlat, 2);
+            } else {
+                weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
+                effectiveMinFlat = Math.max(effectiveMinFlat, 1);
+            }
         } else {
-            weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
+            // Wind Strike (T1): 0 torr -> 1 vid >= 1 charge eller >= 6% Dodge -> 2 vid >= 12% Dodge (max 2 rundors Weaken)
+            if (consumedDodge >= 12) {
+                weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
+                effectiveMinFlat = Math.max(effectiveMinFlat, 2);
+            } else if (consumedDodge >= 6 || consumedCharges >= 1) {
+                weakenTurns = GameBalance.FINISHER_MID_DEBUFF_TURNS;
+                effectiveMinFlat = Math.max(effectiveMinFlat, 1);
+            } else {
+                weakenTurns = GameBalance.FINISHER_LOW_DEBUFF_TURNS;
+                effectiveMinFlat = 0;
+            }
         }
+
         if (target != null) {
             target.applyWeakened(weakenPercent, weakenTurns, effectiveMinFlat);
             dealPhysicalDamage(player, target, applyCritIfRolled(player, card, totalDamage));

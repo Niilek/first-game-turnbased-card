@@ -83,6 +83,18 @@ public class Deck {
     }
 
     public boolean isCappedInDeck(CardType card) {
+        if (card.isArmorChainCard()) {
+            return countCardsMatching(CardType::isArmorChainCard) >= GameBalance.MAX_ARMOR_CARDS_IN_DECK;
+        }
+        if (card.isFortifyChainCard()) {
+            return countCardsMatching(CardType::isFortifyChainCard) >= GameBalance.MAX_FORTIFY_CARDS_IN_DECK;
+        }
+        if (card.isUpwindChainCard()) {
+            return countCardsMatching(CardType::isUpwindChainCard) >= GameBalance.MAX_UPWIND_CARDS_IN_DECK;
+        }
+        if (card.isVenomVeinsChainCard()) {
+            return countCardsMatching(CardType::isVenomVeinsChainCard) >= GameBalance.MAX_VENOM_VEINS_CARDS_IN_DECK;
+        }
         if (card.isEnergyChainCard()) {
             return countCardsMatching(CardType::isEnergyChainCard) >= GameBalance.MAX_ENERGY_CARDS_IN_DECK;
         }
@@ -109,6 +121,7 @@ public class Deck {
         List<CardType> rewardOptions = new ArrayList<>();
         for (CardType card : CardType.values()) {
             if (card.getTier() == tier
+                    && !card.isEnergyChainCard()
                     && !isCappedInDeck(card)
                     && isAllowedForClass(card, playerClass)) {
                 rewardOptions.add(card);
@@ -117,7 +130,6 @@ public class Deck {
         Collections.shuffle(rewardOptions);
         return rewardOptions.subList(0, Math.min(amount, rewardOptions.size()));
     }
-
     /**
      * Startdraften tillåter max 1 tempo-/utility-kort bland de 3 valen
      * och respekterar samtliga lek-tak.
@@ -130,6 +142,7 @@ public class Deck {
         List<CardType> pool = new ArrayList<>();
         for (CardType card : CardType.values()) {
             if (card.getTier() == CardType.CardTier.TIER_1
+                    && !card.isEnergyChainCard()
                     && !isCappedInDeck(card)
                     && !playerDeck.contains(card)
                     && isAllowedForClass(card, playerClass)) {
@@ -166,6 +179,7 @@ public class Deck {
             List<CardType> pool = new ArrayList<>();
             for (CardType card : CardType.values()) {
                 if (card.getTier() == rolledTier
+                        && !card.isEnergyChainCard()
                         && !selected.contains(card)
                         && !isCappedInDeck(card)
                         && isAllowedForClass(card, playerClass)) {

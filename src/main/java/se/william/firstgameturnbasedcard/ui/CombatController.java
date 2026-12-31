@@ -155,7 +155,7 @@ public class CombatController {
             case PHANTOM_DANCER -> {
                 if (ClassAbilityResolver.usePhantomDancerAbility(player, selectedTarget)) {
                     SoundManager.play(SoundManager.SoundEffect.ATTACK);
-                    refreshScreen("Preparation! Max Weaken applied.");
+                    refreshScreen("Preparation! Applied 20% Weaken.");
                     if (currentRefs != null && selectedTarget != null) {
                         Node targetNode = currentRefs.enemyVisualMap().get(selectedTarget);
                         if (targetNode != null) {
@@ -163,7 +163,7 @@ public class CombatController {
                             CombatAnimator.spawnFloatingText(
                                     currentRefs.floatingTextLayer(),
                                     targetNode,
-                                    "-" + GameBalance.WIND_STRIKE_T1_BASE_DMG + " HP • MAX WEAKEN",
+                                    "-" + GameBalance.WIND_STRIKE_T1_BASE_DMG + " HP • 20% WEAKEN",
                                     "#bb9af7"
                             );
                         }
@@ -172,7 +172,7 @@ public class CombatController {
                         PauseTransition winPause = new PauseTransition(Duration.millis(400));
                         winPause.setOnFinished(_ -> {
                             CombatAnimator.stopAllIdleAnimations();
-                            onBattleVictory.run();
+                            triggerVictoryOverlay();
                         });
                         winPause.play();
                     }
@@ -476,7 +476,7 @@ public class CombatController {
                         PauseTransition winPause = new PauseTransition(Duration.millis(950));
                         winPause.setOnFinished(_ -> {
                             CombatAnimator.stopAllIdleAnimations();
-                            onBattleVictory.run();
+                            triggerVictoryOverlay();
                         });
                         winPause.play();
                     } else {
@@ -518,20 +518,18 @@ public class CombatController {
             );
         }
 
-        private void handleActivateDodgeBoost () {
-            if (isEnemyTurnRunning || isCardAnimationRunning || !player.isHasDodgeBoost() || player.isUsedDodgeBoost())
-                return;
-            player.activateDodgeBoost();
-            player.dodgeDoubleUsed();
-            SoundManager.play(SoundManager.SoundEffect.DODGE);
-            refreshScreen("2x Dodge Boost activated for this turn!");
-            if (currentRefs != null && currentRefs.heroVisualNode() != null) {
-                CombatAnimator.playHeroDodgeAnimation(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode());
-                CombatAnimator.spawnFloatingText(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode(), "2X DODGE ACTIVE!", "#bb9af7");
-            }
+    private void handleActivateDodgeBoost () {
+        if (isEnemyTurnRunning || isCardAnimationRunning || !player.isHasDodgeBoost() || player.isUsedDodgeBoost())
+            return;
+        player.activateHandMulligan();
+        SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
+        refreshScreen("Tactical Mulligan! Drew a fresh hand!");
+        if (currentRefs != null && currentRefs.heroVisualNode() != null) {
+            CombatAnimator.spawnFloatingText(currentRefs.floatingTextLayer(), currentRefs.heroVisualNode(), "NEW HAND!", "#bb9af7");
         }
+    }
 
-        private void handleEndTurn () {
+    private void handleEndTurn () {
             if (isEnemyTurnRunning || isCardAnimationRunning) return;
             isEnemyTurnRunning = true;
             int playerPoisonDmg = player.endTurn();
@@ -583,7 +581,7 @@ public class CombatController {
                             return;
                         }
                         if (!encounter.hasAliveEnemies()) {
-                            onBattleVictory.run();
+                            triggerVictoryOverlay();
                             return;
                         }
 
@@ -621,11 +619,24 @@ public class CombatController {
                                 break;
                             }
                         }
-
+                        encounter.preventSimultaneousGroupBuffs();
                         isEnemyTurnRunning = false;
                         player.startNewTurn();
                         refreshScreen(phaseBanner != null ? phaseBanner : "Your Turn — Choose your action!");
                     }
             );
         }
+    private void triggerVictoryOverlay() {
+        CombatAnimator.stopAllIdleAnimations();
+        if (currentRefs != null && currentRefs.enemyVisualMap() != null) {
+            for (Node enemyNode : currentRefs.enemyVisualMap().values()) {
+                if (enemyNode != null) {
+                    enemyNode.setVisible(false);
+                    enemyNode.setMouseTransparent(true);
+                }
+            }
+        }
+        onBattleVictory.run();
     }
+
+}

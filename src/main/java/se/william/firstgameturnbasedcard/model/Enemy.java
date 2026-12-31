@@ -347,11 +347,17 @@ public class Enemy {
             return rawDamage;
         }
         int pctReduction = (weakenedPercent > 0)
-                ? (int) Math.floor(rawDamage * (weakenedPercent / 100.0))
+                ? (int) Math.round(rawDamage * (weakenedPercent / 100.0))
                 : 0;
-        int flatFloor = (weakenedMinFlatReduction > 0)
-                ? Math.min(rawDamage - 1, weakenedMinFlatReduction)
-                : 0;
+
+        // Dela det fasta reduktionsgolvet med antal träffar om fienden kör Multi-Strike
+        int flatFloor = 0;
+        if (weakenedMinFlatReduction > 0) {
+            int hits = (nextIntent == IntentType.MULTI_STRIKE) ? Math.max(1, intentSecondary) : 1;
+            int perHitFlat = (int) Math.ceil((double) weakenedMinFlatReduction / hits);
+            flatFloor = Math.min(rawDamage - 1, perHitFlat);
+        }
+
         int reduction = Math.max(pctReduction, flatFloor);
         return Math.max(1, rawDamage - Math.max(0, reduction));
     }

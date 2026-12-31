@@ -13,13 +13,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import se.william.firstgameturnbasedcard.SoundManager;
-import se.william.firstgameturnbasedcard.model.ActTheme;
-import se.william.firstgameturnbasedcard.model.Biome;
-import se.william.firstgameturnbasedcard.model.CardType;
-import se.william.firstgameturnbasedcard.model.EncounterLogic;
-import se.william.firstgameturnbasedcard.model.GameBalance;
-import se.william.firstgameturnbasedcard.model.Player;
-import se.william.firstgameturnbasedcard.model.PlayerClass;
+import se.william.firstgameturnbasedcard.model.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +23,8 @@ public class CardDraftScreen extends VBox {
     private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
     private PlayerClass selectedClass = null;
     private VBox selectedClassBox = null;
+
+    private static final java.util.Random RAND = new java.util.Random();
 
     public CardDraftScreen(Player player, EncounterLogic encounter, int currentAct, int currentLevel,
                            boolean isStartingDraft, int draftPicksLeft, Runnable onComplete) {
@@ -50,7 +46,7 @@ public class CardDraftScreen extends VBox {
         VBox draftPanel = new VBox(18);
         draftPanel.setAlignment(Pos.CENTER);
         draftPanel.setPadding(new Insets(22, 34, 24, 34));
-        draftPanel.setMaxWidth(isClassSelectionStep ? 1160 : 880);
+        draftPanel.setMaxWidth(isClassSelectionStep ? 1160 : 940);
         draftPanel.setStyle(UIUtils.getTranslucentPanelCss("rgba(125, 207, 255, 0.55)", 1.5, 18));
         draftPanel.setEffect(new DropShadow(22, Color.color(0, 0, 0, 0.85)));
 
@@ -62,7 +58,7 @@ public class CardDraftScreen extends VBox {
                 : (isStartingDraft
                 ? "Bonus Draft: Choose 1 Starting Card to complete your deck"
                 : (isBoss ? "Boss Defeated! Choose a High-Tier Evolution Card:"
-                : (isElite ? "Elite Spoils! Claim the Elite Card or evolve your deck:"
+                : (isElite ? "Elite Spoils! Claim 1 Elite Card, 1 High-Tier Card, or a Potion:"
                 : "Battle Spoils: Choose 1 Card to add to your deck:")));
 
         Label header = new Label(headerText);
@@ -118,10 +114,23 @@ public class CardDraftScreen extends VBox {
         } else {
             List<CardType> options = new ArrayList<>();
             PlayerClass pClass = player.getPlayerClass();
+
             if (isStartingDraft) {
                 options.addAll(player.getDeck().offerStartingDraft(3, pClass));
             } else if (isElite) {
-                options.addAll(encounter.getActEliteCards());
+                // 1. Slumpa 1 av aktens 3 Elite-kort
+                List<CardType> elitePool = new ArrayList<>(encounter.getActEliteCards());
+                if (!elitePool.isEmpty()) {
+                    options.add(elitePool.get(RAND.nextInt(elitePool.size())));
+                }
+                // 2. Lägg till 1 högtier-kort (samma viktning som efter en Boss)
+                List<CardType> highTierPool = player.getDeck().offerWeightedCardReward(3, currentAct, true, pClass);
+                for (CardType candidate : highTierPool) {
+                    if (!options.contains(candidate)) {
+                        options.add(candidate);
+                        break;
+                    }
+                }
             } else {
                 options.addAll(player.getDeck().offerWeightedCardReward(3, currentAct, isBoss, pClass));
             }
@@ -151,6 +160,12 @@ public class CardDraftScreen extends VBox {
                 cardsBox.getChildren().add(cardVisual);
             }
 
+            // 3. För Elite-strider: lägg till 1 slumpmässig förbruknings-potion som tredje alternativ
+            if (isElite) {
+                ItemType randomPotion = rollRandomConsumablePotion(currentAct);
+                cardsBox.getChildren().add(createPotionRewardCard(randomPotion, player, onComplete));
+            }
+
             int skipGold = GameBalance.CARD_DRAFT_SKIP_GOLD;
             String skipText = isStartingDraft ? "Skip Bonus Card" : "Skip Card (+" + skipGold + " Gold)";
             Button skipBtn = UIUtils.createStyledButton(skipText, "#565f89");
@@ -168,7 +183,94 @@ public class CardDraftScreen extends VBox {
         getChildren().add(draftPanel);
     }
 
-    private void resetClassCardStyle(VBox box, PlayerClass pClass) {
+    private ItemType rollRandomConsumablePotion(int currentAct) {
+        List<ItemType> pool = new ArrayList<>();
+        pool.add(currentAct >= 3 ? ItemType.LARGE_HEALINGPOTION : ItemType.MEDIUM_HEALINGPOTION);
+        pool.add(currentAct >= 2 ? ItemType.ADRENALINE_VIAL : ItemType.ENERGY_STIM);
+        pool.add(ItemType.SMOKE_BOMB);
+        pool.add(ItemType.AEGIS_FLASK);
+        pool.add(ItemType.IRON_JUICE);
+        return pool.get(RAND.nextInt(pool.size()));
+    }
+
+    private VBox createPotionRewardCard(ItemType potion, Player player, Runnable onComplete) {
+        String accentHex = switch (potion.getCategory()) {
+            case POTION -> "#9ece6a";
+            case ENERGY -> "#e0af68";
+            case DODGE -> "#bb9af7";
+            case BLOCK -> "#7aa2f7";
+            default -> "#7dcfff";
+        };
+        String iconPath = switch (potion.getCategory()) {
+            case POTION -> "/images/icons/icon_heart.png";
+            case ENERGY -> "/images/icons/icon_energy.png";
+            case DODGE -> "/images/icons/icon_dodge.png";
+            case BLOCK -> "/images/icons/icon_block.png";
+            default -> "/images/icons/icon_armor.png";
+        };
+
+        VBox card = new VBox(12);
+        card.setAlignment(Pos.TOP_CENTER);
+        card.setPadding(new Insets(18, 16, 18, 16));
+        card.setPrefSize(210, 290);
+        card.setMinSize(210, 290);
+        card.setMaxSize(210, 290);
+
+        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.78), rgba(11, 13, 22, 0.92)); "
+                + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.8; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
+        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(36, 44, 72, 0.96), rgba(18, 22, 38, 0.99)); "
+                + "-fx-border-color: #fde047; -fx-border-width: 2.4; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
+
+        card.setStyle(baseStyle);
+        card.setEffect(new DropShadow(14, Color.color(0, 0, 0, 0.75)));
+
+        Label tagLbl = new Label("ELITE POTION SUPPLY");
+        tagLbl.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + "; "
+                + "-fx-background-color: rgba(13, 15, 24, 0.9); -fx-padding: 3 10; "
+                + "-fx-background-radius: 8; -fx-border-color: " + accentHex + "55; -fx-border-radius: 8;");
+
+        StackPane iconCircle = new StackPane();
+        iconCircle.setPrefSize(68, 68);
+        iconCircle.setMinSize(68, 68);
+        iconCircle.setMaxSize(68, 68);
+        iconCircle.setStyle("-fx-background-color: #131624; -fx-border-color: " + accentHex + "; "
+                + "-fx-border-width: 2.0; -fx-border-radius: 34; -fx-background-radius: 34;");
+        javafx.scene.image.ImageView iv = UIUtils.loadImageView(iconPath, 38, 38);
+        if (iv != null) {
+            iconCircle.getChildren().add(iv);
+        }
+        Label nameLbl = new Label(potion.getItemName());
+        nameLbl.setWrapText(true);
+        nameLbl.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        nameLbl.setStyle("-fx-font-size: 15.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        Label descLbl = new Label(potion.getDescription());
+        descLbl.setWrapText(true);
+        descLbl.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        descLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #cbd5e1;");
+        Label hintLbl = new Label("1 use per battle • Added to bag");
+        hintLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;");
+        card.getChildren().addAll(tagLbl, iconCircle, nameLbl, descLbl, hintLbl);
+        card.setOnMouseEntered(_ -> {
+            SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
+            card.setStyle(hoverStyle);
+            card.setScaleX(1.06);
+            card.setScaleY(1.06);
+        });
+        card.setOnMouseExited(_ -> {
+            card.setStyle(baseStyle);
+            card.setScaleX(1.0);
+            card.setScaleY(1.0);
+        });
+        card.setOnMouseClicked(e -> {
+            if (e.getButton() == MouseButton.PRIMARY) {
+                SoundManager.play(SoundManager.SoundEffect.HEAL);
+                player.addItem(potion);
+                onComplete.run();
+            }
+        });
+        return card;
+    }
+        private void resetClassCardStyle(VBox box, PlayerClass pClass) {
         String accent = pClass.getAccentColor();
         box.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.82), rgba(11, 13, 22, 0.94)); "
                 + "-fx-border-color: " + accent + "77; -fx-border-width: 1.8; "

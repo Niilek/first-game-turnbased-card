@@ -38,8 +38,7 @@ public final class EnemyAI {
         if (rollSpecialEnemyIntent(enemy, type, turnCount)) {
             return;
         }
-
-        rollStandardEnemyIntent(enemy, type, turnCount, roll);
+        rollRoleBasedIntent(enemy, type, turnCount, roll);
     }
 
     private static void rollBossIntent(Enemy enemy, EnemyType type, int turnCount) {
@@ -212,37 +211,27 @@ public final class EnemyAI {
                 }
                 return true;
             }
+            case TIDE_ORACLE -> {
+                // Specialist: 50% chans att öppna med grupp-buff på tur 1, annars våg-attack
+                int phase = (turnCount == 1)
+                        ? ThreadLocalRandom.current().nextInt(2)
+                        : (turnCount - 1) % 3;
+                if (phase == 0) {
+                    enemy.setIntent(Enemy.IntentType.BUFF_ALLIES, 4, 1);
+                } else if (phase == 1) {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 1);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, Math.max(6, enemy.getMinDamage() - 1) + enemy.getPermanentDamageBonus(), 3);
+                }
+                return true;
+            }
         }
     }
 
-    private static void rollStandardEnemyIntent(Enemy enemy, EnemyType type, int turnCount, int roll) {
+    private static void rollRoleBasedIntent(Enemy enemy, EnemyType type, int turnCount, int roll) {
         int minDamage = enemy.getMinDamage();
         int maxDamage = enemy.getMaxDamage();
         Enemy.IntentType prevIntent = enemy.getNextIntent();
-
-        boolean isBuffer = (type == EnemyType.TIDE_ORACLE);
-        if (isBuffer) {
-            int shieldBuff = 2 + type.getAct(); // +5 Block i Akt 3 istället för +7
-            if (turnCount % 2 == 1) {
-                enemy.setIntent(Enemy.IntentType.BUFF_ALLIES, shieldBuff, 0);
-            } else {
-                int span = Math.max(1, maxDamage - minDamage + 1);
-                int dmg = minDamage + (Math.abs(roll) % span) + enemy.getPermanentDamageBonus();
-                enemy.setIntent(Enemy.IntentType.ATTACK, dmg, 0);
-            }
-            return;
-        }
-
-        boolean isAggressiveHunter = (type == EnemyType.ELECTRIC_EEL
-                || type == EnemyType.VELOCIRAPTOR
-                || type == EnemyType.CRESTED_GRYPHON
-                || type == EnemyType.VOID_STALKER
-                || type == EnemyType.STEAM_HOUND);
-
-        boolean canPoison = (type == EnemyType.MORAY
-                || type == EnemyType.VENOM_VIPER
-                || type == EnemyType.TEMPLE_BASILISK
-                || type == EnemyType.ASTRAL_OCTOPUS);
 
         int maxArmorCap = switch (type.getAct()) {
             case 1 -> 2;
@@ -255,79 +244,69 @@ public final class EnemyAI {
                 || prevIntent == Enemy.IntentType.BUFF_ARMOR
                 || prevIntent == Enemy.IntentType.COMBO_STRIKE);
 
-        // A. Aggressiva jägare
-        if (isAggressiveHunter) {
-            if (turnCount > 1 && prevIntent != Enemy.IntentType.MULTI_STRIKE && roll < 30) {
-                enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, Math.max(2, (int) Math.round(minDamage * 0.6)), 2);
-            } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 45) {
-                enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, Math.max(2, (int) Math.round(minDamage * 0.75)), 2);
-            } else {
-                enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+        switch (type.getRole()) {
+            case TANK -> {
+                if (isDefensiveOrBuff && roll < 50) {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + 1, (type.getAct() >= 3) ? 2 : 1);
+                } else if (!isDefensiveOrBuff && enemy.getRawArmor() < maxArmorCap && roll < 30) {
+                    enemy.setIntent(Enemy.IntentType.BUFF_ARMOR, 1, (type.getAct() >= 3) ? 4 : 3);
+                } else if (prevIntent != Enemy.IntentType.COMBO_STRIKE && roll < 60) {
+                    int comboBlk = Math.max(2, (int) Math.ceil(enemy.getBaseBlock() * 0.6));
+                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, Math.max(3, minDamage + 1), comboBlk);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+                }
             }
-            return;
-        }
-// B. Tank
-        boolean isTank = (type == EnemyType.RAZOR_CRAB
-                || type == EnemyType.ENRAGED_BEAR
-                || type == EnemyType.MARBLE_AEGIS
-                || type == EnemyType.STAR_PANGOLIN
-                || type == EnemyType.TEMPLE_GOLEM);
-
-        if (isTank) {
-            if (isDefensiveOrBuff) {
-                enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + 1, (type.getAct() >= 3) ? 2 : 1);
-            } else if (enemy.getRawArmor() < maxArmorCap && roll < 35) {
-                enemy.setIntent(Enemy.IntentType.BUFF_ARMOR, 1, (type.getAct() >= 3) ? 4 : 3);
-            } else if (roll < 65) {
-                int comboBlk = Math.max(2, (int) Math.ceil(enemy.getBaseBlock() * 0.6));
-                enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, Math.max(3, minDamage + 1), comboBlk);
-            } else {
-                enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);
+            case BRUISER -> {
+                // Bruisers öppnar alltid offensivt på tur 1 och trappar upp först från tur 2+
+                if (turnCount >= 2 && prevIntent != Enemy.IntentType.BUFF_DAMAGE && roll < 40) {
+                    int dmgBuff = switch (type.getAct()) {
+                        case 1 -> 1;
+                        case 2 -> 2;
+                        default -> 3;
+                    };
+                    int blockBuff = switch (type.getAct()) {
+                        case 1 -> 2;
+                        case 2 -> 3;
+                        default -> 4;
+                    };
+                    enemy.setIntent(Enemy.IntentType.BUFF_DAMAGE, dmgBuff, blockBuff);
+                } else if (prevIntent == Enemy.IntentType.BUFF_DAMAGE && roll < 55) {
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + enemy.getPermanentDamageBonus(), (type.getAct() >= 3) ? 1 : 0);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
+                }
             }
-            return;
-        }
-// C. Bruiser
-        boolean isBruiser = (type == EnemyType.REEF_SHARK
-                || type == EnemyType.DIRE_BOAR
-                || type == EnemyType.MOSS_GOLEM
-                || type == EnemyType.VOID_STALKER
-                || type == EnemyType.SOLAR_TERRAPIN
-                || type == EnemyType.SUNSTONE_SPHINX
-                || type == EnemyType.SIEGE_DRILL
-                || type == EnemyType.CLOCKWORK_SCARAB
-                || type == EnemyType.OGRE);
-        if (isBruiser) {
-            if (prevIntent != Enemy.IntentType.BUFF_DAMAGE && turnCount % 2 == 1 && roll < 55) {
-                int dmgBuff = switch (type.getAct()) {
-                    case 1 -> 1;
-                    case 2 -> 2;
-                    default -> 3;
-                };
-                int blockBuff = switch (type.getAct()) {
-                    case 1 -> 2;
-                    case 2 -> 3;
-                    default -> 4;
-                };
-                enemy.setIntent(Enemy.IntentType.BUFF_DAMAGE, dmgBuff, blockBuff);
-            } else if (prevIntent == Enemy.IntentType.BUFF_DAMAGE || roll < 45) {
-                enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, maxDamage + enemy.getPermanentDamageBonus(), (type.getAct() >= 3) ? 1 : 0);
-            } else {
-                enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
+            case HUNTER -> {
+                if (turnCount > 1 && prevIntent != Enemy.IntentType.MULTI_STRIKE && roll < 35) {
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, Math.max(2, (int) Math.round(minDamage * 0.6)) + enemy.getPermanentDamageBonus(), 2);
+                } else if (turnCount > 1 && !isDefensiveOrBuff && roll < 50) {
+                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, Math.max(2, (int) Math.round(minDamage * 0.75)) + enemy.getPermanentDamageBonus(), 2);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
+                }
             }
-            return;
-        }
-
-// D. Specialist / Buffer
-        if (canPoison && roll < 45) {
-            enemy.setIntent(
-                    Enemy.IntentType.POISON_ATTACK,
-                    Math.max(2, minDamage / 2),
-                    GameBalance.getEnemyPoisonStacksForAct(type.getAct())
-            );
-        } else if (turnCount > 1 && prevIntent != Enemy.IntentType.BUFF_ALLIES && roll < 68) {
-            enemy.setIntent(Enemy.IntentType.BUFF_ALLIES, (type.getAct() >= 3) ? 3 : 2, 1);
-        } else {
-            enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
+            case POISONER -> {
+                if (roll < 45) {
+                    int poisonHitDmg = (type == EnemyType.ASTRAL_OCTOPUS)
+                            ? Math.max(8, minDamage - 3) + enemy.getPermanentDamageBonus()
+                            : Math.max(2, minDamage / 2) + enemy.getPermanentDamageBonus();
+                    enemy.setIntent(
+                            Enemy.IntentType.POISON_ATTACK,
+                            poisonHitDmg,
+                            GameBalance.getEnemyPoisonStacksForAct(type.getAct())
+                    );
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
+                }
+            }
+            case SUPPORT -> {
+                if (turnCount > 1 && prevIntent != Enemy.IntentType.BUFF_ALLIES && roll < 45) {
+                    enemy.setIntent(Enemy.IntentType.BUFF_ALLIES, (type.getAct() >= 3) ? 3 : 2, 1);
+                } else {
+                    enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy) + enemy.getPermanentDamageBonus(), 0);
+                }
+            }
         }
     }
 
@@ -403,5 +382,9 @@ public final class EnemyAI {
         enemy.addPermanentDamageBonus(GameBalance.FORGE_COLOSSUS_VENT_PERM_DMG);
         enemy.setSteamVentFlags(true, forcedByPlayer);
     }
-
+    public static void forceStandardAttackIntent(Enemy enemy) {
+        if (enemy == null || !enemy.isAlive() || enemy.isSubmerged() || enemy.getType().isBoss()) return;
+        int dmg = randomDamage(enemy) + enemy.getPermanentDamageBonus();
+        enemy.setIntent(Enemy.IntentType.ATTACK, dmg, 0);
+    }
 }

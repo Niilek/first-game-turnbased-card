@@ -12,7 +12,7 @@ public final class GameBalance {
     public static final int PLAYER_MAX_ENERGY = 5;
     public static final int MAX_WIND_CHARGES = 6;
     public static final int PLAYER_START_MAX_DODGE = 20;
-    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 38;
+    public static final int PLAYER_ABSOLUTE_MAX_DODGE = 36;
     public static final int PLAYER_TEMP_BOOST_MAX_DODGE = 50;
     public static final int PLAYER_MAX_ARMOR = 10;
     public static final int RING_OF_REGEN_TURNS = 3;
@@ -41,6 +41,10 @@ public final class GameBalance {
     public static final int MAX_SHIELD_BASH_CARDS_IN_DECK = 2;
     public static final int MAX_WIND_STRIKE_CARDS_IN_DECK = 2;
     public static final int MAX_DODGE_STEP_CARDS_IN_DECK = 2;
+    public static final int MAX_ARMOR_CARDS_IN_DECK = 2;
+    public static final int MAX_FORTIFY_CARDS_IN_DECK = 2;
+    public static final int MAX_UPWIND_CARDS_IN_DECK = 2;
+    public static final int MAX_VENOM_VEINS_CARDS_IN_DECK = 2;
 
     // ==========================================
     // DODGE CASH-IN
@@ -75,8 +79,8 @@ public final class GameBalance {
     public static final int UPWIND_TURNS = 3;
     public static final int MAX_UPWIND_TURNS = 4;
     // Iron Vanguard (Fortify)
-    public static final int FORTIFICATION_T1_BLOCK_PER_TURN = 3;
-    public static final int FORTIFICATION_T2_BLOCK_PER_TURN = 5;
+    public static final int FORTIFICATION_T1_BLOCK_PER_TURN = 2;
+    public static final int FORTIFICATION_T2_BLOCK_PER_TURN = 4;
     public static final int FORTIFICATION_T3_BLOCK_PER_TURN = 6;
     public static final int FORTIFICATION_BLOCK_CAP_T1_T2 = 5;
     public static final int FORTIFICATION_BLOCK_CAP_T3 = 7;
@@ -124,23 +128,29 @@ public final class GameBalance {
     // ==========================================
     // FINISHER & ARMOR CARD BALANCE
     // ==========================================
-    public static final int WIND_STRIKE_T1_BASE_DMG = 5;
-    public static final int WIND_STRIKE_T2_BASE_DMG = 5;
+    // Wind Strike (T1) & Gale Tempest (T2)
+    public static final int WIND_STRIKE_T1_BASE_DMG = 6;
     public static final int WIND_STRIKE_T1_DMG_PER_CHARGE = 1;
-    public static final int WIND_STRIKE_T2_DMG_PER_CHARGE = 2;
     public static final int WIND_STRIKE_T1_MAX_CHARGES = 3;
+    public static final int WIND_STRIKE_T1_MAX_CONSUME = 12;
+
+    public static final int WIND_STRIKE_T2_BASE_DMG = 7;
+    public static final int WIND_STRIKE_T2_DMG_PER_CHARGE = 1;
     public static final int WIND_STRIKE_T2_MAX_CHARGES = 4;
-    public static final int WIND_STRIKE_T1_MAX_CONSUME = 16;
-    public static final int WIND_STRIKE_T2_MAX_CONSUME = 24;
-    public static final int WIND_STRIKE_LOW_WEAKEN_PCT = 12;
-    public static final int WIND_STRIKE_MID_WEAKEN_PCT = 16;
-    public static final int WIND_STRIKE_T1_MAX_WEAKEN_PCT = 16;
-    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 22;
-    public static final int WIND_STRIKE_T1_MIN_WEAKEN_FLAT = 2;
-    public static final int WIND_STRIKE_T2_MIN_WEAKEN_FLAT = 3;
+    public static final int WIND_STRIKE_T2_MAX_CONSUME = 16;
+
     public static final int WIND_STRIKE_DODGE_PER_BONUS = 4;
     public static final int WIND_STRIKE_WEAKEN_PER_STEP = 2;
-    public static final int WIND_STRIKE_T3_MIN_WEAKEN_FLAT = 4;
+
+    public static final int WIND_STRIKE_LOW_WEAKEN_PCT = 12;
+    public static final int WIND_STRIKE_T1_MAX_WEAKEN_PCT = 16;
+
+    public static final int WIND_STRIKE_MID_WEAKEN_PCT = 18;
+    public static final int WIND_STRIKE_T2_MAX_WEAKEN_PCT = 25;
+
+    public static final int WIND_STRIKE_T1_MIN_WEAKEN_FLAT = 0;
+    public static final int WIND_STRIKE_T2_MIN_WEAKEN_FLAT = 1;
+    public static final int WIND_STRIKE_T3_MIN_WEAKEN_FLAT = 2;
 
     public static final double SHIELD_BASH_T1_BLOCK_RATIO = 0.50;
     public static final double SHIELD_BASH_T1_ARMOR_MULT = 1.0;
@@ -152,12 +162,14 @@ public final class GameBalance {
 
     public static final int SHIELD_BASH_MID_BLOCK_THRESHOLD = 5;
     public static final int SHIELD_BASH_HIGH_BLOCK_THRESHOLD = 10;
-
+    // Shifting Armor Crit-tak per strid
+    public static final int MAX_ARMOR_CARD_COMBAT_CRIT = 18;
+    // Shield Bash Armor Shred (T1: -1 till -2, T2: -1 till -3)
     public static final int SHIELD_BASH_LOW_SHRED = 1;
     public static final int SHIELD_BASH_T1_MID_SHRED = 2;
-    public static final int SHIELD_BASH_T1_HIGH_SHRED = 3;
-    public static final int SHIELD_BASH_T2_MID_SHRED = 3;
-    public static final int SHIELD_BASH_T2_HIGH_SHRED = 4;
+    public static final int SHIELD_BASH_T1_HIGH_SHRED = 2;
+    public static final int SHIELD_BASH_T2_MID_SHRED = 2;
+    public static final int SHIELD_BASH_T2_HIGH_SHRED = 3;
 
     public static final int FINISHER_LOW_DEBUFF_TURNS = 1;
     public static final int FINISHER_MID_DEBUFF_TURNS = 2;
@@ -166,9 +178,9 @@ public final class GameBalance {
     public static final int CHITIN_PLATING_ARMOR = 1;
     public static final int CHITIN_PLATING_REPEAT_CRIT = 3;
     public static final int IRON_CARAPACE_ARMOR = 1;
-    public static final int IRON_CARAPACE_REPEAT_CRIT = 6;
-    public static final int ADAMANTINE_PLATE_ARMOR = 2;
-    public static final int ADAMANTINE_PLATE_REPEAT_CRIT = 8;
+    public static final int IRON_CARAPACE_REPEAT_CRIT = 5;
+    public static final int ADAMANTINE_PLATE_ARMOR = 1;
+    public static final int ADAMANTINE_PLATE_REPEAT_CRIT = 7;
 
     // Iron Vanguard Class Ability (Block -> Shield Bash Crit)
     public static final int IRON_FOCUS_T1_THRESHOLD = 8;
@@ -260,10 +272,10 @@ public final class GameBalance {
 
     public static int getEnemyPoisonCapForAct(int act) {
         return switch (act) {
-            case 1 -> 6;
-            case 2 -> 8;
-            case 3 -> 11;
-            default -> 14;
+            case 1 -> 5;
+            case 2 -> 7;
+            case 3 -> 9;
+            default -> 11;
         };
     }
 
@@ -281,7 +293,7 @@ public final class GameBalance {
     public static final double ELITE_GOLD_MULTIPLIER = 1.6;
     public static final int BOSS_BONUS_GOLD = 5;
     public static final int REST_BURN_CARD_COST = 10;
-
+    public static final int SHOP_ENERGY_CARD_COST = 48;
     public static int getShopBurnCost(int act) {
         return 14 + (act - 1) * 4;
     }

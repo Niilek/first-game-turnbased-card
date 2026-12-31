@@ -96,7 +96,8 @@ public final class ClassAbilityResolver {
                 boolean canUse = !isEnemyTurnRunning && canUsePhantomDancerAbility(player, selectedTarget);
                 String labelText = player.hasUsedClassAbilityThisBattle() ? "USED" : "PREPARE";
                 String body = "Deal " + GameBalance.WIND_STRIKE_T1_BASE_DMG
-                        + " damage and apply max Weaken without spending Combat Dodge.\nRequires a Wind Strike card in your deck or hand.";
+                        + " damage and apply 20% Weaken (" + GameBalance.FINISHER_MID_DEBUFF_TURNS
+                        + "t) without spending Combat Dodge.\nRequires a Wind Strike card in your deck or hand.";
 
                 yield new AbilityUIState(
                         "/images/icons/wind_swirl.png",
@@ -202,16 +203,15 @@ public final class ClassAbilityResolver {
         if (!canUsePhantomDancerAbility(player, target)) return false;
 
         target.applyWeakened(
-                GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT,
+                20,
                 GameBalance.FINISHER_MID_DEBUFF_TURNS,
-                GameBalance.WIND_STRIKE_T1_MIN_WEAKEN_FLAT
+                GameBalance.WIND_STRIKE_T3_MIN_WEAKEN_FLAT
         );
         target.takeDamage(GameBalance.WIND_STRIKE_T1_BASE_DMG);
 
         player.markClassAbilityUsedThisBattle();
         return true;
     }
-
     // ==========================================
     // VENOMANCER: Toxic Splash (1x/strid)
     // ==========================================

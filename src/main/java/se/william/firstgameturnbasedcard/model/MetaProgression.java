@@ -10,7 +10,7 @@ import java.util.Properties;
 
 public final class MetaProgression {
 
-    public static final int RANK_2_SHARD_THRESHOLD = 550; // ~12 runs handikapp-upplåsning
+    public static final int RANK_2_SHARD_THRESHOLD = 500; // ~12 runs handikapp-upplåsning
 
     public enum Upgrade {
         GOLD("Merchant's Favor", "+10 Starting Gold per rank", 4, 12, 18),
@@ -78,14 +78,14 @@ public final class MetaProgression {
     // DYNAMISK UPPLÅSNING (Akt 1-4 vs Handikapp vs Akt 5+)
     // ==========================================
     public int getUnlockedMaxRank(Upgrade upgrade) {
-        boolean rank2Unlocked = act4Cleared || totalShardsEarned >= RANK_2_SHARD_THRESHOLD;
+        boolean midProgressionUnlocked = act4Cleared || totalShardsEarned >= RANK_2_SHARD_THRESHOLD;
         return switch (upgrade) {
             case GOLD -> upgrade.getMaxRank();
             case START_BLOCK, THORNS -> act4Cleared ? 3 : 2;
-            case CRIT_DAMAGE -> rank2Unlocked ? 2 : 1;
+            case CRIT_DAMAGE -> midProgressionUnlocked ? 2 : 1;
             case CRIT_CHANCE, ARMOR, ARMOR_PEN, BONUS_DAMAGE -> {
                 if (act4Cleared) yield 3;
-                if (rank2Unlocked) yield 2;
+                if (midProgressionUnlocked) yield 2;
                 yield 1;
             }
         };
@@ -94,12 +94,17 @@ public final class MetaProgression {
     public String getLockHint(Upgrade upgrade) {
         int unlocked = getUnlockedMaxRank(upgrade);
         if (unlocked >= upgrade.getMaxRank()) return null;
+        if (unlocked == 0) {
+            int remaining = Math.max(0, RANK_2_SHARD_THRESHOLD - totalShardsEarned);
+            return "Unlocks after Act IV (or " + remaining + " more Shards earned)";
+        }
         if (unlocked == 1) {
             int remaining = Math.max(0, RANK_2_SHARD_THRESHOLD - totalShardsEarned);
             return "Rank 2 unlocks after Act IV (or " + remaining + " more Shards earned)";
         }
         return "Rank 3 unlocks after clearing Act IV";
     }
+
 
     public void markAct4Cleared() {
         if (!this.act4Cleared) {

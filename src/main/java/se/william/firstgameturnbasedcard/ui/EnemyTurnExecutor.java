@@ -166,6 +166,13 @@ public class EnemyTurnExecutor {
                         int allyBlock = Math.max(1, enemy.getIntentValue());
                         List<Enemy> buffedAllies = encounter.applyAllyBuff(enemy, allyBlock, 0, false);
                         SoundManager.play(SoundManager.SoundEffect.SHIELD_BUFF);
+                        if (enemy.getIntentSecondary() > 0 && !buffedAllies.isEmpty()) {
+                            Enemy empowered = buffedAllies.get(0);
+                            empowered.addPermanentDamageBonus(enemy.getIntentSecondary());
+                            if (floatingTextLayer != null && enemyMap != null && enemyMap.get(empowered) != null) {
+                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyMap.get(empowered), "+" + enemy.getIntentSecondary() + " DMG!", "#ff9e64");
+                            }
+                        }
                         if (floatingTextLayer != null && enemyMap != null) {
                             for (Enemy ally : buffedAllies) {
                                 Node allyNode = enemyMap.get(ally);
@@ -173,12 +180,9 @@ public class EnemyTurnExecutor {
                                     CombatAnimator.spawnFloatingText(floatingTextLayer, allyNode, "+" + allyBlock + " Block", "#7aa2f7");
                                 }
                             }
-                            if (enemyNode != null && enemy.getIntentSecondary() > 0) {
-                                CombatAnimator.spawnFloatingText(floatingTextLayer, enemyNode, "+" + enemy.getIntentSecondary() + " Block", "#7aa2f7");
-                            }
                         }
                         if (bannerLabel != null) {
-                            bannerLabel.setText(enemy.getDisplayName() + " rallies allies (+" + allyBlock + " Block)!");
+                            bannerLabel.setText(enemy.getDisplayName() + " channels the tide (+" + allyBlock + " Block & +1 DMG)!");
                         }
                     }
                     // 2b. Forge Colossus / Tide Colossus: självutlöst vent + spawna add
@@ -303,11 +307,15 @@ public class EnemyTurnExecutor {
                                 || currentIntent == Enemy.IntentType.COMBO_STRIKE);
 
                         if (isAttack) {
-                            // 1. Fienden gör sitt utfall mot hjälten med dammpartiklar
+                            // 1. Fienden gör sitt utfall mot hjälten (balkong-slam för Tide Colossus)
                             if (enemyNode != null) {
-                                CombatAnimator.playLungeAnimation(enemyNode);
-                                if (floatingTextLayer != null) {
-                                    CombatAnimator.spawnGroundDustPuff(floatingTextLayer, enemyNode, false);
+                                if (enemy.getType() == EnemyType.TIDE_COLOSSUS) {
+                                    CombatAnimator.playColossusBalconySlamAnimation(floatingTextLayer, enemyNode);
+                                } else {
+                                    CombatAnimator.playLungeAnimation(enemyNode);
+                                    if (floatingTextLayer != null) {
+                                        CombatAnimator.spawnGroundDustPuff(floatingTextLayer, enemyNode, false);
+                                    }
                                 }
                             }
 
@@ -441,7 +449,6 @@ public class EnemyTurnExecutor {
                 turnSequence.getChildren().add(riftBlast);
             }
         }
-
         turnSequence.setOnFinished(_ -> onEnemyTurnComplete.run());
         turnSequence.play();
     }

@@ -107,7 +107,7 @@ public final class CombatBottomBar {
             VBox dodgeNode = createHudActionTile(
                     "/images/icons/icon_dodge.png",
                     "»",
-                    "2X DODGE",
+                    "Mulligan",
                     "#bb9af7",
                     isEnemyTurnRunning,
                     onActivateDodgeBoost
