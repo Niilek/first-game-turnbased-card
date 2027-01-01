@@ -398,7 +398,7 @@ public final class CombatBottomBar {
         dodgeStatBox.setMinWidth(statColMinWidth);
         dodgeStatBox.setStyle("-fx-cursor: hand;");
 
-        int earnedDodge = player.getEarnedCombatDodge();
+        int earnedDodge = player.getAvailableDodgeAboveBase();
         int weakenSteps = Math.min(earnedDodge, GameBalance.WIND_STRIKE_T1_MAX_CONSUME) / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
         int bonusWeakenPct = weakenSteps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP;
         UIUtils.attachRichTooltip(

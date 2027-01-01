@@ -247,6 +247,8 @@ public class SoundManager {
         return pool;
     }
 
+    private static String lastPlayedActTrack = "";
+
     public static void playActMusic(int act, boolean isBoss, boolean isElite) {
         String baseName;
         if (isBoss) {
@@ -268,9 +270,27 @@ public class SoundManager {
 
         currentActTracks.clear();
         currentActTracks.addAll(pool);
-        currentTrackIndex = trackRandom.nextInt(currentActTracks.size());
-        playBgm(currentActTracks.get(currentTrackIndex));
+
+        // Välj automatiskt ett annat spår än det senast spelade om det finns alternativ
+        if (currentActTracks.size() > 1) {
+            List<Integer> candidateIndices = new ArrayList<>();
+            for (int i = 0; i < currentActTracks.size(); i++) {
+                if (!currentActTracks.get(i).equals(lastPlayedActTrack)) {
+                    candidateIndices.add(i);
+                }
+            }
+            currentTrackIndex = candidateIndices.isEmpty()
+                    ? trackRandom.nextInt(currentActTracks.size())
+                    : candidateIndices.get(trackRandom.nextInt(candidateIndices.size()));
+        } else {
+            currentTrackIndex = 0;
+        }
+
+        String chosenTrack = currentActTracks.get(currentTrackIndex);
+        lastPlayedActTrack = chosenTrack;
+        playBgm(chosenTrack);
     }
+
 
     public static void cycleNextTrack() {
         if (currentActTracks.size() <= 1) return;
@@ -359,7 +379,17 @@ public class SoundManager {
             Media media = new Media(resource.toExternalForm());
             MediaPlayer newPlayer = new MediaPlayer(media);
             bgmPlayer = newPlayer;
-            newPlayer.setCycleCount(MediaPlayer.INDEFINITE);
+            if (currentActTracks.contains(fileName) && currentActTracks.size() > 1) {
+                newPlayer.setOnEndOfMedia(() -> {
+                    if (bgmPlayer == newPlayer && !muted) {
+                        cycleNextTrack();
+                        lastPlayedActTrack = currentBgmFile;
+                    }
+                });
+            } else {
+                newPlayer.setCycleCount(MediaPlayer.INDEFINITE);
+            }
+
             newPlayer.setVolume(0.35 * musicVolume);
             newPlayer.setMute(muted);
             newPlayer.setOnReady(() -> {

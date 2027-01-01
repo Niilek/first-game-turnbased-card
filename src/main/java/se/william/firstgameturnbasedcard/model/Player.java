@@ -211,13 +211,18 @@ public class Player {
     }
 
 
+    public int getAvailableDodgeAboveBase() {
+        return Math.max(0, this.combatDodge - this.baseDodge);
+    }
+
     public int consumeCombatDodge(int maxConsume) {
-        int consumed = Math.min(this.earnedCombatDodge, Math.max(0, maxConsume));
+        int availableAboveBase = getAvailableDodgeAboveBase();
+        int consumed = Math.min(availableAboveBase, Math.max(0, maxConsume));
         if (consumed <= 0) {
             return 0;
         }
-        this.earnedCombatDodge -= consumed;
-        this.combatDodge = Math.max(Math.max(baseDodge, savedRunDodge), this.combatDodge - consumed);
+        this.combatDodge = Math.max(this.baseDodge, this.combatDodge - consumed);
+        this.earnedCombatDodge = Math.max(0, this.earnedCombatDodge - consumed);
         return consumed;
     }
 

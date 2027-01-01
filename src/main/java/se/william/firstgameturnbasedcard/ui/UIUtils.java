@@ -29,15 +29,19 @@ public class UIUtils {
 
     private static final Map<String, Image> IMAGE_CACHE = new ConcurrentHashMap<>();
     private static final Image MISSING_IMAGE_SENTINEL = new javafx.scene.image.WritableImage(1, 1);
-    private static final java.util.List<javafx.stage.Popup> ACTIVE_TOOLTIP_POPUPS = new java.util.ArrayList<>();
+    private static final javafx.stage.Popup SHARED_TOOLTIP_POPUP = new javafx.stage.Popup();
+
+    static {
+        SHARED_TOOLTIP_POPUP.setAutoHide(false);
+        SHARED_TOOLTIP_POPUP.setAutoFix(false);
+        SHARED_TOOLTIP_POPUP.setConsumeAutoHidingEvents(false);
+    }
 
     public static void hideAndClearAllTooltips() {
-        for (javafx.stage.Popup p : ACTIVE_TOOLTIP_POPUPS) {
-            if (p != null && p.isShowing()) {
-                p.hide();
-            }
+        if (SHARED_TOOLTIP_POPUP.isShowing()) {
+            SHARED_TOOLTIP_POPUP.hide();
         }
-        ACTIVE_TOOLTIP_POPUPS.clear();
+        SHARED_TOOLTIP_POPUP.getContent().clear();
     }
 
     public static Button createStyledButton(String label, String accentHex) {
@@ -367,95 +371,11 @@ public class UIUtils {
     }
 
     public static void attachRichTooltip(javafx.scene.Node target, String title, String subtitle, String body, String accentHex) {
-        VBox card = createRichTooltipCard(title, subtitle, body, accentHex);
-        card.setMouseTransparent(true);
-
-        javafx.stage.Popup popup = new javafx.stage.Popup();
-        popup.setAutoHide(false);
-        popup.setAutoFix(false); // Vi sköter placeringen själva så den aldrig hamnar under musen
-        popup.setConsumeAutoHidingEvents(false);
-        popup.getContent().add(card);
-        ACTIVE_TOOLTIP_POPUPS.add(popup);
-
-        final double[] lastScreenPos = {0, 0};
-
-        // Hjälpmetod som håller popupen helt innanför skärmens synliga yta
-        java.util.function.BiConsumer<Double, Double> positionPopup = (screenX, screenY) -> {
-            double offset = 18;
-            double x = screenX + offset;
-            double y = screenY + offset;
-
-            javafx.geometry.Rectangle2D screenBounds = javafx.stage.Screen.getPrimary().getVisualBounds();
-            var screens = javafx.stage.Screen.getScreensForRectangle(screenX, screenY, 1, 1);
-            if (!screens.isEmpty()) {
-                screenBounds = screens.get(0).getVisualBounds();
-            }
-
-            double popupW = popup.getWidth() > 1 ? popup.getWidth() : card.prefWidth(-1);
-            double popupH = popup.getHeight() > 1 ? popup.getHeight() : card.prefHeight(popupW);
-            double margin = 12;
-
-            // Nära högerkant? Visa till vänster om muspekaren i stället
-            if (x + popupW > screenBounds.getMaxX() - margin) {
-                x = screenX - popupW - offset;
-            }
-            // Nära nederkant? Visa ovanför muspekaren i stället
-            if (y + popupH > screenBounds.getMaxY() - margin) {
-                y = screenY - popupH - offset;
-            }
-            // Säkerställ att den aldrig åker utanför vänster- eller överkant
-            x = Math.max(screenBounds.getMinX() + margin, x);
-            y = Math.max(screenBounds.getMinY() + margin, y);
-
-            popup.setX(x);
-            popup.setY(y);
-        };
-
-        javafx.animation.PauseTransition showTimer = new javafx.animation.PauseTransition(Duration.millis(140));
-        showTimer.setOnFinished(_ -> {
-            if (target.getScene() != null && target.getScene().getWindow() != null) {
-                popup.show(target.getScene().getWindow(), lastScreenPos[0] + 18, lastScreenPos[1] + 18);
-                // Kör efter visning när vi vet den exakta bredden/höjden
-                positionPopup.accept(lastScreenPos[0], lastScreenPos[1]);
-            }
-        });
-
-        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_ENTERED, ev -> {
-            lastScreenPos[0] = ev.getScreenX();
-            lastScreenPos[1] = ev.getScreenY();
-            showTimer.playFromStart();
-        });
-
-        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_MOVED, ev -> {
-            lastScreenPos[0] = ev.getScreenX();
-            lastScreenPos[1] = ev.getScreenY();
-            if (popup.isShowing()) {
-                positionPopup.accept(ev.getScreenX(), ev.getScreenY());
-            }
-        });
-
-        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_EXITED, _ -> {
-            showTimer.stop();
-            popup.hide();
-        });
-
-        target.sceneProperty().addListener((_, _, newScene) -> {
-            if (newScene == null) {
-                showTimer.stop();
-                popup.hide();
-            }
-        });
+        attachCustomTooltip(target, createRichTooltipCard(title, subtitle, body, accentHex));
     }
+
     public static void attachCustomTooltip(javafx.scene.Node target, VBox card) {
         card.setMouseTransparent(true);
-
-        javafx.stage.Popup popup = new javafx.stage.Popup();
-        popup.setAutoHide(false);
-        popup.setAutoFix(false);
-        popup.setConsumeAutoHidingEvents(false);
-        popup.getContent().add(card);
-        ACTIVE_TOOLTIP_POPUPS.add(popup);
-
         final double[] lastScreenPos = {0, 0};
 
         java.util.function.BiConsumer<Double, Double> positionPopup = (screenX, screenY) -> {
@@ -469,8 +389,8 @@ public class UIUtils {
                 screenBounds = screens.get(0).getVisualBounds();
             }
 
-            double popupW = popup.getWidth() > 1 ? popup.getWidth() : card.prefWidth(-1);
-            double popupH = popup.getHeight() > 1 ? popup.getHeight() : card.prefHeight(popupW);
+            double popupW = SHARED_TOOLTIP_POPUP.getWidth() > 1 ? SHARED_TOOLTIP_POPUP.getWidth() : card.prefWidth(-1);
+            double popupH = SHARED_TOOLTIP_POPUP.getHeight() > 1 ? SHARED_TOOLTIP_POPUP.getHeight() : card.prefHeight(popupW);
             double margin = 12;
 
             if (x + popupW > screenBounds.getMaxX() - margin) x = screenX - popupW - offset;
@@ -478,14 +398,15 @@ public class UIUtils {
             x = Math.max(screenBounds.getMinX() + margin, x);
             y = Math.max(screenBounds.getMinY() + margin, y);
 
-            popup.setX(x);
-            popup.setY(y);
+            SHARED_TOOLTIP_POPUP.setX(x);
+            SHARED_TOOLTIP_POPUP.setY(y);
         };
 
         javafx.animation.PauseTransition showTimer = new javafx.animation.PauseTransition(Duration.millis(140));
         showTimer.setOnFinished(_ -> {
             if (target.getScene() != null && target.getScene().getWindow() != null) {
-                popup.show(target.getScene().getWindow(), lastScreenPos[0] + 18, lastScreenPos[1] + 18);
+                SHARED_TOOLTIP_POPUP.getContent().setAll(card);
+                SHARED_TOOLTIP_POPUP.show(target.getScene().getWindow(), lastScreenPos[0] + 18, lastScreenPos[1] + 18);
                 positionPopup.accept(lastScreenPos[0], lastScreenPos[1]);
             }
         });
@@ -498,19 +419,22 @@ public class UIUtils {
         target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_MOVED, ev -> {
             lastScreenPos[0] = ev.getScreenX();
             lastScreenPos[1] = ev.getScreenY();
-            if (popup.isShowing()) positionPopup.accept(ev.getScreenX(), ev.getScreenY());
+            if (SHARED_TOOLTIP_POPUP.isShowing()) {
+                positionPopup.accept(ev.getScreenX(), ev.getScreenY());
+            }
         });
         target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_EXITED, _ -> {
             showTimer.stop();
-            popup.hide();
+            hideAndClearAllTooltips();
         });
         target.sceneProperty().addListener((_, _, newScene) -> {
             if (newScene == null) {
                 showTimer.stop();
-                popup.hide();
+                hideAndClearAllTooltips();
             }
         });
     }
+
 
     public static VBox createShieldBashTooltipCard(int activeBlock, String subTitle, String accentHex) {
         String fontStack = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
@@ -785,6 +709,19 @@ public class UIUtils {
                 + "-fx-border-radius: " + radius + "; "
                 + "-fx-background-radius: " + radius + ";";
     }
+    public static Color getBiomeRimLightColor(se.william.firstgameturnbasedcard.model.Biome biome) {
+        if (biome == null) return Color.rgb(255, 245, 228, 0.36);
+        return switch (biome) {
+            case OCEAN -> Color.rgb(56, 189, 248, 0.42);       // Klarare vattenblå
+            case FOREST -> Color.rgb(250, 204, 21, 0.44);      // Varmare solguld (eller 163, 230, 53 för solgrön)
+            case METROPOLIS -> Color.rgb(253, 224, 71, 0.40);  // Varmt dagsljus
+            case SPACE -> Color.rgb(192, 132, 252, 0.44);      // Tydligare kosmisk violett
+            case FORGE -> Color.rgb(251, 146, 60, 0.46);       // Varmt lavasken
+            case TEMPLE -> Color.rgb(251, 191, 36, 0.42);      // Gyllene tempelljus
+            case MOUNTAIN -> Color.rgb(186, 230, 253, 0.40);   // Svalt alpljus
+        };
+    }
+
     public static Effect createSpriteOutlineEffect(Color outerGlowColor, double outerRadius, double outerSpread) {
         return createSpriteOutlineEffect(outerGlowColor, outerRadius, outerSpread, 4.5, 0.85);
     }
@@ -805,8 +742,8 @@ public class UIUtils {
 
         DropShadow rimLight = new DropShadow();
         rimLight.setColor(outerGlowColor);
-        rimLight.setRadius(Math.min(outerRadius, 5.5));
-        rimLight.setSpread(0.02);
+        rimLight.setRadius(Math.min(outerRadius, 8.0));
+        rimLight.setSpread(0.14);
         rimLight.setOffsetX(0);
         rimLight.setOffsetY(0);
         rimLight.setInput(softContactEdge);

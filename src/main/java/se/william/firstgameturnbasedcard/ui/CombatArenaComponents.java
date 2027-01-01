@@ -313,7 +313,8 @@ public class CombatArenaComponents {
 
         Node heroSprite = SpriteLoader.loadHeroSprite(player.getPlayerClass(), currentAct, 195);
         CombatAnimator.registerCurrentHeroSprite(heroSprite);
-        heroSprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(255, 245, 228, 0.34), 9, 0.08, 1.2, 0.12));
+        Color heroRimColor = UIUtils.getBiomeRimLightColor(Biome.getStandardBiomeForAct(currentAct));
+        heroSprite.setEffect(UIUtils.createSpriteOutlineEffect(heroRimColor, 9, 0.08, 1.2, 0.12));
         StackPane.setMargin(heroSprite, new Insets(0, 0, -24, 0));
 
         CombatAnimator.startIdleAnimation(heroSprite, currentAct == 1);
@@ -439,7 +440,7 @@ public class CombatArenaComponents {
             CardView cardNode = new CardView(card, canAfford, player.hasUsedArmorCardThisBattle(), cardBonusDmg);
             cardNode.setMouseTransparent(true);
             cardNode.setCache(true);
-            cardNode.setCacheHint(CacheHint.QUALITY);
+            cardNode.setCacheHint(CacheHint.SPEED);
 
             double offsetFromCenter = i - mid;
             double angle = offsetFromCenter * Math.min(4.2, 22.0 / Math.max(1, count));
@@ -723,7 +724,7 @@ private static HBox createHeroComboPointsRow(Player player, List<Enemy> enemies)
         }
         Label titleLbl = new Label("SHIELD BASH");
         titleLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
-                + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #ff9e64 -fx-letter-spacing: 0.4px;");
+                + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #ff9e64; -fx-letter-spacing: 0.4px;");
         titleLbl.setEffect(crispShadow);
         leftTag.getChildren().add(titleLbl);
 

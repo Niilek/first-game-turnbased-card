@@ -3,7 +3,7 @@ public enum ActTheme {
     // Standard Act 1–4
     ACT_1(Biome.OCEAN, "Act I: Deep Ocean", "bg_ocean.png", "bg_oceanboss.png", "bgm_act1.wav", "bgm_act1_boss.wav", "#0f2027", "#203a43"),
     ACT_2(Biome.FOREST, "Act II: Ancient Forest", "bg_forest.png", "bg_forestboss.png", "bgm_act2.wav", "bgm_act2_boss.wav", "#132a13", "#1b3a2b"),
-    ACT_3(Biome.METROPOLIS, "Act III: Sunspire Metropolis", "bg_metropolisboss.jpg", "bg_metropolis.jpg", "bgm_act3.wav", "bgm_act3_boss.wav", "#1e3a5f", "#b48a3e"),
+    ACT_3(Biome.METROPOLIS, "Act III: Sunspire Metropolis", "bg_metropolis.jpg", "bg_metropolisboss.jpg", "bgm_act3.wav", "bgm_act3_boss.wav", "#1e3a5f", "#b48a3e"),
     ACT_4(Biome.SPACE, "Act IV: Cosmic Nebula", "bg_space.png", "bg_spaceboss.png", "bgm_act4.wav", "bgm_act4_boss.wav", "#0b091a", "#1d1135"),
     // Framtida / Alternativa biotoper (Steg 2: Akt 5–8)
     ACT_5_FORGE(Biome.FORGE, "Act V: Clockwork Forge", "bg_forge.png", "bg_forgeboss.png", "bgm_act3.wav", "bgm_act3_boss.wav", "#2c1a12", "#4a2511"),

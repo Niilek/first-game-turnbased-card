@@ -57,9 +57,7 @@ public class CombatViewBuilder {
             bgTone.setBrightness(-0.05);
             bgTone.setContrast(0.04);
             bgTone.setSaturation(-0.14);
-            GaussianBlur bgDepthBlur = new GaussianBlur(2.3);
-            bgDepthBlur.setInput(bgTone);
-            bgView.setEffect(bgDepthBlur);
+            bgView.setEffect(bgTone);
             bgView.setCache(true);
             bgView.setCacheHint(CacheHint.SPEED);
         }
@@ -80,15 +78,14 @@ public class CombatViewBuilder {
 
         Pane atmosphereParticles = ArenaAtmosphereEffect.createForBiome(currentBiome, isBossFight);
 
+        // VIKTIGT: Ingen GaussianBlur på hela fgProps-panen eftersom den innehåller animerade noder!
         Pane fgProps = ArenaAtmosphereEffect.createForegroundPropsLayer(currentBiome, isBossFight);
-        fgProps.setEffect(new GaussianBlur(1.6));
 
         ImageView fgOverlay = SpriteLoader.loadBiomeForegroundImage(currentBiome, isBossFight);
         if (fgOverlay != null) {
             fgOverlay.setPreserveRatio(false);
             fgOverlay.setSmooth(true);
             fgOverlay.setMouseTransparent(true);
-            fgOverlay.setEffect(new GaussianBlur(1.4));
             fgOverlay.setCache(true);
             fgOverlay.setCacheHint(CacheHint.SPEED);
         }
@@ -303,16 +300,34 @@ public class CombatViewBuilder {
             }
         }
 
-        Region rightArenaSpacer = new Region();
-        HBox.setHgrow(rightArenaSpacer, Priority.ALWAYS);
-        rightArenaSpacer.setMouseTransparent(true);
+        boolean isSoloBossOnField = (aliveEnemies.size() == 1 && aliveEnemies.get(0).isBoss());
+        StackPane soloBossStage = null;
 
-        battlefield.getChildren().addAll(heroVisualNode, heroEnemyGap, enemiesRow, rightArenaSpacer);
+        if (isSoloBossOnField) {
+            enemiesRow.setAlignment(Pos.BOTTOM_CENTER);
+            soloBossStage = new StackPane(enemiesRow);
+            soloBossStage.setAlignment(Pos.BOTTOM_CENTER);
+            soloBossStage.setPadding(new Insets(0, 0, 1, 0));
+            soloBossStage.setPickOnBounds(false);
 
-        StackPane centerBattleStack = new StackPane(portalsRow, battlefield);
+            Region rightArenaSpacer = new Region();
+            HBox.setHgrow(rightArenaSpacer, Priority.ALWAYS);
+            rightArenaSpacer.setMouseTransparent(true);
+            battlefield.getChildren().addAll(heroVisualNode, rightArenaSpacer);
+        } else {
+            Region rightArenaSpacer = new Region();
+            HBox.setHgrow(rightArenaSpacer, Priority.ALWAYS);
+            rightArenaSpacer.setMouseTransparent(true);
+            battlefield.getChildren().addAll(heroVisualNode, heroEnemyGap, enemiesRow, rightArenaSpacer);
+        }
+
+        StackPane centerBattleStack = isSoloBossOnField
+                ? new StackPane(portalsRow, battlefield, soloBossStage)
+                : new StackPane(portalsRow, battlefield);
         centerBattleStack.setAlignment(Pos.BOTTOM_CENTER);
         centerBattleStack.setMinHeight(0);
         centerBattleStack.setPickOnBounds(false);
+
 
         if (encounter.isInAstralRift()) {
             int turns = encounter.getAstralRiftTurns();
@@ -381,7 +396,7 @@ public class CombatViewBuilder {
         topHeroEnemyGap.setPrefWidth(100);
 
         HBox enemyCardsRow = new HBox(14);
-        enemyCardsRow.setAlignment(Pos.TOP_LEFT);
+        enemyCardsRow.setAlignment(isSoloBossOnField ? Pos.TOP_CENTER : Pos.TOP_LEFT);
         enemyCardsRow.setPickOnBounds(false);
 
         for (Enemy enemy : aliveEnemies) {
@@ -403,12 +418,31 @@ public class CombatViewBuilder {
             enemyCardsRow.getChildren().add(enemyCardSlot);
         }
 
-        Region topRightSpacer = new Region();
-        HBox.setHgrow(topRightSpacer, Priority.ALWAYS);
-        alignedCardsRow.getChildren().addAll(heroCardSlot, topHeroEnemyGap, enemyCardsRow, topRightSpacer);
-        topHudStack.getChildren().add(alignedCardsRow);
-        arenaContent.setTop(topHudStack);
-// 3. BOTTENPANEL (Delegerad till CombatBottomBar)
+        if (isSoloBossOnField) {
+            // Hjältekortet stannar kvar på sin vänstra plats (padding-left 220)
+            Region topRightSpacer = new Region();
+            HBox.setHgrow(topRightSpacer, Priority.ALWAYS);
+            alignedCardsRow.getChildren().addAll(heroCardSlot, topRightSpacer);
+            topHudStack.getChildren().add(alignedCardsRow);
+
+            // Bossens Intel-kort centreras exakt på skärmens mittpunkt (50%)
+            StackPane soloBossCardOverlay = new StackPane(enemyCardsRow);
+            soloBossCardOverlay.setAlignment(Pos.TOP_CENTER);
+            soloBossCardOverlay.setPadding(new Insets(54, 0, 0, 0));
+            soloBossCardOverlay.setPickOnBounds(false);
+
+            StackPane topLayerWrapper = new StackPane(topHudStack, soloBossCardOverlay);
+            topLayerWrapper.setPickOnBounds(false);
+            arenaContent.setTop(topLayerWrapper);
+        } else {
+            Region topRightSpacer = new Region();
+            HBox.setHgrow(topRightSpacer, Priority.ALWAYS);
+            alignedCardsRow.getChildren().addAll(heroCardSlot, topHeroEnemyGap, enemyCardsRow, topRightSpacer);
+            topHudStack.getChildren().add(alignedCardsRow);
+            arenaContent.setTop(topHudStack);
+        }
+
+        // 3. BOTTENPANEL (Delegerad till CombatBottomBar)
         BorderPane bottomBar = CombatBottomBar.build(
                 player,
                 selectedTarget,

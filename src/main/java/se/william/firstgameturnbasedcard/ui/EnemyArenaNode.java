@@ -59,7 +59,9 @@ public class EnemyArenaNode {
         box.setPickOnBounds(true);
         box.setStyle("-fx-background-color: transparent; -fx-cursor: " + (isProtectedByTaunt ? "not-allowed" : "hand") + ";");
 
-        double targetHeight = isSubmerged ? 245 : (isTideColossus ? 320 : (isBoss ? 300 : (isElite ? 255 : 225)));
+        double targetHeight = isSubmerged ? 245
+                : (enemy.getType() == EnemyType.STARFIRE_DRAGON ? 350
+                : (isTideColossus ? 320 : (isBoss ? 300 : (isElite ? 255 : 225))));
         String spriteKey = enemy.getEnemyName();
         if (isSubmerged) {
             if (enemy.getType() == EnemyType.ANGLERFISH) {
@@ -68,7 +70,19 @@ public class EnemyArenaNode {
                 spriteKey = "ankylosaurus_submerged";
             }
         }
-        Node sprite = SpriteLoader.loadEnemySprite(enemy.getSpriteKey(), targetHeight);
+        Node sprite = SpriteLoader.loadEnemySprite(spriteKey, targetHeight);
+        Node displaySprite = sprite;
+        if (enemy.getType() == EnemyType.STARFIRE_DRAGON) {
+            StackPane scaledWrapper = new StackPane(sprite);
+            scaledWrapper.setAlignment(Pos.BOTTOM_CENTER);
+            scaledWrapper.setPickOnBounds(false);
+            scaledWrapper.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            scaledWrapper.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            scaledWrapper.setScaleX(1.32);
+            scaledWrapper.setScaleY(1.32);
+            scaledWrapper.setTranslateY(14);
+            displaySprite = scaledWrapper;
+        }
 
         if (isSubmerged) {
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#38bdf8", 0.62), 11, 0.12, 1.2, 0.12));
@@ -77,7 +91,8 @@ public class EnemyArenaNode {
         } else if (enemy.getType() == EnemyType.FORGE_COLOSSUS && (enemy.isOverheated() || enemy.isCriticalHeat())) {
             sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.web("#ff9e64", 0.80), 14, 0.16, 1.4, 0.14));
         } else {
-            sprite.setEffect(UIUtils.createSpriteOutlineEffect(Color.rgb(255, 245, 228, 0.32), 9, 0.08, 1.2, 0.12));
+            Color biomeRim = UIUtils.getBiomeRimLightColor(enemy.getType().getBiome());
+            sprite.setEffect(UIUtils.createSpriteOutlineEffect(biomeRim, 9, 0.08, 1.2, 0.12));
         }
 
         sprite.setCache(true);
@@ -93,7 +108,7 @@ public class EnemyArenaNode {
         groundShadow.setMouseTransparent(true);
         StackPane.setMargin(groundShadow, new Insets(0, 0, 7, 0));// Lyfter skuggan under/lätt bakom fötterna
 
-        StackPane spriteContainer = new StackPane(groundShadow, sprite);
+        StackPane spriteContainer = new StackPane(groundShadow, displaySprite);
         spriteContainer.setAlignment(Pos.BOTTOM_CENTER);
         // Gör så att tomrummet runt/ovanför spriten inte äter muspekaren
         spriteContainer.setPickOnBounds(false);
@@ -704,8 +719,13 @@ public class EnemyArenaNode {
             case MULTI_STRIKE -> "Next Action: Strike " + sec + " times for " + (val + effectiveAura) + " damage each.";
             case HEAVY_STRIKE -> {
                 boolean hasShred = (enemy.getType() != EnemyType.ANGLERFISH && sec > 0);
-                yield "Next Action: Heavy strike for " + (val + effectiveAura) + " damage"
+                String desc = "Next Action: Heavy strike for " + (val + effectiveAura) + " damage"
                         + (hasShred ? " and applies -" + sec + " Armor Shred (2t)." : ".");
+                if (isAnkylosaurus && enemy.getBossPhase() != 3 && enemy.getBlock() > 0) {
+                    int reduced = Math.max(1, (val + effectiveAura) - 4);
+                    desc += "\n• Armored Slam: Break its Block to reduce this strike to " + reduced + " damage.";
+                }
+                yield desc;
             }
             case POISON_ATTACK ->
                     "Next Action: Deal " + (val + effectiveAura) + " damage and apply " + sec + " Poison.";

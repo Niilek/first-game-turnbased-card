@@ -214,41 +214,43 @@ public class ArenaAtmosphereEffect {
         }
     }
     private static void spawnOceanVentLife(Pane layer, boolean isBoss, List<Animation> animations) {
-        // Ungefärliga positioner (pctX, pctY) för de 3 hydrotermiska skorstenarna i Ocean-bakgrunden
         double[][] vents = {
-                {0.200, 0.450, 22.0}, // Vänster skorsten (bakom Traveler)
-                {0.630, 0.230, 16.0}, // Mitten-bakgrundsvulkan (strax till höger om Anglerfish-kortet)
-                {0.800, 0.520, 24.0}  // Höger skorsten (mynningen på stora vulkanen till höger)
+                {0.200, 0.450, 34.0},
+                {0.630, 0.230, 24.0},
+                {0.800, 0.520, 36.0}
         };
 
         for (int i = 0; i < vents.length; i++) {
             double vx = vents[i][0];
             double vy = vents[i][1];
             double radius = vents[i][2];
+            String glowHex = isBoss ? "#ff9e64" : "#38bdf8";
 
-            // 1. Pulserande glöd i mynningen av varje hydrotermisk skorsten
-            Circle ventGlow = new Circle(radius, Color.web(isBoss ? "#ff9e64" : "#38bdf8", 0.35));
-            ventGlow.setEffect(new GaussianBlur(radius * 1.1));
-            ventGlow.setBlendMode(javafx.scene.effect.BlendMode.ADD); // Smälter in mjukt i röken istället för att täcka den
+            // GPU-accelererad mjuk glöd utan GaussianBlur eller BlendMode.ADD
+            Circle ventGlow = new Circle(radius);
+            ventGlow.setFill(new RadialGradient(
+                    0, 0, 0.5, 0.5, 0.5, true, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.web(glowHex, 0.55)),
+                    new Stop(0.5, Color.web(glowHex, 0.20)),
+                    new Stop(1.0, Color.web(glowHex, 0.0))
+            ));
             ventGlow.setMouseTransparent(true);
             ventGlow.layoutXProperty().bind(layer.widthProperty().multiply(vx));
             ventGlow.layoutYProperty().bind(layer.heightProperty().multiply(vy));
             layer.getChildren().add(ventGlow);
 
             FadeTransition glowPulse = new FadeTransition(Duration.seconds(2.2 + i * 0.7), ventGlow);
-            glowPulse.setFromValue(0.10); // Lägsta styrka i pulsen
-            glowPulse.setToValue(0.45);   // Högsta styrka i pulsen (tidigare 0.85)
+            glowPulse.setFromValue(0.15);
+            glowPulse.setToValue(0.55);
             glowPulse.setAutoReverse(true);
             glowPulse.setCycleCount(Animation.INDEFINITE);
             glowPulse.play();
             animations.add(glowPulse);
 
-            // 2. Stigande ström av varma bubblor och glödgnistor från skorstenen
             int streamCount = isBoss ? 6 : 4;
             for (int b = 0; b < streamCount; b++) {
                 boolean isEmber = isBoss && (b % 2 == 0);
-                Circle particle = new Circle(isEmber ? 2.2 : 3.0, Color.web(isEmber ? "#fb923c" : "#7dd3fc", 0.75));
-                particle.setEffect(new GaussianBlur(1.5));
+                Circle particle = new Circle(isEmber ? 2.4 : 3.2, Color.web(isEmber ? "#fb923c" : "#7dd3fc", 0.75));
                 particle.setMouseTransparent(true);
                 particle.layoutXProperty().bind(layer.widthProperty().multiply(vx).add((RAND.nextDouble() - 0.5) * 16));
                 particle.layoutYProperty().bind(layer.heightProperty().multiply(vy));
@@ -583,8 +585,8 @@ public class ArenaAtmosphereEffect {
                     topCanopy.setLayoutX(0);
                     topCanopy.setLayoutY(-350);
 
-                    javafx.scene.effect.DropShadow canopyGlow = new javafx.scene.effect.DropShadow(16, Color.web("#38bdf8", 0.30));
-                    canopyGlow.setSpread(0.10);
+                    javafx.scene.effect.DropShadow canopyGlow = new javafx.scene.effect.DropShadow(18, Color.web("#fde047", 0.36));
+                    canopyGlow.setSpread(0.16);
                     topCanopy.setEffect(canopyGlow);
 
                     layer.getChildren().add(topCanopy);

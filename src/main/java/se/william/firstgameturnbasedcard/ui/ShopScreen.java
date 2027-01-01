@@ -135,7 +135,7 @@ public class ShopScreen extends Pane {
             VBox energyCardShelfNode = createShelfCardNode(
                     CardType.UTILITY_ENERGY_1,
                     GameBalance.SHOP_ENERGY_CARD_COST,
-                    "/images/icons/icon_energy.png",
+                    "/images/cards/utility_energy.png",
                     player,
                     onRefreshShop
             );
@@ -249,7 +249,10 @@ public class ShopScreen extends Pane {
         DropShadow hoverIconGlow = new DropShadow(18, Color.web("#fde047"));
         hoverIconGlow.setSpread(0.35);
 
-        ImageView icon = UIUtils.loadImageView(iconPath, 38, 38);
+        ImageView loaded = UIUtils.loadImageView(iconPath, 34, 46);
+        final ImageView icon = (loaded != null)
+                ? loaded
+                : UIUtils.loadImageView("/images/cards/card_back.png", 34, 46);
         if (icon != null) {
             icon.setEffect(baseIconShadow);
             iconMedallion.getChildren().add(icon);
@@ -264,7 +267,8 @@ public class ShopScreen extends Pane {
         priceLbl.setEffect(new DropShadow(8, Color.BLACK));
         box.getChildren().add(priceLbl);
 
-        String body = card.getDescription() + "\nAdds this 0-Cost card permanently to your deck (can be upgraded to Overdrive).";
+        String body = card.getDescription() + "\nAdds this 0-Cost card permanently to your deck (can be upgraded to Overdrive)."
+                + "\nRight-click to inspect full card.";
         box.setOnMouseEntered(_ -> {
             showFloatingTooltip(box, card.getCardName() + " (Card)", tagText, body, borderHex);
             iconMedallion.setScaleX(1.10);
@@ -283,19 +287,23 @@ public class ShopScreen extends Pane {
             }
         });
 
-        if (canAfford) {
-            box.setOnMouseClicked(_ -> {
+        box.setOnMouseClicked(e -> {
+            if (e.getButton() == javafx.scene.input.MouseButton.SECONDARY) {
+                hideFloatingTooltip();
+                CardDetailPopup.show(box, card, player);
+                return;
+            }
+            if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY && canAfford) {
                 if (player.spendGold(cost)) {
                     hideFloatingTooltip();
                     SoundManager.play(SoundManager.SoundEffect.COIN);
                     player.getDeck().addCard(card);
                     onRefreshShop.run();
                 }
-            });
-        }
+            }
+        });
         return box;
     }
-
 
     private VBox createMerchantDialogueBox(Player player, int currentAct, int currentLevel) {
         VBox box = new VBox(5);

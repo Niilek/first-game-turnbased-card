@@ -37,7 +37,7 @@ public class DevLauncherConfig {
     // Akt 3 (Metropolis): 9-11, Boss = 12 (Tide Colossus) | Elite = 10 (Solar Archon)
     // Akt 4 (Space): 13-15, Boss = 16 (Starfire Dragon) | Elite = 14 (Nebula Mantis)
     public static final MetaPreset META_PRESET = MetaPreset.SAVED_FILE;
-    public static final int START_LEVEL = 0; // Sätt till 0 för vanligt spel, eller t.ex. 8 / 12 / 16 för bosstest
+    public static final int START_LEVEL = 16; // Sätt till 0 för vanligt spel, eller t.ex. 8 / 12 / 16 för bosstest
     public static final boolean FORCE_ELITE = false; // Sätt true för att tvinga Elite-strid på valfri level
     public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
     public static final PlayerClass TEST_CLASS = PlayerClass.VENOMANCER; // null = väljs automatiskt utifrån TEST_BUILD

@@ -47,7 +47,7 @@ public class DodgeCashInScreen extends VBox {
 
         Label cashInNote = new Label(
                 "Trade safety for power: Cash-ins completed: " + player.getDodgeCashIns()
-                        + "  •  Wind Strike consumes temporary Combat Dodge above your Base Dodge floor!"
+                        + "  •  Spending Dodge lowers your current Dodge down toward your Base Dodge floor."
         );
         cashInNote.setWrapText(true);
         cashInNote.setTextAlignment(TextAlignment.CENTER);

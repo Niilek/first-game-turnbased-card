@@ -261,7 +261,7 @@ public final class CardDetailPopup {
             int usedChg = Math.min(p.getWindCharges(), maxChg);
             int totalDmg = baseDmg + (usedChg * perChg);
             int maxConsume = isT1 ? GameBalance.WIND_STRIKE_T1_MAX_CONSUME : GameBalance.WIND_STRIKE_T2_MAX_CONSUME;
-            int usedDodge = Math.min(p.getEarnedCombatDodge(), maxConsume);
+            int usedDodge = Math.min(p.getAvailableDodgeAboveBase(), maxConsume);
             int steps = usedDodge / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
             int baseW = isT1 ? GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT : GameBalance.WIND_STRIKE_MID_WEAKEN_PCT;
             int maxW = isT1 ? GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT : GameBalance.WIND_STRIKE_T2_MAX_WEAKEN_PCT;

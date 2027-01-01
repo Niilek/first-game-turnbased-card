@@ -193,7 +193,7 @@ public class CardDraftScreen extends VBox {
         return pool.get(RAND.nextInt(pool.size()));
     }
 
-    private VBox createPotionRewardCard(ItemType potion, Player player, Runnable onComplete) {
+    private StackPane createPotionRewardCard(ItemType potion, Player player, Runnable onComplete) {
         String accentHex = switch (potion.getCategory()) {
             case POTION -> "#9ece6a";
             case ENERGY -> "#e0af68";
@@ -202,75 +202,111 @@ public class CardDraftScreen extends VBox {
             default -> "#7dcfff";
         };
         String iconPath = switch (potion.getCategory()) {
-            case POTION -> "/images/icons/icon_heart.png";
-            case ENERGY -> "/images/icons/icon_energy.png";
-            case DODGE -> "/images/icons/icon_dodge.png";
-            case BLOCK -> "/images/icons/icon_block.png";
-            default -> "/images/icons/icon_armor.png";
+            case POTION -> "/images/icons/item_heal_potion.png";
+            case ENERGY -> "/images/icons/item_energy_stim.png";
+            case DODGE -> "/images/icons/item_dodge_smoke.png";
+            case BLOCK -> "/images/icons/item_block_flask.png";
+            default -> "/images/icons/item_armor_tonic.png";
         };
 
-        VBox card = new VBox(12);
-        card.setAlignment(Pos.TOP_CENTER);
-        card.setPadding(new Insets(18, 16, 18, 16));
-        card.setPrefSize(210, 290);
-        card.setMinSize(210, 290);
-        card.setMaxSize(210, 290);
+        double cardW = 128;
+        double cardH = 178;
+        StackPane root = new StackPane();
+        root.setPrefSize(cardW, cardH);
+        root.setMinSize(cardW, cardH);
+        root.setMaxSize(cardW, cardH);
 
-        String baseStyle = "-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.78), rgba(11, 13, 22, 0.92)); "
-                + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.8; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
-        String hoverStyle = "-fx-background-color: linear-gradient(to bottom, rgba(36, 44, 72, 0.96), rgba(18, 22, 38, 0.99)); "
-                + "-fx-border-color: #fde047; -fx-border-width: 2.4; -fx-border-radius: 14; -fx-background-radius: 14; -fx-cursor: hand;";
+        String baseStyle = "-fx-background-color: #111422; "
+                + "-fx-border-color: " + accentHex + "cc; -fx-border-width: 1.8; "
+                + "-fx-border-radius: 11; -fx-background-radius: 11; -fx-cursor: hand;";
+        String hoverStyle = "-fx-background-color: #1a2036; "
+                + "-fx-border-color: #fde047; -fx-border-width: 2.2; "
+                + "-fx-border-radius: 11; -fx-background-radius: 11; -fx-cursor: hand;";
 
-        card.setStyle(baseStyle);
-        card.setEffect(new DropShadow(14, Color.color(0, 0, 0, 0.75)));
+        root.setStyle(baseStyle);
+        root.setEffect(new DropShadow(14, Color.color(0, 0, 0, 0.85)));
 
-        Label tagLbl = new Label("ELITE POTION SUPPLY");
-        tagLbl.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + "; "
-                + "-fx-background-color: rgba(13, 15, 24, 0.9); -fx-padding: 3 10; "
-                + "-fx-background-radius: 8; -fx-border-color: " + accentHex + "55; -fx-border-radius: 8;");
+        // Bakgrundskonst: utility_draw i full tydlighet (samma stil som CardView)
+        javafx.scene.image.ImageView artBg = UIUtils.loadImageView("/images/cards/utility_draw.png", cardW - 4, cardH - 4);
+        if (artBg == null) {
+            artBg = UIUtils.loadImageView("/images/cards/card_back.png", cardW - 4, cardH - 4);
+        }
+        if (artBg != null) {
+            artBg.setPreserveRatio(false);
+            artBg.setOpacity(0.92);
+            javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(cardW - 4, cardH - 4);
+            clip.setArcWidth(18);
+            clip.setArcHeight(18);
+            artBg.setClip(clip);
+            root.getChildren().add(artBg);
+        }
+
+        VBox content = new VBox(5);
+        content.setAlignment(Pos.TOP_CENTER);
+        content.setPadding(new Insets(7, 6, 7, 6));
+
+        Label tagLbl = new Label("POTION");
+        tagLbl.setStyle("-fx-font-size: 8.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + "; "
+                + "-fx-background-color: rgba(11, 13, 22, 0.88); -fx-padding: 1.5 7; "
+                + "-fx-background-radius: 6; -fx-border-color: " + accentHex + "66; -fx-border-radius: 6;");
 
         StackPane iconCircle = new StackPane();
-        iconCircle.setPrefSize(68, 68);
-        iconCircle.setMinSize(68, 68);
-        iconCircle.setMaxSize(68, 68);
-        iconCircle.setStyle("-fx-background-color: #131624; -fx-border-color: " + accentHex + "; "
-                + "-fx-border-width: 2.0; -fx-border-radius: 34; -fx-background-radius: 34;");
-        javafx.scene.image.ImageView iv = UIUtils.loadImageView(iconPath, 38, 38);
+        iconCircle.setPrefSize(46, 46);
+        iconCircle.setMinSize(46, 46);
+        iconCircle.setMaxSize(46, 46);
+        iconCircle.setStyle("-fx-background-color: rgba(13, 16, 28, 0.86); -fx-border-color: " + accentHex + "; "
+                + "-fx-border-width: 1.6; -fx-border-radius: 23; -fx-background-radius: 23;");
+        iconCircle.setEffect(new DropShadow(8, Color.BLACK));
+
+        javafx.scene.image.ImageView iv = UIUtils.loadImageView(iconPath, 28, 28);
         if (iv != null) {
             iconCircle.getChildren().add(iv);
         }
+
+        javafx.scene.layout.Region spacer = new javafx.scene.layout.Region();
+        javafx.scene.layout.VBox.setVgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+
+        VBox textPlate = new VBox(2);
+        textPlate.setAlignment(Pos.CENTER);
+        textPlate.setPadding(new Insets(4, 5, 5, 5));
+        textPlate.setStyle("-fx-background-color: rgba(10, 13, 22, 0.84); -fx-background-radius: 7;");
+
         Label nameLbl = new Label(potion.getItemName());
         nameLbl.setWrapText(true);
         nameLbl.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
-        nameLbl.setStyle("-fx-font-size: 15.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+        nameLbl.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #f8fafc;");
+
         Label descLbl = new Label(potion.getDescription());
         descLbl.setWrapText(true);
         descLbl.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
-        descLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #cbd5e1;");
-        Label hintLbl = new Label("1 use per battle • Added to bag");
-        hintLbl.setStyle("-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;");
-        card.getChildren().addAll(tagLbl, iconCircle, nameLbl, descLbl, hintLbl);
-        card.setOnMouseEntered(_ -> {
+        descLbl.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+
+        textPlate.getChildren().addAll(nameLbl, descLbl);
+        content.getChildren().addAll(tagLbl, iconCircle, spacer, textPlate);
+        root.getChildren().add(content);
+
+        root.setOnMouseEntered(_ -> {
             SoundManager.play(SoundManager.SoundEffect.CARD_HOVER);
-            card.setStyle(hoverStyle);
-            card.setScaleX(1.06);
-            card.setScaleY(1.06);
+            root.setStyle(hoverStyle);
+            root.setScaleX(1.06);
+            root.setScaleY(1.06);
         });
-        card.setOnMouseExited(_ -> {
-            card.setStyle(baseStyle);
-            card.setScaleX(1.0);
-            card.setScaleY(1.0);
+        root.setOnMouseExited(_ -> {
+            root.setStyle(baseStyle);
+            root.setScaleX(1.0);
+            root.setScaleY(1.0);
         });
-        card.setOnMouseClicked(e -> {
+        root.setOnMouseClicked(e -> {
             if (e.getButton() == MouseButton.PRIMARY) {
                 SoundManager.play(SoundManager.SoundEffect.HEAL);
                 player.addItem(potion);
                 onComplete.run();
             }
         });
-        return card;
+        return root;
     }
-        private void resetClassCardStyle(VBox box, PlayerClass pClass) {
+
+    private void resetClassCardStyle(VBox box, PlayerClass pClass) {
         String accent = pClass.getAccentColor();
         box.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(18, 22, 36, 0.82), rgba(11, 13, 22, 0.94)); "
                 + "-fx-border-color: " + accent + "77; -fx-border-width: 1.8; "
