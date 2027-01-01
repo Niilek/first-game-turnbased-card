@@ -76,10 +76,12 @@ public class Enemy {
         this.armor = type.getArmor();
         this.isBoss = type.isBoss();
         this.poisonResistance = type.getPoisonResistance();
-        // Lionfish & Thornback Beetle startar med +2 Thorns
+        // Lionfish startar med +2 Thorns, Thornback Beetle med +1 Thorns
         if (type == EnemyType.LIONFISH || type == EnemyType.THORNBACK_BEETLE) {
             this.thorns = 2;
         }
+
+
 
 
         rollNextIntent();

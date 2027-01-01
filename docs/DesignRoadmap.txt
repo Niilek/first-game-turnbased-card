@@ -5,13 +5,9 @@ Regel: Nar en punkt blir kodad och speltestad, flytta den till GAME_BALANCE.txt 
 • Grundprincip: Asymmetrisk balans (alla builds ska vara viable, men inte lika latta i Akt 1). Olika klasser har naturliga styrkor och svagheter i olika akter, vilket uppmuntrar spelaren att testa flera klasser genom kampanjen.
 • Iron Vanguard (Armor + Block): Karnan/golvet och mest lattspelad i Akt 1-2. Starkast tidigt, men tidigare tak.
 • Phantom Dancer (Dodge + Tempo): Hogre risk/skorhet i Akt 1, hogre tak i sena akter.
-• Poison / Venomancer: Hybrid- och finisher-lager (inte krav pa egen ren build). Behaller kopplingen dar Armor Shred och Weaken sanker Poison Resistance sa Poison belonar setup.
 • Framtida/parkerad ide: Mana/spellcasting eller energy shields (tas bara upp om det behovs senare).
-• Eventuell aktiv klassformaga (senare steg): 1 knapp/ability per strid eller laddning for tydligare klassidentitet.
 
 2. Metaprogression & Progressionstakt
-• Riktpunkt for forsta clear av Akt 1-4: Ca 7-10 runs.
-• Intjaning: Boss-kills kravs for att fa meta-valuta / Astral Shards (ingen gratis grind pa rena wipes).
 • Kontinuerlig Meta: Metaprogression galler genom hela spelet (Akt 1-9). Nar spelaren tjenar mer meta-valuta i Akt 5-8 blir det ocksa snabbare och lattare att ga tillbaka och bygga nya builds i Akt 1-4.
 • Slutmal: Finalakten (Akt 9) ska krava att storre delen av meta-tradet ar upplåst samt en valoptimerad build.
 • Harda tak (anti-power creep):

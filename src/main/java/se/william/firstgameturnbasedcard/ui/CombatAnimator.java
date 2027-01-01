@@ -44,6 +44,7 @@ public class CombatAnimator {
     }
 
     public static void stopAllIdleAnimations() {
+        CombatArenaComponents.cancelHeroHideTimer();
         for (Animation anim : ACTIVE_IDLE_ANIMATIONS) {
             if (anim != null) {
                 anim.stop();
@@ -58,6 +59,7 @@ public class CombatAnimator {
         }
         ACTIVE_BINDINGS.clear();
     }
+
     public static void logMemoryDiagnostics(String context) {
         long usedMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024);
         System.out.println("[PERF " + context + "] Active idle anims: " + ACTIVE_IDLE_ANIMATIONS.size()
@@ -85,6 +87,7 @@ public class CombatAnimator {
         double breathPeriod = 2100.0 * jitter;
 
         if (!isFloating) {
+            spriteNode.getTransforms().clear();
             // Jordad andning + subtilt tyngdpunkts-svaj förankrat längst ner vid fötterna
             Scale breathScale = new Scale(1.0, 1.0);
             Rotate weightShift = new Rotate(0.0);

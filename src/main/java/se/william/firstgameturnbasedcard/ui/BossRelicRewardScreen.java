@@ -82,16 +82,18 @@ public class BossRelicRewardScreen extends VBox {
         }
 
         int penPicked = player.getClaimedBossRelicCount("ARMOR_PEN");
+        int penCritBonus = GameBalance.BOSS_RELIC_PEN_CRIT_BONUS;
         if (penPicked < 1) {
             optionsRow.getChildren().add(createRelicCard(
                     "/images/icons/armor_break.png", "⚔", "#f7768e",
                     "PIERCING MUTATION (" + penPicked + "/1)",
-                    "+1 Armor Penetration",
-                    "Your attacks ignore +1 enemy Armor permanently\n(Current: " + player.getArmorPenetration() + " → " + (player.getArmorPenetration() + 1) + ")",
+                    "+1 Armor Pen • +" + penCritBonus + "% Crit",
+                    "Your attacks ignore +1 enemy Armor and gain +" + penCritBonus + "% Base Crit permanently\n(Pen: " + player.getArmorPenetration() + " → " + (player.getArmorPenetration() + 1) + ")",
                     () -> {
                         SoundManager.play(SoundManager.SoundEffect.ATTACK);
                         player.claimBossRelic("ARMOR_PEN");
                         player.increaseArmorPenetration(1);
+                        player.increasePermanentCritChance(penCritBonus);
                         onComplete.run();
                     }
             ));
@@ -118,15 +120,16 @@ public class BossRelicRewardScreen extends VBox {
             ));
         }
 
-        int healGold = GameBalance.BOSS_RELIC_HEAL_GOLD;
+        int healGold = GameBalance.getBossRelicHealGold(currentAct);
+        int bossHealAmount = Math.max(1, (int) Math.round(player.getMaxHealth() * GameBalance.BOSS_RELIC_HEAL_PERCENT));
         optionsRow.getChildren().add(createRelicCard(
                 "/images/icons/icon_heart.png", "❤", "#9ece6a",
                 "VITAL REGENERATION",
-                "Full Heal & +" + healGold + " Gold",
-                "Restore HP to maximum (" + player.getMaxHealth() + " HP)\nand claim +" + healGold + " Gold for the shop",
+                "Heal +" + bossHealAmount + " HP (50%) & +" + healGold + " Gold",
+                "Restore 50% of Max HP (" + player.getHp() + " → " + Math.min(player.getMaxHealth(), player.getHp() + bossHealAmount) + " HP)\nand claim +" + healGold + " Gold for the shop",
                 () -> {
                     SoundManager.play(SoundManager.SoundEffect.HEAL);
-                    player.restoreHealth(player.getMaxHealth());
+                    player.restoreHealth(bossHealAmount);
                     player.gainCredits(healGold);
                     onComplete.run();
                 }

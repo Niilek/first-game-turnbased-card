@@ -166,7 +166,7 @@ public class CardDraftScreen extends VBox {
                 cardsBox.getChildren().add(createPotionRewardCard(randomPotion, player, onComplete));
             }
 
-            int skipGold = GameBalance.CARD_DRAFT_SKIP_GOLD;
+            int skipGold = isElite ? GameBalance.ELITE_DRAFT_SKIP_GOLD : GameBalance.CARD_DRAFT_SKIP_GOLD;
             String skipText = isStartingDraft ? "Skip Bonus Card" : "Skip Card (+" + skipGold + " Gold)";
             Button skipBtn = UIUtils.createStyledButton(skipText, "#565f89");
             skipBtn.setOnAction(_ -> {

@@ -189,6 +189,12 @@ public class CardEffectResolver {
             // ==========================================
             // ELITE CARDS & UPGRADES
             // ==========================================
+            case ELITE_LIONFISH -> {
+                if (target != null) target.applyPoison(GameBalance.LIONFISH_SPINE_POISON);
+            }
+            case ELITE_LIONFISH_PLUS -> {
+                if (target != null) target.applyPoison(GameBalance.LIONFISH_SPINE_PLUS_POISON);
+            }
             case ELITE_LIONFISH_BASTION -> player.addThorns(GameBalance.LIONFISH_BASTION_THORNS);
             case ELITE_LIONFISH_BASTION_PLUS -> player.addThorns(GameBalance.LIONFISH_BASTION_PLUS_THORNS);
             case ELITE_LIONFISH_TEMPEST -> player.gainCombatDodge(GameBalance.LIONFISH_TEMPEST_DODGE);
@@ -197,12 +203,10 @@ public class CardEffectResolver {
             case ELITE_SABRE_TOOTH -> player.gainCombatDodge(GameBalance.SABRE_FANG_DODGE);
             case ELITE_SABRE_TOOTH_PLUS -> player.gainCombatDodge(GameBalance.SABRE_FANG_PLUS_DODGE);
             case ELITE_SABRE_TOOTH_BASTION -> {
-                if (target != null)
-                    target.applyWeakened(GameBalance.SABRE_JAWS_WEAKEN_PCT, GameBalance.SABRE_JAWS_WEAKEN_TURNS);
+                if (target != null) target.applyWeakened(GameBalance.SABRE_JAWS_WEAKEN_PCT, GameBalance.SABRE_JAWS_WEAKEN_TURNS);
             }
             case ELITE_SABRE_TOOTH_BASTION_PLUS -> {
-                if (target != null)
-                    target.applyWeakened(GameBalance.SABRE_JAWS_PLUS_WEAKEN_PCT, GameBalance.SABRE_JAWS_PLUS_WEAKEN_TURNS);
+                if (target != null) target.applyWeakened(GameBalance.SABRE_JAWS_PLUS_WEAKEN_PCT, GameBalance.SABRE_JAWS_PLUS_WEAKEN_TURNS);
             }
             case ELITE_SABRE_TOOTH_VENOM -> {
                 if (target != null) target.applyPoison(GameBalance.SABRE_REND_POISON);
@@ -212,12 +216,10 @@ public class CardEffectResolver {
             }
 
             case ELITE_ARCH_MECHANIC -> {
-                if (target != null)
-                    target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
+                if (target != null) target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
             }
             case ELITE_ARCH_MECHANIC_PLUS -> {
-                if (target != null)
-                    target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_PLUS_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
+                if (target != null) target.applyArmorShred(GameBalance.CLOCKWORK_WRENCH_PLUS_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
             }
             case ELITE_ARCH_MECHANIC_TEMPEST -> {
                 player.gainCombatDodge(GameBalance.CLOCKWORK_GYRO_DODGE);
@@ -240,29 +242,29 @@ public class CardEffectResolver {
                 }
             }
 
+            case ELITE_NEBULA_MANTIS -> {
+                if (target != null && !target.isAlive()) {
+                    player.increaseCurrentEnergy(GameBalance.MANTIS_SCYTHE_KILL_ENERGY);
+                }
+            }
+            case ELITE_NEBULA_MANTIS_PLUS -> {
+                if (target != null && !target.isAlive()) {
+                    player.increaseCurrentEnergy(GameBalance.MANTIS_SCYTHE_PLUS_KILL_ENERGY);
+                }
+            }
             case ELITE_NEBULA_MANTIS_TEMPEST -> {
                 player.gainCombatDodge(GameBalance.MANTIS_RIFTBLADE_DODGE);
-                if (target != null)
-                    target.applyArmorShred(GameBalance.MANTIS_RIFTBLADE_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
+                player.addBonusCritUntilNextCrit(GameBalance.MANTIS_RIFTBLADE_CRIT);
             }
             case ELITE_NEBULA_MANTIS_TEMPEST_PLUS -> {
                 player.gainCombatDodge(GameBalance.MANTIS_RIFTBLADE_PLUS_DODGE);
-                if (target != null)
-                    target.applyArmorShred(GameBalance.MANTIS_RIFTBLADE_PLUS_SHRED, GameBalance.CLOCKWORK_WRENCH_SHRED_TURNS);
+                player.addBonusCritUntilNextCrit(GameBalance.MANTIS_RIFTBLADE_PLUS_CRIT);
             }
-            case ELITE_NEBULA_MANTIS_VENOM -> {
-                if (target != null) target.applyPoison(GameBalance.MANTIS_VENOMCLAW_POISON);
-                player.drawCards(GameBalance.MANTIS_VENOMCLAW_DRAW);
-            }
-            case ELITE_NEBULA_MANTIS_VENOM_PLUS -> {
-                if (target != null) target.applyPoison(GameBalance.MANTIS_VENOMCLAW_PLUS_POISON);
-                player.drawCards(GameBalance.MANTIS_VENOMCLAW_PLUS_DRAW);
-            }
+
             case ELITE_RELIC_SENTINEL -> player.increaseArmor(GameBalance.RELIC_SENTINEL_ARMOR);
             case ELITE_RELIC_SENTINEL_PLUS -> player.increaseArmor(GameBalance.RELIC_SENTINEL_PLUS_ARMOR);
             case ELITE_OGRE_CHIEF -> player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_NEXT_TURN_BLOCK);
-            case ELITE_OGRE_CHIEF_PLUS ->
-                    player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_PLUS_NEXT_TURN_BLOCK);
+            case ELITE_OGRE_CHIEF_PLUS -> player.addNextTurnCardBlockBonus(GameBalance.OGRE_CLEAVER_PLUS_NEXT_TURN_BLOCK);
             default -> {}
         }
         if (card.getCategory() == CardType.CardCategory.UTILITY
@@ -274,9 +276,18 @@ public class CardEffectResolver {
     }
     private static void resolveUtilityCard(Player player, CardType card, Enemy target, List <Enemy> allEnemies) {
         switch (card) {
-            case UTILITY_DRAW_1 -> player.drawCards(GameBalance.BLOCK_DRAW_T1_CARDS);
-            case UTILITY_DRAW_2 -> player.drawCards(GameBalance.BLOCK_DRAW_T2_CARDS);
-            case UTILITY_DRAW_3 -> player.drawCards(GameBalance.BLOCK_DRAW_T3_CARDS);
+            case UTILITY_DRAW_1 -> {
+                player.drawCards(GameBalance.BLOCK_DRAW_T1_CARDS);
+                player.gainCombatDodge(GameBalance.BLOCK_DRAW_T1_DODGE);
+            }
+            case UTILITY_DRAW_2 -> {
+                player.drawCards(GameBalance.BLOCK_DRAW_T2_CARDS);
+                player.gainCombatDodge(GameBalance.BLOCK_DRAW_T2_DODGE);
+            }
+            case UTILITY_DRAW_3 -> {
+                player.drawCards(GameBalance.BLOCK_DRAW_T3_CARDS);
+                player.gainCombatDodge(GameBalance.BLOCK_DRAW_T3_DODGE);
+            }
             case UTILITY_ENERGY_1 -> {
                 player.increaseCurrentEnergy(GameBalance.ENERGY_CARD_T1_ENERGY);
                 player.drawCards(GameBalance.ENERGY_CARD_T1_DRAW);
@@ -412,7 +423,7 @@ public class CardEffectResolver {
             double refundRatioOnKill
     ) {
         int savedBlock = player.getBlock();
-        int dmg = (int) Math.round(savedBlock * blockRatio) + (int) Math.round(player.getArmor() * armorMult) + player.getPermanentBonusDamage();
+        int dmg = (int) Math.round(savedBlock * blockRatio) + (int) Math.round(player.getEffectiveArmor() * armorMult) + player.getPermanentBonusDamage();
         int armorShred;
         int shredTurns;
         if (savedBlock >= GameBalance.SHIELD_BASH_HIGH_BLOCK_THRESHOLD) {

@@ -456,6 +456,7 @@ public class EnemyArenaNode {
         statsRow.setMaxHeight(27);
 
         VBox pedestalPlate = new VBox(4, hpTrack, statsRow);
+        pedestalPlate.setUserData("PEDESTAL_PLATE");
         pedestalPlate.setOpacity(isProtectedByTaunt ? 0.72 : 1.0);
         pedestalPlate.setAlignment(Pos.CENTER);
         pedestalPlate.setPadding(new Insets(4, 8, 5, 8));

@@ -93,11 +93,21 @@ public final class ClassAbilityResolver {
                 );
             }
             case PHANTOM_DANCER -> {
+                int cost = CardType.UTILITY_WIND_STRIKE_1.getEnergyCost();
                 boolean canUse = !isEnemyTurnRunning && canUsePhantomDancerAbility(player, selectedTarget);
-                String labelText = player.hasUsedClassAbilityThisBattle() ? "USED" : "PREPARE";
-                String body = "Deal " + GameBalance.WIND_STRIKE_T1_BASE_DMG
-                        + " damage and apply 20% Weaken (" + GameBalance.FINISHER_MID_DEBUFF_TURNS
-                        + "t) without spending Combat Dodge.\nRequires a Wind Strike card in your deck or hand.";
+                String labelText;
+                if (player.hasUsedClassAbilityThisBattle()) {
+                    labelText = "USED";
+                } else if (player.getEnergy() < cost) {
+                    labelText = "NEED " + cost + " ENE";
+                } else {
+                    labelText = cost + " ENE: WIND STRIKE";
+                }
+
+                String body = "Spend " + cost + " Energy to unleash a Tier 1 Wind Strike (1x per battle).\n"
+                        + "Consumes up to " + GameBalance.WIND_STRIKE_T1_MAX_CONSUME + "% Combat Dodge and "
+                        + GameBalance.WIND_STRIKE_T1_MAX_CHARGES + " Wind Charges.\n"
+                        + "Requires a Wind Strike card in your deck or hand.";
 
                 yield new AbilityUIState(
                         "/images/icons/wind_swirl.png",
@@ -105,10 +115,11 @@ public final class ClassAbilityResolver {
                         labelText,
                         canUse,
                         "Preparation",
-                        "CLASS ABILITY • 1x PER BATTLE",
+                        "CLASS ABILITY • " + cost + " ENERGY • 1x PER BATTLE",
                         body
                 );
             }
+
             case VENOMANCER -> {
                 boolean canUse = !isEnemyTurnRunning && canUseVenomancerAbility(player, selectedTarget, allEnemies);
                 String labelText = player.isVenomSplashActive()
@@ -196,22 +207,20 @@ public final class ClassAbilityResolver {
         return !player.hasUsedClassAbilityThisBattle()
                 && target != null
                 && target.isAlive()
-                && player.hasWindStrikeAvailable();
+                && player.hasWindStrikeAvailable()
+                && player.getEnergy() >= CardType.UTILITY_WIND_STRIKE_1.getEnergyCost();
     }
 
     public static boolean usePhantomDancerAbility(Player player, Enemy target) {
         if (!canUsePhantomDancerAbility(player, target)) return false;
 
-        target.applyWeakened(
-                20,
-                GameBalance.FINISHER_MID_DEBUFF_TURNS,
-                GameBalance.WIND_STRIKE_T3_MIN_WEAKEN_FLAT
-        );
-        target.takeDamage(GameBalance.WIND_STRIKE_T1_BASE_DMG);
+        player.spendEnergy(CardType.UTILITY_WIND_STRIKE_1.getEnergyCost());
+        CardEffectResolver.resolve(player, CardType.UTILITY_WIND_STRIKE_1, target, List.of(target));
 
         player.markClassAbilityUsedThisBattle();
         return true;
     }
+
     // ==========================================
     // VENOMANCER: Toxic Splash (1x/strid)
     // ==========================================

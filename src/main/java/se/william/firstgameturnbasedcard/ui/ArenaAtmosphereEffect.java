@@ -280,14 +280,20 @@ public class ArenaAtmosphereEffect {
     // ACT 2: FOREST — Diagonala solstrålar + eldflugor i ljusgläntan
     // =========================================================================
     private static void spawnWildlandFireflies(Pane layer, boolean isBoss, List<Animation> animations) {
-        // 2 mjuka, sneda solstrålar genom lövverket
+        // 2 mjuka, sneda solstrålar genom lövverket (utan tung GaussianBlur)
         double[] beamStarts = {0.33, 0.49};
         for (int i = 0; i < beamStarts.length; i++) {
             double startPct = beamStarts[i];
-            Polygon beam = new Polygon(0, 0, 75, 0, 210, 520, 70, 520);
-            beam.setFill(Color.web("#fef08a", isBoss ? 0.032 : 0.025));
-            beam.setEffect(new GaussianBlur(45)); // Mjukar upp kanterna så det blir ett naturligt skogsdis
-
+            Polygon beam = new Polygon(0, 0, 85, 0, 230, 520, 60, 520);
+            beam.setFill(new javafx.scene.paint.LinearGradient(
+                    0, 0, 1, 0, true, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.web("#fef08a", 0.0)),
+                    new Stop(0.35, Color.web("#fef08a", isBoss ? 0.032 : 0.024)),
+                    new Stop(0.65, Color.web("#fef08a", isBoss ? 0.032 : 0.024)),
+                    new Stop(1.0, Color.web("#fef08a", 0.0))
+            ));
+            beam.setCache(true);
+            beam.setCacheHint(CacheHint.SPEED);
             beam.setMouseTransparent(true);
             beam.layoutXProperty().bind(layer.widthProperty().multiply(startPct));
             beam.setLayoutY(-20);

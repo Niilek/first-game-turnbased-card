@@ -235,14 +235,65 @@ public class CombatController {
             int tauntIdx = getFirstTauntBlockingIndex();
             Enemy blocker = encounter.getEnemies().get(tauntIdx);
             SoundManager.play(SoundManager.SoundEffect.BLOCK);
-            refreshScreen("Protected by " + blocker.getDisplayName() + "'s TAUNT! Break its Block first!");
+            if (currentRefs != null && currentRefs.floatingTextLayer() != null) {
+                Node blockerNode = currentRefs.enemyVisualMap().get(blocker);
+                if (blockerNode != null) {
+                    CombatAnimator.playShakeAnimation(blockerNode);
+                    CombatAnimator.spawnFloatingText(currentRefs.floatingTextLayer(), blockerNode, "TAUNT!", "#38bdf8");
+                }
+            }
             return;
         }
+        if (this.selectedTarget == enemy) return;
         this.selectedTarget = enemy;
         SoundManager.play(SoundManager.SoundEffect.CARD_PICK);
-        refreshScreen("Targeted " + enemy.getDisplayName());
+        updateTargetSelectionUI();
     }
 
+    private void updateTargetSelectionUI() {
+        if (currentRefs == null) return;
+        UIUtils.hideAndClearAllTooltips();
+
+        // 1. Uppdatera fotplattornas ramfärg på plats utan att stoppa fiendernas idle-animationer
+        for (Map.Entry<Enemy, Node> entry : currentRefs.enemyVisualMap().entrySet()) {
+            Enemy e = entry.getKey();
+            Node root = entry.getValue();
+            if (!(root instanceof javafx.scene.Parent parent)) continue;
+            boolean isSel = (e == selectedTarget);
+            String borderColor = e.isSubmerged() ? "#38bdf8"
+                    : (isSel ? "#f7768e"
+                    : (e.hasActiveTaunt() ? "#38bdf8" : "rgba(255, 255, 255, 0.16)"));
+            double borderWidth = (isSel || e.isSubmerged() || e.hasActiveTaunt()) ? 1.8 : 1.0;
+
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                if ("PEDESTAL_PLATE".equals(child.getUserData())) {
+                    child.setStyle("-fx-background-color: rgba(12, 16, 28, 0.45); "
+                            + "-fx-border-color: " + borderColor + "; "
+                            + "-fx-border-width: " + borderWidth + "; "
+                            + "-fx-border-radius: 9; -fx-background-radius: 9;");
+                }
+            }
+        }
+
+        // 2. Uppdatera bara bottenbaren (så Toxic Jab / Viper Strike visar uppdaterad hybridskada & Preparation rätt mål)
+        if (currentRefs.arenaContent() != null) {
+            BorderPane newBottomBar = CombatBottomBar.build(
+                    player,
+                    selectedTarget,
+                    encounter.getEnemies(),
+                    isEnemyTurnRunning || isCardAnimationRunning,
+                    this::handlePlayCard,
+                    this::handleOpenInventory,
+                    this::handleEndTurn,
+                    this::handleActivateDodgeBoost,
+                    this::handleUseClassAbility
+            );
+            newBottomBar.minWidthProperty().bind(currentRefs.arenaContent().widthProperty());
+            newBottomBar.prefWidthProperty().bind(currentRefs.arenaContent().widthProperty());
+            newBottomBar.maxWidthProperty().bind(currentRefs.arenaContent().widthProperty());
+            currentRefs.arenaContent().setBottom(newBottomBar);
+        }
+    }
 
     private void handlePlayCard(int handIndex) {
         if (isEnemyTurnRunning || isCardAnimationRunning) return;
@@ -346,10 +397,18 @@ public class CombatController {
 
                     playCardSound(card);
                     refreshScreen("Played " + card.getCardName());
-
-                    int blockGained = player.getBlock() - blockBefore;
+                    // shieldbash refund
+                    final int blockGained;
+                    if (card.isShieldBashChainCard() && !targetBefore.isAlive()) {
+                        int consumed = (int) Math.ceil(blockBefore * GameBalance.SHIELD_BASH_BLOCK_CONSUME_RATIO);
+                        double refundRatio = (card == CardType.UTILITY_SHIELD_BASH_1)
+                                ? GameBalance.SHIELD_BASH_T1_KILL_REFUND
+                                : GameBalance.SHIELD_BASH_T2_KILL_REFUND;
+                        blockGained = (int) Math.ceil(consumed * refundRatio);
+                    } else {
+                        blockGained = player.getBlock() - blockBefore;
+                    }
                     int dodgeGained = player.getEffectiveDodge() - dodgeBefore;
-
                     javafx.application.Platform.runLater(() -> {
                         Pane fxLayer = (currentRefs != null) ? currentRefs.floatingTextLayer() : null;
                         Node fxHero = (currentRefs != null) ? currentRefs.heroVisualNode() : null;

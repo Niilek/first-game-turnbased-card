@@ -85,13 +85,13 @@ public final class EnemyAI {
             case STARFIRE_DRAGON -> {
                 int phase = (turnCount - 1) % 4;
                 if (phase == 0) {
-                    enemy.setIntent(Enemy.IntentType.STARFIRE_BLAST, 18 + enemy.getPermanentDamageBonus(), 3);
+                    enemy.setIntent(Enemy.IntentType.STARFIRE_BLAST, 20 + enemy.getPermanentDamageBonus(), 3);
                 } else if (phase == 1) {
-                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 7 + enemy.getPermanentDamageBonus(), 3);
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 8 + enemy.getPermanentDamageBonus(), 3);
                 } else if (phase == 2) {
                     enemy.setIntent(Enemy.IntentType.DEFEND, 16, (enemy.getRawArmor() < 5) ? 1 : 0);
                 } else {
-                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 26 + enemy.getPermanentDamageBonus(), 0);
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 28 + enemy.getPermanentDamageBonus(), 0);
                 }
             }
             default -> {
@@ -122,31 +122,34 @@ public final class EnemyAI {
             case SABRE_TOOTH -> {
                 int phase = (turnCount - 1) % 3;
                 if (phase == 0) {
-                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 5 + enemy.getPermanentDamageBonus(), 3);
+                    enemy.setIntent(Enemy.IntentType.POISON_ATTACK, 4 + enemy.getPermanentDamageBonus(), 2);
                 } else if (phase == 1) {
-                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, 5 + enemy.getPermanentDamageBonus(), 4);
+                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, 4 + enemy.getPermanentDamageBonus(), 3);
                 } else {
-                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 4 + enemy.getPermanentDamageBonus(), 2);
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 3 + enemy.getPermanentDamageBonus(), 2);
                 }
             }
+
             case ARCH_MECHANIC, SOLAR_ARCHON -> {
                 int phase = (turnCount - 1) % 3;
+                int bonus = enemy.getPermanentDamageBonus();
                 if (phase == 0) {
-                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 13, 2);
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 14 + bonus, 2);
                 } else if (phase == 1) {
-                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 6, 2);
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 7 + bonus, 2);
                 } else {
-                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, 8, 7);
+                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, 9 + bonus, 8);
                 }
             }
             case NEBULA_MANTIS -> {
                 int phase = (turnCount - 1) % 3;
+                int bonus = enemy.getPermanentDamageBonus();
                 if (phase == 0) {
-                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 8, 2);
+                    enemy.setIntent(Enemy.IntentType.MULTI_STRIKE, 9 + bonus, 2);
                 } else if (phase == 1) {
-                    enemy.setIntent(Enemy.IntentType.DEFEND, 11, 0);
+                    enemy.setIntent(Enemy.IntentType.COMBO_STRIKE, 12 + bonus, 8);
                 } else {
-                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 19, 0);
+                    enemy.setIntent(Enemy.IntentType.HEAVY_STRIKE, 21 + bonus, 0);
                 }
             }
             default -> enemy.setIntent(Enemy.IntentType.ATTACK, randomDamage(enemy), 0);

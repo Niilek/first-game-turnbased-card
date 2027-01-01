@@ -5,18 +5,372 @@ import se.william.firstgameturnbasedcard.model.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public class BalanceSimulator {
     private static final int SIMULATIONS_PER_CLASS = 500;
 
     public static void main(String[] args) {
-        System.out.println("=== EVOLUTION ASCENDANT: HEADLESS BALANCE SIMULATION ===");
-        System.out.println("Simuleringar per klass och milstolpe: " + SIMULATIONS_PER_CLASS + "\n");
+        System.out.println("=== EVOLUTION ASCENDANT: KAMPANJ- & BALANSSIMULATOR (START FRÅN 0 SHARDS) ===\n");
+        runCampaignDashboard(true);  // Greedy Path (tar Elites)
+        runBossRelicImpactSummary(); // Jämför Boss-reliker på verklig kampanj
+    }
+    private static void runRealisticCampaignProgression() {
+        int playersPerClass = 200;
+        int maxRuns = 15;
+        System.out.println("=========================================================================================================================");
+        System.out.println("=== VERKLIG RUN-BY-RUN PROGRESSION (Faktiska Shards + Auto-Respec per Run, Greedy Path) ===");
+        System.out.println("=========================================================================================================================");
 
-        // Kompakt översikt över hela Meta-stegen (Greedy Path vs Safe Path)
-        runProgressionLadderSuite(true);
-        runProgressionLadderSuite(false);
-        runRelicPriorityComparison();
+        List<PlayerClass> classes = List.of(PlayerClass.IRON_VANGUARD, PlayerClass.PHANTOM_DANCER, PlayerClass.VENOMANCER);
+
+        for (PlayerClass pClass : classes) {
+            int[] runClearCount = new int[maxRuns + 1];
+            int[] cumulativeFirstClear = new int[maxRuns + 1];
+            long[] shardSumAtRun = new long[maxRuns + 1];
+            List<Integer> runsToFirstClear = new ArrayList<>();
+
+            for (int p = 0; p < playersPerClass; p++) {
+                int totalShards = 0;
+                boolean act4Cleared = false;
+                boolean hasClearedOnce = false;
+
+                for (int run = 1; run <= maxRuns; run++) {
+                    shardSumAtRun[run] += totalShards;
+
+                    // Bygg exakt Meta-loadout utifrån faktiska Shards enligt din Respec-prioritet
+                    int[] ranks = allocateShardsByPriority(totalShards, act4Cleared);
+                    // ranks: [0]=gold, [1]=thorns, [2]=blk, [3]=critC, [4]=critD, [5]=arm, [6]=pen, [7]=dmg
+                    int reached = simulateSingleRun(
+                            pClass,
+                            ranks[0], ranks[1], ranks[2], ranks[3],
+                            ranks[4], ranks[5], ranks[6], ranks[7],
+                            true, totalShards >= 100
+                    );
+
+                    boolean victory = (reached >= 17);
+                    int clearedLevels = Math.min(16, reached - 1);
+                    int elitesDefeated = (clearedLevels + 2) / 4; // level 2, 6, 10, 14
+                    int bossesDefeated = clearedLevels / 4;       // level 4, 8, 12, 16
+
+                    totalShards += calculateExactRunShards(clearedLevels, elitesDefeated, bossesDefeated, victory);
+
+                    if (victory) {
+                        act4Cleared = true;
+                        runClearCount[run]++;
+                        if (!hasClearedOnce) {
+                            hasClearedOnce = true;
+                            runsToFirstClear.add(run);
+                        }
+                    }
+                    if (hasClearedOnce) {
+                        cumulativeFirstClear[run]++;
+                    }
+                }
+            }
+
+            double avgRuns = runsToFirstClear.stream().mapToInt(Integer::intValue).average().orElse(-1);
+            int medianRuns = runsToFirstClear.isEmpty() ? -1
+                    : runsToFirstClear.stream().sorted().toList().get(runsToFirstClear.size() / 2);
+
+            System.out.printf("KLASS: %-16s | Snitt till 1:a Akt 4 Clear: %s | Median: %s | Klarade inom 15 runs: %.0f%%%n",
+                    pClass.getClassName(),
+                    avgRuns > 0 ? String.format("%.1f runs", avgRuns) : "Ej klarad",
+                    medianRuns > 0 ? (medianRuns + " runs") : "-",
+                    (cumulativeFirstClear[maxRuns] * 100.0) / playersPerClass);
+
+            for (int r : new int[]{1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15}) {
+                System.out.printf("   Run %2d (Snitt %3d Shards inför run): Akt 4 Clear denna run: %3.0f%% | Minst 1 clear totalt: %3.0f%%%n",
+                        r,
+                        shardSumAtRun[r] / playersPerClass,
+                        (runClearCount[r] * 100.0) / playersPerClass,
+                        (cumulativeFirstClear[r] * 100.0) / playersPerClass);
+            }
+            System.out.println("-------------------------------------------------------------------------------------------------------------------------");
+        }
+        System.out.println();
+    }
+
+    // Exakt kopia av MetaProgression.awardRunShards
+    private static int calculateExactRunShards(int levelReached, int elitesDefeated, int bossesDefeated, boolean victory) {
+        int earned = 0;
+        for (int lvl = 1; lvl <= levelReached; lvl++) {
+            int act = ((lvl - 1) / 4) + 1;
+            earned += switch (act) {
+                case 1 -> 2;
+                case 2 -> 3;
+                case 3 -> 6;
+                case 4 -> 9;
+                default -> 12;
+            };
+        }
+        earned += Math.max(0, elitesDefeated) * 5;
+        for (int b = 1; b <= bossesDefeated; b++) {
+            earned += switch (b) {
+                case 1 -> 6;
+                case 2 -> 12;
+                case 3 -> 22;
+                case 4 -> 32;
+                default -> 45;
+            };
+        }
+        if (victory) earned += 25;
+        return earned;
+    }
+
+    // Simulerar smart Respec: Armor -> Start Block -> Damage -> Pen -> Crit -> fyll ut med +5g Starting Gold
+    private static int[] allocateShardsByPriority(int shards, boolean act4Cleared) {
+        int[] ranks = new int[8]; // [0]=gold, [1]=thorns, [2]=blk, [3]=critC, [4]=critD, [5]=arm, [6]=pen, [7]=dmg
+        boolean r2Unlocked = act4Cleared || shards >= MetaProgression.RANK_2_SHARD_THRESHOLD;
+        int rem = shards;
+
+        // 1. Armor (R1=50, R2=120 om upplåst)
+        if (rem >= 50) { ranks[5]++; rem -= 50; }
+        if (r2Unlocked && rem >= 120) { ranks[5]++; rem -= 120; }
+
+        // 2. Start Block (R1=25, R2=65)
+        if (rem >= 25) { ranks[2]++; rem -= 25; }
+        if (rem >= 65) { ranks[2]++; rem -= 65; }
+
+        // 3. Primal Might (+1 Dmg: R1=65, R2=140)
+        if (rem >= 65) { ranks[7]++; rem -= 65; }
+        if (r2Unlocked && rem >= 140) { ranks[7]++; rem -= 140; }
+
+        // 4. Armor Pen (R1=45, R2=115) & Crit Chance (R1=30, R2=85) & Crit Dmg (R1=40)
+        if (rem >= 45) { ranks[6]++; rem -= 45; }
+        if (rem >= 30) { ranks[3]++; rem -= 30; }
+        if (rem >= 40) { ranks[4]++; rem -= 40; }
+        if (r2Unlocked && rem >= 115) { ranks[6]++; rem -= 115; }
+        if (r2Unlocked && rem >= 85) { ranks[3]++; rem -= 85; }
+
+        // 5. Thorns (R1=20)
+        if (rem >= 20) { ranks[1]++; rem -= 20; }
+
+        // 6. Lägg alla överblivna Shards i +5g Starting Gold (8, 16, 24, 32, 40, 48)
+        for (int r = 0; r < 6; r++) {
+            int cost = 8 + (r * 8);
+            if (rem >= cost) {
+                ranks[0]++;
+                rem -= cost;
+            } else {
+                break;
+            }
+        }
+        return ranks;
+    }
+
+    private static void runCampaignDashboard(boolean takeElites) {
+        int campaignsPerClass = 250;
+        int maxRunsCap = 25;
+        List<PlayerClass> classes = List.of(PlayerClass.IRON_VANGUARD, PlayerClass.PHANTOM_DANCER, PlayerClass.VENOMANCER);
+
+        System.out.println("==================================================================================================================================");
+        System.out.println("=== 1. KLASSBALANS & TID TILL GENOMBROTT (" + campaignsPerClass + " kampanjer/klass från 0 Shards) ===");
+        System.out.println("==================================================================================================================================");
+        System.out.printf("%-16s | %-15s | %-15s | %-15s | %-16s | %-9s | %-20s%n",
+                "Klass", "1:a Akt 1 Clear", "1:a Akt 2 Clear", "1:a Akt 3 Clear", "1:a Akt 4 Clear", "Snitt Lvl", "Tot Clear A1/2/3/4%");
+        System.out.println("----------------------------------------------------------------------------------------------------------------------------------");
+
+        java.util.Map<PlayerClass, int[]> deathLevelsPerClass = new java.util.EnumMap<>(PlayerClass.class);
+        java.util.Map<PlayerClass, Integer> totalRunsPerClass = new java.util.EnumMap<>(PlayerClass.class);
+        int[][][] bracketStats = new int[classes.size()][6][5]; // [class][bucket][0=runs, 1=A1, 2=A2, 3=A3, 4=A4]
+
+        for (int cIdx = 0; cIdx < classes.size(); cIdx++) {
+            PlayerClass pClass = classes.get(cIdx);
+            List<Integer> firstA1 = new ArrayList<>(), firstA2 = new ArrayList<>(),
+                    firstA3 = new ArrayList<>(), firstA4 = new ArrayList<>();
+            int[] deathsAtLevel = new int[17];
+            int totalRunsPlayed = 0;
+            long levelSum = 0;
+            int totA1 = 0, totA2 = 0, totA3 = 0, totA4 = 0;
+
+            for (int c = 0; c < campaignsPerClass; c++) {
+                int shards = 0;
+                boolean a1 = false, a2 = false, a3 = false, a4 = false;
+
+                for (int run = 1; run <= maxRunsCap; run++) {
+                    totalRunsPlayed++;
+                    int[] ranks = allocateShardsByPriority(shards, a4);
+                    int reached = simulateSingleRunWithRelicOrder(
+                            pClass, ranks[0], ranks[1], ranks[2], ranks[3],
+                            ranks[4], ranks[5], ranks[6], ranks[7],
+                            takeElites, shards >= 100, RelicOrder.ARMOR_FIRST
+                    );
+
+                    int bIdx = (shards == 0) ? 0
+                            : (shards < 75) ? 1
+                            : (shards < 150) ? 2
+                            : (shards < 300) ? 3
+                            : (shards < MetaProgression.RANK_2_SHARD_THRESHOLD) ? 4 : 5;
+                    bracketStats[cIdx][bIdx][0]++;
+                    if (reached >= 5) bracketStats[cIdx][bIdx][1]++;
+                    if (reached >= 9) bracketStats[cIdx][bIdx][2]++;
+                    if (reached >= 13) bracketStats[cIdx][bIdx][3]++;
+                    if (reached >= 17) bracketStats[cIdx][bIdx][4]++;
+
+                    levelSum += Math.min(16, reached);
+                    if (reached >= 5) totA1++;
+                    if (reached >= 9) totA2++;
+                    if (reached >= 13) totA3++;
+                    if (reached >= 17) totA4++;
+
+                    if (reached <= 16) {
+                        deathsAtLevel[reached]++;
+                    }
+                    if (reached >= 5 && !a1) { a1 = true; firstA1.add(run); }
+                    if (reached >= 9 && !a2) { a2 = true; firstA2.add(run); }
+                    if (reached >= 13 && !a3) { a3 = true; firstA3.add(run); }
+                    if (reached >= 17 && !a4) {
+                        a4 = true;
+                        firstA4.add(run);
+                        break;
+                    }
+
+                    int clearedLevels = Math.min(16, reached - 1);
+                    int elites = takeElites ? ((clearedLevels + 2) / 4) : 0;
+                    int bosses = clearedLevels / 4;
+                    shards += calculateExactRunShards(clearedLevels, elites, bosses, reached >= 17);
+                }
+            }
+
+            deathLevelsPerClass.put(pClass, deathsAtLevel);
+            totalRunsPerClass.put(pClass, totalRunsPlayed);
+
+            double avgLvl = (double) levelSum / Math.max(1, totalRunsPlayed);
+            String totPct = String.format("%2.0f/%2.0f/%2.0f/%2.0f%%",
+                    (totA1 * 100.0) / totalRunsPlayed,
+                    (totA2 * 100.0) / totalRunsPlayed,
+                    (totA3 * 100.0) / totalRunsPlayed,
+                    (totA4 * 100.0) / totalRunsPlayed);
+
+            System.out.printf("%-16s | %-15s | %-15s | %-15s | %-16s | %9.1f | %-20s%n",
+                    pClass.getClassName(),
+                    formatRunStat(firstA1),
+                    formatRunStat(firstA2),
+                    formatRunStat(firstA3),
+                    formatRunStat(firstA4),
+                    avgLvl,
+                    totPct);
+        }
+
+        // 2. FLASKHALSAR: Var dör spelarna i procent av alla runs?
+        System.out.println("\n==================================================================================================================================");
+        System.out.println("=== 2. FLASKHALSAR — VAR FASTNAR BOTEN? (% av alla spelade runs som slutar på respektive nod) ===");
+        System.out.println("==================================================================================================================================");
+        System.out.printf("%-26s | %-22s | %-22s | %-22s%n",
+                "Akt & Nod", "Iron Vanguard", "Phantom Dancer", "Venomancer");
+        System.out.println("----------------------------------------------------------------------------------------------------------------------------------");
+
+        String[] nodeLabels = {
+                "",
+                "Akt 1 - Lvl 1 (Vanlig)", "Akt 1 - Lvl 2 (ELITE)", "Akt 1 - Lvl 3 (Vanlig)", "Akt 1 - Lvl 4 (BOSS)",
+                "Akt 2 - Lvl 5 (Vanlig)", "Akt 2 - Lvl 6 (ELITE)", "Akt 2 - Lvl 7 (Vanlig)", "Akt 2 - Lvl 8 (BOSS)",
+                "Akt 3 - Lvl 9 (Vanlig)", "Akt 3 - Lvl 10 (ELITE)", "Akt 3 - Lvl 11 (Vanlig)", "Akt 3 - Lvl 12 (BOSS)",
+                "Akt 4 - Lvl 13 (Vanlig)", "Akt 4 - Lvl 14 (ELITE)", "Akt 4 - Lvl 15 (Vanlig)", "Akt 4 - Lvl 16 (BOSS)"
+        };
+
+        for (int lvl = 1; lvl <= 16; lvl++) {
+            String[] cols = new String[classes.size()];
+            for (int i = 0; i < classes.size(); i++) {
+                PlayerClass pc = classes.get(i);
+                int deaths = deathLevelsPerClass.get(pc)[lvl];
+                int total = Math.max(1, totalRunsPerClass.get(pc));
+                cols[i] = String.format("%5.1f%% (%d st)", (deaths * 100.0) / total, deaths);
+            }
+            System.out.printf("%-26s | %-22s | %-22s | %-22s%n", nodeLabels[lvl], cols[0], cols[1], cols[2]);
+            if (lvl % 4 == 0 && lvl < 16) {
+                System.out.println("----------------------------------------------------------------------------------------------------------------------------------");
+            }
+        }
+        System.out.println();
+
+        // 4. META-PROGRESSION EFFEKT
+        System.out.println("==================================================================================================================================");
+        System.out.println("=== 4. META-PROGRESSION EFFEKT — VINST % PER AKT VID OLIKA SHARD-NIVÅER (Akt 1 / Akt 2 / Akt 3 / Akt 4 Clear %) ===");
+        System.out.println("==================================================================================================================================");
+        System.out.printf("%-34s | %-22s | %-22s | %-22s%n",
+                "Shard-intervall (Verklig Meta)", "Iron Vanguard", "Phantom Dancer", "Venomancer");
+        System.out.println("----------------------------------------------------------------------------------------------------------------------------------");
+
+        String[] bucketLabels = {
+                "0 Shards (Fresh Save)",
+                "1–74 Shards (Tidig Blk/Gold)",
+                "75–149 Shards (+1 Arm +10-15g)",
+                "150–299 Shards (+1 Arm +4 Blk)",
+                "300–419 Shards (Max R1 Stats)",
+                "420+ Shards (Handikapp R2 upplåst)"
+        };
+
+        for (int b = 0; b < bucketLabels.length; b++) {
+            String[] cols = new String[classes.size()];
+            for (int c = 0; c < classes.size(); c++) {
+                int runs = bracketStats[c][b][0];
+                if (runs == 0) {
+                    cols[c] = "       - (0 runs)     ";
+                } else {
+                    cols[c] = String.format("%3.0f/%3.0f/%3.0f/%3.0f%% (%d)",
+                            (bracketStats[c][b][1] * 100.0) / runs,
+                            (bracketStats[c][b][2] * 100.0) / runs,
+                            (bracketStats[c][b][3] * 100.0) / runs,
+                            (bracketStats[c][b][4] * 100.0) / runs,
+                            runs);
+                }
+            }
+            System.out.printf("%-34s | %-22s | %-22s | %-22s%n", bucketLabels[b], cols[0], cols[1], cols[2]);
+        }
+        System.out.println();
+    }
+
+    private static void runBossRelicImpactSummary() {
+        int campaigns = 200;
+        int maxRunsCap = 25;
+        List<PlayerClass> classes = List.of(PlayerClass.IRON_VANGUARD, PlayerClass.PHANTOM_DANCER, PlayerClass.VENOMANCER);
+
+        System.out.println("==================================================================================================================");
+        System.out.println("=== 3. BOSS-RELIK PÅVERKAN — SNITT ANTAL RUNS TILL 1:A AKT 4 CLEAR (Lägre = Starkare relikval) ===");
+        System.out.println("==================================================================================================================");
+        System.out.printf("%-42s | %-20s | %-20s | %-20s%n",
+                "Boss-relik prioritering", "Iron Vanguard", "Phantom Dancer", "Venomancer");
+        System.out.println("------------------------------------------------------------------------------------------------------------------");
+        for (RelicOrder order : RelicOrder.values()) {
+            String label = switch (order) {
+                case ARMOR_FIRST -> "1. +1 Base Armor först";
+                case PEN_FIRST -> "2. +1 Armor Pen först";
+                case ZEPHYR_FIRST -> "3. Zephyr (+6% Dodge / +4% Crit) först";
+            };
+            String[] cols = new String[classes.size()];
+            for (int i = 0; i < classes.size(); i++) {
+                PlayerClass pc = classes.get(i);
+                List clearRuns = new ArrayList<>();
+                for (int c = 0; c < campaigns; c++) {
+                    int shards = 0;
+                    for (int run = 1; run <= maxRunsCap; run++) {
+                        int[] ranks = allocateShardsByPriority(shards, false);
+                        int reached = simulateSingleRunWithRelicOrder(
+                                pc, ranks[0], ranks[1], ranks[2], ranks[3],
+                                ranks[4], ranks[5], ranks[6], ranks[7],
+                                true, shards >= 100, order
+                        );
+                        if (reached >= 17) {
+                            clearRuns.add(run);
+                            break;
+                        }
+                        int cleared = Math.min(16, reached - 1);
+                        shards += calculateExactRunShards(cleared, (cleared + 2) / 4, cleared / 4, false);
+                    }
+                }
+                cols[i] = formatRunStat(clearRuns);
+            }
+            System.out.printf("%-42s | %-20s | %-20s | %-20s%n", label, cols[0], cols[1], cols[2]);
+        }
+        System.out.println();
+    }
+
+        private static String formatRunStat(List<Integer> runNumbers) {
+        if (runNumbers.isEmpty()) return "Ej klarad";
+        double avg = runNumbers.stream().mapToInt(Integer::intValue).average().orElse(0);
+        int med = runNumbers.stream().sorted().toList().get(runNumbers.size() / 2);
+        return String.format("%.1f r (med %d)", avg, med);
     }
 
     private static void runProgressionLadderSuite(boolean takeElites) {
@@ -24,20 +378,22 @@ public class BalanceSimulator {
         System.out.println("=========================================================================================================================");
         System.out.println("=== META-STEGEN (" + pathLabel + ") — Akt 1 / Akt 2 / Akt 3 / Akt 4 Clear % ===");
         System.out.println("=========================================================================================================================");
-        System.out.printf("%50s | %-22s | %-22s | %-22s%n",
+        System.out.printf("%68s | %-22s | %-22s | %-22s%n",
                 "Milstolpe (Meta-nivå)", "Iron Vanguard", "Phantom Dancer", "Venomancer");
         System.out.println("-------------------------------------------------------------------------------------------------------------------------");
         record Milestone(String name, int gold, int thorns, int blk, int critC, int critD, int arm, int pen, int dmg,
                          boolean cashIn) {
         }
         List<Milestone> milestones = List.of(
-                new Milestone("0. Fresh Save (0 Meta)", 0, 0, 0, 0, 0, 0, 0, 0, false),
-                new Milestone("1. Tidig (+15g, +1Thrn, +2Blk)", 1, 1, 1, 0, 0, 0, 0, 0, false),
-                new Milestone("2. Tidig+ (+30g,+1Thrn,+2Blk,+3%Crit,+1Arm)", 2, 1, 1, 1, 0, 1, 0, 0, false),
-                new Milestone("3. Mid (+30g,+2Thrn,+4Blk,+3%Crit,+1Arm,+1Pen)", 2, 2, 2, 1, 0, 1, 1, 0, true),
-                new Milestone("4. Akt 4-mål (Max Akt 1-4 låst: R1 Stats/R2 Thrn)", 3, 2, 2, 1, 1, 1, 1, 1, true),
-                new Milestone("5. Handikapp 550+ Shards (R2 upplåst)", 4, 2, 2, 2, 2, 2, 2, 2, true),
-                new Milestone("6. Endgame Akt 5+ (R3 upplåst)", 4, 3, 3, 3, 2, 3, 3, 3, true)
+                new Milestone("0. Run 1: Fresh Save (0 Shards)", 0, 0, 0, 0, 0, 0, 0, 0, false),
+                new Milestone("1. Run 2 (~35 Shards): +2Blk +5g", 1, 0, 1, 0, 0, 0, 0, 0, false),
+                new Milestone("2. Run 3 (~75 Shards): Respec -> +1Arm +10g", 2, 0, 0, 0, 0, 1, 0, 0, false),
+                new Milestone("3. Run 4-5 (~125 Shards): +1Arm +2Blk +15g", 3, 0, 1, 0, 0, 1, 0, 0, true),
+                new Milestone("4. Run 6-7 (~210 Shards): +1Arm +4Blk +15g +1Thrn", 3, 1, 2, 0, 0, 1, 0, 0, true),
+                new Milestone("5. Run 8 (~280 Shards): +1Arm +4Blk +1Dmg +15g", 3, 0, 2, 0, 0, 1, 0, 1, true),
+                new Milestone("6. Akt 4-mål (~330 Shards): +1Arm +4Blk +1Dmg/Pen/Crit +15g", 3, 0, 2, 1, 0, 1, 1, 1, true),
+                new Milestone("7. Handikapp 420+ (~450 Shards): +2Arm(R2) +4Blk +1Dmg/Pen/Crit +15g", 3, 0, 2, 1, 0, 2, 1, 1, true),
+                new Milestone("8. Endgame Akt 5+ (R3 upplåst)", 4, 2, 3, 2, 2, 3, 3, 2, true)
         );
 
         List<PlayerClass> classes = List.of(PlayerClass.IRON_VANGUARD, PlayerClass.PHANTOM_DANCER, PlayerClass.VENOMANCER);
@@ -60,7 +416,7 @@ public class BalanceSimulator {
                         (a3 * 100.0) / SIMULATIONS_PER_CLASS,
                         (a4 * 100.0) / SIMULATIONS_PER_CLASS);
             }
-            System.out.printf("%50s | %-22s | %-22s | %-22s%n", m.name, cells[0], cells[1], cells[2]);
+            System.out.printf("%68s | %-22s | %-22s | %-22s%n", m.name, cells[0], cells[1], cells[2]);
         }
         System.out.println();
     }
@@ -80,7 +436,7 @@ public class BalanceSimulator {
         player.setPlayerClass(pClass);
 
         // Applicera Meta-bonusar (synkad med MetaProgression)
-        player.gainGold(goldRank * 15);
+        player.gainGold(goldRank * 5);
         player.increaseBaseThorns(thornsRank);
         player.increaseTurnStartBlock(blockRank * 2);
         player.increasePermanentCritChance(critChanceRank * 3);
@@ -105,10 +461,18 @@ public class BalanceSimulator {
             boolean fightEliteNow = isEliteNode && takeElites;
             encounter.setEliteBattle(fightEliteNow);
 
-            // Simulera Rest/Shop före Boss (level 3, 7, 11, 15)
-            if (level % 4 == 3) {
+            // Simulera Pre-Elite Prep (Akt 2-4, level 6, 10, 14) samt Rest/Shop före Boss (level 3, 7, 11, 15)
+            if ((level % 4 == 2 && act >= 2) || level % 4 == 3) {
                 if (player.getHp() < player.getMaxHealth() * 0.45) {
-                    player.restoreHealth(GameBalance.REST_HEAL_AMOUNT);
+                    int restHeal = Math.max(1, (int) Math.round(player.getMaxHealth() * GameBalance.REST_HEAL_PERCENT));
+                    player.restoreHealth(restHeal);
+                    // Gratis Burn av svagaste startkort vid Campfire
+                    List<CardType> d = player.getDeck().getPlayerDeck();
+                    if (d.size() > 10) {
+                        if (!d.remove(CardType.ATTACK_1)) {
+                            d.remove(CardType.BLOCK_1);
+                        }
+                    }
                 } else {
                     visitShop(player, act);
                 }
@@ -162,7 +526,7 @@ public class BalanceSimulator {
                 if (!bossCards.isEmpty()) {
                     player.getDeck().addCard(pickBestDraftCard(bossCards, pClass));
                 }
-            } else {
+            } else if (level > 1) {
                 List<CardType> reward = player.getDeck().offerWeightedCardReward(3, act, false, pClass);
                 if (!reward.isEmpty() && player.getDeck().size() < 20) {
                     player.getDeck().addCard(pickBestDraftCard(reward, pClass));
@@ -565,7 +929,7 @@ public class BalanceSimulator {
                 PlayerClass pClass = classes.get(c);
                 int a3 = 0, a4 = 0;
                 for (int sim = 0; sim < SIMULATIONS_PER_CLASS; sim++) {
-                    int reached = simulateSingleRunWithRelicOrder(pClass, 3, 2, 2, 1, 1, 1, 1, 1, true, true, order);
+                    int reached = simulateSingleRunWithRelicOrder(pClass, 3, 0, 2, 1, 0, 1, 1, 1, true, true, order);
                     if (reached >= 13) a3++;
                     if (reached >= 17) a4++;
                 }
@@ -588,7 +952,10 @@ public class BalanceSimulator {
                 player.claimBossRelic(relic);
                 switch (relic) {
                     case "ARMOR" -> player.increaseBaseArmor(1);
-                    case "ARMOR_PEN" -> player.increaseArmorPenetration(1);
+                    case "ARMOR_PEN" -> {
+                        player.increaseArmorPenetration(1);
+                        player.increasePermanentCritChance(GameBalance.BOSS_RELIC_PEN_CRIT_BONUS);
+                    }
                     case "DODGE" -> {
                         player.increaseBaseDodge(GameBalance.BOSS_RELIC_DODGE_BONUS);
                         player.increaseMaxDodge(GameBalance.BOSS_RELIC_DODGE_BONUS);

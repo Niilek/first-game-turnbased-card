@@ -106,14 +106,14 @@ public class EncounterLogic {
                     livingEnemies.add(new Enemy(EnemyType.LUMINOUS_MINNOW));
                 }
                 case SABRE_TOOTH -> {
-                    livingEnemies.add(new Enemy(EnemyType.ENRAGED_BEAR));
+                    livingEnemies.add(new Enemy(EnemyType.DIRE_BOAR));
                     livingEnemies.add(new Enemy(EnemyType.SABRE_TOOTH));
                     livingEnemies.add(new Enemy(EnemyType.THORNBACK_BEETLE));
                 }
                 case SOLAR_ARCHON -> {
                     livingEnemies.add(new Enemy(EnemyType.MARBLE_AEGIS));
                     livingEnemies.add(new Enemy(EnemyType.SOLAR_ARCHON));
-                    livingEnemies.add(new Enemy(EnemyType.CRESTED_GRYPHON));
+                    livingEnemies.add(new Enemy(EnemyType.TIDE_ORACLE));
                 }
                 case NEBULA_MANTIS -> {
                     livingEnemies.add(new Enemy(EnemyType.STAR_PANGOLIN));

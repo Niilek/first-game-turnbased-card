@@ -10,17 +10,17 @@ import java.util.Properties;
 
 public final class MetaProgression {
 
-    public static final int RANK_2_SHARD_THRESHOLD = 500; // ~12 runs handikapp-upplåsning
+    public static final int RANK_2_SHARD_THRESHOLD = 420;
 
     public enum Upgrade {
-        GOLD("Merchant's Favor", "+10 Starting Gold per rank", 4, 12, 18),
+        GOLD("Merchant's Favor", "+5 Starting Gold per rank", 6, 8, 8),
         THORNS("Barbed Carapace", "+1 Thorns per rank", 3, 20, 45),
         START_BLOCK("Vanguard Bulwark", "+2 Starting Block each turn per rank", 3, 25, 40),
         CRIT_CHANCE("Keen Instincts", "+3% Base Crit Chance per rank", 3, 30, 55),
         CRIT_DAMAGE("Lethal Precision", "+15% Crit Damage Multiplier per rank", 2, 40, 75),
         ARMOR_PEN("Shatter Edge", "+1 Armor Penetration per rank", 3, 45, 70),
         ARMOR("Reinforced Plating", "+1 Starting Armor per rank", 3, 50, 70),
-        BONUS_DAMAGE("Primal Might", "+1 Attack Damage per rank", 3, 55, 75);
+        BONUS_DAMAGE("Primal Might", "+1 Attack Damage per rank", 3, 65, 75);
 
         private final String displayName;
         private final String description;
@@ -122,7 +122,7 @@ public final class MetaProgression {
     public void applyToNewRun(Player player) {
         if (player == null) return;
         if (startBlockRank > 0) player.increaseTurnStartBlock(startBlockRank * 2);
-        if (goldRank > 0) player.gainGold(goldRank * 10);
+        if (goldRank > 0) player.gainGold(goldRank * 5);
         if (thornsRank > 0) player.increaseBaseThorns(thornsRank);
         if (critChanceRank > 0) player.increasePermanentCritChance(critChanceRank * 3);
         if (critDamageRank > 0) player.increaseCritDamageMultiplier(critDamageRank * GameBalance.META_CRIT_DMG_STEP);

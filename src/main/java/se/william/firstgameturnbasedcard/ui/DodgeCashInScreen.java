@@ -98,10 +98,10 @@ public class DodgeCashInScreen extends VBox {
                     : "LOCKED • Need " + boostCost + "% Dodge (Now: " + dodge + "%)");
 
             optionsBox.getChildren().add(createUpgradeTile(
-                    "/images/icons/icon_dodge.png", "⚡»", "#bb9af7",
+                    "/images/icons/icon_dodge.png", "↻", "#bb9af7",
                     tag,
-                    "Unlock 2x Dodge Boost",
-                    "Active ability: Double your Dodge for 1 turn (1 use per battle).",
+                    "Unlock Tactical Mulligan",
+                    "Active ability: Discard your current hand and draw the same number of new cards (1 use per battle).",
                     canAfford ? () -> {
                         player.cashInDodge(boostCost);
                         player.learnDodgeBoost();

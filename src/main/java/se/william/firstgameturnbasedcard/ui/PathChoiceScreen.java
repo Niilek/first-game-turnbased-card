@@ -174,18 +174,18 @@ public class PathChoiceScreen extends StackPane {
                 ? "then choose your Node 2 path!"
                 : "then face the Act " + nextAct + " Boss!";
 
-        int healAmount = GameBalance.REST_HEAL_AMOUNT;
+        int healAmount = Math.max(1, (int) Math.round(player.getMaxHealth() * GameBalance.REST_HEAL_PERCENT));
         VBox restCard = createPathCard(
                 "CAMPFIRE REST",
                 showPreElitePrep ? "MID-ACT CAMP" : "BOSS PREPARATION",
                 "/images/icons/icon_heart.png",
                 "❤",
                 null,
-                "Recover +" + healAmount + " HP by the fire,\n" + prepTargetText,
+                "Recover +" + healAmount + " HP (35% Max HP),\n" + prepTargetText,
                 "/images/icons/icon_heart.png",
                 "+" + healAmount + " HP",
                 "/images/icons/icon_attack.png",
-                "Burn (" + GameBalance.REST_BURN_CARD_COST + "g)",
+                "Free Burn",
                 "#9ece6a",
                 () -> {
                     player.restoreHealth(healAmount);

@@ -446,6 +446,167 @@ public class UIUtils {
             }
         });
     }
+    public static void attachCustomTooltip(javafx.scene.Node target, VBox card) {
+        card.setMouseTransparent(true);
+
+        javafx.stage.Popup popup = new javafx.stage.Popup();
+        popup.setAutoHide(false);
+        popup.setAutoFix(false);
+        popup.setConsumeAutoHidingEvents(false);
+        popup.getContent().add(card);
+        ACTIVE_TOOLTIP_POPUPS.add(popup);
+
+        final double[] lastScreenPos = {0, 0};
+
+        java.util.function.BiConsumer<Double, Double> positionPopup = (screenX, screenY) -> {
+            double offset = 18;
+            double x = screenX + offset;
+            double y = screenY + offset;
+
+            javafx.geometry.Rectangle2D screenBounds = javafx.stage.Screen.getPrimary().getVisualBounds();
+            var screens = javafx.stage.Screen.getScreensForRectangle(screenX, screenY, 1, 1);
+            if (!screens.isEmpty()) {
+                screenBounds = screens.get(0).getVisualBounds();
+            }
+
+            double popupW = popup.getWidth() > 1 ? popup.getWidth() : card.prefWidth(-1);
+            double popupH = popup.getHeight() > 1 ? popup.getHeight() : card.prefHeight(popupW);
+            double margin = 12;
+
+            if (x + popupW > screenBounds.getMaxX() - margin) x = screenX - popupW - offset;
+            if (y + popupH > screenBounds.getMaxY() - margin) y = screenY - popupH - offset;
+            x = Math.max(screenBounds.getMinX() + margin, x);
+            y = Math.max(screenBounds.getMinY() + margin, y);
+
+            popup.setX(x);
+            popup.setY(y);
+        };
+
+        javafx.animation.PauseTransition showTimer = new javafx.animation.PauseTransition(Duration.millis(140));
+        showTimer.setOnFinished(_ -> {
+            if (target.getScene() != null && target.getScene().getWindow() != null) {
+                popup.show(target.getScene().getWindow(), lastScreenPos[0] + 18, lastScreenPos[1] + 18);
+                positionPopup.accept(lastScreenPos[0], lastScreenPos[1]);
+            }
+        });
+
+        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_ENTERED, ev -> {
+            lastScreenPos[0] = ev.getScreenX();
+            lastScreenPos[1] = ev.getScreenY();
+            showTimer.playFromStart();
+        });
+        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_MOVED, ev -> {
+            lastScreenPos[0] = ev.getScreenX();
+            lastScreenPos[1] = ev.getScreenY();
+            if (popup.isShowing()) positionPopup.accept(ev.getScreenX(), ev.getScreenY());
+        });
+        target.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_EXITED, _ -> {
+            showTimer.stop();
+            popup.hide();
+        });
+        target.sceneProperty().addListener((_, _, newScene) -> {
+            if (newScene == null) {
+                showTimer.stop();
+                popup.hide();
+            }
+        });
+    }
+
+    public static VBox createShieldBashTooltipCard(int activeBlock, String subTitle, String accentHex) {
+        String fontStack = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
+        VBox card = new VBox(8);
+        card.setPadding(new Insets(14, 18, 14, 18));
+        card.setMaxWidth(Region.USE_PREF_SIZE);
+        card.setStyle("-fx-font-family: " + fontStack + "; "
+                + "-fx-background-color: linear-gradient(to bottom, rgba(22, 26, 44, 0.98), rgba(11, 14, 24, 0.99)); "
+                + "-fx-border-color: " + accentHex + "; -fx-border-width: 2.0; "
+                + "-fx-border-radius: 14; -fx-background-radius: 14;");
+        card.setEffect(new DropShadow(20, Color.color(0, 0, 0, 0.94)));
+
+        Label titleLbl = new Label("Shield Bash — Armor Shred (Block: " + activeBlock + ")");
+        titleLbl.setMinWidth(Region.USE_PREF_SIZE);
+        titleLbl.setStyle("-fx-font-size: 16.5px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+
+        Label subLbl = new Label(subTitle);
+        subLbl.setMinWidth(Region.USE_PREF_SIZE);
+        subLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
+
+        Region divider = new Region();
+        divider.setPrefHeight(1.2);
+        divider.setStyle("-fx-background-color: " + accentHex + "44;");
+
+        VBox rows = new VBox(7);
+        rows.getChildren().addAll(
+                buildBashThresholdRow("0–4", "-1", "1", "-1", "1", accentHex),
+                buildBashThresholdRow("5–9", "-2", "2", "-2", "2", accentHex),
+                buildBashThresholdRow("10+", "-2", "3", "-3", "3", accentHex)
+        );
+
+        card.getChildren().addAll(titleLbl, subLbl, divider, rows);
+        return card;
+    }
+
+    private static HBox buildBashThresholdRow(String blkRange, String t1Shred, String t1Turns, String t2Shred, String t2Turns, String accentHex) {
+        HBox row = new HBox(5);
+        row.setAlignment(Pos.CENTER_LEFT);
+
+        Label dot = new Label("•");
+        dot.setMinWidth(Region.USE_PREF_SIZE);
+        dot.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+
+        Label blkLbl = new Label(blkRange);
+        blkLbl.setMinWidth(32);
+        blkLbl.setStyle("-fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
+
+        Label arrowLbl = new Label(" → ");
+        arrowLbl.setMinWidth(Region.USE_PREF_SIZE);
+        arrowLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;");
+
+        Label t1Val = new Label(t1Shred + " (" + t1Turns);
+        t1Val.setMinWidth(Region.USE_PREF_SIZE);
+        t1Val.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #fde047;");
+
+        Label t1End = new Label(")");
+        t1End.setMinWidth(Region.USE_PREF_SIZE);
+        t1End.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #fde047;");
+
+        Label sep = new Label("  |  Reckless Assault: ");
+        sep.setMinWidth(Region.USE_PREF_SIZE);
+        sep.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #e2e8f0;");
+
+        Label t2Val = new Label(t2Shred + " (" + t2Turns);
+        t2Val.setMinWidth(Region.USE_PREF_SIZE);
+        t2Val.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #fde047;");
+
+        Label t2End = new Label(")");
+        t2End.setMinWidth(Region.USE_PREF_SIZE);
+        t2End.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #fde047;");
+
+        row.getChildren().addAll(
+                dot,
+                blkLbl,
+                inlineTooltipIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
+                arrowLbl,
+                inlineTooltipIcon("/images/icons/armor_break.png", "◈", "#c084fc"),
+                t1Val,
+                inlineTooltipIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
+                t1End,
+                sep,
+                inlineTooltipIcon("/images/icons/armor_break.png", "◈", "#fde047"),
+                t2Val,
+                inlineTooltipIcon("/images/icons/turns_hourglass.png", "⏳", "#cbd5e1"),
+                t2End
+        );
+        return row;
+    }
+
+    private static javafx.scene.Node inlineTooltipIcon(String path, String fallback, String colorHex) {
+        ImageView iv = loadImageView(path, 14, 14);
+        if (iv != null) return iv;
+        Label lbl = new Label(fallback);
+        lbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + colorHex + ";");
+        return lbl;
+    }
 
     public static VBox createRichTooltipCard(String title, String subtitle, String body, String accentHex) {
         String fontStack = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";

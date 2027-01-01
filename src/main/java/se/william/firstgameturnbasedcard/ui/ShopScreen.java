@@ -16,12 +16,14 @@ import se.william.firstgameturnbasedcard.model.NarrativeManager;
 import se.william.firstgameturnbasedcard.model.Player;
 
 import java.util.function.BiConsumer;
+
 import se.william.firstgameturnbasedcard.model.CardType;
 
 public class ShopScreen extends Pane {
 
     private static final String FONT_STACK = "'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif";
     private final StackPane floatingTooltipSlot = new StackPane();
+
     public ShopScreen(Player player, int currentAct,
                       BiConsumer<Integer, Runnable> onOpenRemoveCardDialog,
                       BiConsumer<Integer, Runnable> onOpenUpgradeCardDialog,
@@ -99,8 +101,8 @@ public class ShopScreen extends Pane {
                 //ItemType.DRAGON_SCALE
         };
 
-            for (ItemType item : orderedItems) {
-                if (player.hasUniqueItem(item)) continue;
+        for (ItemType item : orderedItems) {
+            if (player.hasUniqueItem(item)) continue;
             if (item.getCategory() == ItemType.ItemCategory.POTION && potionIdx < potionCoords.length) {
                 VBox spot = createShelfItemNode(item, player, onRefreshShop);
                 spot.setLayoutX(potionCoords[potionIdx][0]);
@@ -126,21 +128,21 @@ public class ShopScreen extends Pane {
                 getChildren().add(spot);
                 combatBuffIdx++;
             }
-                // 3b. SPECIALKORT I VITRINSKÅPET (Mellersta hyllan, mitten: {1225, 348})
-                if (!player.getDeck().isCappedInDeck(CardType.UTILITY_ENERGY_1)) {
-                    VBox energyCardShelfNode = createShelfCardNode(
-                            CardType.UTILITY_ENERGY_1,
-                            GameBalance.SHOP_ENERGY_CARD_COST,
-                            "/images/icons/icon_energy.png",
-                            player,
-                            onRefreshShop
-                    );
-                    energyCardShelfNode.setLayoutX(1225);
-                    energyCardShelfNode.setLayoutY(348);
-                    getChildren().add(energyCardShelfNode);
-                }
-            }
 
+        }
+        // 3b. SPECIALKORT I VITRINSKÅPET (Mellersta hyllan, mitten: {1225, 348})
+        if (!player.getDeck().isCappedInDeck(CardType.UTILITY_ENERGY_1)) {
+            VBox energyCardShelfNode = createShelfCardNode(
+                    CardType.UTILITY_ENERGY_1,
+                    GameBalance.SHOP_ENERGY_CARD_COST,
+                    "/images/icons/icon_energy.png",
+                    player,
+                    onRefreshShop
+            );
+            energyCardShelfNode.setLayoutX(1225);
+            energyCardShelfNode.setLayoutY(348);
+            getChildren().add(energyCardShelfNode);
+        }
         // 4. TRE FRISTÅENDE ACTION-KORT VID DISKEN
         HBox actionCardsRow = new HBox(24);
         actionCardsRow.setAlignment(Pos.CENTER);
@@ -222,6 +224,7 @@ public class ShopScreen extends Pane {
         bottomRightHud.getChildren().addAll(hpBadge, shopGoldBadge, deckBtn, bagBtn);
         getChildren().addAll(actionCardsRow, bottomRightHud, floatingTooltipSlot);
     }
+
     private VBox createShelfCardNode(CardType card, int cost, String iconPath, Player player, Runnable onRefreshShop) {
         boolean canAfford = player.getGold() >= cost;
         String borderHex = "#e0af68";
@@ -323,6 +326,7 @@ public class ShopScreen extends Pane {
         });
         return box;
     }
+
     private void showFloatingTooltip(Node anchor, String title, String subtitle, String body, String accentHex) {
         VBox card = UIUtils.createRichTooltipCard(title, subtitle, body, accentHex);
         floatingTooltipSlot.getChildren().setAll(card);
@@ -343,9 +347,11 @@ public class ShopScreen extends Pane {
         floatingTooltipSlot.setLayoutY(tipY);
         floatingTooltipSlot.setVisible(true);
     }
+
     private void hideFloatingTooltip() {
         floatingTooltipSlot.setVisible(false);
     }
+
     private StackPane createCounterActionCard(String titleText, String iconPath, String fallbackGlyph,
                                               String subText, String badgeText, boolean enabled,
                                               boolean useCardBackArt, String accentHex,
@@ -441,6 +447,7 @@ public class ShopScreen extends Pane {
         }
         return cardRoot;
     }
+
     private VBox createShelfItemNode(ItemType item, Player player, Runnable onRefreshShop) {
         boolean canAfford = player.getGold() >= item.getItemCost();
         Color glowColor = item.isUnique() ? Color.web("#bb9af7") : Color.web("#fde047");
@@ -508,6 +515,7 @@ public class ShopScreen extends Pane {
         }
         return box;
     }
+
     private ImageView getItemIconView(ItemType item) {
         if (item.isUnique()) {
             String nameLower = item.getItemName().toLowerCase();

@@ -40,7 +40,7 @@ public class DevLauncherConfig {
     public static final int START_LEVEL = 0; // Sätt till 0 för vanligt spel, eller t.ex. 8 / 12 / 16 för bosstest
     public static final boolean FORCE_ELITE = false; // Sätt true för att tvinga Elite-strid på valfri level
     public static final StartScreenTarget START_SCREEN = StartScreenTarget.COMBAT;
-    public static final PlayerClass TEST_CLASS = PlayerClass.IRON_VANGUARD; // null = väljs automatiskt utifrån TEST_BUILD
+    public static final PlayerClass TEST_CLASS = PlayerClass.VENOMANCER; // null = väljs automatiskt utifrån TEST_BUILD
     public static final TestBuild TEST_BUILD = TestBuild.AUTO_FOR_CLASS;
     public static final boolean REALISTIC_ACT_GEAR = true;
 

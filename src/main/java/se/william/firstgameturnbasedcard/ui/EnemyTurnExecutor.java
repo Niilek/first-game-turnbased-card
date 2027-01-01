@@ -226,7 +226,6 @@ public class EnemyTurnExecutor {
                         }
                     }
 
-
                     // 2c. Arch Mechanic / Solar Archon: Overclock Ally (ger +5 Block & +1 permanent DMG till allierad)
                     if ((enemy.getType() == EnemyType.ARCH_MECHANIC || enemy.getType() == EnemyType.SOLAR_ARCHON)
                             && enemy.consumeOverclockAllyFlag()) {
@@ -439,11 +438,11 @@ public class EnemyTurnExecutor {
                         CombatAnimator.playShakeAnimation(heroVisualNode);
                         CombatAnimator.spawnFloatingText(
                                 floatingTextLayer, heroVisualNode,
-                                "RIFT MELT: -1 ARMOR (2t)", "#c084fc"
+                                "RIFT MELT: -2 ARMOR (2t)", "#c084fc"
                         );
                     }
                     if (bannerLabel != null) {
-                        bannerLabel.setText("Starfire Dragon strikes from the Astral Rift — your armor melts (-1 Armor, 2t)!");
+                        bannerLabel.setText("Starfire Dragon strikes from the Astral Rift — your armor melts (-2 Armor, 2t)!");
                     }
                 });
                 turnSequence.getChildren().add(riftBlast);

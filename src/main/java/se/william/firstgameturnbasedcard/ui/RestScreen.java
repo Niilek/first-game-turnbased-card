@@ -48,14 +48,18 @@ public class RestScreen extends VBox {
             heartMedallion.getChildren().add(heartIv);
         }
 
-        Label title = new Label("Rested! Recovered up to " + GameBalance.REST_HEAL_AMOUNT + " HP.");
+        int healPct = (int) Math.round(GameBalance.REST_HEAL_PERCENT * 100);
+        Label title = new Label("Rested! Recovered " + healPct + "% of Max HP.");
         title.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9ece6a;");
 
         Label hpSummary = new Label("Current Health: " + player.getHp() + " / " + player.getMaxHealth() + " HP");
         hpSummary.setStyle("-fx-font-family: " + FONT_STACK + "; -fx-font-size: 14px; -fx-text-fill: #cbd5e1;");
 
         int burnCost = GameBalance.REST_BURN_CARD_COST;
-        Button burnBtn = UIUtils.createStyledButton("🔥 Burn a Card from Deck (" + burnCost + " Gold)", "#e0af68");
+        String burnLabel = (burnCost == 0)
+                ? "🔥 Burn 1 Card from Deck (Free)"
+                : "🔥 Burn a Card from Deck (" + burnCost + " Gold)";
+        Button burnBtn = UIUtils.createStyledButton(burnLabel, "#e0af68");
         burnBtn.setDisable(player.getGold() < burnCost || player.getDeck().getPlayerDeck().size() <= 1);
         burnBtn.setOnAction(_ -> onOpenRemoveCardDialog.accept(burnCost, onContinue));
 

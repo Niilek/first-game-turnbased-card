@@ -163,7 +163,7 @@ public class CardView extends StackPane {
     private Node buildConditionTag(CardType card, boolean armorShifted) {
         String borderHex = switch (card) {
             case UTILITY_SHIELD_BASH_1, UTILITY_SHIELD_BASH_2 -> "#c084fc"; // Lila (Armor Shred)
-            case UTILITY_WIND_STRIKE_1, UTILITY_WIND_STRIKE_2 -> "#38bdf8"; // Cyan (Weaken)
+            case UTILITY_WIND_STRIKE_1, UTILITY_WIND_STRIKE_2 -> "#bb9af7"; // Lila (Weaken)
             case UTILITY_VENOMVEINS_1, UTILITY_VENOMVEINS_2, UTILITY_VENOMVEINS_3 -> "#9ece6a"; // Grön (Poison)
             case UTILITY_FORTIFY_1, UTILITY_FORTIFY_2, UTILITY_FORTIFY_3 -> "#7dcfff"; // Isblå (Block/Fortify)
             case UTILITY_UPWIND_1, UTILITY_UPWIND_2, UTILITY_ZEPHYR_DANCE -> "#bb9af7"; // Lila (Wind/Dodge)
@@ -533,10 +533,24 @@ public class CardView extends StackPane {
                 case UTILITY_DRAW_2 -> GameBalance.BLOCK_DRAW_T2_CARDS;
                 default -> GameBalance.BLOCK_DRAW_T3_CARDS;
             };
-            lines.add(makeIconValueRow("/images/icons/icon_block.png", "⛨", card.getBlockText() + " block", "#7aa2f7"));
+            int dodgeGain = switch (card) {
+                case UTILITY_DRAW_1 -> GameBalance.BLOCK_DRAW_T1_DODGE;
+                case UTILITY_DRAW_2 -> GameBalance.BLOCK_DRAW_T2_DODGE;
+                default -> GameBalance.BLOCK_DRAW_T3_DODGE;
+            };
+            HBox row1 = new HBox(3);
+            row1.setAlignment(Pos.CENTER);
+            row1.getChildren().addAll(
+                    makeInlineIcon("/images/icons/icon_block.png", "⛨", "#7aa2f7"),
+                    makeText(card.getBlockText() + " •"),
+                    makeInlineIcon("/images/icons/icon_dodge.png", "»", "#9ece6a"),
+                    makeText("+" + dodgeGain + "%")
+            );
+            lines.add(row1);
             lines.add(makeIconValueRow("/images/icons/icon_draw.png", "🃏", "Draw " + drawCount + (drawCount == 1 ? " card" : " cards"), "#7dcfff"));
             return lines;
         }
+
         if (card.isEnergyChainCard()) {
             int energy = (card == CardType.UTILITY_ENERGY_1) ? GameBalance.ENERGY_CARD_T1_ENERGY : GameBalance.ENERGY_CARD_T2_ENERGY;
             int draw = (card == CardType.UTILITY_ENERGY_1) ? GameBalance.ENERGY_CARD_T1_DRAW : GameBalance.ENERGY_CARD_T2_DRAW;

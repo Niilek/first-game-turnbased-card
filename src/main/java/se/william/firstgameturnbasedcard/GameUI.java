@@ -328,11 +328,12 @@ public class GameUI extends StackPane {
 
     private void proceedAfterBattle() {
         cleanupActiveCombatIfAny();
-        int stepInAct = ((encounter.getLevel() - 1) % 4) + 1;
+        int level = encounter.getLevel();
+        int stepInAct = ((level - 1) % 4) + 1;
         if (stepInAct == 1) {
             visitedPreElitePrep = false;
         }
-        if (stepInAct == 1 || stepInAct == 2 || stepInAct == 4) {
+        if (level > 1 && (stepInAct == 1 || stepInAct == 2 || stepInAct == 4)) {
             showCardDraftScreen(false);
         } else {
             showPathChoiceScreen();

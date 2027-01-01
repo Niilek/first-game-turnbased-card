@@ -254,13 +254,15 @@ public class CombatArenaComponents {
 
         bar.getChildren().addAll(fills, hpLbl);
 
-        // Sköldikon + "+Block" dikt an i högerkanten
+        // Sköldikon + "+Block" dikt an i högerkanten (fast bredd 44px så ikonen aldrig flyttar sig)
         if (block > 0) {
             HBox blockTag = new HBox(3);
-            blockTag.setAlignment(Pos.CENTER_RIGHT);
-            blockTag.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            blockTag.setAlignment(Pos.CENTER_LEFT);
+            blockTag.setPrefWidth(44);
+            blockTag.setMinWidth(44);
+            blockTag.setMaxWidth(44);
             StackPane.setAlignment(blockTag, Pos.CENTER_RIGHT);
-            StackPane.setMargin(blockTag, new Insets(0, 7, 0, 0));
+            StackPane.setMargin(blockTag, new Insets(0, 5, 0, 0));
 
             Node shieldIcon = UIUtils.loadImageView("/images/icons/icon_block.png", 16, 16);
             if (shieldIcon != null) {
@@ -608,14 +610,17 @@ private static HBox createHeroComboPointsRow(Player player, List<Enemy> enemies)
             int siphonBlock = Math.min(maxSiphon, totalBoardPoison / 2);
             if (siphonBlock > 0) {
                 HBox siphonInline = new HBox(3);
-                siphonInline.setAlignment(Pos.CENTER_RIGHT);
-                Node shieldIcon = UIUtils.loadImageView("/images/icons/icon_block.png", 18, 18);
+                siphonInline.setAlignment(Pos.CENTER_LEFT);
+                siphonInline.setPrefWidth(44);
+                siphonInline.setMinWidth(44);
+                siphonInline.setMaxWidth(44);
+                Node shieldIcon = UIUtils.loadImageView("/images/icons/icon_block.png", 17, 17);
                 if (shieldIcon != null) {
                     shieldIcon.setEffect(crispShadow);
                     siphonInline.getChildren().add(shieldIcon);
                 }
                 Label siphonLbl = new Label("+" + siphonBlock);
-                siphonLbl.setStyle("-fx-font-family: 'Segoe UI', sans-serif; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
+                siphonLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #7aa2f7;");
                 siphonLbl.setEffect(crispShadow);
                 siphonInline.getChildren().add(siphonLbl);
 
@@ -643,39 +648,71 @@ private static HBox createHeroComboPointsRow(Player player, List<Enemy> enemies)
                 windGroup,
                 "Wind Charges (" + current + "/" + max + ")",
                 "CLASS RESOURCE",
-                "Built by attacks & Wind cards. Consumed by Wind Strike (max 3) and Gale Tempest (max 4).",
+                "Built by attacks & Wind cards. Consumed by Wind Strike (max " + GameBalance.WIND_STRIKE_T1_MAX_CHARGES
+                        + ") and Gale Tempest (max " + GameBalance.WIND_STRIKE_T2_MAX_CHARGES + ").",
                 "#bb9af7"
         );
-        container.getChildren().addAll(windGroup, spacer);
 
-        int consumedForStrike = Math.min(current, GameBalance.WIND_STRIKE_T1_MAX_CONSUME);
-        int windBonusDmg = consumedForStrike * GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE;
-        if (windBonusDmg > 0) {
-            HBox windDmgInline = new HBox(3);
-            windDmgInline.setAlignment(Pos.CENTER_RIGHT);
-            Node atkIcon = UIUtils.loadImageView("/images/icons/icon_attack.png", 14, 14);
-            if (atkIcon != null) {
-                atkIcon.setEffect(crispShadow);
-                windDmgInline.getChildren().add(atkIcon);
-            }
-            Label dmgLbl = new Label("+" + windBonusDmg);
-            dmgLbl.setStyle("-fx-font-family: 'Segoe UI', sans-serif; -fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #bb9af7;");
-            dmgLbl.setEffect(crispShadow);
-            windDmgInline.getChildren().add(dmgLbl);
+        int earnedDodge = player.getEarnedCombatDodge();
+        int t1Steps = Math.min(earnedDodge, GameBalance.WIND_STRIKE_T1_MAX_CONSUME) / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
+        int t2Steps = Math.min(earnedDodge, GameBalance.WIND_STRIKE_T2_MAX_CONSUME) / GameBalance.WIND_STRIKE_DODGE_PER_BONUS;
 
-            UIUtils.attachRichTooltip(
-                    windDmgInline,
-                    "Wind Finisher Ready (+" + windBonusDmg + " DMG)",
-                    "CONSUMES UP TO " + consumedForStrike + " WIND CHARGES",
-                    "Your next Wind Strike deals +" + windBonusDmg + " bonus damage (+" + GameBalance.WIND_STRIKE_T1_DMG_PER_CHARGE + " per Wind Charge).",
-                    "#bb9af7"
-            );
-            container.getChildren().add(windDmgInline);
+        int t1Weaken = Math.min(GameBalance.WIND_STRIKE_T1_MAX_WEAKEN_PCT,
+                GameBalance.WIND_STRIKE_LOW_WEAKEN_PCT + (t1Steps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP));
+        int t2Weaken = Math.min(GameBalance.WIND_STRIKE_T2_MAX_WEAKEN_PCT,
+                GameBalance.WIND_STRIKE_MID_WEAKEN_PCT + (t2Steps * GameBalance.WIND_STRIKE_WEAKEN_PER_STEP));
+
+        // StackPane: ikonen i bakgrunden och "12/18%" centrerat ovanpå
+        StackPane weakenBadge = new StackPane();
+        weakenBadge.setAlignment(Pos.CENTER);
+        weakenBadge.setMinWidth(Region.USE_PREF_SIZE);
+        weakenBadge.setStyle("-fx-cursor: hand;");
+
+        Node weakenIcon = UIUtils.loadImageView("/images/icons/icon_weaken.png", 26, 26);
+        if (weakenIcon != null) {
+            weakenIcon.setOpacity(1.0);
+            weakenIcon.setTranslateX(-30); // Justera finlir i sidled (t.ex. 1 till 3 px)
+            weakenIcon.setTranslateY(0);
+            weakenIcon.setEffect(crispShadow);
+            weakenBadge.getChildren().add(weakenIcon);
         }
-    } else if (showVanguard) {
+
+        Label weakenLbl = new Label(t1Weaken + "/" + t2Weaken + "%");
+        weakenLbl.setMinWidth(Region.USE_PREF_SIZE);
+        weakenLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
+                + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #ff9e64;");
+        DropShadow strongOutline = new DropShadow(4, Color.rgb(4, 6, 12, 1.0));
+        strongOutline.setSpread(0.75);
+        weakenLbl.setEffect(strongOutline);
+        weakenBadge.getChildren().add(weakenLbl);
+
+        UIUtils.attachRichTooltip(
+                weakenBadge,
+                "Wind Finisher Weaken: " + t1Weaken + "% (T1) / " + t2Weaken + "% (T2)",
+                "EARNED COMBAT DODGE: +" + earnedDodge + "%",
+                "Consumes up to " + GameBalance.WIND_STRIKE_T1_MAX_CONSUME + "% (T1) or "
+                        + GameBalance.WIND_STRIKE_T2_MAX_CONSUME + "% (T2) Combat Dodge to boost Weaken.\n"
+                        + "• Wind Strike (T1): " + t1Weaken + "% Weaken\n"
+                        + "• Gale Tempest (T2): " + t2Weaken + "% Weaken",
+                "#38bdf8"
+        );
+
+        Region leftSpacer = new Region();
+        HBox.setHgrow(leftSpacer, Priority.ALWAYS);
+        Region rightSpacer = new Region();
+        HBox.setHgrow(rightSpacer, Priority.ALWAYS);
+
+        container.getChildren().addAll(leftSpacer, windGroup, rightSpacer, weakenBadge);
+    }
+
+
+    else if (showVanguard) {
         int activeBlock = player.getBlock();
-        int effectiveArmor = player.getEffectiveArmor();
-        int bashBonusDmg = activeBlock + effectiveArmor;
+        int tierUnlocked = (activeBlock >= GameBalance.SHIELD_BASH_HIGH_BLOCK_THRESHOLD) ? 3
+                : (activeBlock >= GameBalance.SHIELD_BASH_MID_BLOCK_THRESHOLD ? 2
+                : (activeBlock > 0 ? 1 : 0));
+
+        String accentHex = (tierUnlocked == 3) ? "#fde047" : "#7dcfff";
 
         HBox leftTag = new HBox(5);
         leftTag.setAlignment(Pos.CENTER_LEFT);
@@ -686,38 +723,64 @@ private static HBox createHeroComboPointsRow(Player player, List<Enemy> enemies)
         }
         Label titleLbl = new Label("SHIELD BASH");
         titleLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
-                + "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #7dcfff; -fx-letter-spacing: 0.4px;");
+                + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #ff9e64 -fx-letter-spacing: 0.4px;");
         titleLbl.setEffect(crispShadow);
         leftTag.getChildren().add(titleLbl);
 
-        HBox rightVal = new HBox(4);
-        rightVal.setAlignment(Pos.CENTER_RIGHT);
-        Node atkIcon = UIUtils.loadImageView("/images/icons/icon_attack.png", 18, 18);
-        if (atkIcon != null) {
-            atkIcon.setEffect(crispShadow);
-            rightVal.getChildren().add(atkIcon);
+        // Större 18x18 armor_break-ikon + 3 cirklar
+        HBox pipsGroup = new HBox(5);
+        pipsGroup.setAlignment(Pos.CENTER);
+        Node breakIcon = UIUtils.loadImageView("/images/icons/armor_break.png", 18, 18);
+        if (breakIcon != null) {
+            breakIcon.setEffect(crispShadow);
+            pipsGroup.getChildren().add(breakIcon);
+        } else {
+            Label fb = new Label("◈");
+            fb.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + accentHex + ";");
+            pipsGroup.getChildren().add(fb);
         }
-        Label valLbl = new Label("+" + bashBonusDmg);
-        valLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; "
-                + "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #ff9e64;");
-        valLbl.setEffect(crispShadow);
-        rightVal.getChildren().add(valLbl);
 
-        UIUtils.attachRichTooltip(
-                container,
-                "Shield Bash Scaling: +" + bashBonusDmg + " DMG",
-                "BLOCK (" + activeBlock + ") + ARMOR (" + effectiveArmor + ")",
-                "Shield Bash & Shield Charge scale directly off your current Block and Armor.",
-                "#7dcfff"
-        );
-        container.getChildren().addAll(leftTag, spacer, rightVal);
+        HBox pips = new HBox(5);
+        pips.setAlignment(Pos.CENTER);
+        for (int i = 0; i < 3; i++) {
+            boolean filled = i < tierUnlocked;
+            Circle pip = new Circle(5.2);
+            if (filled) {
+                pip.setFill(new RadialGradient(
+                        0, 0, 0.35, 0.35, 0.85, true, CycleMethod.NO_CYCLE,
+                        new Stop(0.0, Color.web("#ffffff", 0.92)),
+                        new Stop(0.45, Color.web(accentHex)),
+                        new Stop(1.0, Color.web(accentHex).darker())
+                ));
+                pip.setStroke(Color.web("#ffffff", 0.90));
+                pip.setStrokeWidth(1.1);
+                DropShadow glow = new DropShadow(7, Color.web(accentHex, 0.95));
+                glow.setSpread(0.30);
+                pip.setEffect(glow);
+            } else {
+                pip.setFill(Color.rgb(8, 11, 18, 0.92));
+                pip.setStroke(Color.web(accentHex, 0.42));
+                pip.setStrokeWidth(1.2);
+                pip.setEffect(new DropShadow(3, Color.BLACK));
+            }
+            pips.getChildren().add(pip);
+        }
+        pipsGroup.getChildren().add(pips);
+
+        String subTitle = switch (tierUnlocked) {
+            case 3 -> "MAX THRESHOLD REACHED";
+            case 2 -> "NEXT THRESHOLD AT " + GameBalance.SHIELD_BASH_HIGH_BLOCK_THRESHOLD + " BLOCK";
+            case 1 -> "NEXT THRESHOLD AT " + GameBalance.SHIELD_BASH_MID_BLOCK_THRESHOLD + " BLOCK";
+            default -> "NEXT THRESHOLD AT " + GameBalance.SHIELD_BASH_MID_BLOCK_THRESHOLD + " BLOCK";
+        };
+
+        VBox customTooltip = UIUtils.createShieldBashTooltipCard(activeBlock, subTitle, accentHex);
+        UIUtils.attachCustomTooltip(container, customTooltip);
+
+        container.getChildren().addAll(leftTag, spacer, pipsGroup);
     }
-
     return container;
 }
-
-
-
 
 private static HBox createCompactStatPill(String iconPath, String fallbackEmoji, String valueText, String accentHex) {
         HBox pill = new HBox(4);
